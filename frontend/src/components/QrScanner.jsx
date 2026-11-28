@@ -18,7 +18,7 @@ export default function QrScanner({ onResult, onClose }) {
     let cancelled = false;
     (async () => {
       try {
-        const { Html5Qrcode } = await import(/* @vite-ignore */ 'html5-qrcode');
+        const { Html5Qrcode } = await import('html5-qrcode');
         if (cancelled) return;
         scanner = new Html5Qrcode(regionId, { verbose: false });
         await scanner.start(

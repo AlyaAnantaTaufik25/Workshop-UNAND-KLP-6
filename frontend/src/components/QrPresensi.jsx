@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
 import { Download, Maximize2, X } from 'lucide-react';
 import './qr.css';
 import { presensiLink } from '../utils/presensiQr';
@@ -24,15 +25,8 @@ export default function QrPresensi({ qr, slug, title, onClose, onRenew }) {
 
   useEffect(() => {
     let alive = true;
-    (async () => {
-      try {
-        const { default: QRCode } = await import(/* @vite-ignore */ 'qrcode');
-        const url = await QRCode.toDataURL(presensiLink(slug, qr.token), { width: 640, margin: 1, errorCorrectionLevel: 'M', color: { dark: '#0f3d24', light: '#ffffff' } });
-        if (alive) setSrc(url);
-      } catch (err) {
-        console.warn('QR code generator error:', err);
-      }
-    })();
+    QRCode.toDataURL(presensiLink(slug, qr.token), { width: 640, margin: 1, errorCorrectionLevel: 'M', color: { dark: '#0f3d24', light: '#ffffff' } })
+      .then(url => { if (alive) setSrc(url); });
     return () => { alive = false; };
   }, [slug, qr.token]);
 

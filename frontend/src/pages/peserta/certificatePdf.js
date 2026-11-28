@@ -3,7 +3,7 @@ import { getCertificateFilename } from './certificates.js';
 
 export async function createCertificatePdf(certificate, logo) {
   // Load the PDF renderer only when the participant requests a download.
-  const { jsPDF } = await import(/* @vite-ignore */ 'jspdf');
+  const { jsPDF } = await import('jspdf');
   const document = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
   const center = 148.5;
   const green = '#14532d';

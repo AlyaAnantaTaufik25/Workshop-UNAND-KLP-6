@@ -188,7 +188,7 @@ function buildSheet(wb, sheet, meta, usedNames) {
 }
 
 export async function exportExcel({ fileName, title, subtitle, info, sheets }) {
-  const { default: ExcelJS } = await import(/* @vite-ignore */ 'exceljs');
+  const { default: ExcelJS } = await import('exceljs');
   const wb = new ExcelJS.Workbook();
   wb.creator = 'Sistem Informasi Workshop UNAND';
   wb.created = new Date();
