@@ -7,7 +7,7 @@ import { dialog } from '../../components/Dialog';
 
 export default function DetailRiwayatRektor() {
   const { sertifikatData, currentRektor } = usePortalData();
-  const { id }   = useParams();
+  const { id } = useParams();
 
   const sert = sertifikatData.find(s => String(s.id) === id) || sertifikatData.find(s => s.id === 3);
 
@@ -94,9 +94,9 @@ export default function DetailRiwayatRektor() {
       <div class="sig-block">
         <div class="sig-role">Rektor Universitas Andalas</div>
         <div class="sig-space">
-          <span style="font-family: cursive; font-size: 17px; color: #14532d; font-weight: bold;">${currentRektor.nama}</span>
+          <span style="font-family: cursive; font-size: 17px; color: #14532d; font-weight: bold;">${currentRektor?.nama || 'Prof. Dr. apt. Henny Lucida'}</span>
         </div>
-        <div class="sig-name">${currentRektor.nama}</div>
+        <div class="sig-name">${currentRektor?.nama || 'Prof. Dr. apt. Henny Lucida'}</div>
         <div class="sig-status">✓ Ditandatangani Elektronik</div>
       </div>
       <div class="sig-block">
@@ -183,7 +183,7 @@ export default function DetailRiwayatRektor() {
                     color: 'var(--green-900)',
                     fontWeight: 700,
                   }}>
-                    {currentRektor.nama}
+                    {currentRektor?.nama || 'Prof. Dr. apt. Henny Lucida'}
                   </div>
                   <p className="cert-sig-role" style={{ color: '#15803d', fontWeight: 600 }}>✓ Telah Ditandatangani</p>
                 </div>
@@ -210,7 +210,7 @@ export default function DetailRiwayatRektor() {
           </div>
         </div>
 
-        {/* RIGHT: Document Info + Process + Signature Status Card */}
+        {/* RIGHT: Document Info + Process + Status */}
         <div className="detail-right-panel">
           {/* Card Info Dokumen */}
           <div className="info-card">
@@ -297,6 +297,9 @@ export default function DetailRiwayatRektor() {
             >
               <FileText size={15} /> Buka Cetak / PDF Resmi
             </button>
+            <p className="btn-terbitkan-note" style={{ textAlign: 'left', lineHeight: 1.5, marginTop: 8 }}>
+              Dokumen yang sudah ditandatangani tidak dapat ditandatangani ulang. Penerbitan dilakukan secara resmi oleh sistem.
+            </p>
           </div>
         </div>
       </div>

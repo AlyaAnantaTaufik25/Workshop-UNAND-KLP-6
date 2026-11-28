@@ -6,29 +6,30 @@ import {
   ShieldCheck,
   FileText,
   CheckCircle2,
+  PenTool,
 } from 'lucide-react';
 import BackButton from '../../components/BackButton';
 import UnandLogo from '../../components/UnandLogo';
 import { usePortalData } from '../../context/PortalData';
 import { certificatesApi } from '../../api';
-import { dialog, toast } from '../../components/Dialog';
+import { toast } from '../../components/Dialog';
 import { statusClass, statusLabel } from './detailPengajuan/shared';
 import SignView from './detailPengajuan/SignView';
 import './rektor-static.css';
 
 export default function DetailPengajuanRektor() {
   const { sertifikatData, currentRektor, reload } = usePortalData();
-  const { id }   = useParams();
+  const { id } = useParams();
   const navigate = useNavigate();
 
   const sert = sertifikatData.find(s => String(s.id) === id);
-  const contohPeserta = sert?.penerimaContoh && sert.penerimaContoh !== '-' ? sert.penerimaContoh : 'Nama Peserta';
+  const contohPeserta = sert?.penerimaContoh && sert.penerimaContoh !== '-' ? sert.penerimaContoh : 'Nadia Amelia';
 
   // View mode: 'detail' | 'sign'
   const [viewMode, setViewMode] = useState('detail');
 
   // Status TTD Rektor
-  const [signed, setSigned] = useState(sert?.statusTandaTangan === 'diterbitkan');
+  const [signed, setSigned] = useState(() => sert?.statusTandaTangan === 'diterbitkan');
   const [signatureImg, setSignatureImg] = useState(null);
   const [waktuTtdRektor, setWaktuTtdRektor] = useState(
     sert?.waktuTtdRektor || null
@@ -55,7 +56,6 @@ export default function DetailPengajuanRektor() {
       </div>
     );
   }
-
 
   // Urutan sesuai alur backend: Humas -> TTE Mitra (bila ada mitra) -> TTE Rektor -> terbit
   const mitraDone = !sert.perluMitra || sert.statusTandaTangan !== 'menunggu-mitra';
@@ -110,23 +110,15 @@ export default function DetailPengajuanRektor() {
     setSignatureImg(dataUrl);
     setWaktuTtdRektor(waktuSekarang);
     setSigned(true);
-
-    // Reset state canvas
-    canvasRef.current?.clear();
-    setSignPin('');
-    setSignPinError('');
-    setStampImg(null);
-    setSignPage(1);
     setViewMode('detail');
-
-    showToast('Tanda tangan berhasil dibubuhkan. Sertifikat batch kegiatan telah ditandatangani secara resmi oleh Rektor UNAND.');
+    showToast('Tanda tangan elektronik berhasil dibubuhkan oleh Rektor UNAND.');
   };
 
-  // Pratinjau PDF Sertifikat Resmi (Popup Window yang bisa dicetak/disimpan)
+  // Dialog Pratinjau PDF Cetak Resmi
   const handlePratinjauPDF = () => {
     const printWindow = window.open('', '_blank', 'width=950,height=750');
     if (!printWindow) {
-      dialog.alert({ title: 'Pop-up diblokir', message: 'Izinkan pop-up browser untuk melihat atau mencetak pratinjau sertifikat PDF.', tone: 'warning' });
+      showToast('Gagal membuka jendela pratinjau. Pastikan pop-up diizinkan browser.');
       return;
     }
 
@@ -134,7 +126,7 @@ export default function DetailPengajuanRektor() {
 <html lang="id">
 <head>
   <meta charset="utf-8" />
-  <title>Sertifikat_${sert.namaKegiatan.replace(/\\s+/g, '_')}</title>
+  <title>Pratinjau_Sertifikat_${(sert.namaKegiatan || 'Kegiatan').replace(/\\s+/g, '_')}</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -203,10 +195,10 @@ export default function DetailPengajuanRektor() {
           ${
             signed && signatureImg
               ? `<img src="${signatureImg}" class="sig-img" alt="TTD Rektor" />`
-              : `<span style="font-family: cursive; font-size: 17px; color: #14532d; font-weight: bold;">${currentRektor.nama}</span>`
+              : `<span style="font-family: cursive; font-size: 17px; color: #14532d; font-weight: bold;">${currentRektor?.nama || 'Prof. Dr. apt. Henny Lucida'}</span>`
           }
         </div>
-        <div class="sig-name">${currentRektor.nama}</div>
+        <div class="sig-name">${currentRektor?.nama || 'Prof. Dr. apt. Henny Lucida'}</div>
         <div class="sig-status">${signed ? '✓ Ditandatangani Elektronik' : 'Menunggu TTE'}</div>
       </div>
       <div class="sig-block">
@@ -231,7 +223,29 @@ export default function DetailPengajuanRektor() {
   // VIEW MODE: SIGN (Canvas Tanda Tangan + Tools + PIN 6-Digit)
   // =========================================================================
   if (viewMode === 'sign') {
-    return <SignView {...{ color, setSignPin, currentRektor, setLineWidth, signPinError, setTool, canvasRef, tool, signed, handleProsesTTE, sert, signPin, lineWidth, setColor, stampImg, signPage, setSignPage, setViewMode, setStampImg }} />;
+    return (
+      <SignView
+        color={color}
+        setSignPin={setSignPin}
+        currentRektor={currentRektor}
+        setLineWidth={setLineWidth}
+        signPinError={signPinError}
+        setTool={setTool}
+        canvasRef={canvasRef}
+        tool={tool}
+        signed={signed}
+        handleProsesTTE={handleProsesTTE}
+        sert={sert}
+        signPin={signPin}
+        lineWidth={lineWidth}
+        setColor={setColor}
+        stampImg={stampImg}
+        signPage={signPage}
+        setSignPage={setSignPage}
+        setViewMode={setViewMode}
+        setStampImg={setStampImg}
+      />
+    );
   }
 
   // =========================================================================
@@ -239,12 +253,11 @@ export default function DetailPengajuanRektor() {
   // =========================================================================
   return (
     <div>
-
       {/* Back button */}
       <BackButton to="/rektor/pengajuan" label="Kembali ke Daftar Pengajuan" />
 
       {/* Header Info */}
-      <div className="detail-header ix-7f35be1" >
+      <div className="detail-header ix-7f35be1">
         <p className="detail-source-tag">Sumber {sert.sumber}</p>
         <div className="detail-title">
           {sert.namaKegiatan}
@@ -262,7 +275,7 @@ export default function DetailPengajuanRektor() {
         {/* LEFT: Certificate Preview */}
         <div className="detail-preview-panel">
           <div className="detail-preview-header">
-            <span className="detail-preview-label">Pratinjau Ilustrasi Sertifikat</span>
+            <span className="detail-preview-label">Pratinjau dokumen resmi</span>
             <button className="btn-perbesar" type="button" onClick={handlePratinjauPDF}>
               <Eye size={14} /> Pratinjau PDF
             </button>
@@ -273,12 +286,13 @@ export default function DetailPengajuanRektor() {
               <div className="cert-header-row">
                 <UnandLogo className="cert-logo" />
                 <div className="cert-univ-name">
-                  UNIVERSITAS<br />ANDALAS
+                  UNIVERSITAS ANDALAS<br />
                   <span className="ix-d6681c4">
                     Mitra Kerja Sama: {sert.penyelenggara}
                   </span>
                 </div>
               </div>
+
               <p className="ix-8366ab4">
                 Pratinjau ilustrasi sertifikat baku · Contoh peserta: {contohPeserta}
               </p>
@@ -295,46 +309,52 @@ export default function DetailPengajuanRektor() {
                 {/* TTD Rektor UNAND */}
                 <div className="cert-sig-item">
                   <p className="cert-sig-line">Rektor UNAND</p>
-                  <div
-                    className="ix-eaa3ab6"
-                  >
+                  <div style={{
+                    minHeight: 32,
+                    margin: '6px 20px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderBottom: '1px solid var(--gray-300)',
+                    fontFamily: 'cursive',
+                    fontSize: '15px',
+                    color: signed ? 'var(--green-900)' : '#9ca3af',
+                    fontWeight: 700,
+                  }}>
                     {signed ? (
                       signatureImg ? (
-                        <img
-                          src={signatureImg}
-                          alt="TTD Rektor"
-                          className="ix-8e8d2de"
-                        />
+                        <img src={signatureImg} alt="TTD Rektor" style={{ maxHeight: 28, maxWidth: 120, objectFit: 'contain' }} />
                       ) : (
-                        <span className="ix-76d06c6">
-                          {currentRektor.nama}
-                        </span>
+                        currentRektor?.nama || 'Prof. Dr. apt. Henny Lucida'
                       )
                     ) : (
-                      <span
-                        className="ix-22d6331"
-                      >
-                        AREA TANDA TANGAN REKTOR
-                      </span>
+                      'Menunggu TTE'
                     )}
                   </div>
-                  <p className="cert-sig-role" style={{ color: signed ? '#15803d' : 'var(--gray-500)', fontWeight: signed ? 700 : 500 }}>
-                    {signed ? (waktuTtdRektor ? `✓ TTD Terverifikasi (${waktuTtdRektor})` : '✓ TTD Terverifikasi Digital') : 'Menunggu TTE Rektor'}
+                  <p className="cert-sig-role" style={{ color: signed ? '#15803d' : 'inherit', fontWeight: signed ? 600 : 400 }}>
+                    {signed ? '✓ Ditandatangani Elektronik' : 'Menunggu Pengesahan'}
                   </p>
                 </div>
 
-                {/* TTD Pimpinan Mitra */}
+                {/* TTD Mitra */}
                 <div className="cert-sig-item">
                   <p className="cert-sig-line">Pimpinan Mitra</p>
-                  <div
-                    className="ix-eaa3ab6"
-                  >
-                    <span className="ix-eb54941">
-                      Pimpinan Mitra
-                    </span>
+                  <div style={{
+                    minHeight: 32,
+                    margin: '6px 20px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderBottom: '1px solid var(--gray-300)',
+                    fontFamily: 'cursive',
+                    fontSize: '14px',
+                    color: mitraDone ? 'var(--green-900)' : '#9ca3af',
+                    fontWeight: 700,
+                  }}>
+                    {mitraDone ? 'Pimpinan Mitra' : 'Menunggu TTE'}
                   </div>
-                  <p className="cert-sig-role ix-0d92821" >
-                    ✓ TTD Mitra Terverifikasi
+                  <p className="cert-sig-role" style={{ color: mitraDone ? '#15803d' : 'inherit', fontWeight: mitraDone ? 600 : 400 }}>
+                    {mitraDone ? '✓ Ditandatangani Elektronik' : 'Menunggu Pengesahan'}
                   </p>
                 </div>
               </div>
@@ -342,18 +362,18 @@ export default function DetailPengajuanRektor() {
           </div>
         </div>
 
-        {/* RIGHT: Document Info + Process + Signature Action */}
+        {/* RIGHT: Document Info + Process + Signature Status Card */}
         <div className="detail-right-panel">
           {/* Card Info Dokumen */}
           <div className="info-card">
             <p className="info-card-title">Informasi dokumen</p>
             <div className="info-row">
               <span className="info-row-label">Template</span>
-              <span className="info-row-value ix-739a043" >{sert.template}</span>
+              <span className="info-row-value ix-739a043">{sert.template}</span>
             </div>
             <div className="info-row">
               <span className="info-row-label">Dokumen</span>
-              <span className="info-row-value ix-f70c68d" >
+              <span className="info-row-value ix-f70c68d">
                 {sert.jumlahSertifikat} sertifikat peserta hadir
               </span>
             </div>
@@ -361,6 +381,7 @@ export default function DetailPengajuanRektor() {
               <span className="info-row-label">Penyelenggara</span>
               <span className="info-row-value">{sert.penyelenggara}</span>
             </div>
+            <button className="btn-daftar-dok">Daftar Dokumen</button>
             <div className="info-row">
               <span className="info-row-label">Sumber</span>
               <span className="info-row-value">{sert.sumber}</span>
@@ -386,30 +407,39 @@ export default function DetailPengajuanRektor() {
           </div>
 
           {/* Action Card Rektor (Identik dengan Mitra) */}
-          <div className="info-card ix-b4c4077" >
-            <p className="info-card-title ix-75648e1" >Tindakan Pengesahan</p>
+          <div className="info-card ix-b4c4077">
+            <p className="info-card-title ix-75648e1">Tindakan Pengesahan</p>
             <p className="ix-32e8260">
               Periksa isi dokumen sebelum membubuhkan tanda tangan elektronik dan PIN resmi.
             </p>
 
             {/* Tombol Pratinjau PDF Resmi */}
-            <button type="button" className="btn-perbesar ix-72b389a" onClick={handlePratinjauPDF}
-              
+            <button
+              type="button"
+              className="btn-perbesar ix-72b389a"
+              onClick={handlePratinjauPDF}
             >
               <FileText size={15} /> Pratinjau PDF Resmi
             </button>
 
             {/* Tombol Tanda Tangan jika belum ditandatangani */}
             {!signed ? (
-              <button type="button" className="btn-upload ix-ec36eb4" onClick={() => { setSignPin(''); setSignPinError(''); setStampImg(null); setSignPage(1); setTool('pen'); setViewMode('sign'); }}
-                
+              <button
+                type="button"
+                className="btn-upload ix-ec36eb4"
+                onClick={() => {
+                  setSignPin('');
+                  setSignPinError('');
+                  setStampImg(null);
+                  setSignPage(1);
+                  setTool('pen');
+                  setViewMode('sign');
+                }}
               >
                 <ShieldCheck size={16} /> Konfirmasi dan Tanda Tangani
               </button>
             ) : (
-              <div
-                className="ix-8ed92f5"
-              >
+              <div className="ix-8ed92f5">
                 <CheckCircle2 size={18} />
                 <span>Sertifikat batch kegiatan telah ditandatangani secara resmi oleh Rektor UNAND.</span>
               </div>

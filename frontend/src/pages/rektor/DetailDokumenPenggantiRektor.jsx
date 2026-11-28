@@ -20,20 +20,20 @@ const dpStatusClass = { 'sedang-diproses': 'badge badge-blue' };
 
 export default function DetailDokumenPenggantiRektor() {
   const { dokumenPengganti, currentRektor, reload } = usePortalData();
-  const { id }   = useParams();
+  const { id } = useParams();
   const navigate = useNavigate();
-  const [reSigned, setReSigned]       = useState(() => dokumenPengganti.find(d => String(d.id) === id)?.status === 'selesai');
+
+  const dp = dokumenPengganti.find(d => String(d.id) === id) || dokumenPengganti[0];
+  const [reSigned, setReSigned] = useState(() => dp?.status === 'selesai');
   const [reSignedImg, setReSignedImg] = useState(null);
-  const [activeView, setActiveView]   = useState('baru');
+  const [activeView, setActiveView] = useState('baru');
 
   // Modal Sign TTE
   const [showSignModal, setShowSignModal] = useState(false);
-  const [signPin, setSignPin]             = useState('');
-  const [signPinError, setSignPinError]   = useState('');
-  const [tool, setTool]                   = useState('pen');
+  const [signPin, setSignPin] = useState('');
+  const [signPinError, setSignPinError] = useState('');
+  const [tool, setTool] = useState('pen');
   const canvasRef = useRef(null);
-
-  const dp = dokumenPengganti.find(d => String(d.id) === id) || dokumenPengganti[0];
 
   // Toast seragam (komponen Dialog global)
   const showToast = (msg) => toast(msg, { tone: /gagal|salah|tidak|ditolak/i.test(msg) ? 'error' : 'success' });
@@ -66,7 +66,6 @@ export default function DetailDokumenPenggantiRektor() {
 
   return (
     <div>
-
       <BackButton to="/rektor/sertifikat-perbaikan" label="Kembali ke Sertifikat Perbaikan" />
 
       {/* ── Header Section ── */}
@@ -343,6 +342,9 @@ export default function DetailDokumenPenggantiRektor() {
                     minHeight: 28,
                     margin: '4px 16px',
                     borderBottom: '1px solid var(--gray-300)',
+                    fontFamily: 'cursive',
+                    fontSize: '13px',
+                    color: reSigned ? 'var(--green-900)' : 'transparent',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -352,7 +354,7 @@ export default function DetailDokumenPenggantiRektor() {
                         <img src={reSignedImg} alt="TTD Rektor" style={{ maxHeight: 26, maxWidth: 120, objectFit: 'contain' }} />
                       ) : (
                         <span style={{ fontFamily: 'cursive', fontSize: '13px', color: 'var(--green-900)', fontWeight: 700 }}>
-                          {currentRektor.nama}
+                          {currentRektor?.nama || 'Prof. Dr. apt. Henny Lucida'}
                         </span>
                       )
                     ) : (
@@ -376,6 +378,7 @@ export default function DetailDokumenPenggantiRektor() {
             </div>
             <div className="dp-action-btn-row">
               <button
+                type="button"
                 className="dp-btn-tandatangan-ulang"
                 onClick={() => {
                   setSignPin('');
@@ -400,7 +403,8 @@ export default function DetailDokumenPenggantiRektor() {
 
       {/* ── MODAL CANVAS TTE & PIN DIGITAL SIGNATURE REKTOR ── */}
       {showSignModal && (
-        <div className="ui-modal-backdrop"
+        <div
+          className="ui-modal-backdrop"
           style={{
             position: 'fixed',
             inset: 0,
@@ -438,7 +442,8 @@ export default function DetailDokumenPenggantiRektor() {
                 type="button"
                 onClick={() => setShowSignModal(false)}
                 style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#6b7280' }}
-               aria-label="Tutup">
+                aria-label="Tutup"
+              >
                 <X size={20} />
               </button>
             </div>
