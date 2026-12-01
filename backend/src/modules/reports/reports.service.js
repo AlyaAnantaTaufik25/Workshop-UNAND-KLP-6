@@ -66,6 +66,7 @@ class ReportsService {
     // Alur penandatanganan sertifikat
     const pipeline = {
       menungguMitra: count(submissions, (s) => s.status === 'menunggu-mitra'),
+      menungguSekretariat: count(submissions, (s) => ['menunggu-sekretariat', 'siap-dikirim'].includes(s.status)),
       menungguRektor: count(submissions, (s) => s.status === 'menunggu-rektor'),
       diterbitkan: count(submissions, (s) => s.status === 'diterbitkan'),
     };
@@ -82,7 +83,8 @@ class ReportsService {
       .filter((w) => w.status === 'selesai' && !w.statusSertifikat && w.hadir > 0)
       .map((w) => ({ id: w.id, nama: w.nama, hadir: w.hadir, tanggal: w.tanggal }));
     const menungguTtdSaya = submissions
-      .filter((s) => (role === 'mitra' && s.status === 'menunggu-mitra') || (role === 'rektor' && s.status === 'menunggu-rektor'))
+      .filter((s) => (role === 'mitra' && s.status === 'menunggu-mitra') || (role === 'rektor' && s.status === 'menunggu-rektor')
+        || (role === 'sekretariat' && ['menunggu-sekretariat', 'siap-dikirim'].includes(s.status)))
       .map((s) => ({ id: s.id, nama: s.namaKegiatan, jumlah: s.jumlahSertifikat, tanggal: s.tanggalPengajuan }));
     const penggantiTertunda = replacements
       .filter((r) => r.status === 'sedang-diproses')

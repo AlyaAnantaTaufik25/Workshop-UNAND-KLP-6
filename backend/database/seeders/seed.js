@@ -77,7 +77,7 @@ const WORKSHOPS = [
     deskripsi: 'Seminar tentang transformasi digital untuk meningkatkan efisiensi dan daya saing di era industri 4.0.',
     manfaat: 'Insight dari pakar teknologi, networking, dan sertifikat kehadiran.', target: 'Profesional dan mahasiswa',
     pemateri: 'Ir. Budi Santosa, M.T.', peran: 'Praktisi Transformasi Digital',
-    target_: { daftar: 45, hadir: 40, pending: 1, ditolak: 0 }, submission: 'menunggu-rektor', nomorSk: 'STD/UNAND/001/2026' },
+    target_: { daftar: 45, hadir: 40, pending: 1, ditolak: 0 }, submission: 'menunggu-sekretariat', nomorSk: 'STD/UNAND/001/2026' },
   { slug: 'kolaborasi-riset', nama: 'Seminar Kolaborasi Riset Lintas Disiplin', jenis: 'Seminar', mode: 'offline', tema: 'Riset & Kolaborasi', partner: 'semen', sumber: 'UNAND', loc: 'ch', mulai: '2026-05-18', selesai: '2026-05-19', jam: ['08:30', '14:00'], buka: '2026-05-05', tutup: '2026-05-16', kuota: null, status: 'berlangsung', daftarStatus: 'ditutup', presensi: 'dibuka', img: IMG.riset,
     ringkasan: 'Mempertemukan akademisi dan praktisi industri untuk riset kolaboratif lintas disiplin.',
     deskripsi: 'Seminar yang mempertemukan akademisi dan praktisi industri untuk menjajaki peluang riset kolaboratif lintas disiplin ilmu.',
@@ -255,7 +255,7 @@ async function seed() {
   // ── Akun demo per role
   const user = (o) => insert(conn, 'users', { password_hash: passwordHash, status: 'Aktif', ...o });
   const pesertaDemo = await user({ role_id: roleId.peserta, nama: 'Nadia Amelia', email: 'peserta@unand.ac.id', telepon: '0812 6789 4321', jenis_peserta: 'Mahasiswa', nim: '2111522017', prodi: 'Sistem Informasi' });
-  const humasDemo = await user({ role_id: roleId.humas, nama: 'Nadia Amelia', email: 'humas@unand.ac.id', telepon: '0812 3456 7890', jabatan: 'Staff Humas Universitas Andalas', unit_kerja: 'Humas Universitas Andalas', nip: '19900512 201503 2 004' });
+  const humasDemo = await user({ role_id: roleId.humas, nama: 'Humas UNAND', email: 'humas@unand.ac.id', telepon: '0751 71181', jabatan: 'Hubungan Masyarakat Universitas Andalas', unit_kerja: 'Humas Universitas Andalas', nip: '19900512 201503 2 004' });
   await user({ role_id: roleId.sekretariat, nama: 'Rini Marlina', email: 'sekretariat@unand.ac.id', telepon: '0812 5789 4321', jabatan: 'Staf Sekretariat Rektor', unit_kerja: 'Sekretariat Pimpinan UNAND', nip: '19840315 200812 2 001' });
   const mitraDemo = await user({ role_id: roleId.mitra, partner_id: partnerId.semen, nama: 'Ahmad Rizal', email: 'mitra@unand.ac.id', telepon: '0812 6789 4321', jabatan: 'Penanggung jawab instansi', pin_hash: pinHash });
   const rektorDemo = await user({ role_id: roleId.rektor, nama: 'Prof. Andani Eka Putra', email: 'rektor@unand.ac.id', telepon: '0812 6789 4321', jabatan: 'Rektor Universitas Andalas', unit_kerja: 'Pimpinan Universitas Andalas', nip: '19720406 199903 1 002', pin_hash: pinHash });
@@ -403,10 +403,16 @@ async function seed() {
     const perluRektor = w.perluRektor !== false;
     const pengajuan = dt(addDays(w.selesai, w.status === 'selesai' ? 3 : 0), '09:00');
     const mitraSigned = w.submission !== 'menunggu-mitra' && perluMitra;
-    const rektorSigned = w.submission === 'diterbitkan' && perluRektor;
+    const rektorSigned = ['siap-dikirim', 'diterbitkan'].includes(w.submission) && perluRektor;
+    const diteruskan = ['menunggu-rektor', 'siap-dikirim', 'diterbitkan'].includes(w.submission);
+    const yr = w.selesai.slice(0, 4);
+    const bln = ROMAN[Number(w.selesai.slice(5, 7)) - 1];
     await insert(conn, 'certificate_submissions', {
       workshop_id: id, template_id: tplId[w.slug] || null, nomor_sk: w.nomorSk,
       perlu_mitra: perluMitra ? 1 : 0, perlu_rektor: perluRektor ? 1 : 0, status: w.submission,
+      nomor_mode: 'urut', nomor_format: w.sumber === 'Mitra' ? `SRT-SP-${yr}-{n}` : `{n}/UN16/WS/${bln}/${yr}`, nomor_awal: 1,
+      diteruskan_at: diteruskan ? dt(addDays(w.selesai, 4), '09:30') : null,
+      dikirim_at: w.submission === 'diterbitkan' ? dt(addDays(w.selesai, 6), '08:00') : null,
       tanggal_pengajuan: pengajuan, diajukan_oleh: humasDemo,
       mitra_signed_at: mitraSigned ? dt(addDays(w.selesai, 3), '10:15') : null, mitra_signed_by: mitraSigned ? mitraDemo : null,
       rektor_signed_at: rektorSigned ? dt(addDays(w.selesai, 5), '14:00') : null, rektor_signed_by: rektorSigned ? rektorDemo : null,

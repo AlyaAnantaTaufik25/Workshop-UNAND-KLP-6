@@ -14,8 +14,8 @@ export function usePagination(items, pageSize = 10, urlKey = 'page') {
   const [params, setParams] = useSearchParams();
   const page = Math.max(1, parseInt(params.get(urlKey), 10) || 1);
   const setPage = useCallback(next => {
-    setParams(prev => {
-      const out = new URLSearchParams(prev);
+    setParams(() => {
+      const out = new URLSearchParams(window.location.search); // URL terkini, lihat useUrlState
       if (next <= 1) out.delete(urlKey); else out.set(urlKey, String(next));
       return out;
     }, { replace: true });

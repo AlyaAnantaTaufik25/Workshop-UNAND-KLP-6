@@ -86,3 +86,27 @@ test('bukti presensi online disimpan sebagai berkas di disk, bukan base64 di dat
                              JOIN users u ON u.id = r.user_id WHERE r.workshop_id = ? AND u.email = 'peserta@unand.ac.id'`, [w.id]);
   assert.match(row.file_data, /^\/uploads\/presensi\//);
 });
+
+test('presensi manual oleh panitia: wajib alasan, peserta tidak boleh, tercatat metode manual + audit', async () => {
+  const [w] = await query(
+    `SELECT w.id, w.partner_id, DATE_FORMAT(w.tanggal_mulai, '%Y-%m-%d') AS mulai FROM workshops w
+     WHERE w.status = 'selesai' AND EXISTS (SELECT 1 FROM registrations r WHERE r.workshop_id = w.id AND r.status IN ('terdaftar','selesai')) LIMIT 1`
+  );
+  assert.ok(w, 'seed harus memiliki kegiatan selesai dengan peserta');
+  const [reg] = await query("SELECT id FROM registrations WHERE workshop_id = ? AND status IN ('terdaftar','selesai') LIMIT 1", [w.id]);
+  await query('DELETE FROM attendances WHERE registration_id = ? AND tanggal = ?', [reg.id, w.mulai]);
+  const body = { registrationId: reg.id, tanggal: w.mulai, status: 'hadir', alasan: 'HP peserta mati, hadir di lokasi' };
+
+  assert.equal((await api('POST', '/attendance/manual', { session: peserta, body })).status, 403);
+  assert.equal((await api('POST', '/attendance/manual', { session: humas, body: { ...body, alasan: '' } })).status, 400);
+  assert.equal((await api('POST', '/attendance/manual', { session: humas, body: { ...body, tanggal: '2000-01-01' } })).status, 400);
+
+  const res = await api('POST', '/attendance/manual', { session: humas, body });
+  assert.equal(res.status, 200, res.body.message);
+  const [att] = await query('SELECT status, method, verified_by FROM attendances WHERE registration_id = ? AND tanggal = ?', [reg.id, w.mulai]);
+  assert.equal(att.status, 'hadir');
+  assert.equal(att.method, 'manual');
+  assert.ok(att.verified_by);
+  const [log] = await query("SELECT description FROM audit_logs WHERE action = 'attendance.manual' AND entity_id = ? ORDER BY id DESC LIMIT 1", [reg.id]);
+  assert.match(log.description, /HP peserta mati/);
+});

@@ -18,6 +18,13 @@ class AttendanceRepository {
     return rows[0] || null;
   }
 
+  async findRegistrationById(id) {
+    const [rows] = await this.db.query(
+      `SELECT r.*, u.nama FROM registrations r JOIN users u ON u.id = r.user_id WHERE r.id = ?`, [id]
+    );
+    return rows[0] || null;
+  }
+
   async findById(id) {
     const [rows] = await this.db.query(
       `SELECT a.*, r.workshop_id, w.partner_id FROM attendances a

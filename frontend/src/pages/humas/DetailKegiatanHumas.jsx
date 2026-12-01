@@ -1,18 +1,19 @@
 import { useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { Pencil, CalendarDays, Clock, MapPin, Check, Download, QrCode, X, FileText, Search, Inbox } from 'lucide-react';
+import { Pencil, CalendarDays, Clock, MapPin, Check, Download, QrCode, X, FileText, Search, Inbox, UserCheck } from 'lucide-react';
 import { usePagination } from '../../components/Pagination';
 import TambahKegiatanModal from './components/TambahKegiatanModal';
 import useApi from '../../hooks/useApi';
 import { attendanceApi, certificatesApi, workshopsApi } from '../../api';
 import { PageLoader, ErrorNotice } from '../../components/RequireRole';
-import Select from '../../components/Select';
 import QrPresensi from '../../components/QrPresensi';
+import MeetingLinkCard from '../../components/MeetingLinkCard';
 import BackButton from '../../components/BackButton';
 import { exportExcel } from '../../utils/excel';
-import { toast } from '../../components/Dialog';
+import { toast, dialog } from '../../components/Dialog';
+import { bolehPresensiManual, mintaAlasanManual } from '../../utils/presensiManual';
 
-const TABS = ['Informasi', 'Peserta', 'Presensi', 'Rekap'];
+const TABS = ['Informasi', 'Peserta', 'Presensi'];
 
 const statusConfig = {
   berlangsung: { label: 'Berlangsung', className: 'humas-badge humas-badge-berlangsung' },
@@ -60,8 +61,6 @@ export default function DetailKegiatanHumas() {
   const [actionError, setActionError] = useState('');
   const [rejectTarget, setRejectTarget] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
-  const [showAjukan, setShowAjukan] = useState(false);
-  const [ajukanForm, setAjukanForm] = useState({ templateId: '', nomorSk: '', perluRektor: true });
 
   const [cari, setCari] = useState('');
   const { data: kegiatan, loading, error, reload } = useApi(() => workshopsApi.get(id), [id]);
@@ -73,7 +72,6 @@ export default function DetailKegiatanHumas() {
   const presensiFiltered = (kegiatan?.peserta || [])
     .filter(p => ['terdaftar', 'selesai'].includes(p.registrationStatus) && cocok(p));
   const { pageItems: presensiPage, pager: presensiPager } = usePagination(presensiFiltered, 15, 'page2');
-  const { data: templates = [] } = useApi(() => certificatesApi.templates(), []);
 
   const run = async (fn) => {
     setBusy(true);
@@ -98,7 +96,8 @@ export default function DetailKegiatanHumas() {
 
   const cfg = statusConfig[kegiatan.status] ?? statusConfig.draft;
   const waktuDisplay = kegiatan.waktu || '-';
-  const days = eventDays(kegiatan.tanggalMulai, kegiatan.tanggalSelesai);
+  // Jadwal tidak berurutan memakai daftar tanggalnya; selain itu rentang mulai–selesai
+  const days = kegiatan.tanggalList?.length ? kegiatan.tanggalList : eventDays(kegiatan.tanggalMulai, kegiatan.tanggalSelesai);
   const day = selectedDay && days.includes(selectedDay) ? selectedDay : days[0];
   const absensiOpen = kegiatan.statusPresensi === 'dibuka';
   const pesertaAktif = (kegiatan.peserta || []).filter(p => ['terdaftar', 'selesai'].includes(p.registrationStatus));
@@ -115,6 +114,7 @@ export default function DetailKegiatanHumas() {
       buktiUrl: att?.fileUrl || null,
       bukti: att ? (att.metode === 'upload' ? `Unggahan: ${att.fileName || 'bukti'}` : att.metode === 'manual' ? 'Dicatat panitia' : 'Kode QR & GPS') : 'Belum ada',
       alasan: att?.alasanTolak || '',
+      metodeManual: att?.metode === 'manual',
     };
   };
   const kehadiranHari = (iso, list = pesertaAktif) => list.map(toRow(iso));
@@ -128,11 +128,23 @@ export default function DetailKegiatanHumas() {
   void hariAktif;
 
   const toggleAbsensi = () => run(() => workshopsApi.setStatus(kegiatan.id, { statusPresensi: absensiOpen ? 'ditutup' : 'dibuka' }));
-  const buatKode = () => run(async () => { setQr(await attendanceApi.generateQr(kegiatan.id, 15)); });
+  const buatKode = () => run(async () => { setQr(await attendanceApi.generateQr(kegiatan.id, kegiatan.mode === 'online' ? 120 : 30)); });
+  // Kode aktif dari server (dibuat otomatis saat absensi dibuka) tetap tampil setelah halaman dimuat ulang
+  const kodeAktif = qr || (absensiOpen && kegiatan.kodePresensiAktif ? { ...kegiatan.kodePresensiAktif, minutes: null } : null);
   const verifikasi = (attendanceId, status, reason) => run(() => attendanceApi.verify(attendanceId, status, reason));
-  const ajukanSertifikat = () => run(async () => {
-    await certificatesApi.submit({ workshopId: kegiatan.id, templateId: ajukanForm.templateId || null, nomorSk: ajukanForm.nomorSk, perluRektor: ajukanForm.perluRektor });
-    setShowAjukan(false);
+  // Presensi manual oleh panitia untuk peserta yang tidak bisa presensi sendiri
+  const manualAktif = bolehPresensiManual(kegiatan, day);
+  const catatManual = async (p, status) => {
+    const alasan = await mintaAlasanManual(dialog, p.nama, day ? formatDay(day) : '', status);
+    if (alasan === null) return;
+    await run(async () => {
+      await attendanceApi.manual({ registrationId: p.id, tanggal: day, status, alasan });
+      toast(status === 'hadir' ? `Kehadiran ${p.nama} dicatat.` : `${p.nama} ditandai tidak hadir.`);
+    });
+  };
+  const mintaTandaTangan = () => run(async () => {
+    await certificatesApi.submit({ workshopId: kegiatan.id });
+    toast('Permintaan tanda tangan sertifikat dikirim.');
   });
 
   const unduhPeserta = async () => {
@@ -247,6 +259,7 @@ export default function DetailKegiatanHumas() {
             </div>
 
             <div className="humas-detail-sidebar">
+              <MeetingLinkCard workshop={kegiatan} onSaved={reload} />
               <div className="humas-info-card">
                 <h3 className="humas-info-card-title">Informasi kegiatan</h3>
                 <div className="humas-info-rows">
@@ -293,11 +306,17 @@ export default function DetailKegiatanHumas() {
                 </button>
 
                 {/* Pengajuan sertifikat ke Mitra/Rektor */}
-                {['berlangsung', 'selesai'].includes(kegiatan.status) && kegiatan.statusSertifikat !== 'diterbitkan' && (
-                  <button type="button" className="btn-outline-green" style={{ marginTop: 10, width: '100%', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8, padding: '9px 14px' }} onClick={() => setShowAjukan(true)} disabled={busy}>
-                    <FileText size={15} /> {kegiatan.statusSertifikat ? 'Ajukan Ulang Sertifikat' : 'Ajukan Sertifikat'}
+                {/* Permintaan tanda tangan dibuat otomatis saat kegiatan selesai; tombol ini cadangan */}
+                {kegiatan.status === 'selesai' && !kegiatan.statusSertifikat && (
+                  <button type="button" className="ui-btn humas-cert-request" onClick={mintaTandaTangan} disabled={busy}>
+                    <FileText size={15} /> Kirim permintaan tanda tangan
                   </button>
                 )}
+                <p className="humas-cert-note">
+                  {kegiatan.statusSertifikat
+                    ? 'Alur sertifikat: ' + (kegiatan.partnerId ? 'Mitra → ' : '') + 'Sekretariat Rektor → Rektor → Sekretariat mengirim ke peserta.'
+                    : 'Permintaan tanda tangan sertifikat dibuat otomatis setelah kegiatan selesai, memakai template yang dikaitkan ke kegiatan ini.'}
+                </p>
               </div>
             </div>
           </div>
@@ -369,7 +388,7 @@ export default function DetailKegiatanHumas() {
               </div>
               <p className="kelola-absensi-card-desc">
                 {kegiatan.mode === 'online'
-                  ? 'Peserta online mengunggah bukti kehadiran, lalu panitia memverifikasi (hadir/ditolak).'
+                  ? 'Tampilkan QR / kode presensi di layar Zoom saat absensi dibuka. Peserta memasukkan kode (atau memindai QR) dan langsung tercatat hadir; peserta yang terkendala dapat mengunggah bukti untuk diverifikasi.'
                   : 'Peserta offline memasukkan kode presensi dan lokasi GPS; kehadiran tervalidasi otomatis bila berada dalam radius gedung.'}
               </p>
 
@@ -392,9 +411,9 @@ export default function DetailKegiatanHumas() {
                           {absensiOpen ? 'Tutup Absensi' : 'Buka Absensi'}
                         </button>
                       )}
-                      {i === 0 && absensiOpen && kegiatan.mode === 'offline' && (
+                      {i === 0 && absensiOpen && (
                         <button type="button" className="btn-lihat-kehadiran" onClick={buatKode} disabled={busy}>
-                          <QrCode size={14} style={{ verticalAlign: -2 }} /> Buat Kode Presensi
+                          <QrCode size={14} style={{ verticalAlign: -2 }} /> {kodeAktif ? 'Buat Kode Baru' : 'Buat Kode Presensi'}
                         </button>
                       )}
                       <button type="button" className="btn-lihat-kehadiran" onClick={() => setSelectedDay(d)}>
@@ -405,7 +424,7 @@ export default function DetailKegiatanHumas() {
                 );
               })}
 
-              {qr && <QrPresensi qr={qr} slug={kegiatan.slug} title={kegiatan.nama} onClose={() => setQr(null)} onRenew={buatKode} />}
+              {kodeAktif && <QrPresensi qr={kodeAktif} slug={kegiatan.slug} title={kegiatan.nama} online={kegiatan.mode === 'online'} onClose={() => setQr(null)} onRenew={buatKode} />}
             </div>
 
             <div className="kelola-absensi-kehadiran-section">
@@ -464,7 +483,18 @@ export default function DetailKegiatanHumas() {
                                 </button>
                               )}
                             </div>
-                          ) : <span style={{ color: '#64748b' }}>Tidak ada tindakan</span>}
+                          ) : null}
+                          {manualAktif && p.status !== 'hadir-valid' && p.status !== 'menunggu-verifikasi' && (
+                            <button className="btn-table-action" disabled={busy} onClick={() => catatManual(p, 'hadir')} title="Catat hadir secara manual">
+                              <UserCheck size={13} /> Catat Hadir
+                            </button>
+                          )}
+                          {manualAktif && p.status === 'hadir-valid' && p.metodeManual && (
+                            <button className="btn-table-action" style={{ color: '#b45309' }} disabled={busy} onClick={() => catatManual(p, 'tidak-hadir')}>
+                              <X size={13} /> Batalkan
+                            </button>
+                          )}
+                          {!manualAktif && !(p.attendanceId && ['menunggu-verifikasi', 'ditolak', 'hadir-valid'].includes(p.status)) && <span style={{ color: '#64748b' }}>Tidak ada tindakan</span>}
                         </td>
                       </tr>
                     ))}
@@ -476,47 +506,6 @@ export default function DetailKegiatanHumas() {
           </div>
         )}
 
-        {/* ── Tab: Rekap ── */}
-        {activeTab === 'Rekap' && (
-          <div className="rekap-kehadiran-container">
-            <h3 className="rekap-kehadiran-title">Rekap Kehadiran {kegiatan.jenis} Per Hari</h3>
-            <div className="table-container" style={{ margin: 0, boxShadow: 'none' }}>
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>KEGIATAN</th>
-                    <th>PELAKSANAAN</th>
-                    <th>HARI</th>
-                    <th>TANGGAL</th>
-                    <th>ABSENSI</th>
-                    <th style={{ textAlign: 'center' }}>BELUM ABSEN</th>
-                    <th style={{ textAlign: 'center' }}>MENUNGGU VERIFIKASI</th>
-                    <th style={{ textAlign: 'center' }}>HADIR</th>
-                    <th style={{ textAlign: 'center' }}>DITOLAK</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {days.map((d, i) => {
-                    const st = statsHari(d);
-                    return (
-                      <tr key={d}>
-                        <td><span className="table-name-bold">{kegiatan.nama}</span></td>
-                        <td>{kegiatan.jenisPelaksanaan}</td>
-                        <td>Hari {i + 1}</td>
-                        <td style={{ whiteSpace: 'nowrap' }}>{formatDay(d)}</td>
-                        <td>{absensiOpen ? 'Dibuka' : 'Ditutup'}</td>
-                        <td style={{ textAlign: 'center' }}>{st.belum}</td>
-                        <td style={{ textAlign: 'center' }}>{st.pending}</td>
-                        <td style={{ textAlign: 'center' }}>{st.hadir}</td>
-                        <td style={{ textAlign: 'center' }}>{st.ditolak}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
 
       </div>
     </div>
@@ -556,38 +545,6 @@ export default function DetailKegiatanHumas() {
       </div>
     )}
 
-    {/* ── Modal Ajukan Sertifikat ── */}
-    {showAjukan && (
-      <div className="modal-overlay" onClick={() => setShowAjukan(false)}>
-        <div className="confirm-modal" onClick={e => e.stopPropagation()}>
-          <div className="confirm-modal-header">
-            <div>
-              <p className="modal-header-crumb">WORKSHOP UNAND</p>
-              <h2 className="confirm-modal-title">Ajukan Sertifikat</h2>
-            </div>
-            <button className="modal-close-btn" onClick={() => setShowAjukan(false)} aria-label="Tutup"><X size={16} /></button>
-          </div>
-          <div className="confirm-modal-body" style={{ display: 'grid', gap: 10 }}>
-            <p style={{ margin: 0 }}>{kegiatan.hadir} peserta hadir akan menerima sertifikat. Alur tanda tangan: {kegiatan.partnerId ? 'Mitra → ' : ''}{ajukanForm.perluRektor ? 'Rektor → ' : ''}Terbit.</p>
-            <label className="form-label">Template sertifikat</label>
-            <Select className="form-input" value={ajukanForm.templateId} onChange={e => setAjukanForm(f => ({ ...f, templateId: e.target.value }))}>
-              <option value="">— Pilih template —</option>
-              {templates.map(t => <option key={t.id} value={t.id}>{t.nama}</option>)}
-            </Select>
-            <label className="form-label">Nomor SK</label>
-            <input className="form-input" value={ajukanForm.nomorSk} onChange={e => setAjukanForm(f => ({ ...f, nomorSk: e.target.value }))} placeholder="Contoh: WDS/UNAND/001/2026" />
-            <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13 }}>
-              <input type="checkbox" checked={ajukanForm.perluRektor} onChange={e => setAjukanForm(f => ({ ...f, perluRektor: e.target.checked }))} />
-              Perlu tanda tangan Rektor
-            </label>
-          </div>
-          <div className="confirm-modal-footer">
-            <button className="modal-btn modal-btn-batal" onClick={() => setShowAjukan(false)}>Batal</button>
-            <button className="modal-btn modal-btn-publish" disabled={busy} onClick={ajukanSertifikat}>Ajukan</button>
-          </div>
-        </div>
-      </div>
-    )}
     </>
   );
 }

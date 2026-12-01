@@ -4,7 +4,6 @@ import { Award, Building2, Download, LoaderCircle, SearchX } from 'lucide-react'
 import UnandLogo from '../../components/UnandLogo';
 import { getWorkshopLocation } from './data';
 import { EmptyState, Status } from './components';
-import { correctionStatuses } from './certificateCorrections';
 import { certificatePdfApi } from '../../api';
 
 export function CertificateHeading({ title, description, children }) {
@@ -30,11 +29,6 @@ export function CertificateDocument({ certificate }) {
     <div className="peserta-certificate-issued">Diterbitkan pada {certificate.issued}<br />{certificate.issuer || 'Universitas Andalas'}</div>
     <p className="peserta-certificate-demo">Dokumen resmi · SIM Workshop UNAND</p>
   </div>;
-}
-
-export function CorrectionStatus({ status }) {
-  const config = correctionStatuses[status];
-  return <Status tone={config.tone}>{config.label}</Status>;
 }
 
 export function CertificateNotFound({ request = false }) {

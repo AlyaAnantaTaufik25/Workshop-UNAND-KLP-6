@@ -17,6 +17,8 @@ class AttendanceController {
 
   verify = async (req, res) => successResponse(res, 'Presensi diverifikasi', await this.service.verify(req.user, req.params.id, req.body));
 
+  manual = async (req, res) => successResponse(res, 'Presensi manual tersimpan', await this.service.manual(req.user, req.body));
+
   byWorkshop = async (req, res) => successResponse(res, 'Rekap presensi', await this.service.byWorkshop(req.user, req.params.workshopId));
 }
 

@@ -7,7 +7,9 @@ import './humas.css';
 import { useMobileNav } from '../../components/MobileNav';
 import Sidebar from '../../components/Sidebar';
 import { PageLoader } from '../../components/RequireRole';
-import { Award, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
+import useTopbar from '../../hooks/useTopbar';
+import NotifSoundToggle from '../../components/NotifSoundToggle';
 
 const SECTIONS = [
   { items: [{ to: '/humas/ringkasan', label: 'Dashboard', icon: Home }] },
@@ -19,7 +21,6 @@ const SECTIONS = [
   ] },
   { title: 'Sertifikat', items: [
     { to: '/humas/template-sertifikat', label: 'Template', icon: FileText },
-    { to: '/humas/perbaikan-sertifikat', label: 'Perbaikan', icon: Award, badge: t => t.perbaikanAktif?.total },
   ] },
   { title: 'Analitik', items: [
     { to: '/humas/laporan', label: 'Laporan', icon: BarChart3 },
@@ -36,7 +37,6 @@ const pageTitles = {
   '/humas/kelola-gedung':        'Kelola Gedung & Ruangan',
   '/humas/kelola-pengguna':      'Kelola Pengguna',
   '/humas/template-sertifikat':  'Template Sertifikat',
-  '/humas/perbaikan-sertifikat': 'Perbaikan Sertifikat',
   '/humas/laporan':              'Laporan',
   '/humas/log-audit':            'Log Audit',
   '/humas/profil':               'Profil',
@@ -67,6 +67,7 @@ export default function LayoutHumas() {
     pageTitles[location.pathname] ??
     Object.entries(pageTitles).find(([k]) => location.pathname.startsWith(k))?.[1] ??
     'Dashboard';
+  const hariIni = useTopbar(pageTitle);
 
 
   return (
@@ -83,8 +84,8 @@ export default function LayoutHumas() {
         <header className="top-header">
           <div className="top-header-left">
             {navToggle}
-            <span className="top-header-crumb">WORKSHOP UNAND</span>
-            <h1 className="top-header-title">{pageTitle}</h1>
+            
+            <p className="topbar-date">{hariIni}</p>
           </div>
 
           <div className="top-header-right">
@@ -93,7 +94,7 @@ export default function LayoutHumas() {
               <button
                 className="layout-notif-bell"
                 onClick={() => setShowNotif(o => !o)}
-                title="Notifikasi Perbaikan Sertifikat"
+                title="Notifikasi"
               >
                 <Bell size={18} />
                 {unreadCount > 0 && (
@@ -104,7 +105,8 @@ export default function LayoutHumas() {
               {showNotif && (
                 <div className="layout-notif-dropdown">
                   <div className="layout-notif-dropdown-header">
-                    <span className="layout-notif-dropdown-title">Notifikasi Perbaikan Sertifikat</span>
+                    <span className="layout-notif-dropdown-title">Notifikasi</span>
+                    <NotifSoundToggle />
                     <button className="modal-close-btn" onClick={() => setShowNotif(false)} aria-label="Tutup"><X size={15} /></button>
                   </div>
                   <div className="layout-notif-dropdown-body">

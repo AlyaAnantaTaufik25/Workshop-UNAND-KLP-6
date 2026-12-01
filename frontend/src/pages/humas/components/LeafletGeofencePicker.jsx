@@ -19,7 +19,6 @@ export default function LeafletGeofencePicker({ lat, lng, radius, onLocationChan
   const mapInstanceRef = useRef(null);
   const markerRef = useRef(null);
   const circleRef = useRef(null);
-  const popupRef = useRef(null);
 
   const initialLat = parseFloat(lat) || -0.914488;
   const initialLng = parseFloat(lng) || 100.466542;
@@ -108,6 +107,7 @@ export default function LeafletGeofencePicker({ lat, lng, radius, onLocationChan
       clearTimeout(timer);
       map.remove();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- peta dibuat sekali saat komponen dimuat
   }, []);
 
   // Update radius lingkaran ketika slider diubah

@@ -8,6 +8,8 @@ import { useMobileNav } from '../../components/MobileNav';
 import Sidebar from '../../components/Sidebar';
 import { PageLoader } from '../../components/RequireRole';
 import useOnChange from '../../hooks/useOnChange';
+import useTopbar from '../../hooks/useTopbar';
+import NotifSoundToggle from '../../components/NotifSoundToggle';
 
 const SECTIONS = [
   { items: [
@@ -16,7 +18,6 @@ const SECTIONS = [
   ] },
   { title: 'Sertifikat', items: [
     { to: '/mitra/template-sertifikat', label: 'Template', icon: FileText },
-    { to: '/mitra/perbaikan-sertifikat', label: 'Perbaikan', icon: Award, match: ['/mitra/perbaikan-sertifikat', '/mitra/dokumen-pengganti'], badge: t => t.perbaikanAktif?.total },
     { to: '/mitra/tanda-tangan', label: 'Tanda Tangan', icon: Pencil, badge: t => t.menungguTtdSaya?.total },
   ] },
   { title: 'Analitik', items: [{ to: '/mitra/laporan', label: 'Laporan', icon: BarChart3 }] },
@@ -27,8 +28,6 @@ const pageTitles = {
   '/mitra/kegiatan-kerja-sama':  'Kegiatan Kerja Sama',
   '/mitra/peserta':              'Peserta',
   '/mitra/template-sertifikat':  'Template Sertifikat',
-  '/mitra/perbaikan-sertifikat': 'Perbaikan Sertifikat',
-  '/mitra/dokumen-pengganti':    'Dokumen Pengganti',
   '/mitra/tanda-tangan':         'Tanda Tangan',
   '/mitra/laporan':              'Laporan',
   '/mitra/profil':               'Profil',
@@ -70,6 +69,7 @@ export default function LayoutMitra() {
     pageTitles[location.pathname] ??
     Object.entries(pageTitles).find(([k]) => location.pathname.startsWith(k))?.[1] ??
     'Kegiatan Kerja Sama';
+  const hariIni = useTopbar(pageTitle);
 
   return (
     <div className={`mitra-shell${navClass}`}>
@@ -84,18 +84,18 @@ export default function LayoutMitra() {
           <div className="mitra-title-wrap">
             {navToggle}
             <div>
-              <span className="mitra-eyebrow">WORKSHOP UNAND</span>
-              <h1>{pageTitle}</h1>
+              
+              <p className="topbar-date">{hariIni}</p>
             </div>
           </div>
 
           <div className="mitra-top-actions">
-            {/* Notifikasi Perbaikan Icon & Popover */}
+            {/* Notifikasi */}
             <div className="mitra-notifications" ref={notifRef}>
               <button
                 className="mitra-icon-button"
-                aria-label="Notifikasi perbaikan"
-                title="Notifikasi perbaikan"
+                aria-label="Notifikasi"
+                title="Notifikasi"
                 aria-expanded={notifOpen}
                 onClick={() => {
                   setNotifOpen(prev => !prev);
@@ -108,7 +108,7 @@ export default function LayoutMitra() {
 
               {notifOpen && (
                 <div className="mitra-notification-popover">
-                  <h2>Notifikasi</h2>
+                  <h2 className="notif-pop-head"><span>Notifikasi</span><NotifSoundToggle /></h2>
                   {notifications.length === 0 && <p style={{ padding: '8px 4px', fontSize: 13, color: '#6b7280' }}>Belum ada notifikasi.</p>}
                   {notifications.map(n => (
                     <NavLink

@@ -1,12 +1,14 @@
-/** Alur tanda tangan elektronik: PIN, penguncian PIN, Mitra → Rektor → terbit, audit + hash, PDF & verifikasi */
+/** Alur tanda tangan elektronik: PIN, penguncian PIN, Mitra → Sekretariat → Rektor → Sekretariat kirim, nomor, stempel, audit + hash, PDF & verifikasi */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, api, loginAs, login, query, PIN } = require('./helpers');
 
 const SIGNATURE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+const STAMP = SIGNATURE;
 let submission;
 let mitra;
 let rektor;
+let sekretariat;
 
 before(async () => {
   await setup();
@@ -14,6 +16,7 @@ before(async () => {
   assert.ok(submission, 'seed harus memiliki pengajuan yang menunggu TTE mitra');
   mitra = await loginAs('mitra');
   rektor = await loginAs('rektor');
+  sekretariat = await loginAs('sekretariat');
 });
 after(teardown);
 
@@ -30,22 +33,55 @@ test('Rektor tidak bisa menandatangani sebelum Mitra', async () => {
   assert.equal(res.status, 422);
 });
 
-test('Mitra menandatangani → menunggu Rektor; tanda tangan tersimpan di disk; audit dengan hash dokumen', async () => {
-  const res = await api('POST', `/certificates/submissions/${submission.id}/sign`, { session: mitra, body: { pin: PIN, signature: SIGNATURE } });
+test('Mitra menandatangani (+stempel) → Sekretariat; tanda tangan tersimpan di disk; audit dengan hash dokumen', async () => {
+  const res = await api('POST', `/certificates/submissions/${submission.id}/sign`, { session: mitra, body: { pin: PIN, signature: SIGNATURE, stamp: STAMP } });
   assert.equal(res.status, 200, res.body.message);
-  const [s] = await query('SELECT status, mitra_signature FROM certificate_submissions WHERE id = ?', [submission.id]);
-  assert.equal(s.status, 'menunggu-rektor');
+  const [s] = await query('SELECT status, mitra_signature, mitra_stamp FROM certificate_submissions WHERE id = ?', [submission.id]);
+  assert.equal(s.status, 'menunggu-sekretariat');
   assert.match(s.mitra_signature, /^\/uploads\/signatures\//);
+  assert.match(s.mitra_stamp, /^\/uploads\/stamps\//);
   const [log] = await query("SELECT doc_hash, ip FROM audit_logs WHERE action = 'certificate.sign' AND entity_id = ? ORDER BY id DESC LIMIT 1", [submission.id]);
   assert.match(log.doc_hash, /^[0-9a-f]{64}$/);
   assert.ok(log.ip);
 });
 
-test('Rektor menandatangani → sertifikat terbit untuk peserta hadir', async () => {
+test('Rektor belum bisa TTD sebelum diteruskan Sekretariat; mode "sama" wajib berisi nomor', async () => {
+  assert.equal((await api('POST', `/certificates/submissions/${submission.id}/sign`, { session: rektor, body: { pin: PIN, signature: SIGNATURE } })).status, 422);
+  const bad = await api('POST', `/certificates/submissions/${submission.id}/forward`, { session: sekretariat, body: { nomorMode: 'sama', nomorFormat: '' } });
+  assert.equal(bad.status, 400);
+  assert.equal((await api('POST', `/certificates/submissions/${submission.id}/forward`, { session: mitra, body: {} })).status, 403);
+});
+
+test('Sekretariat menyimpan nomor urut lalu meneruskan ke Rektor', async () => {
+  const res = await api('POST', `/certificates/submissions/${submission.id}/forward`, { session: sekretariat, body: { nomorMode: 'urut', nomorFormat: '{n}/UJI/TTE/2026', nomorAwal: 7 } });
+  assert.equal(res.status, 200, res.body.message);
+  const [s] = await query('SELECT status, nomor_mode, nomor_format, nomor_awal, diteruskan_at FROM certificate_submissions WHERE id = ?', [submission.id]);
+  assert.equal(s.status, 'menunggu-rektor');
+  assert.equal(s.nomor_format, '{n}/UJI/TTE/2026');
+  assert.equal(Number(s.nomor_awal), 7);
+  assert.ok(s.diteruskan_at);
+});
+
+test('Rektor menandatangani → kembali ke Sekretariat (siap dikirim), belum terbit', async () => {
   const res = await api('POST', `/certificates/submissions/${submission.id}/sign`, { session: rektor, body: { pin: PIN, signature: SIGNATURE } });
   assert.equal(res.status, 200, res.body.message);
   const [s] = await query('SELECT status FROM certificate_submissions WHERE id = ?', [submission.id]);
+  assert.equal(s.status, 'siap-dikirim');
+  const [{ n }] = await query('SELECT COUNT(*) AS n FROM certificates WHERE workshop_id = ?', [submission.workshop_id]);
+  assert.equal(Number(n), 0);
+});
+
+test('Sekretariat mengirim → sertifikat terbit dengan nomor urut sesuai format', async () => {
+  const res = await api('POST', `/certificates/submissions/${submission.id}/send`, { session: sekretariat });
+  assert.equal(res.status, 200, res.body.message);
+  const [s] = await query('SELECT status, dikirim_at FROM certificate_submissions WHERE id = ?', [submission.id]);
   assert.equal(s.status, 'diterbitkan');
+  assert.ok(s.dikirim_at);
+  const nomor = (await query('SELECT nomor FROM certificates WHERE workshop_id = ? ORDER BY nomor', [submission.workshop_id])).map(r => r.nomor);
+  assert.ok(nomor.length > 0);
+  assert.equal(nomor[0], '007/UJI/TTE/2026');
+  assert.equal(new Set(nomor).size, nomor.length);
+  assert.equal((await api('POST', `/certificates/submissions/${submission.id}/send`, { session: sekretariat })).status, 422);
   const [{ n }] = await query('SELECT COUNT(*) AS n FROM certificates WHERE workshop_id = ?', [submission.workshop_id]);
   assert.ok(Number(n) > 0);
   const [issue] = await query("SELECT description FROM audit_logs WHERE action = 'certificate.issue' AND entity_id = ?", [submission.id]);

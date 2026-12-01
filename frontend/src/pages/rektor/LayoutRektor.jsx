@@ -8,12 +8,13 @@ import { useMobileNav } from '../../components/MobileNav';
 import Sidebar from '../../components/Sidebar';
 import { PageLoader } from '../../components/RequireRole';
 import useOnChange from '../../hooks/useOnChange';
+import useTopbar from '../../hooks/useTopbar';
+import NotifSoundToggle from '../../components/NotifSoundToggle';
 
 const SECTIONS = [
   { title: 'Tanda Tangan', items: [
     { to: '/rektor/pengajuan', label: 'Pengajuan', icon: FileText,
-      match: ['/rektor/pengajuan', '/rektor/sertifikat-perbaikan', '/rektor/dokumen-pengganti'],
-      badge: t => (t.menungguTtdSaya?.total || 0) + (t.penggantiTertunda?.total || 0) },
+      badge: t => t.menungguTtdSaya?.total || 0 },
     { to: '/rektor/riwayat', label: 'Riwayat', icon: Clock },
   ] },
 ];
@@ -21,7 +22,6 @@ const SECTIONS = [
 
 const pageTitles = {
   '/rektor/pengajuan':            'Pengajuan Sertifikat',
-  '/rektor/sertifikat-perbaikan': 'Sertifikat Hasil Perbaikan',
   '/rektor/riwayat':              'Riwayat Tanda Tangan',
   '/rektor/profil':               'Profil',
 };
@@ -59,13 +59,10 @@ export default function LayoutRektor() {
   }, [notifOpen]);
 
   const isDetail = location.pathname.includes('/pengajuan/') || location.pathname.includes('/riwayat/');
-  const isDokumenPengganti = location.pathname.includes('/dokumen-pengganti/') || location.pathname.includes('/sertifikat-perbaikan');
-  
-  const pageTitle = isDokumenPengganti
-    ? 'Sertifikat Hasil Perbaikan'
-    : isDetail
+  const pageTitle = isDetail
     ? 'Detail Kegiatan'
     : (pageTitles[location.pathname] ?? 'Portal Rektor');
+  const hariIni = useTopbar(pageTitle);
 
   return (
     <div className={`app-layout role-rektor${navClass}`}>
@@ -80,8 +77,8 @@ export default function LayoutRektor() {
         <header className="top-header">
           <div className="top-header-left">
             {navToggle}
-            <span className="top-header-crumb">WORKSHOP UNAND</span>
-            <h1 className="top-header-title">{pageTitle}</h1>
+            
+            <p className="topbar-date">{hariIni}</p>
           </div>
 
           <div className="top-header-right">
@@ -102,7 +99,7 @@ export default function LayoutRektor() {
 
               {notifOpen && (
                 <div className="header-notif-popover">
-                  <h2>Notifikasi</h2>
+                  <h2 className="notif-pop-head"><span>Notifikasi</span><NotifSoundToggle /></h2>
                   {notifications.length === 0 && <p style={{ padding: '8px 4px', fontSize: 13, color: '#6b7280' }}>Belum ada notifikasi.</p>}
                   {notifications.map(n => (
                     <NavLink

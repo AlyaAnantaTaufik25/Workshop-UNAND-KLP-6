@@ -1,7 +1,7 @@
 /** Sertifikat susulan: peserta yang divalidasi hadir SETELAH sertifikat kegiatan terbit */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { setup, teardown, api, loginAs, query } = require('./helpers');
+const { setup, teardown, api, loginAs, query, createPeserta } = require('./helpers');
 
 let humas;
 let workshop;
@@ -19,8 +19,8 @@ before(async () => {
 after(teardown);
 
 async function latePending(email) {
-  const reg = await api('POST', '/auth/register', { origin: null, body: { nama: `Peserta ${email}`, email, password: 'rahasia123' } });
-  const userId = reg.body.data.user.id;
+  const reg = await createPeserta(`Peserta ${email}`, email);
+  const userId = reg.user.id;
   const r = await query("INSERT INTO registrations (workshop_id, user_id, status) VALUES (?, ?, 'selesai')", [workshop.id, userId]);
   const a = await query("INSERT INTO attendances (registration_id, tanggal, status, method) VALUES (?, CURDATE(), 'pending', 'upload')", [r.insertId]);
   return { userId, attendanceId: a.insertId };

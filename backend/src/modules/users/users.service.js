@@ -1,4 +1,5 @@
 const bcrypt = require('bcryptjs');
+const { audit } = require('../../services/audit.service');
 const { parsePage, pageResult } = require('../../utils/pagination.util');
 const usersRepository = require('./users.repository');
 const { notFound, badRequest, conflict, forbidden } = require('../../utils/http.util');
@@ -58,6 +59,8 @@ class UsersService {
     if (body.role !== undefined) {
       const role = await this.repository.roleByCodeOrName(body.role);
       if (!role) throw badRequest('Role tidak dikenal');
+      // Akun Humas hanya satu (akun institusi "Humas UNAND")
+      if (role.code === 'humas') throw badRequest('Akun Humas hanya satu (Humas UNAND) dan tidak dapat ditambah');
       data.role_id = role.id;
     }
     if (body.instansi !== undefined) {
@@ -69,6 +72,16 @@ class UsersService {
       data.password_hash = await bcrypt.hash(String(body.password), 10);
     }
     return data;
+  }
+
+  /** Humas mereset kata sandi pengguna ke bawaan; pengguna wajib menggantinya setelah masuk */
+  async resetPassword(id, user) {
+    const u = await this.repository.findById(id);
+    if (!u) throw notFound('Pengguna tidak ditemukan');
+    if (u.id === user.id) throw badRequest('Gunakan menu Profil untuk mengganti kata sandi akun Anda sendiri');
+    await this.repository.update(id, { password_hash: await bcrypt.hash(DEFAULT_PASSWORD, 10), must_change_password: 1, login_failed_count: 0, login_locked_until: null });
+    await audit({ action: 'auth.password_reset', entity: 'user', entityId: u.id, description: `Kata sandi ${u.nama} (${u.email}) direset ke bawaan oleh Humas` });
+    return { ...(await this.get(id)), kataSandiBawaan: DEFAULT_PASSWORD };
   }
 
   async create(body) {
@@ -85,9 +98,11 @@ class UsersService {
   }
 
   async update(id, body, user) {
-    await this.get(id, user);
+    const target = await this.get(id, user);
     // Selain humas hanya boleh mengubah data dasar miliknya sendiri
-    const allowed = user.role === 'humas' ? body : { nama: body.nama, telepon: body.telepon };
+    const allowed = user.role === 'humas' ? { ...body } : { nama: body.nama, telepon: body.telepon };
+    // Peran akun Humas (satu-satunya) tidak diubah lewat form ini
+    if (target.role === 'Humas' || target.roleCode === 'humas') delete allowed.role;
     try {
       await this.repository.update(id, await this.toColumns(allowed));
     } catch (err) {

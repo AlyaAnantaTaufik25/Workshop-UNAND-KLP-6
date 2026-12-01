@@ -32,6 +32,8 @@ class WorkshopsController {
     return successResponse(res, 'Status kegiatan diperbarui', data);
   };
 
+  meetingLink = async (req, res) => successResponse(res, 'Link pertemuan diperbarui', await this.service.updateMeetingLink(req.params.id, req.body.meetingUrl, req.user));
+
   remove = async (req, res) => {
     await this.service.remove(req.params.id, req.user);
     return successResponse(res, 'Kegiatan berhasil dihapus', null);

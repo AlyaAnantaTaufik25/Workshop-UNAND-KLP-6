@@ -112,12 +112,20 @@ export const statusConfig = {
     label: 'Menunggu TTD',
     className: 'mitra-badge mitra-badge-menunggu',
   },
+  'menunggu-sekretariat': {
+    label: 'Di Sekretariat Rektor',
+    className: 'mitra-badge mitra-badge-diproses',
+  },
+  'siap-dikirim': {
+    label: 'Siap Dikirim',
+    className: 'mitra-badge mitra-badge-diproses',
+  },
   'menunggu-rektor': {
     label: 'Menunggu Rektor',
     className: 'mitra-badge mitra-badge-diproses',
   },
   'diterbitkan': {
-    label: 'Diterbitkan',
+    label: 'Terkirim ke Peserta',
     className: 'mitra-badge mitra-badge-sudah-ttd',
   },
   'sudah-ditandatangani': {

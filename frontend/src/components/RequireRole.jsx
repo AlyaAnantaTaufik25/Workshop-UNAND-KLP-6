@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { ROLE_HOME, useAuth } from '../context/AuthContext';
+import WajibGantiSandi from './WajibGantiSandi';
 
 /**
  * Melindungi portal per role. Belum login -> ke halaman masuk;
@@ -12,6 +13,8 @@ export default function RequireRole({ role, children }) {
   if (checking) return <PageLoader label="Memeriksa sesi…" />;
   if (!user) return <Navigate to="/" replace state={{ from: location.pathname + location.search }} />;
   if (user.role !== role) return <Navigate to={ROLE_HOME[user.role] || '/'} replace />;
+  // Kata sandi baru saja direset Humas → wajib membuat kata sandi baru dulu
+  if (user.wajibGantiSandi) return <WajibGantiSandi />;
   return children;
 }
 

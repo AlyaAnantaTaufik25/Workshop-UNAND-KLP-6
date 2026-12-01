@@ -79,6 +79,19 @@ app.get('/', (req, res) => {
   });
 });
 
+// Real-time: setiap perubahan data yang berhasil disiarkan ke klien (SSE event "change")
+const realtime = require('./services/realtime.service');
+const NO_BROADCAST = /^\/(auth|notifications|health)(\/|$)/;
+app.use(prefix, (req, res, next) => {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method) || NO_BROADCAST.test(req.path)) return next();
+  res.on('finish', () => {
+    if (res.statusCode >= 400) return;
+    const resource = req.path.split('/').filter(Boolean)[0] || 'data';
+    realtime.broadcast('change', { resource, method: req.method, by: req.user?.id || null, at: Date.now() });
+  });
+  return next();
+});
+
 app.use(prefix, apiRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);

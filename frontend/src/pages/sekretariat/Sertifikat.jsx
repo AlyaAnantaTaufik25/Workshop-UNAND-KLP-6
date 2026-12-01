@@ -1,25 +1,15 @@
 
 import { useNavigate } from 'react-router-dom';
-import { Search, AlertTriangle, Inbox } from 'lucide-react';
+import { Search, Inbox } from 'lucide-react';
 import { usePortalData } from '../../context/PortalData';
 import { usePagination } from '../../components/Pagination';
 import Select from '../../components/Select';
 import PageHeader from '../../components/PageHeader';
 import useUrlState from '../../hooks/useUrlState';
-
-const ttdLabel = {
-  'menunggu-rektor': 'Menunggu Rektor',
-  'menunggu-mitra':  'Menunggu Mitra',
-  'diterbitkan':     'Diterbitkan',
-};
-const ttdClass = {
-  'menunggu-rektor': 'badge badge-orange',
-  'menunggu-mitra':  'badge badge-amber',
-  'diterbitkan':     'badge badge-green',
-};
+import { sertStatusLabel as ttdLabel, sertStatusClass as ttdClass } from './utils/sertifikatStatus';
 
 export default function Sertifikat() {
-  const { sertifikatData, dokumenPengganti } = usePortalData();
+  const { sertifikatData } = usePortalData();
   const navigate = useNavigate();
   const [search, setSearch]                 = useUrlState('q');
   const [filterJenis, setFilterJenis]       = useUrlState('jenis');
@@ -29,8 +19,9 @@ export default function Sertifikat() {
   const filteredSert = sertifikatData.filter(s => {
     const matchSearch = s.namaKegiatan.toLowerCase().includes(search.toLowerCase());
     const matchJenis  = filterJenis  ? s.jenis === filterJenis : true;
+    const matchKegiatan = filterKegiatan ? String(s.id) === String(filterKegiatan) : true;
     const matchStatus = filterStatus ? s.statusTandaTangan === filterStatus : true;
-    return matchSearch && matchJenis && matchStatus;
+    return matchSearch && matchJenis && matchKegiatan && matchStatus;
   });
   // Paginasi tabel
   const { pageItems: pg_filteredSert, pager: pager_filteredSert } = usePagination(filteredSert, 10);
@@ -39,12 +30,7 @@ export default function Sertifikat() {
     <div>
       <PageHeader
         title="Sertifikat"
-        description="Periksa dokumen dan urutan tanda tangan sebelum sertifikat diterbitkan."
-        actions={
-          <button type="button" className="ui-btn ui-btn--warning" onClick={() => navigate('/sekretariat/sertifikat-perbaikan')}>
-            <AlertTriangle size={16} /> Sertifikat perlu diperbaiki <span className="ui-btn-count">{dokumenPengganti.length}</span>
-          </button>
-        }
+        description="Periksa nomor & template, teruskan ke Rektor, lalu kirim sertifikat ke peserta."
       />
 
       {/* ── Filter Bar ── */}
@@ -71,9 +57,7 @@ export default function Sertifikat() {
         </Select>
         <Select className="filter-select" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
           <option value="">Semua status</option>
-          <option value="menunggu-rektor">Menunggu Rektor</option>
-          <option value="menunggu-mitra">Menunggu Mitra</option>
-          <option value="diterbitkan">Diterbitkan</option>
+          {Object.entries(ttdLabel).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </Select>
       </div>
 

@@ -7,7 +7,7 @@
  *  - konten utama tampil (bukan layar kosong),
  *  - tidak ada gulir horizontal di layar HP (tabel menjadi kartu),
  *  - alur penting: login via form, kembali ke halaman asal setelah login,
- *    detail & tanda tangan Mitra, tanda tangan Rektor, detail perbaikan Mitra.
+ *    detail & tanda tangan Mitra, tanda tangan Rektor.
  *
  * Prasyarat: backend (npm run dev di /backend) & frontend (npm run dev) berjalan,
  * database sudah di-seed. Memakai Chrome/Edge yang terpasang (tanpa unduh browser).
@@ -55,14 +55,14 @@ const CHROME_CANDIDATES = [
 const executablePath = CHROME_CANDIDATES.find(p => fs.existsSync(p));
 
 const ROUTES = {
-  peserta: ['/peserta/beranda', '/peserta/cari-workshop', '/peserta/workshop-saya', '/peserta/sertifikat', '/peserta/sertifikat/perbaikan', '/peserta/profil'],
-  humas: ['/humas/ringkasan', '/humas/kelola-kegiatan', '/humas/kelola-kegiatan/1', '/humas/kelola-kegiatan/1?tab=presensi', '/humas/kelola-mitra', '/humas/kelola-gedung', '/humas/kelola-pengguna', '/humas/template-sertifikat', '/humas/perbaikan-sertifikat', '/humas/laporan', '/humas/log-audit', '/humas/profil'],
-  sekretariat: ['/sekretariat/dashboard', '/sekretariat/kegiatan', '/sekretariat/kegiatan/1', '/sekretariat/presensi', '/sekretariat/sertifikat', '/sekretariat/sertifikat-perbaikan', '/sekretariat/log-audit', '/sekretariat/profil'],
-  rektor: ['/rektor/pengajuan', '/rektor/pengajuan/1', '/rektor/riwayat', '/rektor/sertifikat-perbaikan', '/rektor/profil'],
-  mitra: ['/mitra/kegiatan-kerja-sama', '/mitra/kegiatan-kerja-sama/1', '/mitra/peserta', '/mitra/template-sertifikat', '/mitra/perbaikan-sertifikat', '/mitra/tanda-tangan', '/mitra/laporan', '/mitra/profil'],
+  peserta: ['/peserta/beranda', '/peserta/cari-workshop', '/peserta/workshop-saya', '/peserta/sertifikat', '/peserta/profil'],
+  humas: ['/humas/ringkasan', '/humas/kelola-kegiatan', '/humas/kelola-kegiatan/1', '/humas/kelola-kegiatan/1?tab=presensi', '/humas/kelola-mitra', '/humas/kelola-gedung', '/humas/kelola-pengguna', '/humas/template-sertifikat', '/humas/laporan', '/humas/log-audit', '/humas/profil'],
+  sekretariat: ['/sekretariat/dashboard', '/sekretariat/kegiatan', '/sekretariat/kegiatan/1', '/sekretariat/presensi', '/sekretariat/sertifikat', '/sekretariat/log-audit', '/sekretariat/profil'],
+  rektor: ['/rektor/pengajuan', '/rektor/pengajuan/1', '/rektor/riwayat', '/rektor/profil'],
+  mitra: ['/mitra/kegiatan-kerja-sama', '/mitra/kegiatan-kerja-sama/1', '/mitra/peserta', '/mitra/template-sertifikat', '/mitra/tanda-tangan', '/mitra/laporan', '/mitra/profil'],
 };
 // Halaman bertabel yang dicek juga di layar HP
-const MOBILE = [['sekretariat', '/sekretariat/sertifikat'], ['humas', '/humas/kelola-kegiatan'], ['mitra', '/mitra/laporan'], ['rektor', '/rektor/riwayat'], ['peserta', '/peserta/sertifikat/perbaikan']];
+const MOBILE = [['sekretariat', '/sekretariat/sertifikat'], ['humas', '/humas/kelola-kegiatan'], ['mitra', '/mitra/laporan'], ['rektor', '/rektor/riwayat'], ['peserta', '/peserta/sertifikat']];
 
 const results = [];
 const record = (name, ok, detail = '') => {
@@ -189,11 +189,6 @@ async function run() {
       record('Mitra: tampilan tanda tangan (kanvas) terbuka', canvas > 0 && errors.length === 0, errors.join(' | '));
     } else record('Mitra: tombol tanda tangan tersedia', false, `pengajuan ${waiting.id} tidak menunggu TTD`);
 
-    await visit(page, errors, '/mitra/perbaikan-sertifikat');
-    await page.getByRole('button', { name: /Lihat Detail/ }).first().click();
-    await page.waitForTimeout(400);
-    const perbaikanOk = await page.getByText(/Detail Pengajuan/).first().isVisible().catch(() => false);
-    record('Mitra: detail pengajuan perbaikan terbuka', perbaikanOk && errors.length === 0, errors.join(' | '));
     await ctx.close();
   }
   {
@@ -209,6 +204,20 @@ async function run() {
       const canvas = await page.locator('canvas').count();
       record('Rektor: tampilan tanda tangan (kanvas) terbuka', canvas > 0 && errors.length === 0, errors.join(' | '));
     } else record('Rektor: ada pengajuan menunggu TTE', false, 'seed tidak berisi pengajuan menunggu-rektor');
+    await ctx.close();
+  }
+  {
+    const ctx = await contextFor(browser, 'sekretariat');
+    const page = await ctx.newPage();
+    const errors = watch(page);
+    const subs = await apiGet(ctx.token, '/certificates/submissions');
+    const periksa = subs.find(s => s.status === 'menunggu-sekretariat');
+    if (periksa) {
+      await visit(page, errors, `/sekretariat/sertifikat/${periksa.id}`);
+      const nomorOk = await page.getByText('Nomor sertifikat').first().isVisible().catch(() => false);
+      const teruskanOk = await page.getByRole('button', { name: /Teruskan ke Rektor/ }).isVisible().catch(() => false);
+      record('Sekretariat: isian nomor & tombol "Teruskan ke Rektor"', nomorOk && teruskanOk && errors.length === 0, errors.join(' | '));
+    } else record('Sekretariat: ada pengajuan untuk diperiksa', false, 'seed tidak berisi pengajuan menunggu-sekretariat');
     await ctx.close();
   }
 

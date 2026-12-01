@@ -15,6 +15,7 @@ router.get('/:id', optionalAuth, asyncHandler(c.detail));
 router.post('/', authenticate, authorizeRoles('humas'), validate(v.create), asyncHandler(c.create));
 router.put('/:id', authenticate, authorizeRoles('humas'), asyncHandler(c.update));
 router.patch('/:id/status', authenticate, authorizeRoles('humas'), asyncHandler(c.updateStatus));
+router.patch('/:id/meeting-link', authenticate, authorizeRoles('humas', 'mitra'), asyncHandler(c.meetingLink));
 router.delete('/:id', authenticate, authorizeRoles('humas'), asyncHandler(c.remove));
 
 module.exports = router;

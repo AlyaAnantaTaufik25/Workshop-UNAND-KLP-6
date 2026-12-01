@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   Briefcase,
   Users,
-  Plus,
   Eye,
   Pencil,
   Trash2,
@@ -15,8 +14,8 @@ import useApi from '../../hooks/useApi';
 import { reportsApi } from '../../api';
 import { PageLoader, ErrorNotice } from '../../components/RequireRole';
 import { dialog } from '../../components/Dialog';
-import { DashHero, StatTile, TaskPanel, TrendChart, RateBars, ListCard, PipelineCard } from '../../components/Dashboard';
-import { ClipboardCheck, FilePenLine, FileSignature, UserCheck, Award } from 'lucide-react';
+import { DashHero, StatTile, TaskPanel, TrendChart, RateBars, ListCard } from '../../components/Dashboard';
+import { ClipboardCheck, FileSignature, UserCheck, Award } from 'lucide-react';
 import { useCurrentUser } from '../../context/AuthContext';
 
 // ─── helpers ────────────────────────────────────────────
@@ -82,13 +81,9 @@ export default function RingkasanHumas() {
 
         <div className="dash-page">
           <DashHero
-            title={`Selamat datang, ${user.nama?.split(' ')[0] || 'Humas'}`}
+            title={`Selamat datang, ${user.nama || 'Humas UNAND'}`}
             subtitle="Kelola kegiatan, presensi, dan sertifikat Workshop Universitas Andalas."
-          >
-            <button className="humas-tambah-btn" onClick={() => { setEditTarget(null); setShowTambah(true); }}>
-              <Plus size={15} /> Tambah Kegiatan
-            </button>
-          </DashHero>
+          />
 
           <div className="dash-grid-4">
             <StatTile icon={Briefcase} label="Total kegiatan" value={totalKegiatan} hint={summary ? `${summary.kegiatanBerlangsung} sedang berlangsung` : null} to="/humas/kelola-kegiatan" />
@@ -111,15 +106,6 @@ export default function RingkasanHumas() {
                           <span className="dash-item-main"><strong>{item.nama}</strong><small>{item.tanggal}</small></span>
                           <span className="dash-item-num">{item.jumlah}</span>
                         </Link>
-                      ),
-                    },
-                    {
-                      key: 'perbaikan', icon: FilePenLine, tone: 'info', title: 'Perbaikan sertifikat masuk', unit: 'pengajuan',
-                      total: dash.tasks.perbaikanAktif.total, items: dash.tasks.perbaikanAktif.items,
-                      to: '/humas/perbaikan-sertifikat', actionLabel: 'Proses',
-                      doneText: 'tidak ada pengajuan perbaikan yang menunggu',
-                      renderItem: item => (
-                        <span className="dash-item-main"><strong>{item.nama}</strong><small>{item.kegiatan}</small></span>
                       ),
                     },
                     {
@@ -148,7 +134,6 @@ export default function RingkasanHumas() {
                     </li>
                   ))}
                 </ListCard>
-                <PipelineCard pipeline={dash.pipeline} vertical />
                 <RateBars data={dash.kehadiran} limit={5} subtitle="Kegiatan dengan kehadiran tertinggi" linkTo={r => `/humas/kelola-kegiatan/${r.id}`} />
               </aside>
             </div>

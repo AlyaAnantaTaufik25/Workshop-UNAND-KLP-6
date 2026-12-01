@@ -2459,3 +2459,8 @@ input, select, textarea {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.badge-purple {
+  background: #f1ecfd;
+  color: #6d28d9;
+}

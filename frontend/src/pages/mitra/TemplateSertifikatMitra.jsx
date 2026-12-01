@@ -21,6 +21,7 @@ import { toast } from '../../components/Dialog';
 import Select from '../../components/Select';
 import useUrlState from '../../hooks/useUrlState';
 import useOnChange from '../../hooks/useOnChange';
+import NomorSertifikatFields from '../../components/NomorSertifikatFields';
 
 
 const statusConfig = {
@@ -29,7 +30,7 @@ const statusConfig = {
   'diterbitkan':   { label: 'Diterbitkan',   className: 'mitra-badge-status mitra-badge-status--gray' },
 };
 
-const defaultForm = { id: null, nama: '', kegiatanTerkait: '', berkas: null, berkasNama: '' };
+const defaultForm = { id: null, nama: '', kegiatanTerkait: '', berkas: null, berkasNama: '', nomorMode: 'urut', nomorFormat: '', nomorAwal: 1 };
 
 export default function TemplateSertifikatMitra() {
   const { mitraTemplates, mitraKegiatan, reload } = usePortalData();
@@ -75,6 +76,7 @@ export default function TemplateSertifikatMitra() {
       kegiatanTerkait: item.kegiatanTerkait || '',
       berkas: null,
       berkasNama: `${item.nama}.pdf`,
+      nomorMode: item.nomorMode || 'urut', nomorFormat: item.nomorFormat || '', nomorAwal: item.nomorAwal || 1,
     });
     setIsEdit(true);
     setViewMode('form');
@@ -95,6 +97,7 @@ export default function TemplateSertifikatMitra() {
       const body = {
         nama: form.nama,
         kegiatanTerkait: form.kegiatanTerkait,
+        nomorMode: form.nomorMode, nomorFormat: form.nomorFormat, nomorAwal: form.nomorAwal,
         ...(form.berkas ? { berkas: await readFileAsDataUrl(form.berkas), berkasNama: form.berkasNama } : {}),
       };
       if (isEdit && form.id) await certificatesApi.updateTemplate(form.id, body);
@@ -233,6 +236,10 @@ export default function TemplateSertifikatMitra() {
             <div className="mitra-profil-divider" style={{ margin: '28px 0 24px 0' }} />
 
             {/* Bagian 2: Unggah Berkas PDF */}
+            <div className="tpl-nomor-mitra">
+              <NomorSertifikatFields value={form} onChange={v => setForm(prev => ({ ...prev, ...v }))} />
+            </div>
+
             <div style={{ marginBottom: 14 }}>
               <h3 style={{ fontSize: 15, fontWeight: 700, color: '#111827', margin: '0 0 4px 0' }}>
                 Berkas Desain Sertifikat {!isEdit && <span style={{ color: '#111827' }}>*</span>}

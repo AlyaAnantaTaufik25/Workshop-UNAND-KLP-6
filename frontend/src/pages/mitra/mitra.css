@@ -1585,3 +1585,13 @@
   color: var(--mitra-muted);
   gap: 10px;
 }
+
+/* Penomoran sertifikat pada form template mitra */
+.tpl-nomor-mitra { margin-bottom: 18px; }
+
+/* Presensi per hari + presensi manual */
+.mitra-presensi-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.mitra-presensi-bar .ui-select, .mitra-presensi-bar select { min-width: 260px; }
+.mitra-presensi-sum { font-size: 13px; font-weight: 600; color: #1a7f45; }
+.mitra-presensi-note { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: #f3faf6; border: 1px solid #cfe3d6; font-size: 13px; color: #33433a; }
+.mitra-btn--sm { min-height: 32px; padding: 0 10px; font-size: 12.5px; gap: 6px; }

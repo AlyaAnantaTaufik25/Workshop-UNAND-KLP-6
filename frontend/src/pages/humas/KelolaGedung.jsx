@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Search, Plus, X, Eye, Pencil, Trash2, MapPin, Navigation, Compass, Inbox } from 'lucide-react';
-import LeafletGeofencePicker from './components/LeafletGeofencePicker';
+import { Search, Plus, X, Eye, Pencil, Trash2, MapPin, Inbox } from 'lucide-react';
 import useCrud from '../../hooks/useCrud';
 import { locationsApi } from '../../api';
 import { PageLoader, ErrorNotice } from '../../components/RequireRole';
@@ -8,6 +7,7 @@ import { usePagination, IconAction } from '../../components/Pagination';
 import { dialog } from '../../components/Dialog';
 import BackButton from '../../components/BackButton';
 import useUrlState from '../../hooks/useUrlState';
+import MapPicker from '../../components/MapPicker';
 
 const defaultForm = {
   gedung: '',
@@ -26,7 +26,8 @@ export default function KelolaGedung() {
   // Modals state
   const [showTambah, setShowTambah] = useState(false);
   const [tambahForm, setTambahForm] = useState(defaultForm);
-  const [showMapPicker, setShowMapPicker] = useState(false);
+  // Peta pemilih titik: 'tambah' | 'edit' | null
+  const [mapTarget, setMapTarget] = useState(null);
 
   const [detailData, setDetailData] = useState(null);
 
@@ -281,7 +282,7 @@ export default function KelolaGedung() {
               <div style={{ marginTop: 4 }}>
                 <button
                   type="button"
-                  onClick={() => setShowMapPicker(true)}
+                  onClick={() => setMapTarget('tambah')}
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -359,212 +360,13 @@ export default function KelolaGedung() {
       {/* ────────────────────────────────────────────────────────── */}
       {/* 1.1 MODAL TITIK PUSAT & RADIUS GEOFENCE (LEAFLET MAP)    */}
       {/* ────────────────────────────────────────────────────────── */}
-      {showMapPicker && (
-        <div className="modal-overlay" onClick={() => setShowMapPicker(false)} style={{ zIndex: 1050 }}>
-          <div
-            className="modal-box"
-            style={{ maxWidth: 580, width: '100%', borderRadius: 12, padding: 0, overflow: 'hidden', background: '#fff' }}
-            onClick={e => e.stopPropagation()}
-          >
-            {/* Header */}
-            <div style={{ padding: '16px 20px 12px', borderBottom: '1px solid #f1f5f9' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#1f2937', margin: 0 }}>
-                  Titik Pusat & Radius Geofence Gedung (Leaflet Map)
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setShowMapPicker(false)}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--gray-500, #6b7280)' }}
-                 aria-label="Tutup">
-                  <X size={18} />
-                </button>
-              </div>
-            </div>
-
-            {/* Sub-bar Hijau */}
-            <div
-              style={{
-                background: '#f0fdf4',
-                padding: '9px 18px',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                borderBottom: '1px solid #dcfce7',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#15803d', fontWeight: 600, fontSize: '12.5px' }}>
-                <Compass size={15} />
-                <span>Tentukan Koordinat Gedung pada Peta</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ fontSize: '11.5px', color: '#16a34a' }}>
-                  Klik peta atau geser pin untuk menentukan titik
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (navigator.geolocation) {
-                      navigator.geolocation.getCurrentPosition(
-                        (pos) => {
-                          setTambahForm(prev => ({
-                            ...prev,
-                            lat: pos.coords.latitude.toFixed(6),
-                            lng: pos.coords.longitude.toFixed(6),
-                          }));
-                        },
-                        () => {
-                          // Fallback default kampus unand
-                          setTambahForm(prev => ({
-                            ...prev,
-                            lat: '-0.914488',
-                            lng: '100.466542',
-                          }));
-                        }
-                      );
-                    } else {
-                      setTambahForm(prev => ({
-                        ...prev,
-                        lat: '-0.914488',
-                        lng: '100.466542',
-                      }));
-                    }
-                  }}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 5,
-                    padding: '4px 10px',
-                    background: '#fff',
-                    borderRadius: 5,
-                    border: '1px solid #bbf7d0',
-                    color: '#15803d',
-                    fontSize: '11.5px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <Navigation size={12} />
-                  <span>Lokasi Saya</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Peta Asli Leaflet OSM */}
-            <div style={{ position: 'relative' }}>
-              <LeafletGeofencePicker
-                lat={tambahForm.lat}
-                lng={tambahForm.lng}
-                radius={tambahForm.radius}
-                onLocationChange={(newLat, newLng) => {
-                  setTambahForm(prev => ({
-                    ...prev,
-                    lat: newLat,
-                    lng: newLng,
-                  }));
-                }}
-              />
-            </div>
-
-            {/* Bottom Info Bar: KOORDINAT, RADIUS, & Slider */}
-            <div
-              style={{
-                padding: '12px 18px',
-                background: '#fff',
-                borderTop: '1px solid #f1f5f9',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: 10,
-              }}
-            >
-              <div>
-                <div style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--gray-500, #6b7280)', fontWeight: 700, letterSpacing: 0.5 }}>
-                  KOORDINAT
-                </div>
-                <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#111827', marginTop: 2, fontFamily: 'monospace' }}>
-                  {tambahForm.lat || '-0.914488'}, {tambahForm.lng || '100.466542'}
-                </div>
-              </div>
-
-              <div>
-                <div style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--gray-500, #6b7280)', fontWeight: 700, letterSpacing: 0.5 }}>
-                  RADIUS GEOFENCE
-                </div>
-                <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#15803d', marginTop: 2 }}>
-                  {tambahForm.radius || 50} meter
-                </div>
-              </div>
-
-              {/* Slider Radius */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: '12px', color: '#4b5563', fontWeight: 500 }}>Ubah Radius:</span>
-                <input
-                  type="range"
-                  min="20"
-                  max="200"
-                  step="5"
-                  value={tambahForm.radius || 50}
-                  onChange={e => setTambahForm(prev => ({ ...prev, radius: Number(e.target.value) }))}
-                  style={{
-                    accentColor: '#15803d',
-                    cursor: 'pointer',
-                    width: 100,
-                  }}
-                />
-                <span style={{ fontSize: '12px', fontWeight: 700, color: '#111827', minWidth: 28 }}>
-                  {tambahForm.radius || 50}m
-                </span>
-              </div>
-            </div>
-
-            {/* Tombol Batal & Terapkan Sesuai Gambar */}
-            <div
-              style={{
-                padding: '10px 18px 14px',
-                background: '#fafafa',
-                borderTop: '1px solid #f1f5f9',
-                display: 'flex',
-                justifyContent: 'flex-end',
-                gap: 8,
-              }}
-            >
-              <button
-                type="button"
-                onClick={() => setShowMapPicker(false)}
-                style={{
-                  padding: '7px 16px',
-                  borderRadius: 7,
-                  border: '1px solid #d1d5db',
-                  background: '#fff',
-                  color: '#374151',
-                  fontSize: '12.5px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowMapPicker(false)}
-                style={{
-                  padding: '7px 18px',
-                  borderRadius: 7,
-                  border: 'none',
-                  background: '#0f172a',
-                  color: '#fff',
-                  fontSize: '12.5px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                Tambah Gedung
-              </button>
-            </div>
-          </div>
-        </div>
+      {mapTarget && (
+        <MapPicker
+          title={mapTarget === 'edit' ? 'Ubah titik & radius geofence' : 'Tentukan titik & radius geofence'}
+          value={mapTarget === 'edit' ? editForm : tambahForm}
+          onClose={() => setMapTarget(null)}
+          onApply={v => { (mapTarget === 'edit' ? setEditForm : setTambahForm)(prev => ({ ...prev, ...v })); setMapTarget(null); }}
+        />
       )}
 
       {/* ────────────────────────────────────────────────────────── */}
@@ -781,6 +583,13 @@ export default function KelolaGedung() {
                   />
                 </div>
               </div>
+            </div>
+
+            <div className="gedung-map-row">
+              <button type="button" className="ui-btn" onClick={() => setMapTarget('edit')}>
+                <MapPin size={15} /> Ubah titik & radius di peta
+              </button>
+              {editForm.lat && editForm.lng && <span>Titik: {editForm.lat}, {editForm.lng} · radius {editForm.radius || 100} m</span>}
             </div>
 
             <div

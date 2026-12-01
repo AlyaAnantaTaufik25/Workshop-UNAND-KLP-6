@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Search, Plus, Eye, Pencil, X, UserX, UserCheck, Inbox } from 'lucide-react';
+import { Search, Plus, Eye, Pencil, X, UserX, UserCheck, Inbox, KeyRound } from 'lucide-react';
+import { dialog } from '../../components/Dialog';
 import useCrud from '../../hooks/useCrud';
 import { usersApi } from '../../api';
 import { PageLoader, ErrorNotice } from '../../components/RequireRole';
@@ -10,6 +11,8 @@ import useUrlState from '../../hooks/useUrlState';
 import useDebouncedValue from '../../hooks/useDebouncedValue';
 
 const roleOptions = ['Peserta', 'Humas', 'Sekretariat Rektor', 'Mitra', 'Rektor'];
+// Akun Humas hanya satu (akun institusi) — tidak bisa dipilih saat menambah/mengubah akun
+const roleInputOptions = roleOptions.filter(r => r !== 'Humas');
 const defaultForm = { nama: '', email: '', role: 'Peserta', status: 'Aktif' };
 
 export default function KelolaPengguna() {
@@ -36,6 +39,20 @@ export default function KelolaPengguna() {
   const filtered = pengguna;
   const pg_filtered = pengguna;
   const pager_filtered = <Pagination page={meta.page} pages={meta.pages} total={meta.total} pageSize={meta.limit} onChange={n => setPage(String(n))} />;
+
+  // Reset kata sandi ke bawaan; pengguna wajib membuat kata sandi baru saat masuk
+  const handleResetSandi = async p => {
+    const ok = await dialog.confirm({
+      title: `Reset kata sandi ${p.nama}?`,
+      message: 'Kata sandi akan dikembalikan ke bawaan "password123". Saat masuk, pengguna wajib membuat kata sandi baru.',
+      confirmText: 'Reset kata sandi',
+      tone: 'warning',
+    });
+    if (!ok) return;
+    if (await run(() => usersApi.resetPassword(p.id))) {
+      dialog.alert({ title: 'Kata sandi direset', message: `Beritahu ${p.nama} (${p.email}) untuk masuk dengan kata sandi bawaan "password123", lalu membuat kata sandi baru.`, tone: 'info' });
+    }
+  };
 
   const handleBukaTambah = () => {
     setForm(defaultForm);
@@ -156,7 +173,8 @@ export default function KelolaPengguna() {
                     <div className="ui-row-actions">
                       <IconAction icon={Eye} label="Lihat detail" onClick={() => setDetailPengguna(p)} />
                       <IconAction icon={Pencil} label="Edit" onClick={() => handleBukaEdit(p)} />
-                      <IconAction icon={p.status === 'Aktif' ? UserX : UserCheck} label={p.status === 'Aktif' ? 'Nonaktifkan akun' : 'Aktifkan akun'} tone={p.status === 'Aktif' ? 'danger' : 'default'} onClick={() => handleToggleStatus(p.id)} />
+                      {p.role !== 'Humas' && <IconAction icon={KeyRound} label="Reset kata sandi" onClick={() => handleResetSandi(p)} />}
+                      {p.role !== 'Humas' && <IconAction icon={p.status === 'Aktif' ? UserX : UserCheck} label={p.status === 'Aktif' ? 'Nonaktifkan akun' : 'Aktifkan akun'} tone={p.status === 'Aktif' ? 'danger' : 'default'} onClick={() => handleToggleStatus(p.id)} />}
                     </div>
                   </td>
                 </tr>
@@ -261,7 +279,7 @@ export default function KelolaPengguna() {
                     onChange={e => set('role', e.target.value)}
                   >
                     <option value="">Pilih role</option>
-                    {roleOptions.map(r => <option key={r} value={r}>{r}</option>)}
+                    {roleInputOptions.map(r => <option key={r} value={r}>{r}</option>)}
                   </Select>
                 </div>
                 <div className="form-group">
@@ -341,8 +359,9 @@ export default function KelolaPengguna() {
                     className="form-input form-select"
                     value={form.role}
                     onChange={e => set('role', e.target.value)}
+                    disabled={form.role === 'Humas'}
                   >
-                    {roleOptions.map(r => <option key={r} value={r}>{r}</option>)}
+                    {(form.role === 'Humas' ? ['Humas'] : roleInputOptions).map(r => <option key={r} value={r}>{r}</option>)}
                   </Select>
                 </div>
                 <div className="form-group">

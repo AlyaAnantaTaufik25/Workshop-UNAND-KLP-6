@@ -8,6 +8,8 @@ import { useMobileNav } from '../../components/MobileNav';
 import Sidebar from '../../components/Sidebar';
 import { PageLoader } from '../../components/RequireRole';
 import useOnChange from '../../hooks/useOnChange';
+import useTopbar from '../../hooks/useTopbar';
+import NotifSoundToggle from '../../components/NotifSoundToggle';
 
 const SECTIONS = [
   { items: [{ to: '/sekretariat/dashboard', label: 'Dashboard', icon: LayoutDashboard }] },
@@ -16,7 +18,7 @@ const SECTIONS = [
     { to: '/sekretariat/presensi', label: 'Presensi', icon: ClipboardCheck },
   ] },
   { title: 'Sertifikat', items: [
-    { to: '/sekretariat/sertifikat', label: 'Sertifikat', icon: Award, match: ['/sekretariat/sertifikat', '/sekretariat/sertifikat-perbaikan', '/sekretariat/dokumen-pengganti'] },
+    { to: '/sekretariat/sertifikat', label: 'Sertifikat', icon: Award, match: ['/sekretariat/sertifikat'] },
     { to: '/sekretariat/log-audit', label: 'Log Audit', icon: ShieldCheck },
   ] },
 ];
@@ -29,7 +31,6 @@ const pageTitles = {
   '/sekretariat/kegiatan':             'Kegiatan',
   '/sekretariat/presensi':             'Presensi',
   '/sekretariat/sertifikat':           'Sertifikat',
-  '/sekretariat/sertifikat-perbaikan': 'Sertifikat Hasil Perbaikan',
   '/sekretariat/profil':               'Profil',
 };
 
@@ -65,12 +66,10 @@ export default function Layout() {
     };
   }, [notifOpen]);
 
-  const isDokumenPengganti = location.pathname.includes('/dokumen-pengganti');
-  const pageTitle = isDokumenPengganti
-    ? 'Sertifikat Hasil Perbaikan'
-    : (pageTitles[location.pathname] ??
-      Object.entries(pageTitles).find(([k]) => location.pathname.startsWith(k))?.[1] ??
-      'Dashboard');
+  const pageTitle = pageTitles[location.pathname] ??
+    Object.entries(pageTitles).find(([k]) => location.pathname.startsWith(k))?.[1] ??
+    'Dashboard';
+  const hariIni = useTopbar(pageTitle);
 
   return (
     <div className={`app-layout role-sekretariat${navClass}`}>
@@ -86,8 +85,8 @@ export default function Layout() {
         <header className="top-header">
           <div className="top-header-left">
             {navToggle}
-            <span className="top-header-crumb">WORKSHOP UNAND</span>
-            <h1 className="top-header-title">{pageTitle}</h1>
+            
+            <p className="topbar-date">{hariIni}</p>
           </div>
 
           <div className="top-header-right">
@@ -108,7 +107,7 @@ export default function Layout() {
 
               {notifOpen && (
                 <div className="header-notif-popover">
-                  <h2>Notifikasi</h2>
+                  <h2 className="notif-pop-head"><span>Notifikasi</span><NotifSoundToggle /></h2>
                   {notifications.length === 0 && <p style={{ padding: '8px 4px', fontSize: 13, color: '#6b7280' }}>Belum ada notifikasi.</p>}
                   {notifications.map(n => (
                     <NavLink

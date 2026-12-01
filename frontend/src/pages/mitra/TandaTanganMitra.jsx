@@ -54,7 +54,7 @@ export default function TandaTanganMitra() {
   // Hitungan Statistik — per kegiatan/batch
   const countMenungguTtd      = data.filter(d => d.statusTandaTangan === 'menunggu-ttd').length;
   const countSudahTtd         = data.filter(d => d.statusTandaTangan === 'diterbitkan' || d.statusTandaTangan === 'sudah-ditandatangani' || d.statusTandaTangan === 'selesai').length;
-  const countMenungguRektor   = data.filter(d => d.statusTandaTangan === 'menunggu-rektor').length;
+  const countMenungguRektor   = data.filter(d => ['menunggu-sekretariat', 'menunggu-rektor', 'siap-dikirim'].includes(d.statusTandaTangan)).length;
 
   // Daftar Kegiatan Unik untuk Filter
   const kegiatanList = Array.from(new Set(data.map(d => d.namaKegiatan)));
@@ -100,7 +100,7 @@ export default function TandaTanganMitra() {
     }
     // PIN diverifikasi server; status lanjut ke Rektor atau langsung terbit
     try {
-      await certificatesApi.sign(selectedItem.id, signPin, canvasRef.current?.getDataURL());
+      await certificatesApi.sign(selectedItem.id, signPin, canvasRef.current?.getDataURL(), stampImg);
     } catch (err) {
       setSignPinError(err.message);
       return;
@@ -115,7 +115,7 @@ export default function TandaTanganMitra() {
       minute: '2-digit',
     }) + ' WIB';
 
-    const newStatus = selectedItem.perluRektor ? 'menunggu-rektor' : 'diterbitkan';
+    const newStatus = 'menunggu-sekretariat';
 
     setData((prev) =>
       prev.map((d) =>
@@ -139,11 +139,7 @@ export default function TandaTanganMitra() {
     setSignPage(1);
     setViewMode('detail');
 
-    showToast(
-      selectedItem.perluRektor
-        ? 'Tanda tangan berhasil dibubuhkan. Berkas diteruskan untuk TTD Rektor UNAND.'
-        : 'Tanda tangan berhasil dibubuhkan. Sertifikat batch kegiatan telah selesai ditandatangani.'
-    );
+    showToast('Tanda tangan berhasil dibubuhkan. Berkas diteruskan ke Sekretariat Rektor.');
   };
 
   // Fungsi Pratinjau PDF Sertifikat Formal (contoh satu peserta dari batch)
@@ -152,7 +148,7 @@ export default function TandaTanganMitra() {
     const isSigned = item.statusTandaTangan === 'diterbitkan' ||
                      item.statusTandaTangan === 'sudah-ditandatangani' ||
                      item.statusTandaTangan === 'selesai' ||
-                     item.statusTandaTangan === 'menunggu-rektor';
+                     ['menunggu-sekretariat', 'menunggu-rektor', 'siap-dikirim'].includes(item.statusTandaTangan);
 
     const printWindow = window.open('', '_blank', 'width=950,height=750');
     if (!printWindow) {
@@ -253,6 +249,7 @@ export default function TandaTanganMitra() {
         <div class="ttd-qr" style="${isSigned ? 'background: #dcfce7; border-color: #166534;' : 'background: #fff7ed; border-color: #ea580c;'}">
           ${isSigned ? 'TTD VALID<br/>MITRA' : 'MENUNGGU<br/>TTD MITRA'}
         </div>
+        ${(item.signatureImg || item.mitraSignature) ? `<div style="position:relative;height:70px;margin:6px auto;width:180px">${item.mitraStamp ? `<img src="${item.mitraStamp}" style="position:absolute;left:10px;top:-6px;height:82px;opacity:.85" />` : ''}<img src="${item.signatureImg || item.mitraSignature}" style="position:relative;height:70px;max-width:180px;object-fit:contain" /></div>` : ''}
         <div class="ttd-name">${currentMitra.nama}</div>
         <div style="color: #64748b; font-size: 11px;">
           ${isSigned ? 'Telah Ditandatangani Elektronik' : 'Pimpinan Kerja Sama Mitra'}
@@ -320,7 +317,7 @@ export default function TandaTanganMitra() {
 
         <div className="mitra-stat-box">
           <div className="mitra-stat-top">
-            <p className="mitra-stat-title">Menunggu Rektor</p>
+            <p className="mitra-stat-title">Diproses UNAND</p>
             <div className="mitra-stat-icon ix-950cb80" >
               <Building2 size={18} />
             </div>
@@ -378,8 +375,10 @@ export default function TandaTanganMitra() {
           >
             <option value="">Semua status</option>
             <option value="menunggu-ttd">Menunggu TTD</option>
+            <option value="menunggu-sekretariat">Di Sekretariat Rektor</option>
             <option value="menunggu-rektor">Menunggu Rektor</option>
-            <option value="diterbitkan">Diterbitkan</option>
+            <option value="siap-dikirim">Siap Dikirim</option>
+            <option value="diterbitkan">Terkirim ke Peserta</option>
           </Select>
 
           {/* Filter Periode */}

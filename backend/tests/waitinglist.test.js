@@ -1,7 +1,7 @@
 /** Kuota & waiting list: promosi berurutan, nomor antrean dirapikan, peserta diberi tahu */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { setup, teardown, api, loginAs, query } = require('./helpers');
+const { setup, teardown, api, loginAs, query, createPeserta } = require('./helpers');
 
 let humas;
 let slug;
@@ -24,9 +24,7 @@ before(async () => {
   assert.equal(created.status, 201, created.body.message);
   slug = created.body.data.slug;
   for (const name of ['ani', 'budi', 'citra']) {
-    const res = await api('POST', '/auth/register', { origin: null, body: { nama: name, email: `${name}@example.com`, password: 'rahasia123' } });
-    assert.equal(res.status, 201, res.body.message);
-    peserta[name] = res.body.data.token;
+    peserta[name] = (await createPeserta(name, `${name}@example.com`)).token;
   }
 });
 after(teardown);
@@ -68,8 +66,7 @@ test('kuota dinaikkan humas → waiting list otomatis terdaftar', async () => {
 });
 
 test('pendaftaran ganda bersamaan dari peserta yang sama → satu berhasil, lainnya 409', async () => {
-  const res = await api('POST', '/auth/register', { origin: null, body: { nama: 'dodi', email: 'dodi@example.com', password: 'rahasia123' } });
-  peserta.dodi = res.body.data.token;
+  peserta.dodi = (await createPeserta('dodi', 'dodi@example.com')).token;
   const results = await Promise.all([1, 2, 3].map(() => call('POST', '/registrations', 'dodi', { workshopId: slug })));
   const codes = results.map((r) => r.status).sort();
   assert.equal(codes.filter((c) => c === 201).length, 1, JSON.stringify(codes));
@@ -81,6 +78,4 @@ test('id notifikasi tidak valid ditolak 400, bukan galat server', async () => {
     const res = await call('PATCH', '/notifications/read', 'budi', { id });
     assert.equal(res.status, 400, JSON.stringify(id));
   }
-  const res = await call('PATCH', '/certificates/corrections/read', 'budi', { id: [1, 2] });
-  assert.equal(res.status, 400);
 });

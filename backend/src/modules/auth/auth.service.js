@@ -59,6 +59,7 @@ function serializeUser(u) {
     alamat: u.partner_alamat || '',
     subtitle: u.role === 'mitra' ? 'Mitra · Penanggung jawab instansi' : u.role_name,
     hasPin: !!u.pin_hash,
+    wajibGantiSandi: !!u.must_change_password,
     createdAt: u.created_at || null,
   };
 }
@@ -151,7 +152,8 @@ class AuthService {
     const profile = await this.repository.findById(userId);
     if (!(await bcrypt.compare(String(oldPassword || ''), profile.password_hash))) throw badRequest('Kata sandi lama salah');
     if (String(newPassword || '').length < 8) throw badRequest('Kata sandi baru minimal 8 karakter');
-    await this.repository.updateUser(userId, { password_hash: await bcrypt.hash(String(newPassword), 10) });
+    if (String(newPassword) === 'password123') throw badRequest('Gunakan kata sandi baru, bukan kata sandi bawaan');
+    await this.repository.updateUser(userId, { password_hash: await bcrypt.hash(String(newPassword), 10), must_change_password: 0 });
     await audit({ action: 'auth.password_changed', entity: 'user', entityId: userId, description: 'Kata sandi diubah' });
   }
 

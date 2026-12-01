@@ -25,24 +25,14 @@ router.get('/submissions/:id', auth('humas', 'mitra', 'sekretariat', 'rektor'), 
 router.post('/submissions', auth('humas'), validate(v.submission), asyncHandler(c.createSubmission));
 router.post('/submissions/:id/sign', auth('mitra', 'rektor'), validate(v.sign), asyncHandler(c.signSubmission));
 router.patch('/submissions/:id/verify', auth('sekretariat'), asyncHandler(c.verifySubmission));
+router.post('/submissions/:id/forward', auth('sekretariat'), asyncHandler(c.forwardSubmission));
+router.post('/submissions/:id/send', auth('sekretariat'), asyncHandler(c.sendSubmission));
 
 // Sertifikat peserta
 router.get('/my', auth('peserta'), asyncHandler(c.my));
 // PDF sertifikat resmi (server) — peserta pemilik, staf UNAND, atau mitra penyelenggara
 router.get('/issued/:code/pdf', auth('peserta', 'humas', 'sekretariat', 'rektor', 'mitra'), asyncHandler(c.certificatePdf));
 
-// Perbaikan sertifikat
-router.get('/corrections', auth('peserta', 'humas', 'mitra'), asyncHandler(c.listCorrections));
-router.post('/corrections', auth('peserta'), validate(v.correction), asyncHandler(c.createCorrection));
-router.patch('/corrections/read', auth('peserta'), asyncHandler(c.markRead));
-router.get('/corrections/:id', auth('peserta', 'humas', 'mitra'), asyncHandler(c.getCorrection));
-router.patch('/corrections/:id/cancel', auth('peserta'), asyncHandler(c.cancelCorrection));
-router.patch('/corrections/:id/process', auth('humas', 'mitra'), validate(v.process), asyncHandler(c.processCorrection));
-
-// Dokumen pengganti (hasil perbaikan) yang perlu TTE ulang
-router.get('/replacements', auth('sekretariat', 'rektor', 'humas', 'mitra'), asyncHandler(c.listReplacements));
-router.get('/replacements/:id', auth('sekretariat', 'rektor', 'humas', 'mitra'), asyncHandler(c.getReplacement));
-router.post('/replacements/:id/sign', auth('rektor'), validate(v.sign), asyncHandler(c.signReplacement));
-router.post('/replacements/:id/approve', auth('mitra'), asyncHandler(c.approveReplacement));
+// Perbaikan sertifikat & dokumen pengganti dihapus: data sertifikat dihasilkan langsung oleh sistem
 
 module.exports = router;

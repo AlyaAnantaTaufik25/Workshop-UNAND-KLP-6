@@ -1,4 +1,4 @@
-import { CalendarDays, Users, UserCheck, Award, FileClock, ClipboardCheck } from 'lucide-react';
+import { CalendarDays, Users, UserCheck, Award, ClipboardCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import useApi from '../../hooks/useApi';
 import { reportsApi } from '../../api';
@@ -8,7 +8,7 @@ import { DashHero, StatTile, PipelineCard, TaskPanel, TrendChart, RateBars, List
 
 /**
  * Dashboard Sekretariat Rektor: memantau alur penerbitan sertifikat,
- * dokumen pengganti yang tertunda, dan tingkat kehadiran kegiatan.
+ * presensi yang menunggu verifikasi, dan tingkat kehadiran kegiatan.
  */
 export default function DashboardSekretariat() {
   const user = useCurrentUser();
@@ -38,13 +38,13 @@ export default function DashboardSekretariat() {
           <TaskPanel
             tasks={[
               {
-                key: 'pengganti', icon: FileClock, title: 'Dokumen pengganti menunggu TTE ulang', unit: 'dokumen',
-                total: tasks.penggantiTertunda.total, items: tasks.penggantiTertunda.items,
-                to: '/sekretariat/sertifikat-perbaikan', actionLabel: 'Lihat',
-                doneText: 'tidak ada dokumen pengganti yang tertunda',
+                key: 'sertifikat', icon: Award, title: 'Sertifikat perlu diproses', unit: 'pengajuan',
+                total: tasks.menungguTtdSaya.total, items: tasks.menungguTtdSaya.items,
+                to: '/sekretariat/sertifikat', actionLabel: 'Buka',
+                doneText: 'tidak ada sertifikat yang perlu diteruskan atau dikirim',
                 renderItem: item => (
-                  <Link to={`/sekretariat/dokumen-pengganti/${item.id}`} className="dash-item-link">
-                    <span className="dash-item-main"><strong>{item.nama}</strong><small>{item.kegiatan}</small></span>
+                  <Link to={`/sekretariat/sertifikat/${item.id}`} className="dash-item-link">
+                    <span className="dash-item-main"><strong>{item.nama}</strong><small>{item.tanggal} · {item.jumlah} peserta</small></span>
                   </Link>
                 ),
               },

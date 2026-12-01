@@ -2229,3 +2229,25 @@
   margin: 0;
 }
 
+
+/* Alur sertifikat otomatis di detail kegiatan */
+.humas-cert-request { width: 100%; margin-top: 10px; }
+.humas-cert-note { margin: 10px 2px 0; font-size: 12.5px; line-height: 1.55; color: #5d6a63; }
+
+/* Form kegiatan: pola jadwal & tanggal terpisah */
+.kg-seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 10px; background: #f0f4f1; flex-wrap: wrap; }
+.kg-seg button { border: 0; border-radius: 8px; padding: 8px 14px; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #4f5c54; cursor: pointer; }
+.kg-seg button.is-active { background: #fff; color: #14532d; box-shadow: 0 1px 3px rgba(16, 41, 27, .12); }
+.kg-date-add { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.kg-date-add .form-input { flex: 1 1 180px; }
+.kg-date-chips { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.kg-date-chips li { display: inline-flex; align-items: center; gap: 6px; padding: 5px 6px 5px 12px; border-radius: 999px; background: #e7f3ec; color: #14532d; font-size: 12.5px; font-weight: 600; }
+.kg-date-chips button { width: 22px; height: 22px; border: 0; border-radius: 50%; background: rgba(20, 83, 45, .12); color: #14532d; font-size: 15px; line-height: 1; cursor: pointer; }
+.kg-date-chips button:hover { background: #fdecea; color: #a8322d; }
+.kg-hint { margin: 8px 0 0; font-size: 12.5px; color: #5d6a63; }
+
+/* Kelola Gedung: tombol peta di form edit */
+.gedung-map-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 14px; font-size: 12.5px; color: #5d6a63; }
+
+/* Penomoran sertifikat pada form template */
+.tpl-nomor-wrap { padding: 0 24px 14px; }

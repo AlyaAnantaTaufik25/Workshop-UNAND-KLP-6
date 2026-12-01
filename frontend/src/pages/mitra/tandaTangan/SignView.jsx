@@ -9,13 +9,14 @@ import {
 } from 'lucide-react';
 import { SignatureCanvas } from './shared';
 import '../mitra-static.css';
+import PasswordInput from '../../../components/PasswordInput';
 
 /** Tampilan dipisah dari TandaTanganMitra.jsx */
 export default function SignView({ color, setSignPin, setLineWidth, signPinError, setTool, selectedItem, tool, canvasRef, handleProsesTTE, signPin, lineWidth, setColor, stampImg, signPage, setSignPage, setViewMode, setStampImg }) {
   const isSignedMitra =
     selectedItem.statusTandaTangan === 'diterbitkan' ||
     selectedItem.statusTandaTangan === 'sudah-ditandatangani' ||
-    selectedItem.statusTandaTangan === 'menunggu-rektor' ||
+    ['menunggu-sekretariat', 'menunggu-rektor', 'siap-dikirim'].includes(selectedItem.statusTandaTangan) ||
     selectedItem.statusTandaTangan === 'selesai';
 
   return (
@@ -155,8 +156,7 @@ export default function SignView({ color, setSignPin, setLineWidth, signPinError
             </label>
             <div className="ix-7d7489e">
               <div className="ix-f68b1b2">
-                <input
-                  type="password"
+                <PasswordInput
                   value={signPin}
                   maxLength={6}
                   placeholder="Masukkan 6-digit PIN"

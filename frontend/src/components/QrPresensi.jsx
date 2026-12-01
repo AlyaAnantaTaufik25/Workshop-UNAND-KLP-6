@@ -18,7 +18,7 @@ function useCountdown(expiresAt) {
 }
 
 /** Kartu QR presensi untuk panitia: gambar QR, kode cadangan, hitung mundur, layar penuh, unduh */
-export default function QrPresensi({ qr, slug, title, onClose, onRenew }) {
+export default function QrPresensi({ qr, slug, title, onClose, onRenew, online = false }) {
   const [src, setSrc] = useState('');
   const [full, setFull] = useState(false);
   const { expired, label } = useCountdown(qr.expiresAt);
@@ -56,7 +56,9 @@ export default function QrPresensi({ qr, slug, title, onClose, onRenew }) {
         <span className={`qrp-timer${expired ? ' is-expired' : ''}`}>
           {expired ? 'Kode sudah tidak berlaku' : <>Berlaku <b>{label}</b> lagi</>}
         </span>
-        <p className="qrp-hint">Peserta memindai QR dengan kamera ponsel atau tombol <em>Pindai QR</em> di halaman Workshop Saya, lalu menyertakan lokasi.</p>
+        <p className="qrp-hint">{online
+          ? <>Bagikan layar QR ini (atau sebutkan kodenya) di ruang Zoom. Peserta memasukkan kode atau memindai QR di halaman <em>Workshop Saya</em> — tanpa perlu lokasi.</>
+          : <>Peserta memindai QR dengan kamera ponsel atau tombol <em>Pindai QR</em> di halaman Workshop Saya, lalu menyertakan lokasi.</>}</p>
       </div>
     </>
   );

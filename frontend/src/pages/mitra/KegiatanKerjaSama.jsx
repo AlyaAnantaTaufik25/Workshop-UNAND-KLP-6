@@ -5,14 +5,13 @@ import { usePortalData } from '../../context/PortalData';
 import { usePagination } from '../../components/Pagination';
 import Select from '../../components/Select';
 import { TaskPanel } from '../../components/Dashboard';
-import { FileSignature, FilePenLine } from 'lucide-react';
+import { FileSignature } from 'lucide-react';
 import useUrlState from '../../hooks/useUrlState';
 
 export default function KegiatanKerjaSama() {
-  const { mitraKegiatan, mitraTandaTangan, mitraPerbaikan } = usePortalData();
+  const { mitraKegiatan, mitraTandaTangan } = usePortalData();
   // Tugas yang menunggu tindakan Mitra
   const menungguTte = mitraTandaTangan.filter(t => t.statusTandaTangan === 'menunggu-ttd');
-  const perbaikanAktif = mitraPerbaikan.filter(p => ['menunggu', 'diproses'].includes(p.status));
   const navigate = useNavigate();
   const [search, setSearch]             = useUrlState('q');
   const [filterJenis, setFilterJenis]   = useUrlState('jenis');
@@ -60,14 +59,6 @@ export default function KegiatanKerjaSama() {
             doneText: 'tidak ada sertifikat yang menunggu tanda tangan',
             renderItem: t => (
               <span className="dash-item-main"><strong>{t.namaKegiatan}</strong><small>{t.jumlahSertifikat} sertifikat · diajukan {t.tanggalPengajuan}</small></span>
-            ),
-          },
-          {
-            key: 'perbaikan', icon: FilePenLine, tone: 'info', title: 'Perbaikan sertifikat perlu ditinjau', unit: 'pengajuan',
-            total: perbaikanAktif.length, items: perbaikanAktif, to: '/mitra/perbaikan-sertifikat', actionLabel: 'Tinjau',
-            doneText: 'tidak ada pengajuan perbaikan yang menunggu',
-            renderItem: p => (
-              <span className="dash-item-main"><strong>{p.namaPeserta}</strong><small>{p.namaKegiatan} · {p.jenisPerbaikan}</small></span>
             ),
           },
         ]}

@@ -15,7 +15,7 @@ export default function DetailView({ handlePratinjauPDF, setSignPinError, setSig
   const isSignedMitra =
     selectedItem.statusTandaTangan === 'diterbitkan' ||
     selectedItem.statusTandaTangan === 'sudah-ditandatangani' ||
-    selectedItem.statusTandaTangan === 'menunggu-rektor' ||
+    ['menunggu-sekretariat', 'menunggu-rektor', 'siap-dikirim'].includes(selectedItem.statusTandaTangan) ||
     selectedItem.statusTandaTangan === 'selesai';
 
   return (
@@ -108,6 +108,12 @@ export default function DetailView({ handlePratinjauPDF, setSignPinError, setSig
                   >
                     {isSignedMitra ? '✓ TTD MITRA TERVERIFIKASI' : 'AREA TANDA TANGAN MITRA'}
                   </div>
+                  {(selectedItem.signatureImg || selectedItem.mitraSignature) && (
+                    <div style={{ position: 'relative', height: 56, display: 'flex', justifyContent: 'center' }}>
+                      {selectedItem.mitraStamp && <img src={selectedItem.mitraStamp} alt="Stempel mitra" style={{ position: 'absolute', height: 64, top: -4, left: '50%', transform: 'translateX(-75%)', opacity: 0.85 }} />}
+                      <img src={selectedItem.signatureImg || selectedItem.mitraSignature} alt="Tanda tangan mitra" style={{ position: 'relative', height: 56, maxWidth: '100%', objectFit: 'contain' }} />
+                    </div>
+                  )}
                   <div className="cert-ttd-line" />
                   <div className="cert-ttd-title">{currentMitra.nama}</div>
                   <div className="cert-ttd-sub ix-38cb2e1" >
@@ -204,19 +210,19 @@ export default function DetailView({ handlePratinjauPDF, setSignPinError, setSig
                 >
                   <ShieldCheck size={16} /> Konfirmasi dan Tanda Tangani
                 </button>
-              ) : selectedItem.statusTandaTangan === 'menunggu-rektor' ? (
+              ) : selectedItem.statusTandaTangan !== 'diterbitkan' ? (
                 <div
                   className="ix-997f23b"
                 >
                   <Clock size={18} />
-                  <span>Tanda tangan berhasil dibubuhkan. Menunggu proses tanda tangan dari Rektor UNAND.</span>
+                  <span>Tanda tangan Anda sudah dibubuhkan. Berkas sedang diproses Sekretariat Rektor & Rektor UNAND ({statusConfig[selectedItem.statusTandaTangan]?.label || 'diproses'}).</span>
                 </div>
               ) : (
                 <div
                   className="ix-125e101"
                 >
                   <CheckCircle2 size={18} />
-                  <span>Sertifikat batch kegiatan telah ditandatangani secara resmi.</span>
+                  <span>Sertifikat sudah ditandatangani lengkap dan dikirim ke peserta.</span>
                 </div>
               )}
             </div>

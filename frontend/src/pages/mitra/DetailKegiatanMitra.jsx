@@ -2,8 +2,25 @@ import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { CalendarDays, Clock, MapPin, ArrowLeft, Users, UserCheck, Calendar, Download, Inbox } from 'lucide-react';
 import { usePortalData } from '../../context/PortalData';
+import MeetingLinkCard from '../../components/MeetingLinkCard';
 import { usePagination } from '../../components/Pagination';
 import { exportExcel } from '../../utils/excel';
+import { attendanceApi } from '../../api';
+import { dialog, toast } from '../../components/Dialog';
+import Select from '../../components/Select';
+import { bolehPresensiManual, mintaAlasanManual, hariIniWIB } from '../../utils/presensiManual';
+
+const DAY_STATUS = { hadir: 'hadir-valid', pending: 'menunggu-verifikasi', ditolak: 'ditolak', 'tidak-hadir': 'tidak-hadir' };
+const METODE = { 'qr-location': 'Kode QR', upload: 'Unggah bukti', manual: 'Dicatat panitia' };
+const formatHari = iso => new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
+function daftarHari(k) {
+  if (k?.tanggalList?.length) return k.tanggalList;
+  const out = [];
+  if (!k?.tanggalMulai) return out;
+  const akhir = k.tanggalSelesai || k.tanggalMulai;
+  for (let d = new Date(`${k.tanggalMulai}T00:00:00Z`); d.toISOString().slice(0, 10) <= akhir && out.length < 60; d.setUTCDate(d.getUTCDate() + 1)) out.push(d.toISOString().slice(0, 10));
+  return out;
+}
 
 const TABS = ['Informasi', 'Peserta', 'Presensi', 'Rekap'];
 
@@ -14,14 +31,19 @@ const statusConfig = {
 
 function StatusHadirBadge({ status }) {
   if (status === 'hadir-valid') return <span className="mitra-badge mitra-badge-hadir">● Hadir</span>;
+  if (status === 'menunggu-verifikasi') return <span className="mitra-badge mitra-badge-diproses">● Menunggu verifikasi</span>;
+  if (status === 'ditolak') return <span className="mitra-badge mitra-badge-belum-hadir">● Ditolak</span>;
+  if (status === 'tidak-hadir') return <span className="mitra-badge mitra-badge-belum-hadir">● Tidak hadir</span>;
   return <span className="mitra-badge mitra-badge-belum-hadir">● Belum hadir</span>;
 }
 
 export default function DetailKegiatanMitra() {
-  const { mitraKegiatan, mitraDetailData } = usePortalData();
+  const { mitraKegiatan, mitraDetailData, reload } = usePortalData();
   const { id } = useParams();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('Informasi');
+  const [hariPilih, setHariPilih] = useState('');
+  const [busy, setBusy] = useState(false);
 
   const kegiatan = mitraKegiatan.find(k => k.id === Number(id));
   const detail   = mitraDetailData[Number(id)] ?? {
@@ -46,6 +68,31 @@ export default function DetailKegiatanMitra() {
       </div>
     );
   }
+  // Presensi per hari kegiatan
+  const hariList = daftarHari(kegiatan);
+  const hari = hariList.includes(hariPilih) ? hariPilih : (hariList.filter(d => d <= hariIniWIB()).pop() || hariList[0]);
+  const barisHari = (detail.peserta || [])
+    .filter(p => ['terdaftar', 'selesai'].includes(p.registrationStatus))
+    .map(p => {
+      const att = (p.presensiHarian || []).find(a => a.tanggal === hari);
+      return { id: p.id, nama: p.nama, waktu: att && att.status !== 'tidak-hadir' ? att.waktu : null, metode: att?.metode || null, status: att ? DAY_STATUS[att.status] : 'belum-hadir' };
+    });
+  const manualAktif = bolehPresensiManual(kegiatan, hari);
+  const catatManual = async (p, status) => {
+    const alasan = await mintaAlasanManual(dialog, p.nama, hari ? formatHari(hari) : '', status);
+    if (alasan === null) return;
+    setBusy(true);
+    try {
+      await attendanceApi.manual({ registrationId: p.id, tanggal: hari, status, alasan });
+      await reload();
+      toast(status === 'hadir' ? `Kehadiran ${p.nama} dicatat.` : `${p.nama} ditandai tidak hadir.`);
+    } catch (err) {
+      toast(err.message, { tone: 'error' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
 
   const cfg = statusConfig[kegiatan.status] ?? statusConfig.selesai;
 
@@ -118,6 +165,7 @@ export default function DetailKegiatanMitra() {
 
             {/* Sidebar Ringkasan */}
             <div className="mitra-detail-sidebar">
+              <MeetingLinkCard workshop={kegiatan} onSaved={reload} />
               <div className="mitra-info-card">
                 <h3 className="mitra-info-card-title">Informasi kegiatan</h3>
                 <div className="mitra-info-rows">
@@ -224,39 +272,59 @@ export default function DetailKegiatanMitra() {
           </div>
         )}
 
-        {/* Tab: Presensi */}
+        {/* Tab: Presensi (per hari) + presensi manual oleh panitia */}
         {activeTab === 'Presensi' && (
           <div className="mitra-tab-content">
+            <div className="mitra-presensi-bar">
+              {hariList.length > 1 ? (
+                <Select value={hari} onChange={e => setHariPilih(e.target.value)} aria-label="Pilih hari kegiatan">
+                  {hariList.map((d, i) => <option key={d} value={d}>Hari {i + 1} · {formatHari(d)}</option>)}
+                </Select>
+              ) : <strong>{hari ? formatHari(hari) : '-'}</strong>}
+              <span className="mitra-presensi-sum">{barisHari.filter(r => r.status === 'hadir-valid').length} dari {barisHari.length} peserta hadir</span>
+            </div>
+            {manualAktif && (
+              <p className="mitra-presensi-note">Peserta tidak bisa presensi sendiri (HP mati, sinyal, lokasi)? Gunakan <b>Catat Hadir</b> untuk mencatat kehadirannya secara manual beserta alasannya.</p>
+            )}
             <div className="mitra-table-card">
               <table className="mitra-table">
                 <thead>
                   <tr>
                     <th>Nama Peserta</th>
-                    <th>Kegiatan</th>
                     <th>Waktu Presensi</th>
+                    <th>Cara Presensi</th>
                     <th>Status Kehadiran</th>
+                    <th>Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {(detail?.peserta ?? []).length === 0 ? (
+                  {barisHari.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="ui-empty-cell"><div className="ui-empty"><Inbox size={30} aria-hidden="true" /><div className="ui-empty-text">Belum ada data presensi.</div></div></td>
+                      <td colSpan={5} className="ui-empty-cell"><div className="ui-empty"><Inbox size={30} aria-hidden="true" /><div className="ui-empty-text">Belum ada data presensi.</div></div></td>
                     </tr>
                   ) : (
-                    pesertaPage.map(p => (
+                    barisHari.map(p => (
                       <tr key={p.id}>
                         <td><span className="mitra-activity-title">{p.nama}</span></td>
-                        <td>{p.kegiatan || kegiatan.nama}</td>
-                        <td style={{ color: p.waktuPresensi ? '#111827' : 'var(--mitra-muted)', fontSize: '13px' }}>
-                          {p.waktuPresensi || '—'}
+                        <td style={{ color: p.waktu ? '#111827' : 'var(--mitra-muted)', fontSize: '13px' }}>{p.waktu || '—'}</td>
+                        <td style={{ fontSize: '13px' }}>{p.metode ? METODE[p.metode] || p.metode : '—'}</td>
+                        <td><StatusHadirBadge status={p.status} /></td>
+                        <td>
+                          {manualAktif && p.status !== 'hadir-valid' && p.status !== 'menunggu-verifikasi' ? (
+                            <button type="button" className="mitra-btn mitra-btn--secondary mitra-btn--sm" disabled={busy} onClick={() => catatManual(p, 'hadir')}>
+                              <UserCheck size={14} /> Catat Hadir
+                            </button>
+                          ) : manualAktif && p.status === 'hadir-valid' && p.metode === 'manual' ? (
+                            <button type="button" className="mitra-btn mitra-btn--secondary mitra-btn--sm" disabled={busy} onClick={() => catatManual(p, 'tidak-hadir')}>
+                              Batalkan
+                            </button>
+                          ) : <span style={{ color: 'var(--mitra-muted)', fontSize: 13 }}>—</span>}
                         </td>
-                        <td><StatusHadirBadge status={p.statusHadir} /></td>
                       </tr>
                     ))
                   )}
                 </tbody>
               </table>
-            {pesertaPager}
             </div>
           </div>
         )}

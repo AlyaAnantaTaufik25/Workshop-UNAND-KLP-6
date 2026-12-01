@@ -8,7 +8,7 @@ const { authorizeRoles } = require('../../middlewares/role.middleware');
 const { asyncHandler } = require('../../utils/http.util');
 
 router.post('/login', validate(v.login), asyncHandler(c.login));
-router.post('/register', validate(v.register), asyncHandler(c.register));
+// Daftar akun mandiri dinonaktifkan: akun peserta dibuat oleh Humas (Kelola Pengguna)
 router.post('/logout', optionalAuth, asyncHandler(c.logout));
 router.get('/me', authenticate, asyncHandler(c.me));
 // Cek sesi tanpa error 401: { user } atau { user: null } bila belum masuk

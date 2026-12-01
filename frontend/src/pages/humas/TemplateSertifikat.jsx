@@ -7,6 +7,7 @@ import { usePagination, IconAction } from '../../components/Pagination';
 import { dialog } from '../../components/Dialog';
 import Select from '../../components/Select';
 import useUrlState from '../../hooks/useUrlState';
+import NomorSertifikatFields from '../../components/NomorSertifikatFields';
 
 const defaultForm = {
   nama: '',
@@ -14,6 +15,9 @@ const defaultForm = {
   kegiatanTerkait: '',
   berkas: null,
   berkasNama: '',
+  nomorMode: 'urut',
+  nomorFormat: '',
+  nomorAwal: 1,
 };
 
 const statusConfig = {
@@ -53,6 +57,9 @@ export default function TemplateSertifikat() {
     berkasNama: '',
     berkasSaatIni: '',
     berkas: null,
+    nomorMode: 'urut',
+    nomorFormat: '',
+    nomorAwal: 1,
   });
 
   // Modal Pratinjau
@@ -87,6 +94,7 @@ export default function TemplateSertifikat() {
       kegiatanTerkait: form.kegiatanTerkait,
       berkasNama: form.berkasNama || `${form.nama}.pdf`,
       berkas: form.berkas ? await readFileAsDataUrl(form.berkas) : undefined,
+      nomorMode: form.nomorMode, nomorFormat: form.nomorFormat, nomorAwal: form.nomorAwal,
     }));
     if (ok) {
       setForm(defaultForm);
@@ -103,6 +111,7 @@ export default function TemplateSertifikat() {
       berkasNama: '',
       berkasSaatIni: t.berkasNama || `${t.nama}.pdf`,
       berkas: null,
+      nomorMode: t.nomorMode || 'urut', nomorFormat: t.nomorFormat || '', nomorAwal: t.nomorAwal || 1,
     });
     setShowEditModal(true);
   };
@@ -123,6 +132,7 @@ export default function TemplateSertifikat() {
     const ok = await run(async () => certificatesApi.updateTemplate(editForm.id, {
       nama: editForm.nama,
       kegiatanTerkait: editForm.kegiatanTerkait,
+      nomorMode: editForm.nomorMode, nomorFormat: editForm.nomorFormat, nomorAwal: editForm.nomorAwal,
       ...(editForm.berkas ? { berkas: await readFileAsDataUrl(editForm.berkas), berkasNama: editForm.berkasNama } : {}),
     }));
     if (ok) setShowEditModal(false);
@@ -341,6 +351,9 @@ export default function TemplateSertifikat() {
               </div>
             </div>
 
+            <div className="tpl-nomor-wrap">
+              <NomorSertifikatFields value={form} onChange={v => setForm(prev => ({ ...prev, ...v }))} />
+            </div>
             <div
               className="modal-footer"
               style={{
@@ -476,6 +489,9 @@ export default function TemplateSertifikat() {
               </div>
             </div>
 
+            <div className="tpl-nomor-wrap">
+              <NomorSertifikatFields value={editForm} onChange={v => setEditForm(prev => ({ ...prev, ...v }))} />
+            </div>
             <div
               className="modal-footer"
               style={{

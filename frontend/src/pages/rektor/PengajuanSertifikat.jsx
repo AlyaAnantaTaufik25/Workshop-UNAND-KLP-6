@@ -1,25 +1,16 @@
 
 import { useNavigate } from 'react-router-dom';
-import { Search, AlertTriangle, Inbox } from 'lucide-react';
+import { Search, Inbox } from 'lucide-react';
 import { usePortalData } from '../../context/PortalData';
 import { usePagination } from '../../components/Pagination';
 import Select from '../../components/Select';
 import PageHeader from '../../components/PageHeader';
 import useUrlState from '../../hooks/useUrlState';
+import { sertStatusLabel as ttdLabel, sertStatusClass as ttdClass } from '../sekretariat/utils/sertifikatStatus';
 
-const ttdLabel = {
-  'menunggu-rektor': 'Menunggu Rektor',
-  'menunggu-mitra':  'Menunggu Mitra',
-  'diterbitkan':     'Diterbitkan',
-};
-const ttdClass = {
-  'menunggu-rektor': 'badge badge-orange',
-  'menunggu-mitra':  'badge badge-amber',
-  'diterbitkan':     'badge badge-green',
-};
 
 export default function PengajuanSertifikat() {
-  const { sertifikatData, dokumenPengganti } = usePortalData();
+  const { sertifikatData } = usePortalData();
   const navigate = useNavigate();
   const [search, setSearch]                 = useUrlState('q');
   const [filterJenis, setFilterJenis]       = useUrlState('jenis');
@@ -27,7 +18,6 @@ export default function PengajuanSertifikat() {
   const [filterStatus, setFilterStatus]     = useUrlState('status');
   // Ringkasan tugas Rektor
   const menungguSaya = sertifikatData.filter(s => s.statusTandaTangan === 'menunggu-rektor').length;
-  const penggantiTertunda = dokumenPengganti.filter(d => d.status === 'sedang-diproses').length;
 
   const filteredSert = sertifikatData.filter(s => {
     const matchSearch = s.namaKegiatan.toLowerCase().includes(search.toLowerCase());
@@ -45,11 +35,6 @@ export default function PengajuanSertifikat() {
         description={menungguSaya
           ? <>{menungguSaya} sertifikat menunggu tanda tangan Anda. <button type="button" className="ui-link" onClick={() => setFilterStatus(filterStatus === 'menunggu-rektor' ? '' : 'menunggu-rektor')}>{filterStatus === 'menunggu-rektor' ? 'Tampilkan semua' : 'Tampilkan yang perlu ditandatangani'}</button></>
           : 'Semua pengajuan yang sampai ke Rektor sudah ditandatangani.'}
-        actions={
-          <button type="button" className="ui-btn ui-btn--warning" onClick={() => navigate('/rektor/sertifikat-perbaikan')}>
-            <AlertTriangle size={16} /> Dokumen pengganti perlu TTE ulang <span className="ui-btn-count">{penggantiTertunda}</span>
-          </button>
-        }
       />
 
       {/* ── Filter Bar ── */}
@@ -76,9 +61,7 @@ export default function PengajuanSertifikat() {
         </Select>
         <Select className="filter-select" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
           <option value="">Semua status</option>
-          <option value="menunggu-rektor">Menunggu Rektor</option>
-          <option value="menunggu-mitra">Menunggu Mitra</option>
-          <option value="diterbitkan">Diterbitkan</option>
+          {Object.entries(ttdLabel).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </Select>
       </div>
 

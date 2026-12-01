@@ -2,6 +2,21 @@ import React from 'react';
 import UnandLogo from './UnandLogo';
 import { Award, ShieldCheck } from 'lucide-react';
 
+/** Area tanda tangan: garis kosong, atau gambar TTD (+ stempel transparan di belakangnya) */
+function SigSlot({ img, stamp, height, width, line, margin }) {
+  const h = img || stamp ? Math.max(height, 46) : height;
+  return (
+    <div style={{ position: 'relative', height: h + 'px', width: width + 'px', margin, borderBottom: '1px solid ' + String(line).split(' ').pop() }}>
+      {stamp && (
+        <img src={stamp} alt="Stempel" style={{ position: 'absolute', left: '50%', top: '50%', height: h + 8 + 'px', transform: 'translate(-70%, -50%)', opacity: 0.85, objectFit: 'contain' }} />
+      )}
+      {img && (
+        <img src={img} alt="Tanda tangan" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />
+      )}
+    </div>
+  );
+}
+
 export default function CertificateTemplateRenderer({
   desainKey = 'klasik',
   namaKegiatan = 'Workshop Data Science untuk Riset Akademik',
@@ -9,6 +24,10 @@ export default function CertificateTemplateRenderer({
   tanggal = '18 Mei 2026',
   penyelenggara = 'Universitas Andalas',
   nomorSertifikat = 'UNAND/CERT/2026/0488',
+  ttdMitra = null,
+  ttdRektor = null,
+  stempelMitra = null,
+  stempelRektor = null,
 }) {
   // ── DESAIN 1: KLASIK HIJAU & GARIS EMAS ──
   if (desainKey === 'klasik') {
@@ -104,12 +123,12 @@ export default function CertificateTemplateRenderer({
         }}>
           <div>
             <p style={{ fontSize: '11px', color: '#66736c', margin: 0, fontWeight: 600 }}>Pimpinan Mitra</p>
-            <div style={{ height: '26px', borderBottom: '1px solid #cbd5e1', width: '110px', margin: '4px auto' }} />
+            <SigSlot img={ttdMitra} stamp={stempelMitra} height={26} width={110} line={'1px solid #cbd5e1'} margin={'4px auto'} />
             <p style={{ fontSize: '9px', color: '#94a3b8', margin: 0 }}>Tanda Tangan Digital</p>
           </div>
           <div>
             <p style={{ fontSize: '11px', color: '#66736c', margin: 0, fontWeight: 600 }}>Rektor Universitas Andalas</p>
-            <div style={{ height: '26px', borderBottom: '1px solid #cbd5e1', width: '110px', margin: '4px auto' }} />
+            <SigSlot img={ttdRektor} stamp={stempelRektor} height={26} width={110} line={'1px solid #cbd5e1'} margin={'4px auto'} />
             <p style={{ fontSize: '9px', color: '#94a3b8', margin: 0 }}>Tanda Tangan Digital</p>
           </div>
         </div>
@@ -221,12 +240,12 @@ export default function CertificateTemplateRenderer({
           }}>
             <div>
               <p style={{ fontSize: '9.5px', color: '#64748b', margin: 0 }}>Penyelenggara / Mitra</p>
-              <div style={{ height: '22px', borderBottom: '1.5px solid #0d9488', width: '120px', margin: '4px 0' }} />
+              <SigSlot img={ttdMitra} stamp={stempelMitra} height={22} width={120} line={'1.5px solid #0d9488'} margin={'4px 0'} />
               <p style={{ fontSize: '9px', color: '#94a3b8', margin: 0 }}>TTE Sah & Terdaftar</p>
             </div>
             <div style={{ textAlign: 'right' }}>
               <p style={{ fontSize: '9.5px', color: '#64748b', margin: 0 }}>Rektor Universitas Andalas</p>
-              <div style={{ height: '22px', borderBottom: '1.5px solid #0d9488', width: '120px', margin: '4px 0 4px auto' }} />
+              <SigSlot img={ttdRektor} stamp={stempelRektor} height={22} width={120} line={'1.5px solid #0d9488'} margin={'4px 0 4px auto'} />
               <p style={{ fontSize: '9px', color: '#94a3b8', margin: 0 }}>TTE Sah & Terdaftar</p>
             </div>
           </div>
@@ -345,7 +364,7 @@ export default function CertificateTemplateRenderer({
         }}>
           <div>
             <p style={{ fontSize: '9.5px', color: '#78350f', margin: 0, fontWeight: 600 }}>Pimpinan Mitra</p>
-            <div style={{ height: '24px', borderBottom: '1px solid #d97706', width: '110px', margin: '4px auto' }} />
+            <SigSlot img={ttdMitra} stamp={stempelMitra} height={24} width={110} line={'1px solid #d97706'} margin={'4px auto'} />
             <p style={{ fontSize: '8.5px', color: '#a8a29e', margin: 0 }}>Digital Signature</p>
           </div>
           <div>
@@ -366,7 +385,7 @@ export default function CertificateTemplateRenderer({
           </div>
           <div>
             <p style={{ fontSize: '9.5px', color: '#78350f', margin: 0, fontWeight: 600 }}>Rektor Universitas Andalas</p>
-            <div style={{ height: '24px', borderBottom: '1px solid #d97706', width: '110px', margin: '4px auto' }} />
+            <SigSlot img={ttdRektor} stamp={stempelRektor} height={24} width={110} line={'1px solid #d97706'} margin={'4px auto'} />
             <p style={{ fontSize: '8.5px', color: '#a8a29e', margin: 0 }}>Digital Signature</p>
           </div>
         </div>
@@ -462,7 +481,7 @@ export default function CertificateTemplateRenderer({
       }}>
         <div>
           <p style={{ fontSize: '9.5px', color: '#475569', margin: 0, fontWeight: 600 }}>Pimpinan Mitra</p>
-          <div style={{ height: '22px', borderBottom: '1px solid #1e3a8a', width: '110px', margin: '4px auto' }} />
+          <SigSlot img={ttdMitra} stamp={stempelMitra} height={22} width={110} line={'1px solid #1e3a8a'} margin={'4px auto'} />
           <p style={{ fontSize: '8.5px', color: '#94a3b8', margin: 0 }}>Tertanda Tangan</p>
         </div>
         <div>
@@ -470,7 +489,7 @@ export default function CertificateTemplateRenderer({
         </div>
         <div>
           <p style={{ fontSize: '9.5px', color: '#475569', margin: 0, fontWeight: 600 }}>Rektor Universitas Andalas</p>
-          <div style={{ height: '22px', borderBottom: '1px solid #1e3a8a', width: '110px', margin: '4px auto' }} />
+          <SigSlot img={ttdRektor} stamp={stempelRektor} height={22} width={110} line={'1px solid #1e3a8a'} margin={'4px auto'} />
           <p style={{ fontSize: '8.5px', color: '#94a3b8', margin: 0 }}>Tertanda Tangan</p>
         </div>
       </div>

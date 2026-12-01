@@ -1,7 +1,16 @@
 import { Link, useOutletContext } from 'react-router-dom';
 import {
-  CalendarCheck2, Hourglass, CheckCircle2, Award, ClipboardCheck, BellRing, Search,
-  Clock, MapPin, ArrowRight, CalendarPlus, Sparkles,
+  CalendarCheck2,
+  Hourglass,
+  CheckCircle2,
+  Award,
+  ClipboardCheck,
+  Search,
+  Clock,
+  MapPin,
+  ArrowRight,
+  CalendarPlus,
+  Sparkles,
 } from 'lucide-react';
 import { DashHero, StatTile, TaskPanel, ListCard } from '../../components/Dashboard';
 import { canSubmitAttendance, getRegistrationAvailability, registrationStates } from './workshopStates';
@@ -42,7 +51,7 @@ function AgendaCard({ w, reg, canAttend }) {
  * sertifikat terbaru, dan rekomendasi workshop.
  */
 export default function BerandaPeserta() {
-  const { profile, workshops, registrations, certificates, corrections } = useOutletContext();
+  const { profile, workshops, registrations, certificates } = useOutletContext();
   const byId = Object.fromEntries(workshops.map(w => [w.id, w]));
   const regOf = id => registrations.find(r => r.workshopId === id);
 
@@ -63,7 +72,6 @@ export default function BerandaPeserta() {
   const bisaPresensi = new Set(presensi.map(w => w.id));
 
   // Tanggapan penerbit yang belum dibaca
-  const tanggapan = corrections.filter(c => ['selesai', 'ditolak'].includes(c.status) && !c.notificationRead);
 
   // Rekomendasi: pendaftaran masih dibuka dan belum diikuti
   const rekomendasi = workshops
@@ -123,17 +131,6 @@ export default function BerandaPeserta() {
               renderItem: w => (
                 <Link to={`/peserta/workshop/${w.id}`} className="dash-item-link">
                   <span className="dash-item-main"><strong>{w.title}</strong><small>{w.mode === 'online' ? 'Unggah bukti kehadiran' : 'Masukkan kode presensi & lokasi'}</small></span>
-                </Link>
-              ),
-            },
-            {
-              key: 'tanggapan', icon: BellRing, tone: 'info', title: 'Tanggapan perbaikan sertifikat', unit: 'tanggapan baru',
-              total: tanggapan.length, items: tanggapan, to: '/peserta/sertifikat/notifikasi', actionLabel: 'Lihat',
-              doneText: 'tidak ada tanggapan baru dari penerbit',
-              renderItem: c => (
-                <Link to={`/peserta/sertifikat/perbaikan/${c.id}`} className="dash-item-link">
-                  <span className="dash-item-main"><strong>{c.namaKegiatan || c.certificateNumber}</strong><small>{c.status === 'selesai' ? 'Disetujui · dokumen pengganti tersedia' : 'Ditolak · lihat alasan penerbit'}</small></span>
-                  <span className={`dash-badge ${c.status === 'selesai' ? 'dash-badge--good' : 'dash-badge--serious'}`}>{c.status === 'selesai' ? 'Disetujui' : 'Ditolak'}</span>
                 </Link>
               ),
             },

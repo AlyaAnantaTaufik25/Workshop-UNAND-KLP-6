@@ -14,6 +14,7 @@ router.post('/', authorizeRoles('humas'), validate(v.create), asyncHandler(c.cre
 router.get('/:id', asyncHandler(c.get));
 router.put('/:id', asyncHandler(c.update));
 router.patch('/:id/status', authorizeRoles('humas'), asyncHandler(c.setStatus));
+router.post('/:id/reset-password', authorizeRoles('humas'), asyncHandler(c.resetPassword));
 router.delete('/:id', authorizeRoles('humas'), asyncHandler(c.remove));
 
 module.exports = router;

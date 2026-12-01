@@ -4,7 +4,8 @@ import { LogOut, X } from 'lucide-react';
 import UnandLogo from './UnandLogo';
 import { useAuth } from '../context/AuthContext';
 import { reportsApi } from '../api';
-import { subscribeNotifications } from '../api/realtime';
+import { dialog } from './Dialog';
+import { subscribeNotifications, subscribeChanges } from '../api/realtime';
 import './sidebar.css';
 
 /**
@@ -21,7 +22,12 @@ export default function Sidebar({ className = '', ariaLabel, portal, sections, o
   const tasks = useSidebarTasks(sections.some(s => s.items.some(i => i.badge)));
 
   const isActive = item => (item.match || [item.to]).some(p => location.pathname === p || location.pathname.startsWith(`${p}/`));
-  const handleLogout = () => { logout(); navigate('/', { replace: true }); };
+  const handleLogout = async () => {
+    const ok = await dialog.confirm({ title: 'Keluar dari akun?', message: 'Anda perlu masuk kembali untuk melanjutkan.', confirmText: 'Keluar', tone: 'danger' });
+    if (!ok) return;
+    logout();
+    navigate('/', { replace: true });
+  };
 
   return (
     <aside ref={asideRef} className={`${className} ui-sb`} aria-label={ariaLabel} {...rest}>
@@ -87,7 +93,8 @@ function useSidebarTasks(enabled) {
     const onFocus = () => { if (document.visibilityState === 'visible') load(); };
     document.addEventListener('visibilitychange', onFocus);
     const unsubscribe = subscribeNotifications(() => load());
-    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onFocus); unsubscribe(); };
+    const unsubChanges = subscribeChanges(() => load());
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onFocus); unsubscribe(); unsubChanges(); };
   }, [enabled, load]);
   return tasks;
 }

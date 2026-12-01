@@ -2,32 +2,30 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { certificatesApi, registrationsApi, workshopsApi } from '../api';
 import { useCurrentUser } from './AuthContext';
 import useAutoRefresh from '../hooks/useAutoRefresh';
-import { subscribeNotifications } from '../api/realtime';
+import { subscribeNotifications, subscribeChanges } from '../api/realtime';
 import { PageLoader, ErrorNotice } from '../components/RequireRole';
 
 /**
  * Data portal Sekretariat, Rektor, dan Mitra dari backend, disajikan dengan
  * nama & bentuk yang sama seperti data mock lama (workshops, sertifikatData,
- * dokumenPengganti, presensiData, mitraKegiatan, dst.) agar halaman cukup
+ * presensiData, mitraKegiatan, dst.) agar halaman cukup
  * mengganti sumber datanya.
  */
 const PortalDataContext = createContext(null);
 
 const LOADERS = {
-  sekretariat: ['workshops', 'submissions', 'replacements', 'registrations', 'templatesUnand'],
-  rektor: ['workshops', 'submissions', 'replacements', 'library'],
-  mitra: ['workshops', 'submissions', 'replacements', 'registrations', 'templates', 'corrections'],
+  sekretariat: ['workshops', 'submissions', 'registrations', 'templatesUnand'],
+  rektor: ['workshops', 'submissions', 'library'],
+  mitra: ['workshops', 'submissions', 'registrations', 'templates'],
 };
 
 const FETCH = {
   workshops: () => workshopsApi.list(),
   submissions: () => certificatesApi.submissions(),
-  replacements: () => certificatesApi.replacements(),
   registrations: () => registrationsApi.list(),
   library: () => certificatesApi.templates({ library: 1 }),
   templates: () => certificatesApi.templates(),
   templatesUnand: () => certificatesApi.templates(),
-  corrections: () => certificatesApi.corrections(),
 };
 
 export function PortalDataProvider({ role, children }) {
@@ -52,6 +50,8 @@ export function PortalDataProvider({ role, children }) {
   useAutoRefresh(reload, { interval: 60000 });
   // Notifikasi baru (SSE) → data portal langsung diperbarui
   useEffect(() => subscribeNotifications(() => reload()), [reload]);
+  // Real-time: setiap perubahan data di server → data portal diperbarui tanpa refresh
+  useEffect(() => subscribeChanges(() => reload()), [reload]);
 
   const value = useMemo(() => {
     if (!raw) return null;
@@ -87,14 +87,12 @@ export function PortalDataProvider({ role, children }) {
       currentMitra: currentUser,
       workshops,
       sertifikatData: raw.submissions || [],
-      dokumenPengganti: raw.replacements || [],
       presensiData,
       humasTemplates: raw.library || raw.templatesUnand || [],
       mitraKegiatan: workshops.filter(w => w.status !== 'draft'),
       mitraDetailData,
       mitraPeserta: registrations.filter(r => r.registrationStatus !== 'dibatalkan').map(r => ({ ...r, id: r.registrationId })),
       mitraTemplates: raw.templates || [],
-      mitraPerbaikan: (raw.corrections || []).map(c => ({ ...c, id: c.dbId })),
       mitraTandaTangan: raw.submissions || [],
     };
   }, [raw, reload, currentUser]);

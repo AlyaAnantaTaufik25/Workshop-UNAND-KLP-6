@@ -50,6 +50,8 @@ function start() {
   if (process.env.SCHEDULER_ENABLED === 'false') return;
   every(60 * 1000, 'kirim email', () => mailer.flush());
   every(10 * 60 * 1000, 'pengingat H-1', sendReminders);
+  // Kegiatan yang sudah selesai → permintaan tanda tangan sertifikat otomatis
+  every(10 * 60 * 1000, 'permintaan TTE otomatis', () => require('../modules/certificates/certificates.service').ensureSubmissionsForFinished());
   logger.info('[Scheduler] Aktif: antrean email (1 mnt), pengingat H-1 (10 mnt)');
 }
 

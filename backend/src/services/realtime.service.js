@@ -35,6 +35,17 @@ function publish(target, payload) {
   }
 }
 
+/**
+ * Siarkan perubahan data ke semua klien yang terhubung (halaman memperbarui datanya
+ * tanpa refresh). Hanya berisi nama sumber data, bukan isi datanya.
+ */
+function broadcast(event, payload) {
+  const data = `event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`;
+  for (const c of clients) {
+    try { c.res.write(data); } catch { clients.delete(c); }
+  }
+}
+
 const count = () => clients.size;
 
-module.exports = { subscribe, publish, count };
+module.exports = { subscribe, publish, broadcast, count };

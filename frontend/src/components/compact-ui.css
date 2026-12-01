@@ -1,0 +1,208 @@
+/* ════════════════════════════════════════════════════════════════
+   Bilah atas ringkas + tabel data yang lebih rapi (semua portal web).
+   Dimuat paling akhir agar menimpa gaya lama secara konsisten.
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── Bilah atas: lebih pendek, lonceng & profil lebih kecil ── */
+:root .app-layout .top-header,
+:root .top-header,
+:root .mitra-shell .mitra-topbar,
+:root .mitra-topbar,
+:root .peserta-topbar {
+  min-height: 56px !important;
+  height: 56px;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+:root .topbar-date { font-size: 13.5px; font-weight: 600; color: #33433a; }
+
+/* Lonceng notifikasi */
+:root .layout-notif-bell,
+:root .top-header-icon-btn,
+:root .mitra-icon-button,
+:root .peserta-top-actions .peserta-icon-button,
+:root .peserta-notifications > .peserta-icon-button {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  border-radius: 9px !important;
+}
+:root .layout-notif-bell svg,
+:root .top-header-icon-btn svg,
+:root .mitra-icon-button svg,
+:root .peserta-top-actions .peserta-icon-button svg { width: 17px; height: 17px; }
+:root .layout-notif-badge,
+:root .top-header-notif-dot,
+:root .mitra-notification-dot,
+:root .peserta-notification-count {
+  min-width: 16px !important;
+  height: 16px !important;
+  padding: 0 4px !important;
+  font-size: 10px !important;
+  line-height: 16px !important;
+  top: -4px !important;
+  right: -4px !important;
+}
+
+/* Tombol profil: avatar kecil + nama satu baris */
+:root .user-profile-btn,
+:root .mitra-profile-btn,
+:root .peserta-profile-link {
+  gap: 8px !important;
+  padding: 3px 8px 3px 3px !important;
+  min-height: 38px !important;
+  border-radius: 999px !important;
+}
+:root .user-avatar,
+:root .mitra-avatar,
+:root .peserta-avatar {
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  font-size: 11px !important;
+}
+:root .user-info .user-name,
+:root .mitra-profile-text strong,
+:root .peserta-profile-link strong {
+  font-size: 12.5px !important;
+  line-height: 1.2 !important;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root .user-info .user-role,
+:root .mitra-profile-text span,
+:root .mitra-profile-text small,
+:root .peserta-profile-link span:not(.peserta-avatar) {
+  font-size: 10.5px !important;
+  line-height: 1.2 !important;
+}
+:root .user-chevron { width: 13px; height: 13px; }
+:root .top-header-right,
+:root .mitra-top-actions,
+:root .peserta-top-actions { gap: 10px !important; }
+
+/* Di layar sempit cukup avatar */
+@media (max-width: 760px) {
+  :root .user-info,
+  :root .user-chevron,
+  :root .mitra-profile-text,
+  :root .peserta-profile-link > div { display: none !important; }
+  :root .user-profile-btn,
+  :root .mitra-profile-btn,
+  :root .peserta-profile-link { padding: 3px !important; }
+}
+
+/* ── Tabel data ── */
+:root .table-container,
+:root .mitra-table-card,
+:root .ui-table-card {
+  border: 1px solid #e3ebe6 !important;
+  border-radius: 14px !important;
+  background: #fff !important;
+  box-shadow: 0 1px 2px rgba(16, 41, 27, .04), 0 8px 24px -18px rgba(16, 41, 27, .18) !important;
+}
+@media (min-width: 761px) {
+  :root .data-table,
+  :root .mitra-table {
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    width: 100%;
+  }
+  :root .data-table thead th,
+  :root .mitra-table thead th {
+    background: #f6f9f7 !important;
+    color: #5d6a63 !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: .06em !important;
+    text-transform: uppercase;
+    padding: 11px 14px !important;
+    border-bottom: 1px solid #e3ebe6 !important;
+    line-height: 1.35;
+  }
+  :root .data-table tbody td,
+  :root .mitra-table tbody td {
+    padding: 12px 14px !important;
+    border-bottom: 1px solid #eef3f0 !important;
+    font-size: 13.5px;
+    color: #263238;
+    vertical-align: middle;
+    transition: background-color .15s ease;
+  }
+  :root .data-table thead th:first-child, :root .mitra-table thead th:first-child { border-top-left-radius: 13px; }
+  :root .data-table thead th:last-child, :root .mitra-table thead th:last-child { border-top-right-radius: 13px; }
+  :root .data-table tbody tr:last-child td,
+  :root .mitra-table tbody tr:last-child td { border-bottom: 0 !important; }
+  /* Baris berselang tipis + sorotan saat diarahkan */
+  :root .data-table tbody tr:nth-child(even) td,
+  :root .mitra-table tbody tr:nth-child(even) td { background: #fcfdfc; }
+  :root .data-table tbody tr:hover td,
+  :root .mitra-table tbody tr:hover td { background: #f1f8f4 !important; }
+  /* Kolom pertama sedikit lebih tegas */
+  :root .data-table tbody td:first-child,
+  :root .mitra-table tbody td:first-child { color: #10291b; }
+  /* Sel kosong ("Belum ada data") tanpa sorotan */
+  :root .data-table tbody tr:hover td.ui-empty-cell,
+  :root .mitra-table tbody tr:hover td.ui-empty-cell { background: #fff !important; }
+}
+/* Tombol aksi di tabel: ukuran seragam */
+:root .data-table .btn-table-action,
+:root .data-table .table-action-link,
+:root .mitra-table .mitra-btn--sm { border-radius: 8px; }
+:root .data-table .table-action-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border: 1px solid #d5e2da;
+  background: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #14532d;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+:root .data-table .table-action-link:hover { background: #eef7f1; border-color: #9cc7ad; }
+
+/* Penomoran halaman di bawah tabel */
+:root .table-container .ui-pager,
+:root .mitra-table-card .ui-pager { border-top: 1px solid #eef3f0; background: #fbfcfb; }
+
+/* Tombol bunyi notifikasi */
+.notif-sound-toggle {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 8px; border: 1px solid #dbe7df; border-radius: 999px;
+  background: #fff; color: #33433a; font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+.notif-sound-toggle:hover { background: #f3faf6; }
+.notif-pop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.layout-notif-dropdown-header { gap: 8px; }
+.layout-notif-dropdown-header .layout-notif-dropdown-title { flex: 1; }
+
+/* ════════ Popup seragam (lanjutan dari ui-polish.css) ════════ */
+/* Merek tidak diulang di kepala popup — cukup judul */
+:root .modal-header-crumb { display: none !important; }
+/* Pemilih peta mengikuti token dialog */
+:root .mp-box { border-radius: var(--ui-radius-lg) !important; box-shadow: var(--ui-shadow-lg) !important; padding: 20px 24px !important; }
+:root .mp-head strong { font-size: 17px; font-weight: 700; color: var(--ui-text); }
+/* Tombol di kaki popup: ukuran, sudut, dan huruf sama */
+:root .modal-footer .modal-btn,
+:root .modal-footer button,
+:root .confirm-modal-footer button,
+:root .peserta-modal footer .peserta-button,
+:root .peserta-modal .peserta-modal-actions .peserta-button,
+:root .mp-box .ui-btn {
+  min-height: 42px !important;
+  padding: 0 18px !important;
+  border-radius: var(--ui-radius-md) !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+}
+:root .modal-footer,
+:root .confirm-modal-footer { gap: 10px !important; padding: 16px 24px !important; background: #fafbfa !important; border-top: 1px solid #eef2ef !important; }
+:root .modal-body { padding: 20px 24px !important; }

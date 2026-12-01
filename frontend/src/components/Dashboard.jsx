@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, Clock3, FileSignature, Table2, BarChart3 } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Clock3, FileSignature, Table2, BarChart3, ClipboardList } from 'lucide-react';
 import './dashboard.css';
 
 /**
@@ -19,7 +19,6 @@ export function DashHero({ title, subtitle, children }) {
   return (
     <div className="dash-hero">
       <div>
-        <p className="dash-hero-date">{todayLabel()}</p>
         <h2>{title}</h2>
         {subtitle && <p>{subtitle}</p>}
       </div>
@@ -127,6 +126,7 @@ export function StatTile({ label, value, hint, icon: Icon, to }) {
 export function PipelineCard({ pipeline, to, vertical = false }) {
   const steps = [
     { key: 'menungguMitra', label: 'Menunggu TTE Mitra', icon: FileSignature, tone: 'warning' },
+    { key: 'menungguSekretariat', label: 'Di Sekretariat', icon: ClipboardList, tone: 'info' },
     { key: 'menungguRektor', label: 'Menunggu TTE Rektor', icon: Clock3, tone: 'serious' },
     { key: 'diterbitkan', label: 'Diterbitkan', icon: CheckCircle2, tone: 'good' },
   ];
@@ -302,8 +302,10 @@ export function SertBadge({ status }) {
   const map = {
     'menunggu-mitra': ['dash-badge--warning', 'Menunggu Mitra'],
     'menunggu-ttd': ['dash-badge--warning', 'Menunggu TTE'],
+    'menunggu-sekretariat': ['dash-badge--info', 'Di Sekretariat'],
     'menunggu-rektor': ['dash-badge--serious', 'Menunggu Rektor'],
-    diterbitkan: ['dash-badge--good', 'Diterbitkan'],
+    'siap-dikirim': ['dash-badge--info', 'Siap Dikirim'],
+    diterbitkan: ['dash-badge--good', 'Terkirim'],
   };
   const [cls, label] = map[status] || ['', status];
   return <span className={`dash-badge ${cls}`}>{status === 'diterbitkan' ? <CheckCircle2 size={12} /> : <Clock3 size={12} />}{label}</span>;

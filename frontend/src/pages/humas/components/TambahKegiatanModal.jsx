@@ -30,6 +30,9 @@ const defaultForm = {
   poster: null,
   tanggalMulai: '',
   tanggalSelesai: '',
+  jadwalMode: 'rentang',
+  tanggalList: [],
+  meetingUrl: '',
   waktuMulai: '09:00',
   waktuSelesai: '15:30',
   gedung: '',
@@ -55,6 +58,9 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null }
         poster:           null,
         tanggalMulai:     editData.tanggalMulai || '',
         tanggalSelesai:   editData.tanggalSelesai || editData.tanggalMulai || '',
+        jadwalMode:       editData.jadwalMode || (editData.tanggalList?.length ? 'terpisah' : 'rentang'),
+        tanggalList:      editData.tanggalList || [],
+        meetingUrl:       editData.meetingUrl || '',
         waktuMulai:       editData.waktuMulai || '09:00',
         waktuSelesai:     editData.waktuSelesai || '15:30',
         gedung:           editData.gedung || '',
@@ -90,7 +96,21 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null }
     set('ruangan', ruanganMap[val]?.[0] ?? '');
   };
 
+  // Tanggal yang sudah lewat tidak bisa dipilih (kegiatan lama yang sedang diedit tetap boleh mempertahankan tanggalnya)
+  const [todayISO] = useState(() => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10));
+  const minTanggal = editData?.tanggalMulai && editData.tanggalMulai < todayISO ? editData.tanggalMulai : todayISO;
+  const terpisah = form.jadwalMode === 'terpisah';
+  const [tanggalBaru, setTanggalBaru] = useState('');
+  const tambahTanggal = () => {
+    if (!tanggalBaru || tanggalBaru < minTanggal || form.tanggalList.includes(tanggalBaru)) return;
+    set('tanggalList', [...form.tanggalList, tanggalBaru].sort());
+    setTanggalBaru('');
+  };
+  const hapusTanggal = d => set('tanggalList', form.tanggalList.filter(x => x !== d));
+  const formatTgl = iso => new Date(`${iso}T12:00:00`).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+
   const hitungDurasiHari = () => {
+    if (terpisah) return form.tanggalList.length;
     if (!form.tanggalMulai || !form.tanggalSelesai) return 0;
     const start = new Date(form.tanggalMulai);
     const end = new Date(form.tanggalSelesai);
@@ -105,8 +125,19 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null }
   const handleSubmit = async (status) => {
     if (saving) return;
     if (!form.judul.trim()) { setError('Judul kegiatan wajib diisi.'); return; }
-    if (!form.tanggalMulai) { setError('Tanggal mulai wajib diisi.'); return; }
+    if (terpisah) {
+      if (form.tanggalList.length < 2) { setError('Tambahkan minimal 2 tanggal untuk jadwal tidak berurutan (atau pilih "Berturut-turut").'); return; }
+      if (form.tanggalList.some(d => d < minTanggal)) { setError('Ada tanggal yang sudah lewat. Pilih tanggal hari ini atau setelahnya.'); return; }
+    } else {
+      if (!form.tanggalMulai) { setError('Tanggal mulai wajib diisi.'); return; }
+      if (form.tanggalMulai < minTanggal) { setError('Tanggal mulai tidak boleh tanggal yang sudah lewat.'); return; }
+      if (form.tanggalSelesai && form.tanggalSelesai < form.tanggalMulai) { setError('Tanggal selesai tidak boleh sebelum tanggal mulai.'); return; }
+    }
+    if (form.meetingUrl && !/^https?:\/\//i.test(form.meetingUrl.trim())) { setError('Link pertemuan harus diawali https:// (contoh: https://zoom.us/j/123…).'); return; }
     if (form.jenisPelaksanaan !== 'Online' && !form.gedung) { setError('Pilih gedung dan ruangan untuk kegiatan offline.'); return; }
+    const jadwal = terpisah
+      ? { tanggalList: form.tanggalList, tanggalMulai: form.tanggalList[0], tanggalSelesai: form.tanggalList[form.tanggalList.length - 1] }
+      : { tanggalList: [], tanggalMulai: form.tanggalMulai, tanggalSelesai: form.tanggalSelesai || form.tanggalMulai };
     const tanggalDisplay = form.tanggalMulai && form.tanggalSelesai
       ? (form.tanggalMulai === form.tanggalSelesai ? form.tanggalMulai : `${form.tanggalMulai} – ${form.tanggalSelesai}`)
       : (form.tanggalMulai || '-');
@@ -119,6 +150,8 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null }
       const poster = form.poster instanceof File ? await readFileAsDataUrl(form.poster) : undefined;
       const payload = {
         ...form,
+        ...jadwal,
+        meetingUrl: form.jenisPelaksanaan === 'Online' ? form.meetingUrl.trim() : '',
         tanggal: tanggalDisplay,
         lokasi: form.gedung ? `${form.gedung} · ${form.ruangan || 'Ruang Utama'}` : 'Online',
         status: keepStatus ? editData.status : status,
@@ -267,33 +300,50 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null }
           <div className="modal-section">
             <h3 className="modal-section-title">02 — Pelaksanaan</h3>
 
-            {/* Row 1: Tanggal Mulai & Tanggal Selesai */}
-            <div className="modal-grid-2">
-              <div className="form-group">
-                <label className="form-label">Tanggal Mulai <span className="req">*</span></label>
-                <div className="input-with-icon-wrap">
-                  <input
-                    className="form-input"
-                    type="date"
-                    value={form.tanggalMulai}
-                    onChange={e => set('tanggalMulai', e.target.value)}
-                  />
-                  <Calendar size={15} className="input-field-icon" />
-                </div>
-              </div>
-              <div className="form-group">
-                <label className="form-label">Tanggal Selesai <span className="req">*</span></label>
-                <div className="input-with-icon-wrap">
-                  <input
-                    className="form-input"
-                    type="date"
-                    value={form.tanggalSelesai}
-                    onChange={e => set('tanggalSelesai', e.target.value)}
-                  />
-                  <Calendar size={15} className="input-field-icon" />
-                </div>
+            {/* Pola jadwal */}
+            <div className="form-group">
+              <label className="form-label">Pola jadwal <span className="req">*</span></label>
+              <div className="kg-seg" role="radiogroup" aria-label="Pola jadwal">
+                <button type="button" role="radio" aria-checked={!terpisah} className={!terpisah ? 'is-active' : ''} onClick={() => set('jadwalMode', 'rentang')}>Berturut-turut</button>
+                <button type="button" role="radio" aria-checked={terpisah} className={terpisah ? 'is-active' : ''} onClick={() => set('jadwalMode', 'terpisah')}>Tanggal terpisah (lompat)</button>
               </div>
             </div>
+
+            {!terpisah ? (
+              <div className="modal-grid-2">
+                <div className="form-group">
+                  <label className="form-label">Tanggal Mulai <span className="req">*</span></label>
+                  <div className="input-with-icon-wrap">
+                    <input className="form-input" type="date" min={minTanggal} value={form.tanggalMulai}
+                      onChange={e => { set('tanggalMulai', e.target.value); if (form.tanggalSelesai && form.tanggalSelesai < e.target.value) set('tanggalSelesai', e.target.value); }} />
+                    <Calendar size={15} className="input-field-icon" />
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Tanggal Selesai <span className="req">*</span></label>
+                  <div className="input-with-icon-wrap">
+                    <input className="form-input" type="date" min={form.tanggalMulai || minTanggal} value={form.tanggalSelesai} onChange={e => set('tanggalSelesai', e.target.value)} />
+                    <Calendar size={15} className="input-field-icon" />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="form-group">
+                <label className="form-label">Tanggal pelaksanaan <span className="req">*</span></label>
+                <div className="kg-date-add">
+                  <input className="form-input" type="date" min={minTanggal} value={tanggalBaru} onChange={e => setTanggalBaru(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); tambahTanggal(); } }} aria-label="Pilih tanggal untuk ditambahkan" />
+                  <button type="button" className="ui-btn" onClick={tambahTanggal} disabled={!tanggalBaru}>Tambah tanggal</button>
+                </div>
+                {form.tanggalList.length > 0 ? (
+                  <ul className="kg-date-chips" aria-label="Tanggal terpilih">
+                    {form.tanggalList.map((d, i) => (
+                      <li key={d}><span>Hari {i + 1} · {formatTgl(d)}</span><button type="button" onClick={() => hapusTanggal(d)} aria-label={`Hapus ${formatTgl(d)}`}>×</button></li>
+                    ))}
+                  </ul>
+                ) : <p className="kg-hint">Belum ada tanggal. Contoh: 3, 5, dan 10 Juni — pilih satu per satu lalu klik "Tambah tanggal".</p>}
+              </div>
+            )}
 
             {/* Row 2: Waktu mulai & Waktu selesai */}
             <div className="modal-grid-2">
@@ -325,39 +375,49 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null }
               </div>
             </div>
 
-            {/* Row 3: Gedung & Ruangan */}
-            <div className="modal-grid-2">
+            {form.jenisPelaksanaan === 'Online' ? (
               <div className="form-group">
-                <label className="form-label">Gedung <span className="req">*</span></label>
-                <Select
-                  className="form-input form-select"
-                  value={form.gedung}
-                  onChange={e => handleGedungChange(e.target.value)}
-                >
-                  <option value="">Pilih gedung</option>
-                  {gedungOptions.map(g => <option key={g} value={g}>{g}</option>)}
-                </Select>
+                <label className="form-label">Link pertemuan (Zoom / Google Meet) <span className="form-label-opt">(bisa dilengkapi nanti oleh Humas atau Mitra)</span></label>
+                <input className="form-input" type="url" inputMode="url" placeholder="https://zoom.us/j/123 4567 8910" value={form.meetingUrl} onChange={e => set('meetingUrl', e.target.value)} />
               </div>
-              <div className="form-group">
-                <label className="form-label">Ruangan <span className="req">*</span></label>
-                <Select
-                  className="form-input form-select"
-                  value={form.ruangan}
-                  onChange={e => set('ruangan', e.target.value)}
-                >
-                  <option value="">Pilih ruangan</option>
-                  {(ruanganMap[form.gedung] ?? []).map(r => <option key={r} value={r}>{r}</option>)}
-                </Select>
+            ) : (
+              // Gedung & Ruangan (kegiatan tatap muka)
+              <div className="modal-grid-2">
+                <div className="form-group">
+                  <label className="form-label">Gedung <span className="req">*</span></label>
+                  <Select
+                    className="form-input form-select"
+                    value={form.gedung}
+                    onChange={e => handleGedungChange(e.target.value)}
+                  >
+                    <option value="">Pilih gedung</option>
+                    {gedungOptions.map(g => <option key={g} value={g}>{g}</option>)}
+                  </Select>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Ruangan <span className="req">*</span></label>
+                  <Select
+                    className="form-input form-select"
+                    value={form.ruangan}
+                    onChange={e => set('ruangan', e.target.value)}
+                  >
+                    <option value="">Pilih ruangan</option>
+                    {(ruanganMap[form.gedung] ?? []).map(r => <option key={r} value={r}>{r}</option>)}
+                  </Select>
+                </div>
               </div>
-            </div>
+
+            )}
 
             {/* Info Box */}
             <div className="modal-info-box">
-              Jumlah hari pelaksanaan: {durasiHari} hari. Peserta mendaftar satu kali untuk seluruh rangkaian kegiatan.
+              Jumlah hari pelaksanaan: {durasiHari} hari{terpisah && durasiHari ? ' (tidak berurutan)' : ''}. Peserta mendaftar satu kali untuk seluruh rangkaian kegiatan.
             </div>
-            <p className="modal-info-subtext">
-              Koordinat dan radius mengikuti master lokasi. Peminjaman gedung tetap melalui SIPRAS.
-            </p>
+            {form.jenisPelaksanaan !== 'Online' && (
+              <p className="modal-info-subtext">
+                Koordinat dan radius mengikuti master lokasi. Peminjaman gedung tetap melalui SIPRAS.
+              </p>
+            )}
           </div>
 
           {/* ── 03 — Pendaftaran ── */}
@@ -432,7 +492,7 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null }
             {saving ? 'Menyimpan…' : 'Simpan Draft'}
           </button>
           <button className="modal-btn modal-btn-publish" onClick={() => handleSubmit('publik')} disabled={saving}>
-            {saving ? 'Menyimpan…' : editData ? 'Simpan Perubahan' : 'Publikasikan'}
+            {saving ? 'Menyimpan…' : !editData ? 'Publikasikan' : editData.status === 'draft' ? 'Publish Kegiatan' : 'Simpan Perubahan'}
           </button>
         </div>
 
