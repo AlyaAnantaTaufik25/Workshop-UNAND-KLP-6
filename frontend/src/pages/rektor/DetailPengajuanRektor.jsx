@@ -6,7 +6,6 @@ import {
   ShieldCheck,
   FileText,
   CheckCircle2,
-  PenTool,
 } from 'lucide-react';
 import BackButton from '../../components/BackButton';
 import UnandLogo from '../../components/UnandLogo';
@@ -32,9 +31,6 @@ export default function DetailPengajuanRektor() {
   const [signed, setSigned] = useState(['siap-dikirim', 'diterbitkan'].includes(sert?.statusTandaTangan));
   const [signatureImg, setSignatureImg] = useState(sert?.rektorSignature || null);
   const bisaTtd = sert?.statusTandaTangan === 'menunggu-rektor';
-  const [waktuTtdRektor, setWaktuTtdRektor] = useState(
-    sert?.waktuTtdRektor || null
-  );
 
   // State untuk penandatanganan (Canvas, Tools, PIN)
   const [tool, setTool] = useState('pen'); // 'pen' | 'eraser'
@@ -104,18 +100,8 @@ export default function DetailPengajuanRektor() {
     }
     reload();
 
-    const waktuSekarang =
-      new Date().toLocaleDateString('id-ID', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      }) + ' WIB';
-
     const dataUrl = canvasRef.current?.getDataURL();
     setSignatureImg(dataUrl);
-    setWaktuTtdRektor(waktuSekarang);
     setSigned(true);
     setViewMode('detail');
     showToast('Tanda tangan berhasil dibubuhkan. Berkas dikembalikan ke Sekretariat Rektor untuk dikirim ke peserta.');
