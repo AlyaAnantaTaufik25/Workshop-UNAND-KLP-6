@@ -1,3 +1,4 @@
+import EvaluationReport from '../../components/EvaluationReport';
 import { useState } from 'react';
 import { usePortalData } from '../../context/PortalData';
 import { usePagination } from '../../components/Pagination';
@@ -609,6 +610,8 @@ export default function LaporanMitra() {
         </table>
           {pager_filtered}
       </div>
+
+      <div style={{ marginTop: 22 }}><EvaluationReport /></div>
     </div>
   );
 }

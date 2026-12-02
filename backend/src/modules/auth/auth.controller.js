@@ -29,6 +29,10 @@ class AuthController {
 
   updateMe = async (req, res) => successResponse(res, 'Profil berhasil diperbarui', await this.service.updateProfile(req.user.id, req.body));
 
+  updatePhoto = async (req, res) => successResponse(res, 'Foto profil berhasil diperbarui', await this.service.updatePhoto(req.user.id, req.body?.foto));
+
+  removePhoto = async (req, res) => successResponse(res, 'Foto profil dihapus', await this.service.removePhoto(req.user.id));
+
   changePassword = async (req, res) => {
     await this.service.changePassword(req.user.id, req.body);
     return successResponse(res, 'Kata sandi berhasil diubah', null);

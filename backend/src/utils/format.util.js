@@ -92,15 +92,38 @@ function distanceMeters(lat1, lng1, lat2, lng2) {
  * Tanggal sesi presensi untuk kegiatan [start..end]:
  * hari ini bila berada dalam rentang kegiatan, selain itu tanggal mulai.
  */
-function attendanceSessionDate(start, end) {
+function attendanceSessionDate(start, end, tanggalList = null) {
   const today = toISODate(new Date());
+  // Jadwal tidak berurutan: sesi = hari ini bila termasuk jadwal, selain itu sesi terdekat berikutnya
+  let list = [];
+  try { list = tanggalList ? (typeof tanggalList === 'string' ? JSON.parse(tanggalList) : tanggalList) : []; } catch { list = []; }
+  if (Array.isArray(list) && list.length) {
+    const sorted = list.map(String).sort();
+    return sorted.includes(today) ? today : (sorted.find((d) => d > today) || sorted[sorted.length - 1]);
+  }
   const s = toISODate(start);
   const e = toISODate(end) || s;
   return s && today >= s && today <= e ? today : s;
 }
 
+/** Semua tanggal sesi kegiatan (jadwal lompat atau rentang berurutan), format YYYY-MM-DD */
+function workshopDays(start, end, tanggalList = null) {
+  let list = [];
+  try { list = tanggalList ? (typeof tanggalList === 'string' ? JSON.parse(tanggalList) : tanggalList) : []; } catch { list = []; }
+  if (Array.isArray(list) && list.length) return list.map(String).sort();
+  const s = toISODate(start);
+  const e = toISODate(end) || s;
+  if (!s) return [];
+  const days = [];
+  for (let d = new Date(s + 'T00:00:00Z'); d.toISOString().slice(0, 10) <= e && days.length < 366; d.setUTCDate(d.getUTCDate() + 1)) {
+    days.push(d.toISOString().slice(0, 10));
+  }
+  return days;
+}
+
 module.exports = {
   BULAN,
+  workshopDays,
   toISODate,
   attendanceSessionDate,
   formatTanggal,

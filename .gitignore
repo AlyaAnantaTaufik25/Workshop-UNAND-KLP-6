@@ -49,3 +49,6 @@ temp/
 
 # Berkas unggahan pengguna (poster, bukti presensi, tanda tangan, PDF)
 backend/uploads/
+
+# Dump database untuk dibagikan (berisi data pengguna — jangan di-commit)
+database-export/

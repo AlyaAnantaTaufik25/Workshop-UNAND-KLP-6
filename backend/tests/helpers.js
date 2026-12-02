@@ -74,6 +74,15 @@ async function login(email, password = PASSWORD) {
 }
 const loginAs = (role) => login(`${role}@unand.ac.id`);
 
+/** Buat akun peserta lewat Humas (pengganti daftar mandiri) lalu masuk gaya mobile → { user, token } */
+async function createPeserta(nama, email, password = 'rahasia123', extra = {}) {
+  const humas = await loginAs('humas');
+  const res = await api('POST', '/users', { session: humas, body: { nama, email, password, role: 'peserta', status: 'Aktif', ...extra } });
+  if (res.status !== 201) throw new Error(`Gagal membuat peserta: ${res.body.message}`);
+  const lg = await api('POST', '/auth/login', { origin: null, body: { email, password } });
+  return { user: lg.body.data.user, token: lg.body.data.token };
+}
+
 const query = async (sql, params = []) => (await pool.query(sql, params))[0];
 
-module.exports = { setup, teardown, api, login, loginAs, query, PASSWORD, PIN, ORIGIN };
+module.exports = { setup, teardown, api, login, loginAs, createPeserta, query, PASSWORD, PIN, ORIGIN };

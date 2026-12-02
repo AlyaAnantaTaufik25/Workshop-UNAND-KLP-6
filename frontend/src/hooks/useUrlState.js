@@ -11,10 +11,12 @@ export default function useUrlState(key, initial = '') {
   const value = params.has(key) ? params.get(key) : initial;
 
   const setValue = useCallback(next => {
-    setParams(prev => {
-      const current = prev.has(key) ? prev.get(key) : initial;
+    // Baca URL TERKINI (bukan salinan saat render): beberapa setter yang dipanggil berturut-turut
+    // dalam satu event (mis. ganti filter + kembali ke halaman 1) tidak saling menimpa
+    setParams(() => {
+      const out = new URLSearchParams(window.location.search);
+      const current = out.has(key) ? out.get(key) : initial;
       const resolved = typeof next === 'function' ? next(current) : next;
-      const out = new URLSearchParams(prev);
       if (resolved === initial || resolved === '' || resolved === null || resolved === undefined) out.delete(key);
       else out.set(key, String(resolved));
       return out;

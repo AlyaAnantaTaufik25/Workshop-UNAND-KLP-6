@@ -38,8 +38,19 @@ function serializeTemplate(t) {
     ukuran: t.ukuran || '',
     tanggalUnggah: formatTanggal(t.created_at),
     isLibrary: !!t.is_library,
+    nomorMode: t.nomor_mode || 'urut',
+    nomorFormat: t.nomor_format || '',
+    nomorAwal: Number(t.nomor_awal || 1),
   };
 }
+
+const SUBMISSION_LABEL = {
+  'menunggu-mitra': 'Menunggu TTD Mitra',
+  'menunggu-sekretariat': 'Diperiksa Sekretariat',
+  'menunggu-rektor': 'Menunggu TTD Rektor',
+  'siap-dikirim': 'Siap Dikirim',
+  diterbitkan: 'Terkirim ke Peserta',
+};
 
 function serializeSubmission(s, role) {
   const status = role === 'mitra' && s.status === 'menunggu-mitra' ? 'menunggu-ttd' : s.status;
@@ -74,6 +85,17 @@ function serializeSubmission(s, role) {
     terverifikasi: !!s.verified_at,
     waktuVerifikasi: s.verified_at ? formatTanggalJam(s.verified_at, ' WIB') : null,
     verifikator: s.verifier || null,
+    statusLabel: SUBMISSION_LABEL[s.status] || s.status,
+    nomorMode: s.nomor_mode || 'urut',
+    nomorFormat: s.nomor_format || '',
+    nomorAwal: Number(s.nomor_awal || 1),
+    waktuDiteruskan: s.diteruskan_at ? formatTanggalJam(s.diteruskan_at, ' WIB') : null,
+    waktuDikirim: s.dikirim_at ? formatTanggalJam(s.dikirim_at, ' WIB') : null,
+    otomatis: !!s.otomatis,
+    mitraSignature: storage.publicUrl(s.mitra_signature),
+    rektorSignature: storage.publicUrl(s.rektor_signature),
+    mitraStamp: storage.publicUrl(s.mitra_stamp),
+    rektorStamp: storage.publicUrl(s.rektor_stamp),
   };
 }
 

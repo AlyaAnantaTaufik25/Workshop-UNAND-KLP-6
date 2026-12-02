@@ -1,6 +1,8 @@
 const workshopsRepository = require('./workshops.repository');
+const crypto = require('crypto');
+const todayWIB = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
 const { serializeWorkshop, serializeParticipant, serializeMyRegistration } = require('./workshops.serializer');
-const { notFound, forbidden, badRequest } = require('../../utils/http.util');
+const { notFound, forbidden, badRequest, unprocessable } = require('../../utils/http.util');
 const { slugify, formatWaktuPresensi, toISODate } = require('../../utils/format.util');
 const storage = require('../../services/storage.service');
 const registrationsRepository = require('../registrations/registrations.repository');
@@ -9,6 +11,35 @@ const { fillSeats, notifyPromoted } = require('../registrations/seats');
 const STATUSES = ['draft', 'publik', 'berlangsung', 'selesai', 'dibatalkan'];
 const REG_STATUSES = ['belum-dibuka', 'dibuka', 'segera-ditutup', 'ditutup'];
 const ATT_STATUSES = ['belum-dibuka', 'dibuka', 'ditutup'];
+
+/** Tanggal (YYYY-MM-DD) tautan rapat mulai dibagikan ke peserta: H-1 sesi pertama */
+function meetingAvailableFrom(row) {
+  let list = [];
+  try { list = row.tanggal_list ? (typeof row.tanggal_list === 'string' ? JSON.parse(row.tanggal_list) : row.tanggal_list) : []; } catch { list = []; }
+  const first = Array.isArray(list) && list.length ? list.map(String).sort()[0] : toISODate(row.tanggal_mulai);
+  if (!first) return null;
+  const d = new Date(`${first}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Tautan rapat online tidak boleh bocor: staf UNAND & mitra pemilik selalu melihatnya,
+ * peserta hanya bila terdaftar dan sudah H-1, pengunjung tanpa login tidak pernah.
+ * `registration` = myRegistration peserta (format serializeMyRegistration) atau null.
+ */
+function gateMeeting(workshop, row, user, registration) {
+  const from = row.mode === 'online' ? meetingAvailableFrom(row) : null;
+  workshop.meetingUrlTersediaMulai = from;
+  workshop.meetingAvailableFrom = from;
+  if (!row.meeting_url) { workshop.meetingUrl = null; return workshop; }
+  if (user && ['humas', 'sekretariat', 'rektor'].includes(user.role)) return workshop;
+  if (user && user.role === 'mitra' && row.partner_id === user.partnerId) return workshop;
+  const terdaftar = registration && ['registered', 'completed'].includes(registration.status);
+  const boleh = user && user.role === 'peserta' && terdaftar && from && todayWIB() >= from;
+  if (!boleh) workshop.meetingUrl = null;
+  return workshop;
+}
 
 /**
  * Business Logic Layer untuk modul workshops
@@ -29,11 +60,13 @@ class WorkshopsService {
   async list(user, query = {}) {
     const rows = await this.repository.findAll({ ...this.scopeFor(user), status: query.status, search: query.search });
     const items = rows.map(serializeWorkshop);
+    let bySlug = {};
     if (user && user.role === 'peserta') {
       const mine = await this.myRegistrations(user.id);
-      const bySlug = Object.fromEntries(mine.map((r) => [r.workshopId, r]));
+      bySlug = Object.fromEntries(mine.map((r) => [r.workshopId, r]));
       items.forEach((w) => { w.myRegistration = bySlug[w.slug] || null; });
     }
+    items.forEach((w, i) => gateMeeting(w, rows[i], user, bySlug[w.slug] || null));
     return items;
   }
 
@@ -53,10 +86,15 @@ class WorkshopsService {
     if (user && user.role === 'peserta') {
       const mine = await this.myRegistrations(user.id);
       workshop.myRegistration = mine.find((r) => r.workshopId === row.slug) || null;
-      return workshop;
+      return gateMeeting(workshop, row, user, workshop.myRegistration);
     }
+    gateMeeting(workshop, row, user, null);
     if (!user) return workshop;
 
+    if (['humas', 'mitra'].includes(user.role)) {
+      const [[tok]] = await this.repository.db.query('SELECT token, expires_at FROM attendance_tokens WHERE workshop_id = ? AND expires_at > NOW() ORDER BY expires_at DESC LIMIT 1', [row.id]);
+      workshop.kodePresensiAktif = tok ? { token: tok.token, expiresAt: new Date(String(tok.expires_at).replace(' ', 'T') + '+07:00').toISOString() } : null;
+    }
     const { regs, atts } = await this.repository.participants(row.id);
     const attsByReg = {};
     atts.forEach((a) => { (attsByReg[a.registration_id] = attsByReg[a.registration_id] || []).push(a); });
@@ -158,7 +196,19 @@ class WorkshopsService {
       data.tempat = loc ? null : [body.gedung, body.ruangan].filter(Boolean).join(' · ') || null;
     }
 
+    // Jadwal tidak berurutan: daftar tanggal (mis. 3, 5, 10 Juni) → mulai/selesai = tanggal pertama/terakhir
+    if (body.jadwalMode === 'rentang' || (Array.isArray(body.tanggalList) && body.tanggalList.length < 2)) data.tanggal_list = null;
+    if (Array.isArray(body.tanggalList) && body.tanggalList.length >= 2 && body.jadwalMode !== 'rentang') {
+      const list = [...new Set(body.tanggalList.map((d) => String(d).slice(0, 10)).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
+      if (list.length) {
+        data.tanggal_list = JSON.stringify(list);
+        data.tanggal_mulai = list[0];
+        data.tanggal_selesai = list[list.length - 1];
+      }
+    }
     if (data.tanggal_mulai && !data.tanggal_selesai && !existing) data.tanggal_selesai = data.tanggal_mulai;
+    if (data.tanggal_mulai && data.tanggal_selesai && data.tanggal_selesai < data.tanggal_mulai) throw badRequest('Tanggal selesai tidak boleh sebelum tanggal mulai');
+    if (body.meetingUrl !== undefined && body.meetingUrl && !/^https?:\/\//i.test(String(body.meetingUrl).trim())) throw badRequest('Link pertemuan harus diawali http:// atau https://');
     return data;
   }
 
@@ -166,6 +216,7 @@ class WorkshopsService {
     const data = await this.toColumns(body);
     if (!data.nama) throw badRequest('Judul kegiatan wajib diisi');
     if (!data.tanggal_mulai) throw badRequest('Tanggal mulai wajib diisi');
+    if (String(data.tanggal_mulai) < todayWIB()) throw badRequest('Tanggal mulai kegiatan tidak boleh tanggal yang sudah lewat');
     let slug = slugify(data.nama);
     let i = 2;
     while (await this.repository.slugExists(slug)) slug = `${slugify(data.nama)}-${i++}`;
@@ -182,13 +233,36 @@ class WorkshopsService {
     const data = await this.toColumns(body, row);
     if (data.nama === '') throw badRequest('Judul kegiatan wajib diisi');
     await this.repository.update(row.id, data);
-    if (data.status === 'selesai') await this.repository.completeRegistrations(row.id);
+    if (data.status === 'selesai') {
+      await this.repository.completeRegistrations(row.id);
+      // Permintaan tanda tangan sertifikat otomatis (require lambat: hindari dependensi melingkar)
+      await require('../certificates/certificates.service').ensureSubmission(row.id);
+    }
+    if (data.status_presensi === 'dibuka' && row.status_presensi !== 'dibuka') await this.ensureAttendanceCode(row.id, user);
     // Kuota dinaikkan / dibuat tak terbatas → isi kursi baru dari waiting list
     const finalStatus = data.status || row.status;
     if (data.kuota !== undefined && !['selesai', 'dibatalkan'].includes(finalStatus)) {
       const seats = await registrationsRepository.transaction((conn) => fillSeats(row.id, conn));
       await notifyPromoted(seats);
     }
+    return this.detail(row.id, user);
+  }
+
+  /** Kode presensi aktif (dibuat otomatis saat absensi dibuka; berlaku 3 jam) */
+  async ensureAttendanceCode(workshopId, user) {
+    const [[active]] = await this.repository.db.query('SELECT id FROM attendance_tokens WHERE workshop_id = ? AND expires_at > NOW() LIMIT 1', [workshopId]);
+    if (active) return;
+    const token = crypto.randomBytes(4).toString('hex').slice(0, 6).toUpperCase();
+    await this.repository.db.query('INSERT INTO attendance_tokens SET ?', [{ workshop_id: workshopId, token, expires_at: new Date(Date.now() + 180 * 60000), created_by: user ? user.id : null }]);
+  }
+
+  /** Humas atau Mitra penyelenggara mengubah link pertemuan online (Zoom/Meet) */
+  async updateMeetingLink(id, meetingUrl, user) {
+    const row = await this.getRow(id, user);
+    if (row.mode !== 'online') throw unprocessable('Link pertemuan hanya untuk kegiatan online');
+    const url = String(meetingUrl || '').trim();
+    if (url && !/^https?:\/\//i.test(url)) throw badRequest('Link pertemuan harus diawali http:// atau https://');
+    await this.repository.update(row.id, { meeting_url: url || null });
     return this.detail(row.id, user);
   }
 

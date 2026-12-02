@@ -1,0 +1,184 @@
+/* ════════════════════════════════════════════════════════════════
+   LIQUID GLASS — kotak kaca bening untuk seluruh portal.
+   Dimuat paling akhir: latar gradasi lembut + kartu transparan ber-blur.
+   ════════════════════════════════════════════════════════════════ */
+:root {
+  --glass-bg: rgba(255, 255, 255, .56);
+  --glass-bg-strong: rgba(255, 255, 255, .78);
+  --glass-bg-soft: rgba(255, 255, 255, .38);
+  --glass-border: rgba(255, 255, 255, .78);
+  --glass-line: rgba(16, 41, 27, .08);
+  --glass-blur: blur(18px) saturate(1.6);
+  --glass-radius: 18px;
+  --glass-shadow:
+    0 12px 32px -16px rgba(16, 41, 27, .28),
+    0 2px 6px -2px rgba(16, 41, 27, .06),
+    inset 0 1px 0 rgba(255, 255, 255, .95),
+    inset 0 -1px 0 rgba(255, 255, 255, .35);
+}
+
+/* ── Kanvas: gradasi lembut di belakang kaca ── */
+html body,
+:root .main-content, :root .mitra-main, :root .peserta-main, :root .app-layout, :root .mitra-shell, :root .peserta-shell {
+  background:
+    radial-gradient(1100px 620px at 8% -8%, rgba(26, 127, 69, .20), transparent 60%),
+    radial-gradient(900px 520px at 100% 6%, rgba(212, 175, 55, .16), transparent 55%),
+    radial-gradient(1000px 700px at 55% 112%, rgba(42, 120, 214, .12), transparent 60%),
+    radial-gradient(700px 500px at 20% 85%, rgba(35, 164, 131, .12), transparent 60%),
+    #edf3ef !important;
+  background-attachment: fixed !important;
+}
+:root .content-container, :root .mitra-content, :root .peserta-content { background: transparent !important; }
+
+/* ── Kotak kaca ── */
+:root :is(
+  .dash-card, .table-container, .mitra-table-card, .ui-table-card,
+  .filter-bar, .mitra-filterbar, .peserta-filterbar,
+  .info-card, .process-card, .pf-card, .mitra-stat-box,
+  .kelola-absensi-card, .kelola-absensi-stat-card, .kelola-absensi-kehadiran-section, .ka-side-card, .ka-day,
+  .humas-detail-card, .humas-info-card, .humas-detail-toprow, .mitra-card, .mitra-info-card, .mitra-detail-section, .mitra-profil-container,
+  .dk-card, .dk-info-panel, .dk-content-section, .detail-preview-panel,
+  .peserta-workshop-card, .peserta-certificate-row, .peserta-certificate-panel, .peserta-registration-panel, .peserta-attendance-panel,
+  .peserta-panel, .peserta-card, .cd-card, .cd-preview-frame, .ringkasan-card-container, .ip-card, .ml-card, .qrp-card
+) {
+  background: var(--glass-bg) !important;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border) !important;
+  border-radius: var(--glass-radius) !important;
+  box-shadow: var(--glass-shadow) !important;
+}
+/* Kotak yang bisa diklik sedikit terangkat saat diarahkan */
+:root :is(a.dash-stat, .dash-stat.is-link, .mitra-stat-box, .peserta-workshop-card, .ka-day):hover {
+  background: var(--glass-bg-strong) !important;
+  transform: translateY(-2px);
+  transition: transform .2s ease, background-color .2s ease;
+}
+:root .ka-day.is-active { background: var(--glass-bg-strong) !important; box-shadow: 0 0 0 1.5px #14532d, var(--glass-shadow) !important; }
+
+/* ── Isi kotak: garis & latar dalam ikut transparan ── */
+:root .data-table thead th, :root .mitra-table thead th { background: rgba(255, 255, 255, .42) !important; border-bottom-color: var(--glass-line) !important; }
+:root .data-table tbody td, :root .mitra-table tbody td { border-bottom-color: var(--glass-line) !important; }
+:root .data-table tbody tr:nth-child(even) td, :root .mitra-table tbody tr:nth-child(even) td { background: rgba(255, 255, 255, .18); }
+:root .data-table tbody tr:hover td, :root .mitra-table tbody tr:hover td { background: rgba(255, 255, 255, .6) !important; }
+:root .ui-pager { background: rgba(255, 255, 255, .3) !important; border-top-color: var(--glass-line) !important; }
+:root :is(.dash-card, .info-card, .an-panel) .dash-card-head,
+:root .dash-list > li + li, :root .dash-taskpanel .dash-task + .dash-task { border-color: var(--glass-line) !important; }
+:root .an-tabs { background: rgba(255, 255, 255, .5); border: 1px solid rgba(255, 255, 255, .7); }
+:root .an-tab.is-active { background: rgba(255, 255, 255, .95); }
+:root .an-arrow { background: rgba(255, 255, 255, .8); backdrop-filter: blur(8px); border-color: rgba(255, 255, 255, .9); }
+:root .an-panel .rh-list-item, :root .an-panel .rh-trend-kpis > div, :root .an-panel .rh-kpis > div, :root .an-panel .rh-steps li {
+  background: rgba(255, 255, 255, .55) !important; border-color: rgba(255, 255, 255, .85) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9);
+}
+:root .an-panel .rh-bars-track { background: rgba(16, 41, 27, .08); }
+/* Kolom isian di atas kaca */
+:root :is(.filter-bar, .mitra-filterbar, .peserta-filterbar, .ui-table-toolbar) :is(input, .ui-select-trigger, select, .search-input),
+:root :is(.search-wrap, .mitra-searchbox, .peserta-searchbox, .ui-table-search) {
+  background-color: rgba(255, 255, 255, .72) !important;
+  border-color: rgba(255, 255, 255, .9) !important;
+}
+
+/* ── Bilah atas & sidebar kaca ── */
+:root :is(.top-header, .mitra-topbar, .peserta-topbar) {
+  background: rgba(255, 255, 255, .55) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(1.7);
+  backdrop-filter: blur(20px) saturate(1.7);
+  border-bottom: 1px solid rgba(255, 255, 255, .8) !important;
+  box-shadow: 0 8px 24px -18px rgba(16, 41, 27, .35), inset 0 -1px 0 rgba(16, 41, 27, .05) !important;
+}
+:root aside.ui-sb.ui-sb {
+  background:
+    radial-gradient(rgba(255, 255, 255, .05) 1px, transparent 1.2px) 0 0 / 16px 16px,
+    radial-gradient(circle at 0% 0%, rgba(229, 195, 92, .2), transparent 42%),
+    linear-gradient(180deg, rgba(11, 53, 29, .9) 0%, rgba(16, 71, 42, .86) 55%, rgba(12, 58, 33, .9) 100%);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  backdrop-filter: blur(22px) saturate(1.4);
+  border-right: 1px solid rgba(255, 255, 255, .12);
+}
+:root .ui-sb a.ui-sb-link.is-current { background: rgba(255, 255, 255, .92); box-shadow: 0 8px 20px -12px rgba(0, 0, 0, .6), inset 0 1px 0 #fff; }
+:root .ui-sb a.ui-sb-link:not(.is-current):hover { background: rgba(255, 255, 255, .1); }
+:root :is(.layout-notif-bell, .top-header-icon-btn, .mitra-icon-button, .peserta-top-actions .peserta-icon-button, .user-profile-btn, .mitra-profile-btn, .peserta-profile-link, .tb-clock-time) {
+  background: rgba(255, 255, 255, .6) !important;
+  border-color: rgba(255, 255, 255, .85) !important;
+}
+
+/* ── Popup & dropdown kaca ── */
+:root :is(.modal-box, .ui-dialog, .peserta-modal, .confirm-modal, .mp-box) {
+  background: rgba(255, 255, 255, .82) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(1.8);
+  backdrop-filter: blur(28px) saturate(1.8);
+  border: 1px solid rgba(255, 255, 255, .9) !important;
+  box-shadow: 0 30px 70px -24px rgba(15, 42, 24, .5), inset 0 1px 0 #fff !important;
+}
+:root :is(.modal-header, .modal-footer, .confirm-modal-footer, .ip-steps) { background: rgba(255, 255, 255, .35) !important; border-color: var(--glass-line) !important; }
+:root :is(.modal-overlay, .ui-dialog-overlay, .peserta-modal-backdrop, .cp-overlay) { background: rgba(15, 32, 22, .32) !important; backdrop-filter: blur(6px) saturate(1.2); }
+:root :is(.layout-notif-dropdown, .header-notif-popover, .mitra-notification-popover, .peserta-notification-popover, .ui-select-panel) {
+  background: rgba(255, 255, 255, .8) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  backdrop-filter: blur(24px) saturate(1.8);
+  border: 1px solid rgba(255, 255, 255, .9) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 24px 50px -20px rgba(15, 42, 24, .45), inset 0 1px 0 #fff !important;
+}
+:root .ui-toast { backdrop-filter: blur(16px) saturate(1.6); }
+
+/* ── Hero berwarna: kilau kaca di bagian atas ── */
+.role-hero::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .2) 0%, rgba(255, 255, 255, .04) 38%, transparent 60%);
+}
+:root .role-hero { border: 1px solid rgba(255, 255, 255, .28); box-shadow: 0 20px 44px -26px rgba(10, 30, 20, .6), inset 0 1px 0 rgba(255, 255, 255, .35) !important; }
+
+/* ── Halaman login: kartu kaca ── */
+:root .login-right { background: transparent !important; }
+html:root body .login-root .login-form-container {
+  background: rgba(255, 255, 255, .62) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.7);
+  backdrop-filter: blur(22px) saturate(1.7);
+  border: 1px solid rgba(255, 255, 255, .85) !important;
+  box-shadow: 0 30px 60px -30px rgba(16, 41, 27, .45), inset 0 1px 0 #fff !important;
+}
+
+/* Perangkat/peramban tanpa backdrop-filter: tetap terbaca dengan latar lebih pekat */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --glass-bg: rgba(255, 255, 255, .9); --glass-bg-strong: #fff; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root { --glass-bg: rgba(255, 255, 255, .94); --glass-bg-strong: #fff; }
+}
+
+/* ── Penegasan efek kaca ── */
+html body,
+:root .main-content, :root .mitra-main, :root .peserta-main, :root .app-layout, :root .mitra-shell, :root .peserta-shell {
+  background:
+    radial-gradient(900px 560px at 6% -6%, rgba(26, 127, 69, .32), transparent 60%),
+    radial-gradient(760px 480px at 98% 4%, rgba(229, 195, 92, .30), transparent 58%),
+    radial-gradient(900px 620px at 58% 115%, rgba(42, 120, 214, .22), transparent 60%),
+    radial-gradient(620px 460px at 18% 88%, rgba(35, 164, 131, .24), transparent 62%),
+    radial-gradient(520px 380px at 80% 60%, rgba(140, 200, 160, .22), transparent 62%),
+    #e6efe9 !important;
+  background-attachment: fixed !important;
+}
+:root :is(
+  .dash-card, .table-container, .mitra-table-card, .ui-table-card,
+  .filter-bar, .mitra-filterbar, .peserta-filterbar,
+  .info-card, .process-card, .pf-card, .mitra-stat-box,
+  .kelola-absensi-card, .kelola-absensi-stat-card, .kelola-absensi-kehadiran-section, .ka-side-card, .ka-day,
+  .humas-detail-card, .humas-info-card, .humas-detail-toprow, .mitra-card, .mitra-info-card, .mitra-detail-section, .mitra-profil-container,
+  .dk-card, .dk-info-panel, .dk-content-section, .detail-preview-panel,
+  .peserta-workshop-card, .peserta-certificate-row, .peserta-certificate-panel, .peserta-registration-panel, .peserta-attendance-panel,
+  .peserta-panel, .peserta-card, .cd-card, .cd-preview-frame, .ringkasan-card-container, .ip-card, .ml-card, .qrp-card
+) {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, .72) 0%, rgba(255, 255, 255, .42) 48%, rgba(255, 255, 255, .56) 100%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.8);
+  backdrop-filter: blur(22px) saturate(1.8);
+}
+html:root body .login-root, html:root body .login-root .login-right {
+  background:
+    radial-gradient(520px 420px at 30% 20%, rgba(26, 127, 69, .30), transparent 62%),
+    radial-gradient(480px 380px at 85% 75%, rgba(229, 195, 92, .32), transparent 60%),
+    radial-gradient(520px 420px at 70% 10%, rgba(42, 120, 214, .18), transparent 62%),
+    #e6efe9 !important;
+}

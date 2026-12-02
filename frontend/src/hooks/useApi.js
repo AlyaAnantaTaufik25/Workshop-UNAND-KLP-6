@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import useAutoRefresh from './useAutoRefresh';
+import { subscribeChanges } from '../api/realtime';
 
 /**
  * Memanggil fungsi API saat komponen dimuat (dan saat deps berubah).
@@ -45,6 +46,8 @@ export default function useApi(fetcher, deps = [], initial = undefined) {
     } catch { /* biarkan data lama tetap tampil */ }
   }, []);
   useAutoRefresh(refresh, { minGap: 20000 });
+  // Real-time: data diubah pengguna lain → muat ulang diam-diam (tanpa refresh halaman)
+  useEffect(() => subscribeChanges(() => refresh()), [refresh]);
 
   return { data, setData, loading, error, reload };
 }

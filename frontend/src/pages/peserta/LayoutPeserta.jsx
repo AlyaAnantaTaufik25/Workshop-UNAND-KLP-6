@@ -1,3 +1,4 @@
+import AvatarFace from '../../components/Avatar';
 import { useCallback, useEffect, useRef, useState, Suspense } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Award, Bell, CalendarDays, House, Menu, Search, User } from 'lucide-react';
@@ -5,7 +6,6 @@ import { initials } from './data';
 import { PageLoader, ErrorNotice } from '../../components/RequireRole';
 import { useAuth } from '../../context/AuthContext';
 import { attendanceApi, certificatesApi, readFileAsDataUrl, registrationsApi, workshopsApi } from '../../api';
-import { getCertificateVersions } from './certificateCorrections';
 import './peserta.css';
 import './workshopStates.css';
 import './sertifikat.css';
@@ -14,6 +14,10 @@ import useAutoRefresh from '../../hooks/useAutoRefresh';
 import useNotifications from '../../hooks/useNotifications';
 import Sidebar from '../../components/Sidebar';
 import useOnChange from '../../hooks/useOnChange';
+import useTopbar from '../../hooks/useTopbar';
+import { subscribeChanges } from '../../api/realtime';
+import NotifSoundToggle from '../../components/NotifSoundToggle';
+import TopbarClock from '../../components/TopbarClock';
 
 const SECTIONS = [
   { items: [
@@ -50,20 +54,18 @@ export default function LayoutPeserta() {
   const [workshops, setWorkshops] = useState([]);
   const [registrations, setRegistrations] = useState([]);
   const [issued, setIssued] = useState([]);
-  const [corrections, setCorrections] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
 
   // Ambil seluruh data peserta dari backend
   const reload = useCallback(async () => {
     try {
-      const [ws, regs, certs, corr] = await Promise.all([
-        workshopsApi.list(), registrationsApi.my(), certificatesApi.my(), certificatesApi.corrections(),
+      const [ws, regs, certs] = await Promise.all([
+        workshopsApi.list(), registrationsApi.my(), certificatesApi.my(),
       ]);
       setWorkshops(ws.map(toParticipantWorkshop));
       setRegistrations(regs);
       setIssued(certs);
-      setCorrections(corr);
       setLoadError(null);
     } catch (err) {
       setLoadError(err);
@@ -74,15 +76,16 @@ export default function LayoutPeserta() {
   // oxlint-disable-next-line react/set-state-in-effect -- ambil data dari server (sinkronisasi sistem eksternal)
   useEffect(() => { reload(); }, [reload]);
   useAutoRefresh(reload, { interval: 60000 });
+  // Real-time: perubahan oleh panitia (presensi, kuota, sertifikat) langsung terlihat
+  useEffect(() => subscribeChanges(() => reload()), [reload]);
 
   const certificateOriginals = issued
     .map(certificate => ({ ...certificate, workshop: workshops.find(item => item.id === certificate.workshopId) }))
     .filter(certificate => certificate.workshop);
-  const certificates = certificateOriginals.map(certificate => getCertificateVersions(certificate, corrections).at(-1));
-  const unreadCorrections = corrections.filter(item => ['selesai', 'ditolak'].includes(item.status) && !item.notificationRead && certificates.some(certificate => certificate.id === item.certificateId)).length;
+  const certificates = certificateOriginals;
   // Notifikasi server (pendaftaran, pengingat H-1, sertifikat terbit) — real-time via SSE
   const { items: serverNotifications, unread: serverUnread, markRead } = useNotifications({ onNew: reload });
-  const totalUnread = serverUnread + unreadCorrections;
+  const totalUnread = serverUnread;
   // Pesan singkat memakai toast global yang seragam dengan portal lain
   const notify = useCallback(text => {
     toast(text, { tone: /belum|gagal|tidak|salah|ditolak/i.test(text) ? 'error' : 'success', duration: 5000 });
@@ -149,39 +152,8 @@ export default function LayoutPeserta() {
     await reload();
     return true;
   };
-  const submitCorrection = async (certificate, payload) => {
-    try {
-      const request = await certificatesApi.createCorrection({
-        certificateId: certificate.id,
-        changes: payload.changes.map(change => ({ field: change.field, newValue: change.newValue })),
-        reason: payload.reason,
-        agreed: payload.agreed,
-        attachment: payload.attachment || null,
-      });
-      await reload();
-      return { ok: true, request };
-    } catch (err) {
-      return { ok: false, message: err.message };
-    }
-  };
-  const cancelCorrection = async id => {
-    try {
-      await certificatesApi.cancelCorrection(id);
-      await reload();
-      return { ok: true };
-    } catch (err) {
-      return { ok: false, message: err.message };
-    }
-  };
-  const markCorrectionRead = useCallback(async id => {
-    try {
-      setCorrections(await certificatesApi.markCorrectionsRead(id));
-      return { ok: true };
-    } catch (err) {
-      return { ok: false, message: err.message };
-    }
-  }, []);
   const pageTitle = location.pathname.startsWith('/peserta/sertifikat') ? 'Sertifikat' : location.pathname.includes('/workshop/') ? 'Detail Workshop' : navItems.find(item => location.pathname === item.to)?.label || 'Cari Workshop';
+  useTopbar(pageTitle, totalUnread);
 
   return <div className="peserta-shell">
     <a className="peserta-skip" href="#peserta-content">Ke konten utama</a>
@@ -189,21 +161,20 @@ export default function LayoutPeserta() {
     <Sidebar asideRef={sidebarRef} id="peserta-navigation" className={`peserta-sidebar${menuOpen ? ' is-open' : ''}`} ariaLabel="Navigasi peserta" portal="Peserta" sections={SECTIONS} onClose={() => setMenuOpen(false)} />
     <div className="peserta-main">
       <header className="peserta-topbar">
-        <div className="peserta-title-wrap"><button ref={menuButtonRef} className="peserta-menu-button peserta-icon-button" aria-label="Buka navigasi" title="Buka navigasi" aria-expanded={menuOpen} aria-controls="peserta-navigation" onClick={() => setMenuOpen(true)}><Menu size={22} /></button><div><span className="peserta-eyebrow">WORKSHOP UNAND</span><h1>{pageTitle}</h1></div></div>
+        <div className="peserta-title-wrap"><button ref={menuButtonRef} className="peserta-menu-button peserta-icon-button" aria-label="Buka navigasi" title="Buka navigasi" aria-expanded={menuOpen} aria-controls="peserta-navigation" onClick={() => setMenuOpen(true)}><Menu size={22} /></button><div><TopbarClock /></div></div>
         <div className="peserta-top-actions">
           <div className="peserta-notifications" ref={notificationRef}><button className="peserta-icon-button" aria-label={totalUnread ? `Notifikasi, ${totalUnread} belum dibaca` : 'Notifikasi'} title="Notifikasi" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(value => !value)}><Bell size={20} />{totalUnread > 0 && <span className="peserta-notification-count" aria-hidden="true">{totalUnread > 9 ? '9+' : totalUnread}</span>}</button>
-            {notificationsOpen && <div className="peserta-notification-popover"><div className="peserta-notif-head"><h2>Notifikasi</h2>{serverUnread > 0 && <button type="button" className="peserta-notif-readall" onClick={() => markRead()}>Tandai semua dibaca</button>}</div>
+            {notificationsOpen && <div className="peserta-notification-popover"><div className="peserta-notif-head"><h2>Notifikasi</h2><NotifSoundToggle />{serverUnread > 0 && <button type="button" className="peserta-notif-readall" onClick={() => markRead()}>Tandai semua dibaca</button>}</div>
               <div className="peserta-notif-list">
-                {unreadCorrections > 0 && <NavLink to="/peserta/sertifikat/notifikasi" className="peserta-notif-item is-unread"><Award size={18} /><div><strong>Tanggapan perbaikan sertifikat ({unreadCorrections})</strong><p>Lihat tanggapan penerbit untuk pengajuan Anda.</p></div></NavLink>}
                 {serverNotifications.slice(0, 6).map(n => <button type="button" key={n.id} className={`peserta-notif-item${n.belumDibaca ? ' is-unread' : ''}`} onClick={() => { markRead(n.id); setNotificationsOpen(false); if (n.link) navigate(n.link); }}><Bell size={18} /><div><strong>{n.judul}</strong>{n.deskripsi && <p>{n.deskripsi}</p>}<small>{n.waktu.replace(' · belum dibaca', '')}</small></div></button>)}
-                {!serverNotifications.length && !unreadCorrections && <p className="peserta-notif-empty">Belum ada notifikasi.</p>}
+                {!serverNotifications.length && <p className="peserta-notif-empty">Belum ada notifikasi.</p>}
               </div>
             </div>}
           </div>
-          <NavLink to="/peserta/profil" className="peserta-profile-link" aria-label={`Profil ${profile.nama}`}><span className="peserta-avatar">{initials(profile.nama)}</span><div><strong>{profile.nama}</strong><span>Peserta</span></div></NavLink>
+          <NavLink to="/peserta/profil" className="peserta-profile-link" aria-label={`Profil ${profile.nama}`}><span className="peserta-avatar"><AvatarFace user={user} inisial={initials(profile.nama)} /></span><div><strong>{profile.nama}</strong><span>Peserta</span></div></NavLink>
         </div>
       </header>
-      <main id="peserta-content" className="peserta-content">{loading ? <PageLoader /> : loadError && !workshops.length ? <ErrorNotice error={loadError} onRetry={() => { setLoading(true); reload(); }} /> : <Suspense fallback={<PageLoader />}><Outlet context={{ profile, saveProfile, workshops, registrations, certificates, certificateOriginals, corrections, submitCorrection, cancelCorrection, markCorrectionRead, register, cancelRegistration, submitAttendance, notify, reload }} /></Suspense>}</main>
+      <main id="peserta-content" className="peserta-content">{loading ? <PageLoader variant={location.pathname.endsWith('/beranda') ? 'dashboard' : 'list'} /> : loadError && !workshops.length ? <ErrorNotice error={loadError} onRetry={() => { setLoading(true); reload(); }} /> : <Suspense fallback={<PageLoader />}><Outlet context={{ profile, saveProfile, workshops, registrations, certificates, certificateOriginals, register, cancelRegistration, submitAttendance, notify, reload }} /></Suspense>}</main>
     </div>
   </div>;
 }

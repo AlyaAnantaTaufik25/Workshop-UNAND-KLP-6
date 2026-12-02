@@ -7,7 +7,7 @@
  */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { setup, teardown, api, query, PASSWORD } = require('./helpers');
+const { setup, teardown, api, query, createPeserta, PASSWORD } = require('./helpers');
 
 const PNG_1PX = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
@@ -21,14 +21,13 @@ let workshop;
 before(setup);
 after(teardown);
 
-test('registrasi peserta dari mobile mengembalikan token Bearer yang bisa dipakai', async () => {
-  const res = await mobile('POST', '/auth/register', {
-    body: { nama: 'Peserta Mobile', email: 'mobile.peserta@example.com', password: 'rahasia123', telepon: '081234567890', jenis: 'Umum' },
-  });
-  assert.equal(res.status, 201, res.body.message);
-  assert.equal(res.body.data.user.role, 'peserta');
-  assert.ok(res.body.data.token);
-  token = res.body.data.token;
+test('daftar akun mandiri dinonaktifkan; akun dari Humas login mobile dengan token Bearer', async () => {
+  const self = await mobile('POST', '/auth/register', { body: { nama: 'X', email: 'x@example.com', password: 'rahasia123' } });
+  assert.equal(self.status, 404);
+  const created = await createPeserta('Peserta Mobile', 'mobile.peserta@example.com', 'rahasia123', { telepon: '081234567890' });
+  assert.equal(created.user.role, 'peserta');
+  assert.ok(created.token);
+  token = created.token;
 
   const me = await mobile('GET', '/auth/me', { token });
   assert.equal(me.status, 200);
@@ -56,10 +55,13 @@ test('token tidak valid ditolak 401 (aplikasi menghapus sesi)', async () => {
   assert.equal(res.status, 401);
 });
 
-test('peserta memperbarui profil dari mobile (PUT tanpa Origin tidak terkena CSRF)', async () => {
-  const res = await mobile('PUT', '/auth/me', { token, body: { nama: 'Peserta Mobile Baru', telepon: '089876543210' } });
+test('peserta mengganti foto profil dari mobile (PUT tanpa Origin tidak terkena CSRF); data peserta dikunci', async () => {
+  const foto = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const res = await mobile('PUT', '/auth/me/photo', { token, body: { foto } });
   assert.equal(res.status, 200, res.body.message);
-  assert.equal(res.body.data.nama, 'Peserta Mobile Baru');
+  assert.ok(res.body.data.fotoProfil.includes("/uploads/avatars/"));
+  const edit = await mobile('PUT', '/auth/me', { token, body: { nama: 'Peserta Mobile Baru' } });
+  assert.equal(edit.status, 403);
 });
 
 test('daftar kegiatan menyertakan tanggal sesi presensi dan status pendaftaran saya', async () => {
@@ -101,10 +103,10 @@ test('mendaftar, membatalkan, lalu mendaftar ulang kegiatan', async () => {
 
 test('presensi online: unggah screenshot tercatat per hari pada attendanceDays', async () => {
   await query("UPDATE workshops SET mode = 'online', status_presensi = 'dibuka' WHERE slug = ?", [workshop.slug]);
-  // Kegiatan online tidak boleh check-in langsung (melewati verifikasi panitia)
+  // Kegiatan online: check-in tanpa kode dari panitia ditolak (unggah bukti tetap tersedia)
   const bypass = await mobile('POST', '/attendance/check-in', { token, body: { workshopId: workshop.slug } });
   assert.equal(bypass.status, 422);
-  assert.equal(bypass.body.errors[0].state, 'use-upload');
+  assert.equal(bypass.body.errors[0].state, 'invalid-code');
   const res = await mobile('POST', '/attendance/upload', { token, body: { workshopId: workshop.slug, fileName: 'zoom.png', fileData: PNG_1PX } });
   assert.equal(res.status, 200, res.body.message);
   const mine = res.body.data.myRegistration;

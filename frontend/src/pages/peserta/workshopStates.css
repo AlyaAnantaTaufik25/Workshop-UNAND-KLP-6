@@ -84,3 +84,8 @@
 @media (max-width: 900px) { .peserta-detail-hero { flex-direction: column; } .peserta-registration-sidebar { flex: auto; width: 100%; } }
 @media (max-width: 600px) { .peserta-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .peserta-stat { padding: 14px; } .peserta-stat strong { font-size: 24px; } .peserta-my-workshop-heading { align-items: flex-start; flex-direction: column; gap: 12px; } .peserta-workshop-filters { width: 100%; } .peserta-workshop-filters > label { flex: 1; min-width: 0; } .peserta-workshop-filters select { max-width: none; } .peserta-session-heading { align-items: flex-start; } .peserta-location-check .peserta-button { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .peserta-spin { animation-duration: 3s; } }
+
+/* Pilihan cara presensi online */
+.peserta-method-switch { display: inline-flex; gap: 4px; padding: 4px; border-radius: 10px; background: #f0f4f1; width: fit-content; max-width: 100%; flex-wrap: wrap; }
+.peserta-method-switch button { border: 0; border-radius: 8px; padding: 7px 12px; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #4f5c54; cursor: pointer; }
+.peserta-method-switch button.is-active { background: #fff; color: #14532d; box-shadow: 0 1px 3px rgba(16, 41, 27, .12); }

@@ -10,7 +10,24 @@ const {
 
 const REG_STATE = { 'belum-dibuka': 'not-open', dibuka: 'open', 'segera-ditutup': 'open', ditutup: 'closed' };
 const ATT_STATE = { 'belum-dibuka': 'not-open', dibuka: 'open', ditutup: 'closed' };
-const SERT_LABEL = { 'menunggu-mitra': 'Menunggu Mitra', 'menunggu-rektor': 'Menunggu Rektor', diterbitkan: 'Diterbitkan' };
+const SERT_LABEL = { 'menunggu-mitra': 'Menunggu Mitra', 'menunggu-sekretariat': 'Diperiksa Sekretariat', 'siap-dikirim': 'Siap Dikirim', 'menunggu-rektor': 'Menunggu Rektor', diterbitkan: 'Diterbitkan' };
+
+/** Daftar tanggal pelaksanaan tidak berurutan (kolom JSON) */
+function parseTanggalList(v) {
+  if (!v) return [];
+  try { const a = typeof v === 'string' ? JSON.parse(v) : v; return Array.isArray(a) ? a.map(String).sort() : []; } catch { return []; }
+}
+/** "3, 5 & 10 Juni 2026" — dikelompokkan per bulan */
+function formatDaftarTanggal(list) {
+  const groups = [];
+  list.forEach((d) => {
+    const [day, ...rest] = formatTanggal(d).split(' ');
+    const key = rest.join(' ');
+    const g = groups.find((x) => x.key === key);
+    if (g) g.days.push(day); else groups.push({ key, days: [day] });
+  });
+  return groups.map((g) => `${g.days.length > 1 ? `${g.days.slice(0, -1).join(', ')} & ${g.days[g.days.length - 1]}` : g.days[0]} ${g.key}`).join('; ');
+}
 
 function locationLabel(row, sep = ' · ') {
   if (row.mode === 'online') return 'Online';
@@ -30,7 +47,8 @@ function serializeWorkshop(row) {
   const waitingListEnabled = !!row.waiting_list;
   const mulai = toISODate(row.tanggal_mulai);
   const selesai = toISODate(row.tanggal_selesai);
-  const tanggal = formatRentang(mulai, selesai);
+  const tanggalList = parseTanggalList(row.tanggal_list);
+  const tanggal = tanggalList.length ? formatDaftarTanggal(tanggalList) : formatRentang(mulai, selesai);
   const waktuMulai = hhmm(row.waktu_mulai);
   const waktuSelesai = hhmm(row.waktu_selesai);
   const lokasi = locationLabel(row);
@@ -60,6 +78,9 @@ function serializeWorkshop(row) {
     date: tanggal,
     tanggalMulai: mulai,
     tanggalSelesai: selesai,
+    tanggalList,
+    jadwalMode: tanggalList.length ? 'terpisah' : 'rentang',
+    meetingUrl: row.meeting_url || '',
     isoDate: mulai,
     isoTanggal: mulai,
     waktuMulai,
@@ -115,7 +136,7 @@ function serializeWorkshop(row) {
     attendanceState: ATT_STATE[row.status_presensi] || 'not-open',
     // Tanggal sesi presensi yang dicatat server bila peserta presensi sekarang
     // (sama dengan AttendanceService.sessionDate): hari ini bila dalam rentang kegiatan, selain itu tanggal mulai
-    attendanceDate: attendanceSessionDate(mulai, selesai),
+    attendanceDate: attendanceSessionDate(mulai, selesai, row.tanggal_list),
     closing: row.status_pendaftaran === 'segera-ditutup',
     completed: row.status === 'selesai',
     cancelled: row.status === 'dibatalkan',

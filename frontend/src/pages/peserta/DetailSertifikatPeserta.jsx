@@ -1,32 +1,100 @@
-import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
-import { FilePenLine, History, Printer } from 'lucide-react';
-import { formatCorrectionTime, getCertificateVersions } from './certificateCorrections';
-import { CertificateDocument, CertificateDownloadButton, CertificateHeading, CertificateMetadata, CertificateNotFound, CorrectionStatus, useCertificateDownload } from './CertificateUi';
+import { Link, useOutletContext, useParams } from 'react-router-dom';
+import { ArrowLeft, CalendarDays, Copy, ExternalLink, Hash, Printer, ShieldCheck, Tag, UserRound, Building2, Award } from 'lucide-react';
+import { CertificateDocument, CertificateDownloadButton, CertificateNotFound, useCertificateDownload } from './CertificateUi';
+import { Status } from './components';
+
+const formatTanggal = workshop => (workshop.isoDate
+  ? new Date(`${workshop.isoDate}T12:00:00+07:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' })
+  : workshop.date);
 
 export default function DetailSertifikatPeserta() {
   const { id } = useParams();
-  const [params] = useSearchParams();
-  const { certificateOriginals, corrections } = useOutletContext();
+  const { certificateOriginals, notify } = useOutletContext();
   const download = useCertificateDownload();
-  const original = certificateOriginals.find(item => item.id === id);
-  if (!original) return <CertificateNotFound />;
-  const versions = getCertificateVersions(original, corrections);
-  const current = versions.at(-1);
-  const requestedVersion = params.get('versi');
-  const certificate = requestedVersion === 'asli' ? versions[0] : requestedVersion ? versions.find(item => String(item.revision) === requestedVersion) : current;
+  const certificate = certificateOriginals.find(item => item.id === id);
   if (!certificate) return <CertificateNotFound />;
-  const requests = corrections.filter(item => item.certificateId === id).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-  const active = requests.find(item => ['menunggu', 'diproses'].includes(item.status));
-  const oldVersion = certificate.revision !== current.revision;
-  return <div className="peserta-stack peserta-certificate-page">    <CertificateHeading title="Detail Sertifikat" description="Ajukan perbaikan kepada penerbit. Dokumen hanya dapat dikoreksi oleh pihak penerbit."><Link className="peserta-button peserta-button--secondary" to="/peserta/sertifikat">Kembali ke Daftar</Link></CertificateHeading>
-    <div className="peserta-certificate-banner">Data sertifikat diambil dari sistem. Ajukan perbaikan bila terdapat kesalahan data; penerbit akan menanggapi melalui riwayat perbaikan.</div>
-    {oldVersion && <div className="peserta-certificate-warning"><strong>Anda melihat versi terdahulu.</strong><p>Gunakan sertifikat terbaru untuk data yang sudah diperbaiki.</p><Link to={`/peserta/sertifikat/${id}`}>Lihat Sertifikat Terbaru</Link></div>}
-    <CertificateMetadata certificate={certificate} />
-    <section className="peserta-certificate-panel peserta-document-panel"><header><span>Pratinjau sertifikat · Dokumen contoh</span><span>Versi {certificate.revision}</span></header><CertificateDocument certificate={certificate} /><footer className="peserta-certificate-actions"><button className="peserta-button peserta-button--secondary" onClick={() => window.print()}><Printer size={17} />Cetak</button><CertificateDownloadButton certificate={certificate} {...download} label={oldVersion ? 'Unduh Versi Ini' : 'Unduh PDF'} /></footer>{download.error && <p className="peserta-inline-error" role="alert">{download.error}</p>}</section>
-    <section className="peserta-certificate-panel"><div className="peserta-certificate-section-heading"><div><h3>Perbaikan sertifikat</h3><p>Permintaan akan ditujukan kepada {current.issuer} sebagai penerbit sertifikat ini.</p></div><Link className="peserta-button" to={active ? `/peserta/sertifikat/perbaikan/${active.id}` : `/peserta/sertifikat/${id}/perbaikan`}><FilePenLine size={17} />{active ? 'Lihat Pengajuan Berjalan' : 'Ajukan Perbaikan'}</Link></div>
-      {active && <div className="peserta-certificate-request-summary"><CorrectionStatus status={active.status} /><p>Pengajuan dikirim {formatCorrectionTime(active.createdAt)}. Tunggu tanggapan penerbit sebelum mengajukan kembali.</p></div>}
-      <Link className="peserta-certificate-text-link" to={`/peserta/sertifikat/perbaikan?sertifikat=${id}`}><History size={16} />Riwayat Perbaikan ({requests.length})</Link>
-    </section>
-    {versions.length > 1 && <section className="peserta-certificate-panel"><h3>Riwayat versi sertifikat</h3><div className="peserta-certificate-version-list">{versions.slice().reverse().map(version => <div key={version.revision}><div><strong>Versi {version.revision}{version.revision === current.revision ? ' · Terbaru' : ' · Dokumen awal'}</strong><p>{version.number} &middot; {version.issued}</p></div><Link className="peserta-button peserta-button--secondary" to={`/peserta/sertifikat/${id}?versi=${version.revision}`}>Lihat Versi</Link></div>)}</div></section>}
-  </div>;
+  const verifyLink = `${window.location.origin}/verifikasi/${encodeURIComponent(certificate.id)}`;
+
+  const salinTautan = async () => {
+    try {
+      await navigator.clipboard.writeText(verifyLink);
+      notify?.('Tautan verifikasi disalin.');
+    } catch {
+      notify?.('Tautan tidak dapat disalin otomatis.');
+    }
+  };
+
+  const info = [
+    { icon: UserRound, label: 'Nama peserta', value: [certificate.recipient, certificate.degree].filter(Boolean).join(', ') },
+    { icon: Award, label: 'Nama kegiatan', value: certificate.workshop.title },
+    { icon: Tag, label: 'Jenis kegiatan', value: certificate.kind || 'Workshop' },
+    { icon: Hash, label: 'Nomor sertifikat', value: certificate.number, mono: true },
+    { icon: CalendarDays, label: 'Tanggal kegiatan', value: formatTanggal(certificate.workshop) },
+    { icon: Building2, label: 'Penerbit', value: certificate.issuer || 'Universitas Andalas' },
+  ];
+
+  return (
+    <div className="peserta-stack peserta-certificate-page cd-page">
+      <Link to="/peserta/sertifikat" className="cd-back"><ArrowLeft size={16} /> Kembali ke daftar sertifikat</Link>
+
+      <header className="cd-head">
+        <div>
+          <div className="cd-head-badges">
+            <Status>Diterbitkan</Status>
+          </div>
+          <h2>{certificate.workshop.title}</h2>
+          <p>Diterbitkan {certificate.issued} oleh {certificate.issuer || 'Universitas Andalas'}</p>
+        </div>
+        <div className="cd-head-actions">
+          <button type="button" className="peserta-button peserta-button--secondary" onClick={() => window.print()}><Printer size={17} />Cetak</button>
+          <CertificateDownloadButton certificate={certificate} {...download} label="Unduh PDF" />
+        </div>
+      </header>
+      {download.error && <p className="peserta-inline-error" role="alert">{download.error}</p>}
+
+
+      <div className="cd-layout">
+        {/* Kiri: pratinjau sertifikat */}
+        <section className="cd-preview" aria-label="Pratinjau sertifikat">
+          <div className="cd-preview-frame">
+            <CertificateDocument certificate={certificate} />
+          </div>
+          <p className="cd-preview-note">Pratinjau. Dokumen resmi (dengan tanda tangan elektronik & kode QR) tersedia lewat tombol <b>Unduh PDF</b>.</p>
+        </section>
+
+        {/* Kanan: data, verifikasi, perbaikan */}
+        <aside className="cd-side">
+          <section className="cd-card">
+            <h3>Data sertifikat</h3>
+            <dl className="cd-info">
+              {info.map(({ icon: Icon, label, value, mono }) => (
+                <div key={label}>
+                  <span className="cd-info-icon"><Icon size={15} /></span>
+                  <div>
+                    <dt>{label}</dt>
+                    <dd className={mono ? 'is-mono' : ''}>{value}</dd>
+                  </div>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <section className="cd-card cd-verify">
+            <div className="cd-verify-head">
+              <span><ShieldCheck size={18} /></span>
+              <div>
+                <h3>Keaslian terverifikasi</h3>
+                <p>Siapa pun dapat memeriksa keaslian sertifikat ini lewat tautan atau kode QR pada PDF.</p>
+              </div>
+            </div>
+            <div className="cd-verify-actions">
+              <button type="button" className="peserta-button peserta-button--secondary" onClick={salinTautan}><Copy size={15} />Salin tautan</button>
+              <a className="peserta-button peserta-button--secondary" href={verifyLink} target="_blank" rel="noreferrer"><ExternalLink size={15} />Buka</a>
+            </div>
+          </section>
+
+        </aside>
+      </div>
+    </div>
+  );
 }

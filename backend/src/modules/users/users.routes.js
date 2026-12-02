@@ -11,9 +11,11 @@ router.use(authenticate);
 
 router.get('/', authorizeRoles('humas'), asyncHandler(c.list));
 router.post('/', authorizeRoles('humas'), validate(v.create), asyncHandler(c.create));
+router.post('/import', authorizeRoles('humas'), asyncHandler(c.importUsers));
 router.get('/:id', asyncHandler(c.get));
 router.put('/:id', asyncHandler(c.update));
 router.patch('/:id/status', authorizeRoles('humas'), asyncHandler(c.setStatus));
+router.post('/:id/reset-password', authorizeRoles('humas'), asyncHandler(c.resetPassword));
 router.delete('/:id', authorizeRoles('humas'), asyncHandler(c.remove));
 
 module.exports = router;

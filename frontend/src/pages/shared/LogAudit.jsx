@@ -39,8 +39,6 @@ const KATEGORI = [
   { value: 'auth', label: 'Login & akun' },
   { value: 'tte', label: 'PIN tanda tangan' },
   { value: 'certificate', label: 'Sertifikat' },
-  { value: 'correction', label: 'Perbaikan sertifikat' },
-  { value: 'replacement', label: 'Dokumen pengganti' },
 ];
 
 /** Ringkas user-agent → "Chrome · Windows" */

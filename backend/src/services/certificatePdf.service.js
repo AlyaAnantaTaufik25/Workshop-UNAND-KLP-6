@@ -36,7 +36,7 @@ function authenticityCode(c) {
  * @returns Promise<Buffer>
  */
 async function buildCertificatePdf(c, sub) {
-  const qr = await QRCode.toBuffer(verifyUrl(c.nomor), { margin: 0, width: 220, color: { dark: '#0f3d24', light: '#ffffff' } });
+  const qr = await QRCode.toBuffer(verifyUrl(c.code), { margin: 0, width: 220, color: { dark: '#0f3d24', light: '#ffffff' } });
   const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 0, info: {
     Title: `Sertifikat ${c.nomor}`, Author: 'Universitas Andalas', Subject: c.workshop_nama, Creator: 'Sistem Informasi Workshop UNAND',
   } });
@@ -72,8 +72,8 @@ async function buildCertificatePdf(c, sub) {
 
   // Tanda tangan
   const slots = [];
-  if (sub?.mitra_signed_at) slots.push({ jabatan: `Pimpinan ${c.partner_nama || 'Mitra'}`, nama: sub.mitra_signer || '', ttd: storage.readBuffer(sub.mitra_signature) });
-  if (sub?.rektor_signed_at) slots.push({ jabatan: 'Rektor Universitas Andalas', nama: sub.rektor_signer || '', ttd: storage.readBuffer(sub.rektor_signature) });
+  if (sub?.mitra_signed_at) slots.push({ jabatan: `Pimpinan ${c.partner_nama || 'Mitra'}`, nama: sub.mitra_signer || '', ttd: storage.readBuffer(sub.mitra_signature), stempel: storage.readBuffer(sub.mitra_stamp) });
+  if (sub?.rektor_signed_at) slots.push({ jabatan: 'Rektor Universitas Andalas', nama: sub.rektor_signer || '', ttd: storage.readBuffer(sub.rektor_signature), stempel: storage.readBuffer(sub.rektor_stamp) });
   if (!slots.length) slots.push({ jabatan: 'Universitas Andalas', nama: '', ttd: null });
   const slotW = 200; const gap = 60;
   const totalW = slots.length * slotW + (slots.length - 1) * gap;
@@ -81,6 +81,8 @@ async function buildCertificatePdf(c, sub) {
   const yTtd = 418;
   for (const s of slots) {
     doc.font('Helvetica').fontSize(10).fillColor('#33433a').text(s.jabatan, x, yTtd, { width: slotW, align: 'center' });
+    // Stempel di bawah tanda tangan, sedikit bergeser ke kiri (seperti cap basah)
+    if (s.stempel) { try { doc.opacity(0.85).image(s.stempel, x + 24, yTtd + 8, { fit: [62, 62], align: 'center', valign: 'center' }).opacity(1); } catch { doc.opacity(1); } }
     if (s.ttd) { try { doc.image(s.ttd, x + 50, yTtd + 16, { fit: [100, 46], align: 'center' }); } catch { /* gambar tidak valid */ } }
     doc.moveTo(x + 20, yTtd + 68).lineTo(x + slotW - 20, yTtd + 68).lineWidth(0.6).stroke('#8a9a90');
     doc.font('Helvetica-Bold').fontSize(10.5).fillColor('#10291b').text(s.nama || '', x, yTtd + 73, { width: slotW, align: 'center' });
@@ -93,7 +95,7 @@ async function buildCertificatePdf(c, sub) {
   doc.font('Helvetica').fontSize(7).fillColor(MUTED).text('Pindai untuk verifikasi', W - 146, H - 58, { width: 106, align: 'center' });
   doc.font('Helvetica').fontSize(7.5).fillColor(MUTED)
     .text(`Kode keaslian: ${authenticityCode(c)}`, 58, H - 70)
-    .text(`Verifikasi: ${verifyUrl(c.nomor)}`, 58, H - 58, { width: W - 230 });
+    .text(`Verifikasi: ${verifyUrl(c.code)}`, 58, H - 58, { width: W - 230 });
 
   doc.end();
   return done;

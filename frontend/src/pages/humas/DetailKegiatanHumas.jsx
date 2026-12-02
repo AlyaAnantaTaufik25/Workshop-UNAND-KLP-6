@@ -1,18 +1,20 @@
 import { useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { Pencil, CalendarDays, Clock, MapPin, Check, Download, QrCode, X, FileText, Search, Inbox } from 'lucide-react';
+import { Pencil, CalendarDays, Clock, MapPin, Check, Download, QrCode, X, FileText, Search, Inbox, UserCheck } from 'lucide-react';
 import { usePagination } from '../../components/Pagination';
 import TambahKegiatanModal from './components/TambahKegiatanModal';
 import useApi from '../../hooks/useApi';
 import { attendanceApi, certificatesApi, workshopsApi } from '../../api';
 import { PageLoader, ErrorNotice } from '../../components/RequireRole';
-import Select from '../../components/Select';
 import QrPresensi from '../../components/QrPresensi';
+import MeetingLinkCard from '../../components/MeetingLinkCard';
 import BackButton from '../../components/BackButton';
+import FeedbackPanel from '../../components/FeedbackPanel';
 import { exportExcel } from '../../utils/excel';
-import { toast } from '../../components/Dialog';
+import { toast, dialog } from '../../components/Dialog';
+import { bolehPresensiManual, mintaAlasanManual, hariIniWIB } from '../../utils/presensiManual';
 
-const TABS = ['Informasi', 'Peserta', 'Presensi', 'Rekap'];
+const TABS = ['Informasi', 'Peserta', 'Presensi', 'Pengumuman & Ulasan'];
 
 const statusConfig = {
   berlangsung: { label: 'Berlangsung', className: 'humas-badge humas-badge-berlangsung' },
@@ -60,8 +62,6 @@ export default function DetailKegiatanHumas() {
   const [actionError, setActionError] = useState('');
   const [rejectTarget, setRejectTarget] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
-  const [showAjukan, setShowAjukan] = useState(false);
-  const [ajukanForm, setAjukanForm] = useState({ templateId: '', nomorSk: '', perluRektor: true });
 
   const [cari, setCari] = useState('');
   const { data: kegiatan, loading, error, reload } = useApi(() => workshopsApi.get(id), [id]);
@@ -73,7 +73,6 @@ export default function DetailKegiatanHumas() {
   const presensiFiltered = (kegiatan?.peserta || [])
     .filter(p => ['terdaftar', 'selesai'].includes(p.registrationStatus) && cocok(p));
   const { pageItems: presensiPage, pager: presensiPager } = usePagination(presensiFiltered, 15, 'page2');
-  const { data: templates = [] } = useApi(() => certificatesApi.templates(), []);
 
   const run = async (fn) => {
     setBusy(true);
@@ -98,7 +97,8 @@ export default function DetailKegiatanHumas() {
 
   const cfg = statusConfig[kegiatan.status] ?? statusConfig.draft;
   const waktuDisplay = kegiatan.waktu || '-';
-  const days = eventDays(kegiatan.tanggalMulai, kegiatan.tanggalSelesai);
+  // Jadwal tidak berurutan memakai daftar tanggalnya; selain itu rentang mulai–selesai
+  const days = kegiatan.tanggalList?.length ? kegiatan.tanggalList : eventDays(kegiatan.tanggalMulai, kegiatan.tanggalSelesai);
   const day = selectedDay && days.includes(selectedDay) ? selectedDay : days[0];
   const absensiOpen = kegiatan.statusPresensi === 'dibuka';
   const pesertaAktif = (kegiatan.peserta || []).filter(p => ['terdaftar', 'selesai'].includes(p.registrationStatus));
@@ -115,6 +115,7 @@ export default function DetailKegiatanHumas() {
       buktiUrl: att?.fileUrl || null,
       bukti: att ? (att.metode === 'upload' ? `Unggahan: ${att.fileName || 'bukti'}` : att.metode === 'manual' ? 'Dicatat panitia' : 'Kode QR & GPS') : 'Belum ada',
       alasan: att?.alasanTolak || '',
+      metodeManual: att?.metode === 'manual',
     };
   };
   const kehadiranHari = (iso, list = pesertaAktif) => list.map(toRow(iso));
@@ -128,11 +129,23 @@ export default function DetailKegiatanHumas() {
   void hariAktif;
 
   const toggleAbsensi = () => run(() => workshopsApi.setStatus(kegiatan.id, { statusPresensi: absensiOpen ? 'ditutup' : 'dibuka' }));
-  const buatKode = () => run(async () => { setQr(await attendanceApi.generateQr(kegiatan.id, 15)); });
+  const buatKode = () => run(async () => { setQr(await attendanceApi.generateQr(kegiatan.id, kegiatan.mode === 'online' ? 120 : 30)); });
+  // Kode aktif dari server (dibuat otomatis saat absensi dibuka) tetap tampil setelah halaman dimuat ulang
+  const kodeAktif = qr || (absensiOpen && kegiatan.kodePresensiAktif ? { ...kegiatan.kodePresensiAktif, minutes: null } : null);
   const verifikasi = (attendanceId, status, reason) => run(() => attendanceApi.verify(attendanceId, status, reason));
-  const ajukanSertifikat = () => run(async () => {
-    await certificatesApi.submit({ workshopId: kegiatan.id, templateId: ajukanForm.templateId || null, nomorSk: ajukanForm.nomorSk, perluRektor: ajukanForm.perluRektor });
-    setShowAjukan(false);
+  // Presensi manual oleh panitia untuk peserta yang tidak bisa presensi sendiri
+  const manualAktif = bolehPresensiManual(kegiatan, day);
+  const catatManual = async (p, status) => {
+    const alasan = await mintaAlasanManual(dialog, p.nama, day ? formatDay(day) : '', status);
+    if (alasan === null) return;
+    await run(async () => {
+      await attendanceApi.manual({ registrationId: p.id, tanggal: day, status, alasan });
+      toast(status === 'hadir' ? `Kehadiran ${p.nama} dicatat.` : `${p.nama} ditandai tidak hadir.`);
+    });
+  };
+  const mintaTandaTangan = () => run(async () => {
+    await certificatesApi.submit({ workshopId: kegiatan.id });
+    toast('Permintaan tanda tangan sertifikat dikirim.');
   });
 
   const unduhPeserta = async () => {
@@ -206,6 +219,11 @@ export default function DetailKegiatanHumas() {
           ))}
         </div>
 
+        {/* ── Tab: Pengumuman & Ulasan ── */}
+        {activeTab === 'Pengumuman & Ulasan' && (
+          <div className="humas-tab-content"><FeedbackPanel workshopId={kegiatan.id} /></div>
+        )}
+
         {/* ── Tab: Informasi ── */}
         {activeTab === 'Informasi' && (
           <div className="humas-detail-body">
@@ -247,6 +265,7 @@ export default function DetailKegiatanHumas() {
             </div>
 
             <div className="humas-detail-sidebar">
+              <MeetingLinkCard workshop={kegiatan} onSaved={reload} />
               <div className="humas-info-card">
                 <h3 className="humas-info-card-title">Informasi kegiatan</h3>
                 <div className="humas-info-rows">
@@ -293,11 +312,17 @@ export default function DetailKegiatanHumas() {
                 </button>
 
                 {/* Pengajuan sertifikat ke Mitra/Rektor */}
-                {['berlangsung', 'selesai'].includes(kegiatan.status) && kegiatan.statusSertifikat !== 'diterbitkan' && (
-                  <button type="button" className="btn-outline-green" style={{ marginTop: 10, width: '100%', display: 'inline-flex', justifyContent: 'center', alignItems: 'center', gap: 8, padding: '9px 14px' }} onClick={() => setShowAjukan(true)} disabled={busy}>
-                    <FileText size={15} /> {kegiatan.statusSertifikat ? 'Ajukan Ulang Sertifikat' : 'Ajukan Sertifikat'}
+                {/* Permintaan tanda tangan dibuat otomatis saat kegiatan selesai; tombol ini cadangan */}
+                {kegiatan.status === 'selesai' && !kegiatan.statusSertifikat && (
+                  <button type="button" className="ui-btn humas-cert-request" onClick={mintaTandaTangan} disabled={busy}>
+                    <FileText size={15} /> Kirim permintaan tanda tangan
                   </button>
                 )}
+                <p className="humas-cert-note">
+                  {kegiatan.statusSertifikat
+                    ? 'Alur sertifikat: ' + (kegiatan.partnerId ? 'Mitra → ' : '') + 'Sekretariat Rektor → Rektor → Sekretariat mengirim ke peserta.'
+                    : 'Permintaan tanda tangan sertifikat dibuat otomatis setelah kegiatan selesai, memakai template yang dikaitkan ke kegiatan ini.'}
+                </p>
               </div>
             </div>
           </div>
@@ -356,167 +381,148 @@ export default function DetailKegiatanHumas() {
 
         {/* ── Tab: Presensi ── */}
         {activeTab === 'Presensi' && (
-          <div className="kelola-absensi-container">
-            <div className="kelola-absensi-header">
-              <h2 className="kelola-absensi-title">Kelola Absensi {kegiatan.jenis}</h2>
-              <p className="kelola-absensi-sub">{kegiatan.nama}</p>
-            </div>
-
-            <div className="kelola-absensi-card">
-              <div className="kelola-absensi-card-top">
-                <span className="humas-pelaksanaan-badge">● {kegiatan.jenisPelaksanaan}</span>
-                <span className="kelola-absensi-card-meta">{kegiatan.tanggal} · {days.length} hari</span>
-              </div>
-              <p className="kelola-absensi-card-desc">
-                {kegiatan.mode === 'online'
-                  ? 'Peserta online mengunggah bukti kehadiran, lalu panitia memverifikasi (hadir/ditolak).'
-                  : 'Peserta offline memasukkan kode presensi dan lokasi GPS; kehadiran tervalidasi otomatis bila berada dalam radius gedung.'}
-              </p>
-
-              {days.map((d, i) => {
-                const st = statsHari(d);
-                return (
-                  <div key={d} className="kelola-absensi-day-row">
-                    <div className="kelola-absensi-day-left">
-                      <h4 className="kelola-absensi-day-title">Hari {i + 1}</h4>
-                      <p className="kelola-absensi-day-date">{formatDay(d)} · {st.hadir} hadir</p>
-                      {absensiOpen ? (
-                        <span className="badge-absensi-dibuka">● Absensi Dibuka</span>
-                      ) : (
-                        <span className="badge-absensi-ditutup">● Absensi {kegiatan.statusPresensi === 'ditutup' ? 'Ditutup' : 'Belum Dibuka'}</span>
-                      )}
-                    </div>
-                    <div className="kelola-absensi-day-actions">
-                      {i === 0 && (
-                        <button type="button" className={absensiOpen ? 'btn-tutup-absensi' : 'btn-buka-absensi'} onClick={toggleAbsensi} disabled={busy}>
-                          {absensiOpen ? 'Tutup Absensi' : 'Buka Absensi'}
-                        </button>
-                      )}
-                      {i === 0 && absensiOpen && kegiatan.mode === 'offline' && (
-                        <button type="button" className="btn-lihat-kehadiran" onClick={buatKode} disabled={busy}>
-                          <QrCode size={14} style={{ verticalAlign: -2 }} /> Buat Kode Presensi
-                        </button>
-                      )}
-                      <button type="button" className="btn-lihat-kehadiran" onClick={() => setSelectedDay(d)}>
-                        Lihat Kehadiran
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-
-              {qr && <QrPresensi qr={qr} slug={kegiatan.slug} title={kegiatan.nama} onClose={() => setQr(null)} onRenew={buatKode} />}
-            </div>
-
-            <div className="kelola-absensi-kehadiran-section">
-              <div className="kelola-absensi-kehadiran-header">
-                <h3 className="kelola-absensi-kehadiran-title">
-                  Hari {days.indexOf(day) + 1} — {day ? formatDay(day) : '-'}
-                </h3>
-                {absensiOpen ? <span className="badge-absensi-dibuka">● Absensi Dibuka</span> : <span className="badge-absensi-ditutup">● Absensi Ditutup</span>}
+          <div className="kelola-absensi-container ka-layout">
+            <div className="ka-main">
+              <div className="kelola-absensi-header">
+                <h2 className="kelola-absensi-title">Kelola Absensi {kegiatan.jenis}</h2>
+                <p className="kelola-absensi-sub">{kegiatan.nama} · {kegiatan.jenisPelaksanaan} · {days.length} hari</p>
               </div>
 
-              <div className="kelola-absensi-stats-grid">
-                <div className="kelola-absensi-stat-card"><span className="kelola-absensi-stat-num">{current.belum}</span><span className="kelola-absensi-stat-label">Belum Absen</span></div>
-                <div className="kelola-absensi-stat-card"><span className="kelola-absensi-stat-num">{current.pending}</span><span className="kelola-absensi-stat-label">Menunggu Verifikasi</span></div>
-                <div className="kelola-absensi-stat-card"><span className="kelola-absensi-stat-num">{current.hadir}</span><span className="kelola-absensi-stat-label">Hadir</span></div>
-                <div className="kelola-absensi-stat-card"><span className="kelola-absensi-stat-num">{current.ditolak}</span><span className="kelola-absensi-stat-label">Ditolak</span></div>
+              {/* Linimasa hari kegiatan */}
+              <div className="ka-timeline" role="tablist" aria-label="Hari kegiatan">
+                {days.map((d, i) => {
+                  const st = statsHari(d);
+                  const total = st.rows.length || 0;
+                  const persen = total ? Math.round((st.hadir / total) * 100) : 0;
+                  const aktif = d === day;
+                  return (
+                    <button key={d} type="button" role="tab" aria-selected={aktif}
+                      className={`ka-day${aktif ? ' is-active' : ''}${d === hariIniWIB() ? ' is-today' : ''}`}
+                      onClick={() => setSelectedDay(d)}>
+                      <span className="ka-day-top">
+                        <strong>Hari {i + 1}</strong>
+                        {d === hariIniWIB() && <em>Hari ini</em>}
+                      </span>
+                      <span className="ka-day-date">{formatDay(d)}</span>
+                      <span className="ka-day-bar"><i style={{ width: `${persen}%` }} /></span>
+                      <span className="ka-day-stat"><b>{st.hadir}</b>/{total} hadir{st.pending ? ` · ${st.pending} menunggu` : ''}</span>
+                    </button>
+                  );
+                })}
               </div>
 
-              <div className="ui-table-toolbar" style={{ marginTop: 16 }}>
-                <div className="ui-table-search">
-                <Search size={15} />
-                <input value={cari} onChange={e => setCari(e.target.value)} placeholder="Cari nama atau email peserta…" />
-              </div>
-              </div>
-              <div className="table-container" style={{ margin: 0, boxShadow: 'none' }}>
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>NAMA PESERTA</th>
-                      <th>WAKTU PRESENSI</th>
-                      <th>BUKTI KEHADIRAN</th>
-                      <th>STATUS VERIFIKASI</th>
-                      <th>AKSI</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {barisHalaman.length === 0 && (
-                      <tr><td colSpan={5} className="ui-empty-cell"><div className="ui-empty"><Inbox size={30} aria-hidden="true" /><div className="ui-empty-text">Belum ada peserta terdaftar.</div></div></td></tr>
-                    )}
-                    {barisHalaman.map(p => (
-                      <tr key={p.id}>
-                        <td><span className="table-name-bold">{p.nama}</span></td>
-                        <td className="ui-nowrap">{p.waktu || '-'}</td>
-                        <td>{p.buktiUrl ? <a href={p.buktiUrl} target="_blank" rel="noreferrer" className="ui-link">{p.bukti}</a> : p.bukti}{p.alasan && <div style={{ fontSize: 12, color: '#b91c1c' }}>{p.alasan}</div>}</td>
-                        <td><StatusHadirBadge status={p.status} /></td>
-                        <td style={{ fontSize: '13px' }}>
-                          {p.attendanceId && ['menunggu-verifikasi', 'ditolak', 'hadir-valid'].includes(p.status) ? (
-                            <div className="humas-tindakan-group">
-                              {p.status !== 'hadir-valid' && (
-                                <button className="btn-table-action" disabled={busy} onClick={() => verifikasi(p.attendanceId, 'hadir')}>
-                                  <Check size={13} /> Terima
-                                </button>
-                              )}
-                              {p.status !== 'ditolak' && (
-                                <button className="btn-table-action" style={{ color: '#dc2626' }} disabled={busy} onClick={() => { setRejectTarget(p); setRejectReason(''); }}>
-                                  <X size={13} /> Tolak
-                                </button>
-                              )}
-                            </div>
-                          ) : <span style={{ color: '#64748b' }}>Tidak ada tindakan</span>}
-                        </td>
+              <div className="kelola-absensi-kehadiran-section">
+                <div className="kelola-absensi-kehadiran-header">
+                  <h3 className="kelola-absensi-kehadiran-title">
+                    Hari {days.indexOf(day) + 1} — {day ? formatDay(day) : '-'}
+                  </h3>
+                  {absensiOpen ? <span className="badge-absensi-dibuka">● Absensi Dibuka</span> : <span className="badge-absensi-ditutup">● Absensi Ditutup</span>}
+                </div>
+  
+                <div className="kelola-absensi-stats-grid">
+                  <div className="kelola-absensi-stat-card"><span className="kelola-absensi-stat-num">{current.belum}</span><span className="kelola-absensi-stat-label">Belum Absen</span></div>
+                  <div className="kelola-absensi-stat-card"><span className="kelola-absensi-stat-num">{current.pending}</span><span className="kelola-absensi-stat-label">Menunggu Verifikasi</span></div>
+                  <div className="kelola-absensi-stat-card"><span className="kelola-absensi-stat-num">{current.hadir}</span><span className="kelola-absensi-stat-label">Hadir</span></div>
+                  <div className="kelola-absensi-stat-card"><span className="kelola-absensi-stat-num">{current.ditolak}</span><span className="kelola-absensi-stat-label">Ditolak</span></div>
+                </div>
+  
+                <div className="ui-table-toolbar" style={{ marginTop: 16 }}>
+                  <div className="ui-table-search">
+                  <Search size={15} />
+                  <input value={cari} onChange={e => setCari(e.target.value)} placeholder="Cari nama atau email peserta…" />
+                </div>
+                </div>
+                <div className="table-container" style={{ margin: 0, boxShadow: 'none' }}>
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>NAMA PESERTA</th>
+                        <th>WAKTU PRESENSI</th>
+                        <th>BUKTI KEHADIRAN</th>
+                        <th>STATUS VERIFIKASI</th>
+                        <th>AKSI</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {presensiPager}
+                    </thead>
+                    <tbody>
+                      {barisHalaman.length === 0 && (
+                        <tr><td colSpan={5} className="ui-empty-cell"><div className="ui-empty"><Inbox size={30} aria-hidden="true" /><div className="ui-empty-text">Belum ada peserta terdaftar.</div></div></td></tr>
+                      )}
+                      {barisHalaman.map(p => (
+                        <tr key={p.id}>
+                          <td><span className="table-name-bold">{p.nama}</span></td>
+                          <td className="ui-nowrap">{p.waktu || '-'}</td>
+                          <td>{p.buktiUrl ? <a href={p.buktiUrl} target="_blank" rel="noreferrer" className="ui-link">{p.bukti}</a> : p.bukti}{p.alasan && <div style={{ fontSize: 12, color: '#b91c1c' }}>{p.alasan}</div>}</td>
+                          <td><StatusHadirBadge status={p.status} /></td>
+                          <td style={{ fontSize: '13px' }}>
+                            {p.attendanceId && ['menunggu-verifikasi', 'ditolak', 'hadir-valid'].includes(p.status) ? (
+                              <div className="humas-tindakan-group">
+                                {p.status !== 'hadir-valid' && (
+                                  <button className="btn-table-action" disabled={busy} onClick={() => verifikasi(p.attendanceId, 'hadir')}>
+                                    <Check size={13} /> Terima
+                                  </button>
+                                )}
+                                {p.status !== 'ditolak' && (
+                                  <button className="btn-table-action" style={{ color: '#dc2626' }} disabled={busy} onClick={() => { setRejectTarget(p); setRejectReason(''); }}>
+                                    <X size={13} /> Tolak
+                                  </button>
+                                )}
+                              </div>
+                            ) : null}
+                            {manualAktif && p.status !== 'hadir-valid' && p.status !== 'menunggu-verifikasi' && (
+                              <button className="btn-table-action" disabled={busy} onClick={() => catatManual(p, 'hadir')} title="Catat hadir secara manual">
+                                <UserCheck size={13} /> Catat Hadir
+                              </button>
+                            )}
+                            {manualAktif && p.status === 'hadir-valid' && p.metodeManual && (
+                              <button className="btn-table-action" style={{ color: '#b45309' }} disabled={busy} onClick={() => catatManual(p, 'tidak-hadir')}>
+                                <X size={13} /> Batalkan
+                              </button>
+                            )}
+                            {!manualAktif && !(p.attendanceId && ['menunggu-verifikasi', 'ditolak', 'hadir-valid'].includes(p.status)) && <span style={{ color: '#64748b' }}>Tidak ada tindakan</span>}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {presensiPager}
+                </div>
               </div>
-            </div>
+              </div>
+
+            {/* Panel kontrol & QR (menempel saat menggulir) */}
+            <aside className="ka-side" aria-label="Kontrol presensi">
+              <div className="ka-side-card">
+                <p className="ka-side-label">Status absensi</p>
+                {absensiOpen
+                  ? <span className="badge-absensi-dibuka">● Absensi Dibuka</span>
+                  : <span className="badge-absensi-ditutup">● Absensi {kegiatan.statusPresensi === 'ditutup' ? 'Ditutup' : 'Belum Dibuka'}</span>}
+                <p className="ka-side-desc">
+                  {kegiatan.mode === 'online'
+                    ? 'Tampilkan QR / kode di layar Zoom. Peserta memasukkan kode dan langsung tercatat hadir; yang terkendala dapat mengunggah bukti.'
+                    : 'Peserta memasukkan kode presensi dan lokasi GPS; hadir otomatis bila berada dalam radius gedung.'}
+                </p>
+                <button type="button" className={absensiOpen ? 'btn-tutup-absensi' : 'btn-buka-absensi'} onClick={toggleAbsensi} disabled={busy}>
+                  {absensiOpen ? 'Tutup Absensi' : 'Buka Absensi'}
+                </button>
+              </div>
+              {kodeAktif ? (
+                <QrPresensi qr={kodeAktif} slug={kegiatan.slug} title={kegiatan.nama} online={kegiatan.mode === 'online'} onClose={() => setQr(null)} onRenew={buatKode} />
+              ) : (
+                <div className="ka-side-card ka-qr-empty">
+                  <QrCode size={34} />
+                  <strong>Belum ada kode presensi aktif</strong>
+                  <span>{absensiOpen ? 'Buat kode untuk ditampilkan kepada peserta.' : 'Buka absensi terlebih dahulu; kode dibuat otomatis.'}</span>
+                  {absensiOpen && (
+                    <button type="button" className="btn-lihat-kehadiran" onClick={buatKode} disabled={busy}>
+                      <QrCode size={14} style={{ verticalAlign: -2 }} /> Buat Kode Presensi
+                    </button>
+                  )}
+                </div>
+              )}
+            </aside>
           </div>
         )}
 
-        {/* ── Tab: Rekap ── */}
-        {activeTab === 'Rekap' && (
-          <div className="rekap-kehadiran-container">
-            <h3 className="rekap-kehadiran-title">Rekap Kehadiran {kegiatan.jenis} Per Hari</h3>
-            <div className="table-container" style={{ margin: 0, boxShadow: 'none' }}>
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>KEGIATAN</th>
-                    <th>PELAKSANAAN</th>
-                    <th>HARI</th>
-                    <th>TANGGAL</th>
-                    <th>ABSENSI</th>
-                    <th style={{ textAlign: 'center' }}>BELUM ABSEN</th>
-                    <th style={{ textAlign: 'center' }}>MENUNGGU VERIFIKASI</th>
-                    <th style={{ textAlign: 'center' }}>HADIR</th>
-                    <th style={{ textAlign: 'center' }}>DITOLAK</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {days.map((d, i) => {
-                    const st = statsHari(d);
-                    return (
-                      <tr key={d}>
-                        <td><span className="table-name-bold">{kegiatan.nama}</span></td>
-                        <td>{kegiatan.jenisPelaksanaan}</td>
-                        <td>Hari {i + 1}</td>
-                        <td style={{ whiteSpace: 'nowrap' }}>{formatDay(d)}</td>
-                        <td>{absensiOpen ? 'Dibuka' : 'Ditutup'}</td>
-                        <td style={{ textAlign: 'center' }}>{st.belum}</td>
-                        <td style={{ textAlign: 'center' }}>{st.pending}</td>
-                        <td style={{ textAlign: 'center' }}>{st.hadir}</td>
-                        <td style={{ textAlign: 'center' }}>{st.ditolak}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
 
       </div>
     </div>
@@ -556,38 +562,6 @@ export default function DetailKegiatanHumas() {
       </div>
     )}
 
-    {/* ── Modal Ajukan Sertifikat ── */}
-    {showAjukan && (
-      <div className="modal-overlay" onClick={() => setShowAjukan(false)}>
-        <div className="confirm-modal" onClick={e => e.stopPropagation()}>
-          <div className="confirm-modal-header">
-            <div>
-              <p className="modal-header-crumb">WORKSHOP UNAND</p>
-              <h2 className="confirm-modal-title">Ajukan Sertifikat</h2>
-            </div>
-            <button className="modal-close-btn" onClick={() => setShowAjukan(false)} aria-label="Tutup"><X size={16} /></button>
-          </div>
-          <div className="confirm-modal-body" style={{ display: 'grid', gap: 10 }}>
-            <p style={{ margin: 0 }}>{kegiatan.hadir} peserta hadir akan menerima sertifikat. Alur tanda tangan: {kegiatan.partnerId ? 'Mitra → ' : ''}{ajukanForm.perluRektor ? 'Rektor → ' : ''}Terbit.</p>
-            <label className="form-label">Template sertifikat</label>
-            <Select className="form-input" value={ajukanForm.templateId} onChange={e => setAjukanForm(f => ({ ...f, templateId: e.target.value }))}>
-              <option value="">— Pilih template —</option>
-              {templates.map(t => <option key={t.id} value={t.id}>{t.nama}</option>)}
-            </Select>
-            <label className="form-label">Nomor SK</label>
-            <input className="form-input" value={ajukanForm.nomorSk} onChange={e => setAjukanForm(f => ({ ...f, nomorSk: e.target.value }))} placeholder="Contoh: WDS/UNAND/001/2026" />
-            <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13 }}>
-              <input type="checkbox" checked={ajukanForm.perluRektor} onChange={e => setAjukanForm(f => ({ ...f, perluRektor: e.target.checked }))} />
-              Perlu tanda tangan Rektor
-            </label>
-          </div>
-          <div className="confirm-modal-footer">
-            <button className="modal-btn modal-btn-batal" onClick={() => setShowAjukan(false)}>Batal</button>
-            <button className="modal-btn modal-btn-publish" disabled={busy} onClick={ajukanSertifikat}>Ajukan</button>
-          </div>
-        </div>
-      </div>
-    )}
     </>
   );
 }

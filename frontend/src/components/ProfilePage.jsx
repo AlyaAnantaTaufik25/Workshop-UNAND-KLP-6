@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Mail, Phone, Building2, ShieldCheck, KeyRound, Eye, EyeOff, Check, LoaderCircle,
-  UserRound, BadgeCheck, CalendarDays, Lock, IdCard, RotateCcw,
+  UserRound, BadgeCheck, CalendarDays, Lock, IdCard, RotateCcw, GraduationCap, Headset,
 } from 'lucide-react';
+import ProfilePhoto from './ProfilePhoto';
 import { useAuth } from '../context/AuthContext';
 import { authApi } from '../api';
 import { dialog, toast } from './Dialog';
@@ -16,14 +17,16 @@ import useUnsavedChanges from '../hooks/useUnsavedChanges';
  */
 const ROLE_CONFIG = {
   peserta: {
-    intro: 'Pastikan data Anda benar — nama dan gelar dipakai pada sertifikat.',
+    intro: 'Data peserta dipakai pada sertifikat dan dikunci. Anda dapat mengganti foto profil dan kata sandi.',
+    // Data peserta hanya-baca — perubahan data melalui Humas
+    locked: true,
     personal: [
-      { key: 'nama', label: 'Nama lengkap', required: true, full: true, hint: 'Ditulis persis seperti pada sertifikat.' },
-      { key: 'email', label: 'Email', type: 'email', required: true },
-      { key: 'telepon', label: 'Nomor HP', type: 'tel', required: true },
-      { key: 'jenis', label: 'Jenis peserta', select: ['Mahasiswa', 'Dosen', 'Profesional', 'Umum'] },
-      { key: 'nim', label: 'NIM', when: f => f.jenis === 'Mahasiswa', required: true },
-      { key: 'prodi', label: 'Program studi', when: f => f.jenis === 'Mahasiswa', required: true, full: true },
+      { key: 'nama', label: 'Nama lengkap', full: true, icon: UserRound, hint: 'Tercetak persis seperti ini pada sertifikat.' },
+      { key: 'email', label: 'Email', icon: Mail },
+      { key: 'telepon', label: 'Nomor HP', icon: Phone },
+      { key: 'jenis', label: 'Jenis peserta', icon: BadgeCheck },
+      { key: 'nim', label: 'NIM', when: f => f.jenis === 'Mahasiswa', icon: IdCard },
+      { key: 'prodi', label: 'Program studi', when: f => f.jenis === 'Mahasiswa', full: true, icon: GraduationCap },
     ],
   },
   humas: {
@@ -228,7 +231,59 @@ function PinCard() {
   );
 }
 
-export default function ProfilePage({ role }) {
+/** Data peserta hanya-baca (dikunci) */
+function LockedData({ fields }) {
+  return (
+    <section className="pf-card">
+      <header className="pf-card-head">
+        <span className="pf-card-icon"><UserRound size={18} /></span>
+        <div><h3>Data peserta</h3><p>Data resmi yang tercetak pada sertifikat Anda.</p></div>
+        <span className="pf-lock-badge"><Lock size={12} />Terkunci</span>
+      </header>
+      <dl className="pf-readonly">
+        {fields.map(f => {
+          const Icon = f.icon || UserRound;
+          return (
+            <div key={f.key} className={f.full ? 'is-full' : undefined}>
+              <dt><Icon size={14} aria-hidden="true" />{f.label}</dt>
+              <dd>
+                {f.value || <span className="pf-empty">Belum diisi</span>}
+                {f.hint && <small>{f.hint}</small>}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+      <p className="pf-locknote">
+        <Headset size={16} aria-hidden="true" />
+        <span>Ada data yang keliru? Hubungi <strong>Humas UNAND</strong> untuk memperbaikinya agar sertifikat Anda tetap sah.</span>
+      </p>
+    </section>
+  );
+}
+
+/** Ringkasan aktivitas belajar peserta */
+function ActivityCard({ stats }) {
+  return (
+    <section className="pf-card">
+      <header className="pf-card-head">
+        <span className="pf-card-icon"><GraduationCap size={18} /></span>
+        <div><h3>Aktivitas belajar</h3><p>Rekap kegiatan yang Anda ikuti.</p></div>
+      </header>
+      <ul className="pf-activity">
+        {stats.map(s => (
+          <li key={s.label} style={{ '--tone': s.tone }}>
+            <s.icon size={18} aria-hidden="true" />
+            <strong>{s.value}</strong>
+            <span>{s.label}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export default function ProfilePage({ role, stats }) {
   const { user, updateProfile } = useAuth();
   const config = ROLE_CONFIG[role];
   const allFields = useMemo(() => [...config.personal, ...(config.instansi || [])], [config]);
@@ -242,7 +297,7 @@ export default function ProfilePage({ role }) {
   useEffect(() => { setForm(fromUser()); }, [user]);
 
   const initial = fromUser();
-  const dirty = allFields.some(f => !f.readOnly && String(form[f.key] ?? '') !== String(initial[f.key] ?? ''));
+  const dirty = !config.locked && allFields.some(f => !f.readOnly && String(form[f.key] ?? '') !== String(initial[f.key] ?? ''));
   useUnsavedChanges(dirty && !saving);
   const visible = list => list.filter(f => !f.when || f.when(form));
   const change = (key, value) => { setForm(f => ({ ...f, [key]: value })); setErrors(e => ({ ...e, [key]: undefined })); };
@@ -281,77 +336,91 @@ export default function ProfilePage({ role }) {
     : role === 'peserta' ? `Peserta ${user.jenis || 'Umum'}${user.prodi ? ` · ${user.prodi}` : ''}`
       : user.jabatan || user.roleLabel;
 
+  const saveBar = (
+    <footer className={`pf-card-foot${dirty ? ' is-dirty' : ''}`}>
+      <span role="status">{dirty ? 'Ada perubahan yang belum disimpan.' : 'Semua perubahan sudah tersimpan.'}</span>
+      <div>
+        <button type="button" className="pf-btn pf-btn--ghost" disabled={!dirty || saving} onClick={() => { setForm(fromUser()); setErrors({}); }}>Batal</button>
+        <button type="submit" className="pf-btn pf-btn--primary" disabled={!dirty || saving}>
+          {saving ? <LoaderCircle size={16} className="pf-spin" /> : <Check size={16} />}Simpan Perubahan
+        </button>
+      </div>
+    </footer>
+  );
+  const hasActivity = stats?.length > 0;
+  const securityCount = 1 + (config.pin ? 1 : 0) + (hasActivity ? 1 : 0);
+
   return (
-    <div className="pf-page">
+    <div className="pf-page pf-page--humas">
       {/* ── Judul halaman (pola sama dengan halaman lain) ── */}
       <header className="pf-header">
         <h2>Profil saya</h2>
         <p>{config.intro}</p>
       </header>
 
-      {/* ── Ringkasan akun ── */}
-      <section className="pf-card pf-summary">
-        <span className="pf-avatar">{user.inisial}</span>
-        <div className="pf-summary-main">
-          <div className="pf-hero-name">
-            <h3>{user.nama}</h3>
-            <span className="pf-role"><BadgeCheck size={13} />{user.roleLabel}</span>
-          </div>
-          <p className="pf-hero-sub">{subtitle}</p>
-          <ul className="pf-hero-meta">
-            <li><Mail size={14} />{user.email}</li>
-            {user.telepon && <li><Phone size={14} />{user.telepon}</li>}
-            {role === 'mitra' && user.instansi && <li><Building2 size={14} />{user.instansi}</li>}
-          </ul>
-        </div>
-        <dl className="pf-summary-stats">
-          <div><dt>Status</dt><dd><span className="pf-status"><i />{user.status || 'Aktif'}</span></dd></div>
-          <div><dt><CalendarDays size={13} />Bergabung</dt><dd>{formatTanggal(user.createdAt)}</dd></div>
-          <div><dt><IdCard size={13} />ID pengguna</dt><dd>#{String(user.id).padStart(5, '0')}</dd></div>
-        </dl>
-      </section>
-
-      <div className="pf-layout">
-        {/* ── Form utama ── */}
-        <form className="pf-col" onSubmit={save} noValidate>
-          <section className="pf-card">
-            <header className="pf-card-head">
-              <span className="pf-card-icon"><UserRound size={18} /></span>
-              <div><h3>Informasi pribadi</h3><p>Data ini tampil pada akun dan dokumen resmi.</p></div>
-            </header>
-            <div className="pf-grid">
-              {visible(config.personal).map(f => <Field key={f.key} field={f} value={form[f.key] ?? ''} onChange={change} error={errors[f.key]} />)}
+      <div className="pf-shell">
+        {/* ── Baris 1 kiri: kartu identitas ── */}
+        <aside className="pf-card pf-identity" aria-label="Ringkasan akun">
+          <span className="pf-summary-band" aria-hidden="true" />
+          <div className="pf-identity-inner">
+            <ProfilePhoto user={user} />
+            <div className="pf-identity-name">
+              <h3>{user.nama}</h3>
+              <span className="pf-role"><BadgeCheck size={13} />{user.roleLabel}</span>
+              {subtitle && <p className="pf-hero-sub">{subtitle}</p>}
             </div>
-          </section>
+            <ul className="pf-identity-meta">
+              <li><Mail size={15} aria-hidden="true" /><span>{user.email}</span></li>
+              {user.telepon && <li><Phone size={15} aria-hidden="true" /><span>{user.telepon}</span></li>}
+              {role === 'mitra' && user.instansi && <li><Building2 size={15} aria-hidden="true" /><span>{user.instansi}</span></li>}
+            </ul>
+            <dl className="pf-identity-stats">
+              <div><dt>Status</dt><dd><span className="pf-status"><i />{user.status || 'Aktif'}</span></dd></div>
+              <div><dt><CalendarDays size={13} aria-hidden="true" />Bergabung</dt><dd>{formatTanggal(user.createdAt)}</dd></div>
+            </dl>
+          </div>
+        </aside>
 
-          {config.instansi && (
-            <section className="pf-card">
+        {/* ── Baris 1 kanan: data utama (satu kartu) ── */}
+        <div className="pf-main">
+          {config.locked ? (
+            <LockedData fields={visible(config.personal).map(f => ({ ...f, value: user[f.key] }))} />
+          ) : (
+            <form className={`pf-card pf-data${config.instansi ? ' pf-data--split' : ''}`} onSubmit={save} noValidate>
+              <div className="pf-data-cols">
+              <div className="pf-data-col">
               <header className="pf-card-head">
-                <span className="pf-card-icon"><Building2 size={18} /></span>
-                <div><h3>Informasi instansi</h3><p>Nama & jenis mitra diatur oleh Humas UNAND.</p></div>
+                <span className="pf-card-icon"><UserRound size={18} /></span>
+                <div><h3>Informasi pribadi</h3><p>Data ini tampil pada akun dan dokumen resmi.</p></div>
               </header>
               <div className="pf-grid">
-                {config.instansi.map(f => <Field key={f.key} field={f} value={form[f.key] ?? ''} onChange={change} error={errors[f.key]} />)}
+                {visible(config.personal).map(f => <Field key={f.key} field={f} value={form[f.key] ?? ''} onChange={change} error={errors[f.key]} />)}
               </div>
-            </section>
+
+              </div>
+              {config.instansi && (
+                <div className="pf-data-col">
+                  <header className="pf-card-head">
+                    <span className="pf-card-icon"><Building2 size={18} /></span>
+                    <div><h3>Informasi instansi</h3><p>Nama & jenis mitra diatur oleh Humas UNAND.</p></div>
+                  </header>
+                  <div className="pf-grid">
+                    {config.instansi.map(f => <Field key={f.key} field={f} value={form[f.key] ?? ''} onChange={change} error={errors[f.key]} />)}
+                  </div>
+                </div>
+              )}
+              </div>
+              {saveBar}
+            </form>
           )}
+        </div>
 
-          <div className={`pf-savebar${dirty ? ' is-dirty' : ''}`}>
-            <span>{dirty ? 'Ada perubahan yang belum disimpan.' : 'Semua perubahan sudah tersimpan.'}</span>
-            <div>
-              <button type="button" className="pf-btn pf-btn--ghost" disabled={!dirty || saving} onClick={() => { setForm(fromUser()); setErrors({}); }}>Batal</button>
-              <button type="submit" className="pf-btn pf-btn--primary" disabled={!dirty || saving}>
-                {saving ? <LoaderCircle size={16} className="pf-spin" /> : <Check size={16} />}Simpan Perubahan
-              </button>
-            </div>
-          </div>
-        </form>
-
-        {/* ── Kolom samping: keamanan akun ── */}
-        <aside className="pf-col">
+        {/* ── Baris 2 (selebar halaman): aktivitas & keamanan akun ── */}
+        <section className={`pf-security pf-security--${securityCount}`} aria-label="Aktivitas dan keamanan akun">
+          {hasActivity && <ActivityCard stats={stats} />}
           <PasswordCard />
           {config.pin && <PinCard />}
-        </aside>
+        </section>
       </div>
     </div>
   );

@@ -4,11 +4,12 @@ import client, { API_BASE_URL, downloadFile } from './client';
 
 export const authApi = {
   login: (email, password) => client.post('/auth/login', { email, password }),
-  register: data => client.post('/auth/register', data),
   me: () => client.get('/auth/me'),
   session: () => client.get('/auth/session'),
   updateMe: data => client.put('/auth/me', data),
   changePassword: data => client.put('/auth/me/password', data),
+  updatePhoto: foto => client.put('/auth/me/photo', { foto }),
+  removePhoto: () => client.delete('/auth/me/photo'),
   verifyPin: pin => client.post('/auth/me/pin/verify', { pin }),
   changePin: (oldPin, newPin) => client.put('/auth/me/pin', { oldPin, newPin }),
   resetPin: () => client.post('/auth/me/pin/reset'),
@@ -21,6 +22,8 @@ export const workshopsApi = {
   create: data => client.post('/workshops', data),
   update: (id, data) => client.put(`/workshops/${id}`, data),
   setStatus: (id, data) => client.patch(`/workshops/${id}/status`, data),
+  /** Humas / Mitra penyelenggara: link pertemuan online (Zoom/Meet) */
+  meetingLink: (id, meetingUrl) => client.patch(`/workshops/${id}/meeting-link`, { meetingUrl }),
   remove: id => client.delete(`/workshops/${id}`),
   /** Tautan berkas kalender (.ics) kegiatan */
   calendarUrl: idOrSlug => `${API_BASE_URL}/workshops/${encodeURIComponent(idOrSlug)}/calendar.ics`,
@@ -39,6 +42,7 @@ export const attendanceApi = {
   upload: data => client.post('/attendance/upload', data),
   generateQr: (workshopId, minutes) => client.post('/attendance/generate-qr', { workshopId, minutes }),
   verify: (id, status, reason) => client.patch(`/attendance/${id}/verify`, { status, reason }),
+  manual: data => client.post('/attendance/manual', data),
   byWorkshop: workshopId => client.get(`/attendance/workshop/${workshopId}`),
 };
 
@@ -62,6 +66,10 @@ export const usersApi = {
   create: data => client.post('/users', data),
   update: (id, data) => client.put(`/users/${id}`, data),
   setStatus: (id, status) => client.patch(`/users/${id}/status`, { status }),
+  /** Humas: reset kata sandi ke bawaan; pengguna wajib menggantinya saat masuk */
+  resetPassword: id => client.post(`/users/${id}/reset-password`),
+  /** Humas: impor akun dari Excel; dryRun = hanya memeriksa */
+  importUsers: (rows, dryRun = false) => client.post('/users/import', { rows, dryRun }),
 };
 
 export const certificatesApi = {
@@ -74,22 +82,17 @@ export const certificatesApi = {
   submissions: () => client.get('/certificates/submissions'),
   submission: id => client.get(`/certificates/submissions/${id}`),
   submit: data => client.post('/certificates/submissions', data),
-  sign: (id, pin, signature) => client.post(`/certificates/submissions/${id}/sign`, { pin, signature }),
+  sign: (id, pin, signature, stamp) => client.post(`/certificates/submissions/${id}/sign`, { pin, signature, stamp }),
+  signBatch: (ids, pin, signature, stamp) => client.post('/certificates/submissions/sign-batch', { ids, pin, signature, stamp }),
+  /** Sekretariat: teruskan ke Rektor (opsional sekaligus simpan nomor/template) & kirim ke peserta */
+  forwardSubmission: (id, data) => client.post(`/certificates/submissions/${id}/forward`, data || {}),
+  sendSubmission: id => client.post(`/certificates/submissions/${id}/send`),
   verifySubmission: (id, data) => client.patch(`/certificates/submissions/${id}/verify`, data),
 
   my: () => client.get('/certificates/my'),
   verify: nomor => client.get(`/certificates/verify/${encodeURIComponent(nomor)}`),
 
-  corrections: () => client.get('/certificates/corrections'),
-  createCorrection: data => client.post('/certificates/corrections', data),
-  cancelCorrection: id => client.patch(`/certificates/corrections/${id}/cancel`),
-  markCorrectionsRead: id => client.patch('/certificates/corrections/read', { id }),
-  processCorrection: (id, data) => client.patch(`/certificates/corrections/${id}/process`, data),
 
-  replacements: () => client.get('/certificates/replacements'),
-  replacement: id => client.get(`/certificates/replacements/${id}`),
-  signReplacement: (id, pin) => client.post(`/certificates/replacements/${id}/sign`, { pin }),
-  approveReplacement: id => client.post(`/certificates/replacements/${id}/approve`),
 };
 
 export const reportsApi = {
@@ -97,6 +100,17 @@ export const reportsApi = {
   summary: () => client.get('/reports/summary'),
   workshops: () => client.get('/reports/workshops'),
   daily: () => client.get('/reports/daily'),
+  evaluations: () => client.get('/reports/evaluations'),
+  trend: () => client.get('/reports/trend'),
+};
+
+/** Ulasan kegiatan & pengumuman ke peserta */
+export const feedbackApi = {
+  myReviews: () => client.get('/feedback/reviews/my'),
+  saveReview: (workshopId, data) => client.put('/feedback/reviews/' + encodeURIComponent(workshopId), data),
+  workshopReviews: workshopId => client.get('/feedback/reviews/workshop/' + encodeURIComponent(workshopId)),
+  announcements: workshopId => client.get('/feedback/announcements/' + encodeURIComponent(workshopId)),
+  announce: (workshopId, data) => client.post('/feedback/announcements/' + encodeURIComponent(workshopId), data),
 };
 
 export const notificationsApi = {

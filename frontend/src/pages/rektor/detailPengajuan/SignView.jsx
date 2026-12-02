@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import SignatureCanvas from '../../../components/SignatureCanvas';
 import '../rektor-static.css';
+import PasswordInput from '../../../components/PasswordInput';
 
 /** Tampilan dipisah dari DetailPengajuanRektor.jsx */
 export default function SignView({ color, setSignPin, currentRektor, setLineWidth, signPinError, setTool, canvasRef, tool, signed, handleProsesTTE, sert, signPin, lineWidth, setColor, stampImg, signPage, setSignPage, setViewMode, setStampImg }) {
@@ -214,8 +215,7 @@ export default function SignView({ color, setSignPin, currentRektor, setLineWidt
             </label>
             <div className="ix-f1041c7">
               <div className="ix-f68b1b2">
-                <input
-                  type="password"
+                <PasswordInput
                   value={signPin}
                   maxLength={6}
                   placeholder="Masukkan 6-digit PIN (default: 123456)"

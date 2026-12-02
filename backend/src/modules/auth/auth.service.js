@@ -5,6 +5,20 @@ const { unauthorized, conflict, badRequest, notFound, forbidden, tooMany } = req
 const { pool } = require('../../config/database');
 const { audit } = require('../../services/audit.service');
 const { initials } = require('../../utils/format.util');
+const storage = require('../../services/storage.service');
+
+// Foto profil: PNG/JPEG/WebP, maksimal 2 MB (frontend sudah memperkecil ke ±512 px)
+const FOTO_MIME = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
+const FOTO_MAX_BYTES = 2 * 1024 * 1024;
+
+/** Cek tanda tangan berkas (magic bytes) agar bukan sekadar label MIME */
+function isImageBuffer(buf) {
+  if (!buf || buf.length < 12) return false;
+  const png = buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+  const jpg = buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  const webp = buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP';
+  return png || jpg || webp;
+}
 
 const DEFAULT_PIN = '123456';
 
@@ -47,6 +61,7 @@ function serializeUser(u) {
     jabatan: u.jabatan || '',
     unitKerja: u.unit_kerja || '',
     nip: u.nip || '',
+    fotoProfil: storage.publicUrl(u.foto_profil) || null,
     // Peserta
     jenis: u.jenis_peserta || '',
     nim: u.nim || '',
@@ -59,6 +74,7 @@ function serializeUser(u) {
     alamat: u.partner_alamat || '',
     subtitle: u.role === 'mitra' ? 'Mitra · Penanggung jawab instansi' : u.role_name,
     hasPin: !!u.pin_hash,
+    wajibGantiSandi: !!u.must_change_password,
     createdAt: u.created_at || null,
   };
 }
@@ -124,6 +140,8 @@ class AuthService {
   async updateProfile(userId, body) {
     const profile = await this.repository.findById(userId);
     if (!profile) throw notFound('Pengguna tidak ditemukan');
+    // Data peserta dikunci: hanya kata sandi & foto profil yang bisa diubah sendiri
+    if (profile.role === 'peserta') throw forbidden('Data peserta tidak dapat diubah. Hubungi Humas bila ada kesalahan data.');
     const map = { nama: 'nama', telepon: 'telepon', jabatan: 'jabatan', unitKerja: 'unit_kerja', nip: 'nip', jenis: 'jenis_peserta', nim: 'nim', prodi: 'prodi' };
     const data = {};
     for (const [key, col] of Object.entries(map)) {
@@ -151,8 +169,37 @@ class AuthService {
     const profile = await this.repository.findById(userId);
     if (!(await bcrypt.compare(String(oldPassword || ''), profile.password_hash))) throw badRequest('Kata sandi lama salah');
     if (String(newPassword || '').length < 8) throw badRequest('Kata sandi baru minimal 8 karakter');
-    await this.repository.updateUser(userId, { password_hash: await bcrypt.hash(String(newPassword), 10) });
+    if (String(newPassword) === 'password123') throw badRequest('Gunakan kata sandi baru, bukan kata sandi bawaan');
+    await this.repository.updateUser(userId, { password_hash: await bcrypt.hash(String(newPassword), 10), must_change_password: 0 });
     await audit({ action: 'auth.password_changed', entity: 'user', entityId: userId, description: 'Kata sandi diubah' });
+  }
+
+  /** Ganti foto profil (semua aktor). dataUrl: data:image/...;base64,... */
+  async updatePhoto(userId, dataUrl) {
+    const profile = await this.repository.findById(userId);
+    if (!profile) throw notFound('Pengguna tidak ditemukan');
+    const parsed = storage.parseDataUrl(dataUrl);
+    if (!parsed) throw badRequest('Foto tidak valid. Pilih berkas gambar PNG, JPG, atau WebP.');
+    if (!FOTO_MIME.includes(parsed.mime)) throw badRequest('Format foto harus PNG, JPG, atau WebP.');
+    if (parsed.buffer.length > FOTO_MAX_BYTES) throw badRequest('Ukuran foto maksimal 2 MB.');
+    if (!isImageBuffer(parsed.buffer)) throw badRequest('Berkas bukan gambar yang valid.');
+    const stored = storage.saveDataUrl(dataUrl, 'avatars');
+    await this.repository.updateUser(userId, { foto_profil: stored });
+    if (profile.foto_profil && profile.foto_profil !== stored) storage.removeFile(profile.foto_profil);
+    await audit({ action: 'user.photo_changed', entity: 'user', entityId: userId, description: 'Foto profil diganti' });
+    return this.me(userId);
+  }
+
+  /** Hapus foto profil → kembali ke inisial */
+  async removePhoto(userId) {
+    const profile = await this.repository.findById(userId);
+    if (!profile) throw notFound('Pengguna tidak ditemukan');
+    if (profile.foto_profil) {
+      await this.repository.updateUser(userId, { foto_profil: null });
+      storage.removeFile(profile.foto_profil);
+      await audit({ action: 'user.photo_removed', entity: 'user', entityId: userId, description: 'Foto profil dihapus' });
+    }
+    return this.me(userId);
   }
 
   async verifyPin(userId, pin) {

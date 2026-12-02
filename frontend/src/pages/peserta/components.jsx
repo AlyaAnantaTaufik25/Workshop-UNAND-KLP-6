@@ -1,12 +1,13 @@
 import { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
+import EmptyIllustration from '../../components/EmptyIllustration';
 
 export function Status({ children, tone = 'green' }) {
   return <span className={`peserta-status peserta-status--${tone}`}><i />{children}</span>;
 }
 
 export function EmptyState({ icon: Icon, title, children, action }) {
-  return <div className="peserta-empty"><div><Icon size={30} /></div><h2>{title}</h2><p>{children}</p>{action}</div>;
+  return <div className="peserta-empty"><div className="peserta-empty-art"><EmptyIllustration /><span><Icon size={18} /></span></div><h2>{title}</h2><p>{children}</p>{action}</div>;
 }
 
 export function Modal({ title, children, onClose, wide = false }) {

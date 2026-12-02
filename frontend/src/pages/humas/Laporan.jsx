@@ -1,3 +1,4 @@
+import EvaluationReport from '../../components/EvaluationReport';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, Download, Users, UserCheck, UserX, Inbox } from 'lucide-react';
@@ -13,7 +14,10 @@ import PageHeader from '../../components/PageHeader';
 import useUrlState from '../../hooks/useUrlState';
 import { getDateRange } from '../../utils/periode';
 import { useCurrentUser } from '../../context/AuthContext';
-import { StatTile } from '../../components/Dashboard';
+import { StatTile, TrendChart } from '../../components/Dashboard';
+import JenisBars from '../../components/JenisBars';
+
+const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
 /* ══════════════════════════════════════════
    DATA
@@ -26,7 +30,7 @@ import { StatTile } from '../../components/Dashboard';
 /* ══════════════════════════════════════════
    BUILD HTML UNTUK WINDOW PRINT
 ══════════════════════════════════════════ */
-function buildPrintHTML({ data, dataSeminar, filterPeriode, filterJenis, penandatangan = '' }) {
+function buildPrintHTML({ data, filterPeriode, filterJenis, penandatangan = '' }) {
   const totalPendaftar = data.reduce((s, k) => s + k.pendaftar, 0);
   const totalHadir     = data.reduce((s, k) => s + k.hadir, 0);
   const totalBelum     = data.reduce((s, k) => s + k.belumAbsen, 0);
@@ -58,40 +62,6 @@ function buildPrintHTML({ data, dataSeminar, filterPeriode, filterJenis, penanda
       <td style="${tdStyle}text-align:center">${k.menungguVerifikasi}</td>
       <td style="${tdStyle}text-align:center">${k.ditolak}</td>
     </tr>`).join('');
-
-  const rowsSeminar = dataSeminar.map((r, i) => `
-    <tr style="background:${i % 2 === 0 ? '#fff' : '#f9fafb'}">
-      <td style="${tdStyle}text-align:center">${i + 1}</td>
-      <td style="${tdStyle}">${r.kegiatan}</td>
-      <td style="${tdStyle}text-align:center">${r.pelaksanaan}</td>
-      <td style="${tdStyle}text-align:center">${r.hari}</td>
-      <td style="${tdStyle}white-space:nowrap">${r.tanggal}</td>
-      <td style="${tdStyle}text-align:center">${r.absensi}</td>
-      <td style="${tdStyle}text-align:center">${r.sampelPeserta}</td>
-      <td style="${tdStyle}text-align:center">${r.belumAbsen}</td>
-      <td style="${tdStyle}text-align:center">${r.hadir}</td>
-      <td style="${tdStyle}text-align:center">${r.ditolak}</td>
-    </tr>`).join('');
-
-  const seminarSection = dataSeminar.length > 0 ? `
-    <p style="font-size:11pt;font-weight:bold;margin:20px 0 6px 0">Rekap Kehadiran Seminar & Online Per Hari</p>
-    <table style="width:100%;border-collapse:collapse;font-size:10pt">
-      <thead>
-        <tr style="background:#14532d;color:white">
-          <th style="${thStyle}">No</th>
-          <th style="${thStyle}text-align:left">Kegiatan</th>
-          <th style="${thStyle}">Pelaksanaan</th>
-          <th style="${thStyle}">Hari</th>
-          <th style="${thStyle}">Tanggal</th>
-          <th style="${thStyle}">Absensi</th>
-          <th style="${thStyle}">Sampel</th>
-          <th style="${thStyle}">Belum Absen</th>
-          <th style="${thStyle}">Hadir</th>
-          <th style="${thStyle}">Ditolak</th>
-        </tr>
-      </thead>
-      <tbody>${rowsSeminar}</tbody>
-    </table>` : '';
 
   return `<!DOCTYPE html>
 <html lang="id">
@@ -160,11 +130,10 @@ function buildPrintHTML({ data, dataSeminar, filterPeriode, filterJenis, penanda
     <tbody>${rowsKegiatan}</tbody>
   </table>
 
-  ${seminarSection}
 
   <!-- CATATAN -->
   <p style="font-size:9.5pt;font-style:italic;color:#555;margin-top:16px">
-    Catatan: Data berdasarkan rekap sistem informasi Workshop UNAND. Angka hadir mencakup catatan manual per hari untuk seminar dan kegiatan online.
+    Catatan: Data berdasarkan rekap sistem informasi Workshop UNAND.
   </p>
 
   <!-- TANDA TANGAN -->
@@ -200,10 +169,7 @@ export default function Laporan() {
   const [filterKegiatan, setFilterKegiatan] = useUrlState('kegiatan');
   const [filterPeriode,  setFilterPeriode]  = useUrlState('periode');
   const { data: laporan, loading, error, reload } = useApi(() => reportsApi.workshops(), []);
-  const { data: harian } = useApi(() => reportsApi.daily(), []);
   const kegiatanList = useMemo(() => laporan || [], [laporan]);
-  // Rekap harian untuk kegiatan berjenis seminar
-  const rekapSeminarHarian = useMemo(() => (harian || []).filter(r => r.jenis === 'Seminar'), [harian]);
 
   const filteredKegiatan = useMemo(() => {
     const range = getDateRange(filterPeriode);
@@ -219,14 +185,6 @@ export default function Laporan() {
   // Paginasi tabel
   const { pageItems: pg_filteredKegiatan, pager: pager_filteredKegiatan } = usePagination(filteredKegiatan, 10);
 
-  const filteredSeminar = useMemo(() => {
-    const range = getDateRange(filterPeriode);
-    return rekapSeminarHarian.filter(r =>
-      range ? r.tanggalISO >= range.from && r.tanggalISO <= range.to : true
-    );
-  }, [rekapSeminarHarian, filterPeriode]);
-  // Paginasi tabel
-  const { pageItems: pg_filteredSeminar, pager: pager_filteredSeminar } = usePagination(filteredSeminar, 10, 'page2');
 
   const jenisOptions = useMemo(() => Array.from(new Set(kegiatanList.map(l => l.jenis))), [kegiatanList]);
 
@@ -236,6 +194,21 @@ export default function Laporan() {
   const totalPendaftar = filteredKegiatan.reduce((s, k) => s + k.pendaftar, 0);
   const totalHadir     = filteredKegiatan.reduce((s, k) => s + k.hadir, 0);
   const totalBelum     = filteredKegiatan.reduce((s, k) => s + k.belumAbsen, 0);
+
+  // Data grafik (mengikuti filter yang aktif)
+  const perBulan = {};
+  const perJenis = {};
+  filteredKegiatan.forEach(k => {
+    const key = (k.tanggalISO || '').slice(0, 7);
+    if (key) {
+      perBulan[key] = perBulan[key] || { bulan: key, label: `${BULAN[Number(key.slice(5, 7)) - 1]} ${key.slice(0, 4)}`, pendaftar: 0, hadir: 0, kegiatan: 0 };
+      perBulan[key].pendaftar += k.pendaftar; perBulan[key].hadir += k.hadir; perBulan[key].kegiatan += 1;
+    }
+    perJenis[k.jenis] = perJenis[k.jenis] || { jenis: k.jenis, pendaftar: 0, hadir: 0, kegiatan: 0 };
+    perJenis[k.jenis].pendaftar += k.pendaftar; perJenis[k.jenis].hadir += k.hadir; perJenis[k.jenis].kegiatan += 1;
+  });
+  const trendData = Object.values(perBulan).sort((a, b) => a.bulan.localeCompare(b.bulan)).slice(-12);
+  const jenisData = Object.values(perJenis).sort((a, b) => b.pendaftar - a.pendaftar);
 
   /* ── Export Excel ── */
   const handleExportExcel = async () => {
@@ -269,23 +242,6 @@ export default function Laporan() {
             ],
             rows: filteredKegiatan,
           },
-          {
-            name: 'Presensi Harian Seminar', numbered: true, totals: true,
-            emptyText: 'Tidak ada rekap harian seminar pada periode ini',
-            columns: [
-              { header: 'Kegiatan', key: 'kegiatan', width: 38 },
-              { header: 'Pelaksanaan', key: 'pelaksanaan' },
-              { header: 'Hari', key: 'hari' },
-              { header: 'Tanggal', key: 'tanggal', width: 20 },
-              { header: 'Absensi', key: 'absensi' },
-              { header: 'Sampel Peserta', key: 'sampelPeserta', type: 'number' },
-              { header: 'Belum Absen', key: 'belumAbsen', type: 'number' },
-              { header: 'Menunggu Verifikasi', key: 'menungguVerifikasi', type: 'number' },
-              { header: 'Hadir', key: 'hadir', type: 'number' },
-              { header: 'Ditolak', key: 'ditolak', type: 'number' },
-            ],
-            rows: filteredSeminar,
-          },
         ],
       });
       toast('Laporan Excel berhasil diunduh.');
@@ -296,7 +252,7 @@ export default function Laporan() {
 
   /* ── Export PDF – buka window baru ── */
   const handleExportPDF = () => {
-    const html = buildPrintHTML({ data: filteredKegiatan, dataSeminar: filteredSeminar, filterPeriode, filterJenis, penandatangan: currentUser.nama });
+    const html = buildPrintHTML({ data: filteredKegiatan, filterPeriode, filterJenis, penandatangan: currentUser.nama });
     const win = window.open('', '_blank', 'width=1200,height=850');
     if (!win) { dialog.alert({ title: 'Pop-up diblokir', message: 'Izinkan pop-up browser untuk mencetak laporan.', tone: 'warning' }); return; }
     win.document.write(html);
@@ -349,6 +305,12 @@ export default function Laporan() {
         <StatTile icon={UserX} label="Belum absen / tidak hadir" value={totalBelum} />
       </div>
 
+      {/* Grafik */}
+      <div className="laporan-charts">
+        <TrendChart data={trendData} subtitle="Per bulan pelaksanaan, mengikuti filter di atas" />
+        <JenisBars data={jenisData} />
+      </div>
+
       {/* Tabel Kegiatan */}
       <div className="table-container" style={{ marginBottom: 24 }}>
         <table className="data-table">
@@ -392,51 +354,7 @@ export default function Laporan() {
           {pager_filteredKegiatan}
       </div>
 
-      {/* Rekap Seminar Harian */}
-      <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 8, padding: '20px 24px', marginBottom: 20 }}>
-        <div style={{ marginBottom: 16 }}>
-          <h3 style={{ fontSize: 15, fontWeight: 700, color: '#111827', margin: 0 }}>Rekap Kehadiran Seminar Per Hari</h3>
-        </div>
-        <div className="table-container" style={{ border: '1px solid #e5e7eb', borderRadius: 6 }}>
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>KEGIATAN</th>
-                <th>PELAKSANAAN</th>
-                <th>HARI</th>
-                <th>TANGGAL</th>
-                <th>ABSENSI</th>
-                <th style={{ textAlign: 'center' }}>SAMPEL PESERTA</th>
-                <th style={{ textAlign: 'center' }}>BELUM ABSEN</th>
-                <th style={{ textAlign: 'center' }}>MENUNGGU VERIFIKASI</th>
-                <th style={{ textAlign: 'center' }}>HADIR</th>
-                <th style={{ textAlign: 'center' }}>DITOLAK</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredSeminar.length === 0 ? (
-                <tr><td colSpan={10} className="ui-empty-cell"><div className="ui-empty"><Inbox size={30} aria-hidden="true" /><div className="ui-empty-text">Tidak ada data seminar harian sesuai filter.</div></div></td></tr>
-              ) : (
-                pg_filteredSeminar.map(r => (
-                  <tr key={r.id}>
-                    <td>{r.kegiatan}</td>
-                    <td>{r.pelaksanaan}</td>
-                    <td>{r.hari}</td>
-                    <td style={{ whiteSpace: 'nowrap' }}>{r.tanggal}</td>
-                    <td>{r.absensi}</td>
-                    <td style={{ textAlign: 'center' }}>{r.sampelPeserta}</td>
-                    <td style={{ textAlign: 'center' }}>{r.belumAbsen}</td>
-                    <td style={{ textAlign: 'center' }}>{r.menungguVerifikasi}</td>
-                    <td style={{ textAlign: 'center' }}>{r.hadir}</td>
-                    <td style={{ textAlign: 'center' }}>{r.ditolak}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-          {pager_filteredSeminar}
-        </div>
-      </div>
+      <div style={{ marginTop: 22 }}><EvaluationReport detailPath={id => `/humas/kelola-kegiatan/${id}`} /></div>
 
     </div>
   );

@@ -16,7 +16,7 @@ export default function RiwayatTandaTangan() {
   const [filterStatus, setFilterStatus] = useUrlState('status');
 
   // Dokumen yang sudah melalui tahap tanda tangan Rektor (Diterbitkan)
-  const riwayatList = sertifikatData.filter(s => s.statusTandaTangan === 'diterbitkan');
+  const riwayatList = sertifikatData.filter(s => ['siap-dikirim', 'diterbitkan'].includes(s.statusTandaTangan));
 
   const filtered = riwayatList.filter(s => {
     const matchSearch = s.namaKegiatan.toLowerCase().includes(search.toLowerCase());
