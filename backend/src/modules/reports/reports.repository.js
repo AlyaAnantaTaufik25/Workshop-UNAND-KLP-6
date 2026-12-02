@@ -31,12 +31,10 @@ class ReportsRepository {
     const [[row]] = await this.db.query(
       `SELECT
         (SELECT COUNT(*) FROM certificates c JOIN workshops w ON w.id = c.workshop_id WHERE 1=1 ${pw}) AS sertifikat_terbit,
-        (SELECT COUNT(*) FROM certificate_submissions s JOIN workshops w ON w.id = s.workshop_id WHERE s.status <> 'diterbitkan' ${pw}) AS menunggu_ttd,
-        (SELECT COUNT(*) FROM certificate_corrections c JOIN certificates ce ON ce.id = c.certificate_id JOIN workshops w ON w.id = ce.workshop_id
-           WHERE c.status IN ('menunggu','diproses') ${pw}) AS perbaikan_aktif`,
-      [...p, ...p, ...p]
+        (SELECT COUNT(*) FROM certificate_submissions s JOIN workshops w ON w.id = s.workshop_id WHERE s.status <> 'diterbitkan' ${pw}) AS menunggu_ttd`,
+      [...p, ...p]
     );
-    return row;
+    return { ...row, perbaikan_aktif: 0 };
   }
 }
 
