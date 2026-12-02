@@ -1,6 +1,21 @@
 import axios from 'axios';
 
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
+// Default relatif: di dev diteruskan proxy Vite, di produksi oleh nginx ke backend.
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+
+// Backend menulis URL berkas unggahan sebagai alamat absolut localhost (PUBLIC_URL).
+// Saat API diakses relatif (lewat proxy), ubah menjadi '/uploads/...' agar gambar,
+// tanda tangan, dan bukti tetap termuat walau aplikasi dibuka lewat port forwarding.
+const LOCAL_UPLOAD = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(?=\/uploads\/)/;
+function relatifkanUnggahan(value) {
+  if (typeof value === 'string') return LOCAL_UPLOAD.test(value) ? value.replace(LOCAL_UPLOAD, '') : value;
+  if (Array.isArray(value)) return value.map(relatifkanUnggahan);
+  if (value && typeof value === 'object') {
+    for (const key of Object.keys(value)) value[key] = relatifkanUnggahan(value[key]);
+  }
+  return value;
+}
+const API_RELATIF = API_BASE_URL.startsWith('/');
 
 /**
  * Sesi login memakai cookie httpOnly dari server (tidak bisa dibaca JavaScript,
@@ -42,7 +57,11 @@ export class ApiError extends Error {
 
 client.interceptors.response.use(
   // Unduhan berkas (blob) dikembalikan utuh; JSON dikembalikan bagian `data`-nya
-  response => (response.config.responseType === 'blob' ? response.data : response.data?.data),
+  response => {
+    if (response.config.responseType === 'blob') return response.data;
+    const data = response.data?.data;
+    return API_RELATIF ? relatifkanUnggahan(data) : data;
+  },
   async error => {
     const status = error.response?.status || 0;
     let body = error.response?.data;

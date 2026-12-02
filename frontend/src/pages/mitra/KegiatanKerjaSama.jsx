@@ -7,6 +7,7 @@ import { usePagination } from '../../components/Pagination';
 import Select from '../../components/Select';
 import { FileSignature } from 'lucide-react';
 import useUrlState from '../../hooks/useUrlState';
+import { STATUS_PELAKSANAAN } from './statusPelaksanaan';
 import RoleHero, { HeroBars } from '../../components/RoleHero';
 import CountUp from '../../components/CountUp';
 
@@ -81,16 +82,7 @@ export default function KegiatanKerjaSama() {
       {/* ── RINGKASAN STATISTIK (CARDS) ── */}
 
       <div className="mitra-stats-grid">
-        <div
-          className="mitra-stat-box"
-          onClick={() => setFilterStatus('')}
-          style={{
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-            outline: filterStatus === '' ? '2px solid #14532d' : 'none',
-          }}
-          title="Klik untuk tampilkan semua kegiatan"
-        >
+        <div className="mitra-stat-box">
           <div className="mitra-stat-top">
             <p className="mitra-stat-title">Total Kegiatan</p>
             <div className="mitra-stat-icon" style={{ background: '#EBF5EE', color: '#14532d' }}>
@@ -100,16 +92,7 @@ export default function KegiatanKerjaSama() {
           <p className="mitra-stat-val">{totalKegiatan}</p>
         </div>
 
-        <div
-          className="mitra-stat-box"
-          onClick={() => setFilterStatus(filterStatus === 'berlangsung' ? '' : 'berlangsung')}
-          style={{
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-            outline: filterStatus === 'berlangsung' ? '2px solid #B45309' : 'none',
-          }}
-          title="Klik untuk filter kegiatan berlangsung"
-        >
+        <div className="mitra-stat-box">
           <div className="mitra-stat-top">
             <p className="mitra-stat-title">Berlangsung</p>
             <div className="mitra-stat-icon" style={{ background: '#FEF3C7', color: '#B45309' }}>
@@ -119,16 +102,7 @@ export default function KegiatanKerjaSama() {
           <p className="mitra-stat-val" style={{ color: '#b45309' }}>{countBerlangsung}</p>
         </div>
 
-        <div
-          className="mitra-stat-box"
-          onClick={() => setFilterStatus(filterStatus === 'selesai' ? '' : 'selesai')}
-          style={{
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-            outline: filterStatus === 'selesai' ? '2px solid #15803d' : 'none',
-          }}
-          title="Klik untuk filter kegiatan selesai"
-        >
+        <div className="mitra-stat-box">
           <div className="mitra-stat-top">
             <p className="mitra-stat-title">Selesai</p>
             <div className="mitra-stat-icon" style={{ background: '#DCFCE7', color: '#15803d' }}>
@@ -164,6 +138,7 @@ export default function KegiatanKerjaSama() {
           onChange={e => setFilterStatus(e.target.value)}
         >
           <option value="">Semua status</option>
+          <option value="publik">Akan datang</option>
           <option value="berlangsung">Berlangsung</option>
           <option value="selesai">Selesai</option>
         </Select>
@@ -210,8 +185,8 @@ export default function KegiatanKerjaSama() {
                     <div>
                       <span>{k.jenis}</span>
                       <div>
-                        <span className={`mitra-mode-badge mitra-mode-badge--${k.mode || 'offline'}`}>
-                          <i></i> {k.mode === 'online' ? 'Online' : 'Offline'}
+                        <span className={`mode-badge mode-badge--${k.mode || 'offline'}`}>
+                          {k.mode === 'online' ? 'Online' : 'Offline'}
                         </span>
                       </div>
                     </div>
@@ -230,8 +205,8 @@ export default function KegiatanKerjaSama() {
                     )}
                   </td>
                   <td>
-                    <span className={`mitra-badge-status mitra-badge-status--${k.status}`}>
-                      <i></i> {k.status === 'berlangsung' ? 'Berlangsung' : 'Selesai'}
+                    <span className={(STATUS_PELAKSANAAN[k.status] || STATUS_PELAKSANAAN.selesai)[0]}>
+                      {(STATUS_PELAKSANAAN[k.status] || STATUS_PELAKSANAAN.selesai)[1]}
                     </span>
                   </td>
                   <td>

@@ -11,12 +11,13 @@ import {
 import { usePortalData } from '../../context/PortalData';
 import { certificatesApi } from '../../api';
 import { usePagination } from '../../components/Pagination';
-import { dialog, toast } from '../../components/Dialog';
+import { toast } from '../../components/Dialog';
 import Select from '../../components/Select';
 import useUrlState from '../../hooks/useUrlState';
 import { PERIODE_OPTIONS, inPeriode } from '../../utils/periode';
 import { statusConfig } from './tandaTangan/shared';
 import DetailView from './tandaTangan/DetailView';
+import PdfPreviewModal from '../../components/PdfPreviewModal';
 import SignView from './tandaTangan/SignView';
 import useOnChange from '../../hooks/useOnChange';
 import './mitra-static.css';
@@ -143,133 +144,26 @@ export default function TandaTanganMitra() {
   };
 
   // Fungsi Pratinjau PDF Sertifikat Formal (contoh satu peserta dari batch)
-  const handlePratinjauPDF = () => {
-    const item = selectedItem;
-    const isSigned = item.statusTandaTangan === 'diterbitkan' ||
-                     item.statusTandaTangan === 'sudah-ditandatangani' ||
-                     item.statusTandaTangan === 'selesai' ||
-                     ['menunggu-sekretariat', 'menunggu-rektor', 'siap-dikirim'].includes(item.statusTandaTangan);
-
-    const printWindow = window.open('', '_blank', 'width=950,height=750');
-    if (!printWindow) {
-      dialog.alert({ title: 'Pop-up diblokir', message: 'Izinkan pop-up browser untuk melihat atau mencetak pratinjau sertifikat PDF.', tone: 'warning' });
-      return;
-    }
-
-    const html = `<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="utf-8" />
-  <title>Sertifikat_${item.namaKegiatan.replace(/\s+/g, '_')}</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      margin: 0; padding: 24px; background: #f8fafc; color: #111827;
-    }
-    .action-bar {
-      position: sticky; top: 0; background: #ffffff; border-bottom: 2px solid #14532d;
-      padding: 12px 24px; display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 24px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.06);
-    }
-    .btn {
-      padding: 8px 16px; border-radius: 6px; font-size: 13.5px; font-weight: 600; cursor: pointer; border: none;
-    }
-    .btn-print { background: #14532d; color: #ffffff; }
-    .btn-close { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
-    .cert-frame {
-      max-width: 900px; margin: 0 auto; background: #ffffff; border: 8px double #14532d;
-      padding: 44px 50px; text-align: center; border-radius: 4px; box-shadow: 0 8px 30px rgba(0,0,0,0.08);
-    }
-    .header-logo { display: flex; justify-content: center; align-items: center; gap: 14px; margin-bottom: 20px; }
-    .univ-name { font-size: 16px; font-weight: 800; color: #14532d; letter-spacing: 0.5px; }
-    .mitra-name { font-size: 13px; font-weight: 700; color: #4b5563; }
-    .cert-title { font-size: 26px; font-weight: 900; color: #14532d; letter-spacing: 2px; margin: 16px 0 6px; }
-    .cert-no { font-family: monospace; font-size: 13px; color: #64748b; margin-bottom: 20px; }
-    .cert-giver { font-size: 14px; color: #475569; font-style: italic; margin-bottom: 8px; }
-    .cert-recipient { font-size: 24px; font-weight: 800; color: #0f172a; border-bottom: 2px solid #14532d; display: inline-block; padding: 0 24px 6px; margin-bottom: 16px; }
-    .cert-reason { font-size: 14px; color: #334155; margin-bottom: 8px; }
-    .cert-event { font-size: 18px; font-weight: 700; color: #14532d; margin-bottom: 20px; }
-    .cert-date { font-size: 13px; color: #64748b; margin-bottom: 40px; }
-    .ttd-grid { display: flex; justify-content: space-between; margin-top: 30px; padding: 0 40px; }
-    .ttd-box { width: 240px; text-align: center; font-size: 12.5px; }
-    .ttd-qr { width: 70px; height: 70px; margin: 12px auto; background: #ecfdf5; border: 1px dashed #14532d; display: grid; place-items: center; font-size: 10px; color: #14532d; font-weight: 700; border-radius: 6px; }
-    .ttd-name { font-weight: 700; color: #0f172a; margin-top: 6px; border-bottom: 1px solid #94a3b8; padding-bottom: 4px; }
-    @media print {
-      .no-print { display: none !important; }
-      body { padding: 0; background: #fff; }
-      .cert-frame { border: 6px double #14532d; box-shadow: none; margin: 0; padding: 30px 40px; }
-      @page { size: landscape; margin: 10mm; }
-    }
-  </style>
-</head>
-<body>
-  <div class="action-bar no-print">
-    <div>
-      <strong style="color: #14532d; font-size: 15px;">Pratinjau Sertifikat Resmi</strong>
-      <span style="font-size: 12px; color: #64748b; margin-left: 8px;">(Contoh • ${item.namaKegiatan})</span>
-    </div>
-    <div style="display: flex; gap: 8px;">
-      <button class="btn btn-print" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
-      <button class="btn btn-close" onclick="window.close()">Tutup</button>
-    </div>
-  </div>
-
-  <div class="cert-frame">
-    <div class="header-logo">
-      <div>
-        <div class="univ-name">UNIVERSITAS ANDALAS</div>
-        <div class="mitra-name">KERJA SAMA RESMI ${item.mitra.toUpperCase()}</div>
-      </div>
-    </div>
-
-    <div class="cert-title">SERTIFIKAT PENGHARGAAN</div>
-    <div class="cert-no">Nomor: ${item.nomorSK}</div>
-
-    <div class="cert-giver">Diberikan kepada:</div>
-    <div class="cert-recipient">${item.penerimaContoh || 'Nama Peserta'}</div>
-
-    <div class="cert-reason">Atas partisipasinya yang berdedikasi sebagai peserta dalam kegiatan:</div>
-    <div class="cert-event">${item.namaKegiatan}</div>
-
-    <div class="cert-date">Diselenggarakan di Padang pada tanggal ${item.tanggalKegiatan}</div>
-
-    <div class="ttd-grid">
-      <div class="ttd-box">
-        <div>Rektor Universitas Andalas</div>
-        <div class="ttd-qr">
-          ${item.perluRektor ? 'QR RESMI<br/>REKTOR' : 'TIDAK<br/>DIPERLUKAN'}
-        </div>
-        <div class="ttd-name">Prof. Dr. Efa Yonnedi, S.E., MPPM</div>
-        <div style="color: #64748b; font-size: 11px;">Tanda Tangan Elektronik</div>
-      </div>
-
-      <div class="ttd-box">
-        <div>Pimpinan ${item.mitra}</div>
-        <div class="ttd-qr" style="${isSigned ? 'background: #dcfce7; border-color: #166534;' : 'background: #fff7ed; border-color: #ea580c;'}">
-          ${isSigned ? 'TTD VALID<br/>MITRA' : 'MENUNGGU<br/>TTD MITRA'}
-        </div>
-        ${(item.signatureImg || item.mitraSignature) ? `<div style="position:relative;height:70px;margin:6px auto;width:180px">${item.mitraStamp ? `<img src="${item.mitraStamp}" style="position:absolute;left:10px;top:-6px;height:82px;opacity:.85" />` : ''}<img src="${item.signatureImg || item.mitraSignature}" style="position:relative;height:70px;max-width:180px;object-fit:contain" /></div>` : ''}
-        <div class="ttd-name">${currentMitra.nama}</div>
-        <div style="color: #64748b; font-size: 11px;">
-          ${isSigned ? 'Telah Ditandatangani Elektronik' : 'Pimpinan Kerja Sama Mitra'}
-        </div>
-      </div>
-    </div>
-  </div>
-</body>
-</html>`;
-
-    printWindow.document.open();
-    printWindow.document.write(html);
-    printWindow.document.close();
-  };
+  // Pratinjau PDF resmi: dibuat server dari template & tata letak yang sama dengan sertifikat terbit
+  const [pdfOpen, setPdfOpen] = useState(false);
+  const handlePratinjauPDF = () => setPdfOpen(true);
 
   // =========================================================================
   // TAMPILAN 2: DETAIL KEGIATAN BATCH & PROSES PENANDATANGANAN
   // =========================================================================
   if (viewMode === 'detail' && selectedItem) {
-    return <DetailView {...{ handlePratinjauPDF, setSignPinError, setSignPin, currentMitra, setSignPage, setTool, setViewMode, selectedItem, setStampImg }} />;
+    return (
+      <>
+        <DetailView {...{ handlePratinjauPDF, setSignPinError, setSignPin, setSignPage, setTool, setViewMode, selectedItem, setStampImg }} />
+        {pdfOpen && (
+          <PdfPreviewModal
+            subtitle="Dibuat dengan data contoh — tampilannya sama dengan sertifikat yang nanti diterbitkan."
+            load={() => certificatesApi.submissionPreview(selectedItem.id)}
+            onClose={() => setPdfOpen(false)}
+          />
+        )}
+      </>
+    );
   }
 
   // =========================================================================

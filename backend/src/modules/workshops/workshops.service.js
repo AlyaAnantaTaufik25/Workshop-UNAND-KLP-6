@@ -248,6 +248,30 @@ class WorkshopsService {
     return this.detail(row.id, user);
   }
 
+  /**
+   * Otomatis: kegiatan publik/berlangsung yang tanggal pelaksanaan terakhirnya sudah lewat (WIB)
+   * ditandai SELESAI — sama seperti Humas menandai selesai: presensi ditutup, pendaftaran
+   * peserta menjadi selesai, dan permintaan tanda tangan sertifikat dibuat otomatis.
+   */
+  async autoCompleteFinished() {
+    const [rows] = await this.repository.db.query(
+      "SELECT id, nama FROM workshops WHERE status IN ('publik', 'berlangsung') AND tanggal_selesai < ?",
+      [todayWIB()]
+    );
+    for (const r of rows) {
+      await this.repository.update(r.id, { status: 'selesai', status_presensi: 'ditutup' });
+      await this.repository.completeRegistrations(r.id);
+      await require('../certificates/certificates.service').ensureSubmission(r.id);
+    }
+    if (rows.length) {
+      const { audit } = require('../../services/audit.service');
+      const daftar = rows.map((r) => r.nama).join(', ').slice(0, 400);
+      await audit({ action: 'workshop.auto_complete', entity: 'workshop', description: `${rows.length} kegiatan otomatis ditandai selesai karena tanggal pelaksanaan sudah lewat: ${daftar}` });
+      require('../../services/realtime.service').broadcast('change', { resource: 'workshops', method: 'AUTO', by: null, at: Date.now() });
+    }
+    return rows.length;
+  }
+
   /** Kode presensi aktif (dibuat otomatis saat absensi dibuka; berlaku 3 jam) */
   async ensureAttendanceCode(workshopId, user) {
     const [[active]] = await this.repository.db.query('SELECT id FROM attendance_tokens WHERE workshop_id = ? AND expires_at > NOW() LIMIT 1', [workshopId]);

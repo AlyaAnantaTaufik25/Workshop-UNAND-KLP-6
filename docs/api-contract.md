@@ -185,13 +185,17 @@ Dokumen ini mendefinisikan kontrak antarmuka API antara backend dan frontend.
 | `GET` | `/api/v1/registrations` | Peserta lintas kegiatan (mitra: kegiatan instansinya) | Humas, Mitra, Sekretariat, Rektor |
 | `POST` | `/api/v1/attendance/upload` | Presensi online dengan unggah bukti | Peserta |
 | `PATCH` | `/api/v1/attendance/:id/verify` | Terima / tolak bukti presensi | Humas, Mitra |
-| `GET/PUT/DELETE` | `/api/v1/certificates/templates[/:id]` | Kelola template (mitra: miliknya) | Humas, Mitra |
+| `GET/PUT/DELETE` | `/api/v1/certificates/templates[/:id]` | Kelola template (mitra: miliknya); body `tataLetak` = posisi isian `{nama,nomor,keterangan,kegiatan,tanggal,ttd,qr,kode}: {show,x,y,size}` (x/y persen, y dari atas) | Humas, Mitra |
+| `POST` | `/api/v1/certificates/templates/preview` | Pratinjau PDF draf template (`berkas` data URL PDF/PNG/JPG atau `templateId`, `tataLetak`, penomoran) | Humas, Mitra |
+| `GET` | `/api/v1/certificates/templates/:id/preview` | Pratinjau PDF template tersimpan (data contoh) | Humas, Mitra, Sekretariat, Rektor |
+| `GET` | `/api/v1/certificates/submissions/:id/preview` | Pratinjau PDF pengajuan (query opsional `templateId`, `nomorMode`, `nomorFormat`, `nomorAwal`) | Humas, Mitra, Sekretariat, Rektor |
 | `GET` | `/api/v1/certificates/submissions[/:id]` | Daftar & detail pengajuan sertifikat | Humas, Mitra, Sekretariat, Rektor |
-| `GET/POST` | `/api/v1/certificates/corrections` | Perbaikan sertifikat (peserta mengajukan) | Peserta, Humas, Mitra |
-| `PATCH` | `/api/v1/certificates/corrections/:id/process` | `{action: proses|tolak|selesai}` | Humas, Mitra |
-| `PATCH` | `/api/v1/certificates/corrections/:id/cancel` · `/corrections/read` | Batal / tandai dibaca | Peserta |
-| `GET` | `/api/v1/certificates/replacements` | Dokumen pengganti hasil perbaikan | Sekretariat, Rektor, Humas, Mitra |
-| `POST` | `/api/v1/certificates/replacements/:id/sign` | TTE ulang dokumen pengganti | Rektor |
+| `POST` | `/api/v1/certificates/submissions/sign-batch` | TTE massal: satu PIN untuk beberapa pengajuan | Rektor, Mitra |
+| `GET` · `PUT` | `/api/v1/feedback/reviews/my` · `/feedback/reviews/:kegiatan` | Ulasan kegiatan (opsional, setelah hadir) | Peserta |
+| `GET` | `/api/v1/feedback/reviews/workshop/:kegiatan` | Ringkasan & daftar ulasan satu kegiatan | Humas, Mitra, Sekretariat, Rektor |
+| `GET` · `POST` | `/api/v1/feedback/announcements/:kegiatan` | Riwayat & kirim pengumuman (notifikasi) ke peserta | Humas, Mitra |
+| `GET` | `/api/v1/reports/evaluations` · `/reports/trend` | Laporan evaluasi ulasan & tren per tahun/semester | Humas, Mitra, Sekretariat, Rektor |
+| `PUT` · `DELETE` | `/api/v1/auth/me/photo` | Ganti / hapus foto profil | Semua aktor |
 | `GET` | `/api/v1/reports/workshops` · `/reports/daily` | Laporan per kegiatan & rekap presensi harian | Humas, Mitra, Sekretariat, Rektor |
 | `GET` · `PATCH` | `/api/v1/notifications` · `/notifications/read` | Notifikasi user & role | Authenticated |
 

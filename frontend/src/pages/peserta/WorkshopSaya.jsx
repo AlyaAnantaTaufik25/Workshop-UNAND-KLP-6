@@ -4,7 +4,7 @@ import { CalendarCheck, CalendarPlus, CalendarDays, CalendarX, Check, ClipboardC
 import { getWorkshopLocation } from './data';
 import { EmptyState, Modal, Status } from './components';
 import OnlineMeetingInfo from './OnlineMeetingInfo';
-import { attendanceStates, canSubmitAttendance, getAttendanceState, getRegistrationAvailability, getRegistrationState, registrationStates } from './workshopStates';
+import { attendanceStates, canSubmitAttendance, getAttendanceState, getRegistrationAvailability, getRegistrationState, isProofAfterEvent, registrationStates } from './workshopStates';
 import { AttendancePanel } from './WorkshopStatePanels';
 import WorkshopRegistrationDialog from './WorkshopRegistrationDialog';
 import Select from '../../components/Select';
@@ -78,7 +78,7 @@ export default function WorkshopSaya() {
       const canRegister = state.canRegister && availability.canRegister;
       const canAttend = canSubmitAttendance(workshop, registration);
       const showAttendance = registration && status !== 'cancelled';
-      const attendanceAction = canAttend ? attendanceKey === 'rejected' ? 'Perbaiki Presensi' : workshop.mode === 'online' ? 'Absen Online' : 'Absen Offline' : 'Status Presensi';
+      const attendanceAction = canAttend ? attendanceKey === 'rejected' ? 'Perbaiki Presensi' : isProofAfterEvent(workshop) ? 'Isi Absensi' : workshop.mode === 'online' ? 'Absen Online' : 'Absen Offline' : 'Status Presensi';
       return <article className="peserta-activity" key={workshop.id} aria-label={workshop.title}>
         <div className={`peserta-datebox${status === 'completed' || status === 'cancelled' ? ' is-muted' : ''}`}>{status === 'completed' ? <Check size={28} /> : <><strong>{workshop.date.split(' ')[0]}</strong><span>{workshop.date.split(' ')[1].toUpperCase()}</span></>}</div>
         <div className="peserta-activity-main">

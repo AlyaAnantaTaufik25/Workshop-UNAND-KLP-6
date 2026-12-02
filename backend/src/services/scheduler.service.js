@@ -1,7 +1,8 @@
 /**
  * Tugas latar belakang sederhana (tanpa dependensi cron):
  *  - kirim antrean email setiap menit,
- *  - pengingat H-1 kegiatan untuk peserta terdaftar (sekali per pendaftaran).
+ *  - pengingat H-1 kegiatan untuk peserta terdaftar (sekali per pendaftaran),
+ *  - kegiatan yang tanggal pelaksanaannya sudah lewat otomatis berstatus selesai.
  * Dimatikan dengan SCHEDULER_ENABLED=false (mis. saat pengujian).
  */
 const { pool } = require('../config/database');
@@ -50,6 +51,8 @@ function start() {
   if (process.env.SCHEDULER_ENABLED === 'false') return;
   every(60 * 1000, 'kirim email', () => mailer.flush());
   every(10 * 60 * 1000, 'pengingat H-1', sendReminders);
+  // Tanggal pelaksanaan sudah lewat → kegiatan otomatis berstatus selesai (dicek tiap 10 menit & saat server mulai)
+  every(10 * 60 * 1000, 'kegiatan selesai otomatis', () => require('../modules/workshops/workshops.service').autoCompleteFinished());
   // Kegiatan yang sudah selesai → permintaan tanda tangan sertifikat otomatis
   every(10 * 60 * 1000, 'permintaan TTE otomatis', () => require('../modules/certificates/certificates.service').ensureSubmissionsForFinished());
   logger.info('[Scheduler] Aktif: antrean email (1 mnt), pengingat H-1 (10 mnt)');

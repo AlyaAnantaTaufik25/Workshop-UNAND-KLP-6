@@ -1,4 +1,3 @@
-import TrendYearly from '../../components/TrendYearly';
 
 import { useNavigate } from 'react-router-dom';
 import { Search, Inbox } from 'lucide-react';
@@ -8,9 +7,9 @@ import Select from '../../components/Select';
 import PageHeader from '../../components/PageHeader';
 import useUrlState from '../../hooks/useUrlState';
 import { sertStatusLabel as ttdLabel, sertStatusClass as ttdClass } from '../sekretariat/utils/sertifikatStatus';
-import RoleHero, { HeroBars, HeroList } from '../../components/RoleHero';
+import RoleHero from '../../components/RoleHero';
+import '../../components/analytics-panel.css';
 import { Landmark, PenLine } from 'lucide-react';
-import CountUp from '../../components/CountUp';
 import { useState } from 'react';
 import BatchSignModal from './BatchSignModal';
 import { PenTool } from 'lucide-react';
@@ -28,13 +27,13 @@ export default function PengajuanSertifikat() {
   const navigate = useNavigate();
   const [search, setSearch]                 = useUrlState('q');
   const [filterJenis, setFilterJenis]       = useUrlState('jenis');
-  const [filterKegiatan, setFilterKegiatan] = useUrlState('kegiatan');
   const [filterStatus, setFilterStatus]     = useUrlState('status');
   // Ringkasan tugas Rektor
   const menungguSaya = sertifikatData.filter(s => s.statusTandaTangan === 'menunggu-rektor').length;
 
   const filteredSert = sertifikatData.filter(s => {
-    const matchSearch = s.namaKegiatan.toLowerCase().includes(search.toLowerCase());
+    const q = search.trim().toLowerCase();
+    const matchSearch = !q || s.namaKegiatan.toLowerCase().includes(q) || String(s.mitra || '').toLowerCase().includes(q);
     const matchJenis  = filterJenis  ? s.jenis === filterJenis : true;
     const matchStatus = filterStatus ? s.statusTandaTangan === filterStatus : true;
     return matchSearch && matchJenis && matchStatus;
@@ -48,40 +47,25 @@ export default function PengajuanSertifikat() {
     <div>
       <RoleHero
         theme="humas"
-        slides={[
-          { key: 'sumber', label: 'Sumber penyelenggara', title: 'UNAND dan Mitra kerja sama',
-            content: (
-              <div className="rh-split">
-                <HeroBars items={['UNAND', 'Mitra'].map(src => ({ label: `Kegiatan ${src}`, value: sertifikatData.filter(s => s.sumber === src).length }))} />
-                <div className="rh-kpis">
-                  <div><span>Total sertifikat</span><strong>{sertifikatData.reduce((n, s) => n + (s.jumlahSertifikat || 0), 0).toLocaleString('id-ID')}</strong></div>
-                  <div><span>Rata-rata per kegiatan</span><strong>{sertifikatData.length ? Math.round(sertifikatData.reduce((n, s) => n + (s.jumlahSertifikat || 0), 0) / sertifikatData.length) : 0}</strong></div>
-                </div>
-              </div>
-            ) },
-          { key: 'tahunan', label: 'Tahunan', title: 'Perbandingan antar tahun & semester', content: <TrendYearly /> },
-          { key: 'antrean', label: 'Menunggu Anda', title: 'Pengajuan yang perlu ditandatangani',
-            content: <HeroList empty="Semua pengajuan sudah Anda tandatangani." items={sertifikatData.filter(s => s.statusTandaTangan === 'menunggu-rektor').slice(0, 3).map(s => ({
-              key: s.id, title: s.namaKegiatan, sub: `${s.jumlahSertifikat} sertifikat · ${s.sumber} · diajukan ${s.tanggalPengajuan}`, to: `/rektor/pengajuan/${s.id}`, chip: 'Tanda tangani',
-            }))} /> },
-        ]}
+        compact
         icon={Landmark}
         eyebrow="Pimpinan Universitas"
         title={`Selamat datang, ${currentRektor?.nama || 'Rektor'}`}
-        subtitle="Sertifikat yang sudah diperiksa Sekretariat Rektor menunggu tanda tangan elektronik Anda."
+        subtitle={menungguSaya
+          ? `${menungguSaya} pengajuan sertifikat sudah diperiksa Sekretariat Rektor dan menunggu tanda tangan Anda.`
+          : 'Semua pengajuan sertifikat sudah Anda tandatangani.'}
         stats={[
-          { label: 'Ditandatangani', value: sudahTtd },
+          { label: 'Menunggu tanda tangan', value: menungguSaya },
+          { label: 'Sudah ditandatangani', value: sudahTtd },
           { label: 'Total pengajuan', value: sertifikatData.length },
         ]}
-        aside={
-          <button type="button" className="rh-panel" style={{ textAlign: 'left', border: 0, cursor: 'pointer', font: 'inherit' }}
-            onClick={() => setFilterStatus(filterStatus === 'menunggu-rektor' ? '' : 'menunggu-rektor')}>
-            <span className="rh-panel-label">Menunggu tanda tangan</span>
-            <span className="rh-panel-big"><CountUp value={menungguSaya} /></span>
-            <span className="rh-panel-meta">{menungguSaya ? 'pengajuan perlu Anda tandatangani' : 'semua sudah ditandatangani'}</span>
-            <span className="rh-panel-cta"><PenLine size={14} />{filterStatus === 'menunggu-rektor' ? 'Tampilkan semua' : 'Tampilkan yang menunggu'}</span>
-          </button>
-        }
+        aside={menungguSaya > 0 && (
+          <nav className="rh-actions" aria-label="Pintasan Rektor">
+            <button type="button" className="rh-action is-primary" onClick={() => setFilterStatus(filterStatus === 'menunggu-rektor' ? '' : 'menunggu-rektor')}>
+              <PenLine size={15} />{filterStatus === 'menunggu-rektor' ? 'Tampilkan semua' : 'Tampilkan yang menunggu'}
+            </button>
+          </nav>
+        )}
       />
       <PageHeader
         title="Pengajuan Sertifikat"
@@ -101,14 +85,7 @@ export default function PengajuanSertifikat() {
         </div>
         <Select className="filter-select" value={filterJenis} onChange={e => setFilterJenis(e.target.value)}>
           <option value="">Semua jenis</option>
-          <option value="Workshop">Workshop</option>
-          <option value="Seminar">Seminar</option>
-        </Select>
-        <Select className="filter-select" value={filterKegiatan} onChange={e => setFilterKegiatan(e.target.value)}>
-          <option value="">Semua kegiatan</option>
-          {sertifikatData.map(s => (
-            <option key={s.id} value={s.id}>{s.namaKegiatan}</option>
-          ))}
+          {[...new Set(sertifikatData.map(s => s.jenis).filter(Boolean))].sort().map(j => <option key={j} value={j}>{j}</option>)}
         </Select>
         <Select className="filter-select" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
           <option value="">Semua status</option>

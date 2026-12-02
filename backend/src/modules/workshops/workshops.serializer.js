@@ -5,7 +5,7 @@ const storage = require('../../services/storage.service');
  * seluruh portal frontend (humas, sekretariat, rektor, mitra, peserta).
  */
 const {
-  attendanceSessionDate, formatRentang, formatTanggal, formatWaktuPresensi, hhmm, initials, toISODate, toISOStringWIB,
+  attendanceSessionDate, onlineProofWindow, formatRentang, formatTanggal, formatWaktuPresensi, hhmm, initials, toISODate, toISOStringWIB,
 } = require('../../utils/format.util');
 
 const REG_STATE = { 'belum-dibuka': 'not-open', dibuka: 'open', 'segera-ditutup': 'open', ditutup: 'closed' };
@@ -137,6 +137,8 @@ function serializeWorkshop(row) {
     // Tanggal sesi presensi yang dicatat server bila peserta presensi sekarang
     // (sama dengan AttendanceService.sessionDate): hari ini bila dalam rentang kegiatan, selain itu tanggal mulai
     attendanceDate: attendanceSessionDate(mulai, selesai, row.tanggal_list),
+    // Kegiatan online selesai → peserta dapat mengunggah bukti kehadiran (lihat onlineProofWindow)
+    buktiOnline: onlineProofWindow(row),
     closing: row.status_pendaftaran === 'segera-ditutup',
     completed: row.status === 'selesai',
     cancelled: row.status === 'dibatalkan',

@@ -53,11 +53,21 @@ export function getAttendanceState(workshop, registration) {
   if (registration.status === 'waiting') return 'waiting-list';
   const status = registration.attendance?.status;
   if (['pending', 'present', 'rejected', 'absent'].includes(status)) return status;
+  // Kegiatan online sudah selesai: absensi dengan unggah bukti masih dibuka
+  if (isProofAfterEvent(workshop)) return 'open';
   if (workshop.completed || registration.status === 'completed') return 'absent';
   return ['open', 'closed'].includes(workshop.attendanceState) ? workshop.attendanceState : 'not-open';
 }
 
+/** Kegiatan online yang sudah selesai & jendela unggah bukti kehadiran masih terbuka */
+export function isProofAfterEvent(workshop) {
+  return workshop?.mode === 'online' && !workshop.cancelled && Boolean(workshop.buktiOnline?.dibuka) && workshop.attendanceState !== 'open';
+}
+
 export function canSubmitAttendance(workshop, registration) {
+  if (isProofAfterEvent(workshop)) {
+    return ['registered', 'completed'].includes(registration?.status) && ['open', 'rejected'].includes(getAttendanceState(workshop, registration));
+  }
   return registration?.status === 'registered' && !workshop.completed && !workshop.cancelled
     && workshop.attendanceState === 'open' && ['open', 'rejected'].includes(getAttendanceState(workshop, registration));
 }

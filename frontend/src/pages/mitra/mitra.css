@@ -1595,3 +1595,23 @@
 .mitra-presensi-sum { font-size: 13px; font-weight: 600; color: #1a7f45; }
 .mitra-presensi-note { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: #f3faf6; border: 1px solid #cfe3d6; font-size: 13px; color: #33433a; }
 .mitra-btn--sm { min-height: 32px; padding: 0 10px; font-size: 12.5px; gap: 6px; }
+
+/* ── Detail kegiatan: poster & tab Rekap ── */
+.mitra-detail-poster {
+  height: 240px; border-radius: 12px; overflow: hidden; background: #eef3ef;
+  box-shadow: 0 8px 20px -14px rgba(16, 41, 27, .45);
+}
+.mitra-detail-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mitra-rekap { display: grid; gap: 14px; }
+.mitra-rekap-stats { display: grid; gap: 14px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mitra-rekap-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.mitra-rekap-bar .mitra-searchbox { flex: 1 1 260px; max-width: 420px; }
+.mitra-rekap-bar > .mitra-btn { margin-left: auto; }
+.mitra-rekap .mitra-presensi-note { margin: 0; }
+@media (max-width: 1000px) { .mitra-rekap-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .mitra-rekap-bar > .mitra-btn { margin-left: 0; width: 100%; justify-content: center; } }
+
+/* Verifikasi bukti presensi online */
+.mitra-bukti-link { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; font-size: 12.5px; font-weight: 600; color: #14532d; }
+.mitra-bukti-alasan { display: block; margin-top: 4px; font-size: 12px; color: #a8322d; }
+.mitra-verif-actions { display: inline-flex; gap: 6px; flex-wrap: wrap; }

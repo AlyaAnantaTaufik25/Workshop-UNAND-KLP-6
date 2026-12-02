@@ -2,12 +2,13 @@ const repo = require('./certificates.repository');
 const authService = require('../auth/auth.service');
 const workshopsService = require('../workshops/workshops.service');
 const storage = require('../../services/storage.service');
+const { normalizeLayout } = require('../../services/certificateLayout');
 const { buildCertificatePdf, authenticityCode } = require('../../services/certificatePdf.service');
 const { audit, hashDocument } = require('../../services/audit.service');
 const {
-  FIELD_LABEL, parseJSON, serializeTemplate, serializeSubmission, serializeCertificate, serializeCorrection, serializeReplacement,
+  serializeTemplate, serializeSubmission, serializeCertificate,
 } = require('./certificates.serializer');
-const { notFound, forbidden, badRequest, unprocessable, conflict } = require('../../utils/http.util');
+const { notFound, forbidden, badRequest, unprocessable } = require('../../utils/http.util');
 const { toISODate, formatTanggal } = require('../../utils/format.util');
 
 /** Kolom penomoran dari body (template / verifikasi Sekretariat) */
@@ -25,13 +26,20 @@ const pick = (obj, keys) => Object.fromEntries(keys.filter((k) => obj[k] !== und
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 const MAX_FILE = 5 * 1024 * 1024;
-const ACTIVE_CORRECTION = ['menunggu', 'diproses'];
 
-const nowISO = () => {
-  const d = new Date();
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}+07:00`;
-};
+/** Nomor peserta pertama menurut pengaturan penomoran (sama dengan aturan penerbitan) */
+function contohNomor(s, jumlah = 1) {
+  const fmt = s.nomor_format && String(s.nomor_format).trim();
+  if (fmt && s.nomor_mode === 'sama') return fmt;
+  const awal = Number(s.nomor_awal) || 1;
+  const width = Math.max(3, String(awal + Number(jumlah || 1)).length);
+  const num = String(awal).padStart(width, '0');
+  if (fmt) return fmt.includes('{n}') ? fmt.replace('{n}', num) : `${fmt}${num}`;
+  const end = toISODate(s.tanggal_selesai) || toISODate(new Date());
+  const month = ROMAN[Number(end.slice(5, 7)) - 1];
+  const seq = `${String(s.workshop_id || 0).padStart(3, '0')}001`;
+  return s.sumber === 'Mitra' ? `SRT-M${s.partner_id || 0}-${end.slice(0, 4)}-${seq}` : `${seq}/UN16/WS/${month}/${end.slice(0, 4)}`;
+}
 
 /**
  * Business Logic Layer untuk modul certificates
@@ -61,6 +69,7 @@ class CertificatesService {
     const map = { nama: 'nama', desainKey: 'desain_key', kategori: 'kategori', orientasi: 'orientasi', warnaUtama: 'warna_utama', deskripsi: 'deskripsi', berkasNama: 'berkas_nama', ukuran: 'ukuran', status: 'status' };
     for (const [k, col] of Object.entries(map)) if (body[k] !== undefined) data[col] = body[k] === '' ? null : body[k];
     if (data.status && !['dapat-dipakai', 'dipakai', 'diterbitkan'].includes(data.status)) throw badRequest('Status template tidak valid');
+    if (body.tataLetak !== undefined) data.tata_letak = body.tataLetak ? JSON.stringify(normalizeLayout(body.tataLetak)) : null;
     if (body.berkas !== undefined) {
       const file = body.berkas ? String(body.berkas) : null;
       if (file && !/^data:(application\/pdf|image\/(png|jpeg));base64,/.test(file)) throw badRequest('Berkas template harus PDF, PNG, atau JPG');
@@ -443,6 +452,89 @@ class CertificatesService {
     return row ? repo.submission(row.id) : null;
   }
 
+  /** Isi berkas template yang diunggah (Buffer) — null untuk desain pustaka / template tanpa berkas */
+  async templateBuffer(templateId) {
+    if (!templateId) return { buf: null, layout: null };
+    const [[t]] = await repo.db.query('SELECT berkas_data, is_library, tata_letak FROM certificate_templates WHERE id = ?', [templateId]);
+    if (!t || t.is_library || !t.berkas_data) return { buf: null, layout: null };
+    return { buf: storage.readBuffer(t.berkas_data), layout: t.tata_letak };
+  }
+
+  /**
+   * Pratinjau sertifikat sebuah pengajuan — memakai template, penomoran, tanda tangan & stempel
+   * yang SAMA dengan sertifikat yang nanti terbit. Parameter query (templateId, nomorMode,
+   * nomorFormat, nomorAwal) dipakai untuk pratinjau perubahan yang belum disimpan.
+   */
+  async previewSubmission(id, query, user) {
+    const s = await this.getSubmissionRow(id, user);
+    let templateId = s.template_id;
+    if (query.templateId) {
+      const t = await this.getTemplate(Number(query.templateId), user);
+      if (t.partner_id && t.partner_id !== s.partner_id) throw badRequest('Template mitra lain tidak dapat dipakai');
+      templateId = t.id;
+    }
+    const numbering = {
+      ...s,
+      nomor_mode: query.nomorMode || s.nomor_mode,
+      nomor_format: query.nomorFormat !== undefined ? query.nomorFormat : s.nomor_format,
+      nomor_awal: query.nomorAwal || s.nomor_awal,
+    };
+    const c = {
+      code: 'PRATINJAU', nomor: contohNomor(numbering, s.jumlah_hadir), nama_penerima: s.penerima_contoh || 'Nama Peserta', gelar: '',
+      workshop_id: s.workshop_id, workshop_nama: s.workshop_nama, jenis: s.jenis, sumber: s.sumber, partner_nama: s.partner_nama,
+      penyelenggara: s.penyelenggara, tanggal_mulai: s.tanggal_mulai, tanggal_selesai: s.tanggal_selesai, issued_at: toISODate(new Date()),
+    };
+    const tpl = await this.templateBuffer(templateId);
+    return buildCertificatePdf(c, s, tpl.buf, tpl.layout);
+  }
+
+  /** Pratinjau sebuah template dengan data contoh (halaman Template Humas & Mitra) */
+  async previewTemplate(id, user) {
+    const t = await this.getTemplate(id, user);
+    const today = toISODate(new Date());
+    const sumber = t.partner_id ? 'Mitra' : 'UNAND';
+    const c = {
+      code: 'PRATINJAU', nama_penerima: 'Nama Peserta', gelar: '', workshop_id: t.workshop_id || 0,
+      workshop_nama: t.workshop_nama || 'Nama Kegiatan', jenis: 'Workshop', sumber, partner_nama: t.penerbit, penyelenggara: t.penerbit,
+      tanggal_mulai: today, tanggal_selesai: today, issued_at: today,
+    };
+    c.nomor = contohNomor({ ...t, sumber, tanggal_selesai: today, workshop_id: c.workshop_id });
+    return buildCertificatePdf(c, null, t.is_library ? null : storage.readBuffer(t.berkas_data), t.tata_letak);
+  }
+
+  /**
+   * Pratinjau DRAF dari form template (sebelum disimpan): berkas baru (data URL) atau berkas
+   * template yang sudah ada + tata letak yang sedang diatur. Data peserta berupa contoh.
+   */
+  async previewDraft(body, user) {
+    let buf = null;
+    let penerbit = user.role === 'mitra' ? null : 'UNAND';
+    if (body.berkas) {
+      const parsed = storage.parseDataUrl(String(body.berkas));
+      if (!parsed || !/^(application\/pdf|image\/(png|jpeg))$/.test(parsed.mime)) throw badRequest('Berkas template harus PDF, PNG, atau JPG');
+      if (parsed.buffer.length > MAX_FILE) throw badRequest('Ukuran berkas template maksimal 5 MB');
+      buf = parsed.buffer;
+    } else if (body.templateId) {
+      const t = await this.getTemplate(Number(body.templateId), user);
+      buf = t.is_library ? null : storage.readBuffer(t.berkas_data);
+      penerbit = t.penerbit;
+    }
+    if (!buf) throw badRequest('Pilih berkas template terlebih dahulu');
+    if (!penerbit && user.partnerId) {
+      const [[p]] = await repo.db.query('SELECT nama FROM partners WHERE id = ?', [user.partnerId]);
+      penerbit = p?.nama || 'Mitra';
+    }
+    const today = toISODate(new Date());
+    const sumber = user.role === 'mitra' ? 'Mitra' : 'UNAND';
+    const c = {
+      code: 'PRATINJAU', nama_penerima: 'Nama Peserta', gelar: '', workshop_id: 0,
+      workshop_nama: String(body.kegiatan || 'Nama Kegiatan').slice(0, 200), jenis: 'Workshop', sumber,
+      partner_nama: penerbit, penyelenggara: penerbit, tanggal_mulai: today, tanggal_selesai: today, issued_at: today,
+    };
+    c.nomor = contohNomor({ nomor_mode: body.nomorMode, nomor_format: body.nomorFormat, nomor_awal: body.nomorAwal, sumber, tanggal_selesai: today, workshop_id: 0 });
+    return buildCertificatePdf(c, null, buf, body.tataLetak || null);
+  }
+
   /** PDF sertifikat resmi (dibuat server, dengan QR verifikasi) */
   async certificatePdf(code, user) {
     const c = await repo.certificateByCode(code);
@@ -451,187 +543,12 @@ class CertificatesService {
       || ['humas', 'sekretariat', 'rektor'].includes(user.role)
       || (user.role === 'mitra' && c.sumber === 'Mitra' && (await repo.db.query('SELECT partner_id FROM workshops WHERE id = ?', [c.workshop_id]))[0][0]?.partner_id === user.partnerId);
     if (!allowed) throw forbidden('Anda tidak berhak mengunduh sertifikat ini');
-    const buffer = await buildCertificatePdf(c, await this.submissionWithSigners(c.workshop_id));
+    const sub = await this.submissionWithSigners(c.workshop_id);
+    // Berkas template yang diunggah Humas/Mitra menjadi latar sertifikat (bukan desain bawaan)
+    const tpl = await this.templateBuffer(sub?.template_id);
+    const buffer = await buildCertificatePdf(c, sub, tpl.buf, tpl.layout);
     const safe = String(c.nomor).replace(/[^\w.-]+/g, '-');
     return { buffer, filename: `Sertifikat-${safe}.pdf` };
-  }
-
-  // ════════════════ PERBAIKAN SERTIFIKAT ════════════════
-
-  scopeCorrections(user) {
-    if (user.role === 'peserta') return ['c.user_id = ?', [user.id]];
-    if (user.role === 'mitra') return ["w.sumber = 'Mitra' AND w.partner_id = ?", [user.partnerId || -1]];
-    if (user.role === 'humas') return ["w.sumber = 'UNAND'", []];
-    return ["c.status = 'selesai' AND c.tte_status <> 'tidak-perlu'", []];
-  }
-
-  async listCorrections(user) {
-    const [where, params] = this.scopeCorrections(user);
-    return (await repo.corrections(where, params)).map(serializeCorrection);
-  }
-
-  async getCorrectionRow(id, user) {
-    const c = await repo.correction(id);
-    if (!c) throw notFound('Pengajuan perbaikan tidak ditemukan');
-    const [where, params] = this.scopeCorrections(user);
-    const allowed = await repo.corrections(`${where} AND c.id = ?`, [...params, c.id]);
-    if (!allowed.length) throw forbidden('Pengajuan ini tidak berada dalam wewenang Anda');
-    return c;
-  }
-
-  async getCorrection(id, user) {
-    return serializeCorrection(await this.getCorrectionRow(id, user));
-  }
-
-  /** Nilai sertifikat terkini setelah perbaikan yang sudah selesai */
-  async currentValues(cert) {
-    const done = await repo.corrections("c.certificate_id = ? AND c.status = 'selesai'", [cert.id]);
-    const values = { recipient: cert.nama_penerima, degree: cert.gelar || '', activity: cert.workshop_nama, other: cert.info_tambahan || '' };
-    done.reverse().forEach((c) => parseJSON(c.changes, []).forEach((ch) => { values[ch.field] = ch.newValue; }));
-    return values;
-  }
-
-  async createCorrection(body, user) {
-    const cert = await repo.certificateByCode(body.certificateId);
-    if (!cert || cert.user_id !== user.id) throw notFound('Sertifikat tidak ditemukan');
-    const active = await repo.corrections('c.certificate_id = ? AND c.status IN (?)', [cert.id, ACTIVE_CORRECTION]);
-    if (active.length) throw conflict('Masih ada pengajuan yang sedang diperiksa untuk sertifikat ini.');
-    if (!Array.isArray(body.changes) || !body.changes.length) throw badRequest('Pilih bagian sertifikat yang perlu diperbaiki.');
-    if (new Set(body.changes.map((c) => c && c.field)).size !== body.changes.length) throw badRequest('Bagian perbaikan tidak boleh berulang.');
-    const values = await this.currentValues(cert);
-    const changes = body.changes.map((ch) => {
-      if (!ch || !FIELD_LABEL[ch.field] || typeof ch.newValue !== 'string' || !ch.newValue.trim()) throw badRequest('Lengkapi usulan perbaikan dengan data yang valid.');
-      if (ch.newValue.trim() === values[ch.field]) throw badRequest('Usulan perbaikan harus berbeda dari data saat ini.');
-      return { field: ch.field, label: FIELD_LABEL[ch.field], oldValue: values[ch.field], newValue: ch.newValue.trim() };
-    });
-    const reason = String(body.reason || '').trim();
-    if (reason.length < 10 || reason.length > 1000) throw badRequest('Jelaskan alasan perbaikan dalam 10–1.000 karakter.');
-    if (body.agreed !== true) throw badRequest('Setujui pernyataan kebenaran data sebelum mengirim.');
-    const att = body.attachment || null;
-    if (att && (!/^data:(application\/pdf|image\/(png|jpeg));base64,/.test(att.dataUrl || '') || att.dataUrl.length > 2.8 * 1024 * 1024)) {
-      throw badRequest('Pilih PDF, JPG, atau PNG yang tidak kosong, maksimal 2 MB.');
-    }
-    const issuer = cert.sumber === 'Mitra' ? (cert.partner_nama || cert.penyelenggara) : 'UNAND';
-    const now = nowISO();
-    const id = await repo.insert('certificate_corrections', {
-      code: `PB-TMP-${Date.now()}-${user.id}`, certificate_id: cert.id, user_id: user.id, status: 'menunggu',
-      changes: JSON.stringify(changes), reason, attachment: att ? JSON.stringify({ name: att.name, type: att.type, size: att.size, url: storage.saveDataUrl(att.dataUrl, 'perbaikan') }) : null, notification_read: 1,
-      events: JSON.stringify([{ status: 'menunggu', at: now, note: `Pengajuan ditujukan kepada ${issuer}. Menunggu pemeriksaan penerbit.` }]),
-    });
-    await repo.updateRow('certificate_corrections', id, { code: `PB-${now.slice(0, 4)}-${3000 + id}` });
-    await repo.notify({
-      role_code: cert.sumber === 'Mitra' ? 'mitra' : 'humas', judul: 'Pengajuan Perbaikan Sertifikat Baru',
-      deskripsi: `${user.nama} · ${cert.workshop_nama}`, link: cert.sumber === 'Mitra' ? '/mitra/perbaikan-sertifikat' : '/humas/perbaikan-sertifikat',
-    });
-    return serializeCorrection(await repo.correction(id));
-  }
-
-  async pushEvent(c, data, event) {
-    const events = parseJSON(c.events, []);
-    events.push({ ...event, at: nowISO() });
-    await repo.updateRow('certificate_corrections', c.id, { ...data, events: JSON.stringify(events) });
-  }
-
-  async cancelCorrection(id, user) {
-    const c = await this.getCorrectionRow(id, user);
-    if (c.status !== 'menunggu') throw unprocessable('Pengajuan sudah diproses dan tidak dapat dibatalkan.');
-    await this.pushEvent(c, { status: 'dibatalkan' }, { status: 'dibatalkan', note: 'Pengajuan dibatalkan oleh peserta.' });
-    return serializeCorrection(await repo.correction(c.id));
-  }
-
-  async markRead(user, rawId) {
-    // id opsional: kode pengajuan (PB-...) atau id angka; tipe lain ditolak
-    const id = rawId === undefined || rawId === null || rawId === '' ? null : rawId;
-    if (id !== null && !((typeof id === 'string' && id.length <= 60) || Number.isInteger(id))) {
-      throw badRequest('ID pengajuan tidak valid');
-    }
-    const where = id ? 'user_id = ? AND (code = ? OR id = ?)' : 'user_id = ?';
-    const params = id ? [user.id, id, id] : [user.id];
-    await repo.db.query(`UPDATE certificate_corrections SET notification_read = 1 WHERE ${where} AND status IN ('selesai','ditolak')`, params);
-    return this.listCorrections(user);
-  }
-
-  /**
-   * Humas/mitra memproses perbaikan.
-   * action: 'proses' | 'tolak' | 'selesai'. Pada 'selesai', isi `changes` dapat dikoreksi dan
-   * dokumen pengganti diteruskan ke Rektor untuk TTE ulang bila diperlukan.
-   */
-  async processCorrection(id, body, user) {
-    const c = await this.getCorrectionRow(id, user);
-    const note = body.note ? String(body.note).trim() : '';
-    if (!ACTIVE_CORRECTION.includes(c.status)) throw unprocessable('Pengajuan ini sudah selesai diproses');
-
-    if (body.action === 'proses') {
-      if (c.status !== 'menunggu') throw unprocessable('Pengajuan sudah dalam proses');
-      await this.pushEvent(c, { status: 'diproses', issuer_note: note || 'Penerbit sedang memeriksa pengajuan.' }, { status: 'diproses', note: note || 'Pengajuan diterima dan sedang diperiksa penerbit.' });
-    } else if (body.action === 'tolak') {
-      if (!note) throw badRequest('Alasan penolakan wajib diisi');
-      await this.pushEvent(c, { status: 'ditolak', issuer_note: note, notification_read: 0 }, { status: 'ditolak', note });
-      await repo.notify({ user_id: c.user_id, judul: 'Perbaikan Sertifikat Ditolak', deskripsi: c.workshop_nama, link: '/peserta/sertifikat' });
-    } else if (body.action === 'selesai') {
-      let changes = parseJSON(c.changes, []);
-      if (Array.isArray(body.changes)) {
-        changes = changes.map((ch) => {
-          const edit = body.changes.find((e) => e.field === ch.field);
-          return edit && String(edit.newValue || '').trim() ? { ...ch, newValue: String(edit.newValue).trim() } : ch;
-        });
-      }
-      const done = await repo.corrections("c.certificate_id = ? AND c.status = 'selesai'", [c.certificate_id]);
-      const submission = await repo.submissionByWorkshop(c.workshop_id);
-      const tte = submission && submission.perlu_rektor ? 'sedang-diproses' : 'selesai';
-      await this.pushEvent(c, {
-        status: 'selesai', changes: JSON.stringify(changes), notification_read: 0,
-        issuer_note: note || 'Perbaikan disetujui. Dokumen pengganti diterbitkan.',
-        replacement_number: `${c.nomor}-R${done.length + 1}`, replacement_issued: toISODate(new Date()), tte_status: tte,
-      }, { status: 'selesai', note: note || 'Perbaikan disetujui. Dokumen pengganti diterbitkan.' });
-      await repo.notify({ user_id: c.user_id, judul: 'Perbaikan Sertifikat Selesai', deskripsi: c.workshop_nama, link: '/peserta/sertifikat' });
-      if (tte === 'sedang-diproses') await repo.notify({ role_code: 'rektor', judul: 'Dokumen Pengganti Menunggu TTE', deskripsi: `${c.user_nama} · ${c.workshop_nama}`, link: '/rektor/sertifikat-perbaikan' });
-    } else {
-      throw badRequest("Aksi harus 'proses', 'tolak', atau 'selesai'");
-    }
-    await audit({ action: `correction.${body.action}`, entity: 'certificate_correction', entityId: c.id, description: `Perbaikan sertifikat ${c.nomor} (${c.user_nama}) → ${body.action}`, meta: note ? { catatan: note } : null });
-    return serializeCorrection(await repo.correction(c.id));
-  }
-
-  // ════════════════ DOKUMEN PENGGANTI ════════════════
-
-  async listReplacements(user) {
-    const rows = await repo.corrections("c.status = 'selesai' AND c.tte_status <> 'tidak-perlu'", []);
-    const scoped = user.role === 'mitra' ? rows.filter((r) => r.partner_id === user.partnerId) : rows;
-    return scoped.map(serializeReplacement);
-  }
-
-  async getReplacement(id, user) {
-    const list = await this.listReplacements(user);
-    const item = list.find((r) => String(r.id) === String(id) || r.code === id);
-    if (!item) throw notFound('Dokumen pengganti tidak ditemukan');
-    return item;
-  }
-
-  /** Mitra menyetujui dokumen pengganti hasil perbaikan sertifikat instansinya */
-  async approveReplacement(id, user) {
-    await this.getReplacement(id, user);
-    const c = await repo.correction(id);
-    if (c.mitra_approved_at) throw unprocessable('Dokumen pengganti ini sudah disetujui');
-    await repo.updateRow('certificate_corrections', c.id, { mitra_approved_at: new Date(), mitra_approved_by: user.id });
-    await audit({ action: 'replacement.approve', entity: 'certificate_correction', entityId: c.id, description: `Mitra menyetujui dokumen pengganti ${c.replacement_number || c.nomor} (${c.user_nama})` });
-    if (c.tte_status === 'sedang-diproses') {
-      await repo.notify({ role_code: 'rektor', judul: 'Dokumen Pengganti Disetujui Mitra', deskripsi: `${c.user_nama} · ${c.workshop_nama}`, link: '/rektor/sertifikat-perbaikan' });
-    }
-    return this.getReplacement(c.id, user);
-  }
-
-  /** Rektor menandatangani ulang dokumen pengganti */
-  async signReplacement(id, body, user) {
-    await this.getReplacement(id, user);
-    await authService.verifyPin(user.id, body.pin);
-    const c = await repo.correction(id);
-    if (c.tte_status !== 'sedang-diproses') throw unprocessable('Dokumen pengganti ini sudah ditandatangani');
-    await repo.updateRow('certificate_corrections', c.id, { tte_status: 'selesai', tte_signed_at: new Date(), tte_signed_by: user.id });
-    await audit({ action: 'replacement.sign', entity: 'certificate_correction', entityId: c.id,
-      docHash: hashDocument({ correction: c.id, nomor: c.replacement_number, changes: c.changes, penerima: c.user_nama }),
-      description: `TTE Rektor dokumen pengganti ${c.replacement_number || c.nomor} (${c.user_nama})` });
-    return this.getReplacement(c.id, user);
   }
 }
 

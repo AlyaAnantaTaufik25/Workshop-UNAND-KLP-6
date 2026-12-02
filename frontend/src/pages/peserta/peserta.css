@@ -295,5 +295,5 @@
 .peserta-quota > span.is-hot { background: #dc2626; }
 
 /* Keadaan kosong dengan ilustrasi */
-:root .peserta-empty > .peserta-empty-art { position: relative; display: block; width: auto; height: auto; border-radius: 0; background: none; }
+:root .peserta-empty > div.peserta-empty-art:first-child { position: relative; display: block; width: auto; height: auto; border-radius: 0; padding: 0; background: none; overflow: visible; }
 .peserta-empty-art > span { position: absolute; right: 18px; bottom: 6px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #14532d; color: #fff; box-shadow: 0 6px 14px -6px rgba(16,41,27,.6); }

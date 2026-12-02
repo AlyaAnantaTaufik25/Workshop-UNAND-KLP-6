@@ -25,12 +25,11 @@ const ACTION_LABEL = {
   'certificate.submit': 'Pengajuan sertifikat',
   'certificate.verify': 'Verifikasi draft',
   'certificate.sign': 'Tanda tangan elektronik',
+  'workshop.auto_complete': 'Kegiatan selesai otomatis',
+  'workshop.announce': 'Pengumuman ke peserta',
+  'user.photo_changed': 'Foto profil diganti',
+  'user.photo_removed': 'Foto profil dihapus',
   'certificate.issue': 'Sertifikat diterbitkan',
-  'correction.proses': 'Perbaikan diproses',
-  'correction.tolak': 'Perbaikan ditolak',
-  'correction.selesai': 'Perbaikan selesai',
-  'replacement.approve': 'Dokumen pengganti disetujui',
-  'replacement.sign': 'TTE dokumen pengganti',
 };
 const TONE = action => (/failed|locked|blocked|tolak/.test(action) ? 'bad' : /sign|issue/.test(action) ? 'good' : /tte|password/.test(action) ? 'warn' : 'mute');
 
@@ -68,7 +67,7 @@ export default function LogAudit() {
       <PageHeader
         title="Log Audit"
         description={isHumas
-          ? 'Jejak tindakan penting: login, PIN tanda tangan, verifikasi, TTE, penerbitan, dan perbaikan sertifikat.'
+          ? 'Jejak tindakan penting: login, PIN tanda tangan, verifikasi, TTE, penerbitan sertifikat, pengumuman, dan foto profil.'
           : 'Jejak tindakan pada sertifikat: pengajuan, verifikasi, tanda tangan elektronik, dan penerbitan.'}
       />
 

@@ -26,8 +26,8 @@ export default function SertifikatPeserta() {
     {download.error && <p className="peserta-inline-error" role="alert">{download.error}</p>}
     {filtered.length ? filtered.map(certificate => (
       <article className="peserta-certificate-row" key={certificate.id} aria-label={certificate.workshop.title}>
-        <div className="peserta-certificate-icon"><Award size={30} /></div>
-        <div className="peserta-certificate-details"><div className="peserta-activity-status"><Status>Diterbitkan</Status></div><h3>{certificate.workshop.title}</h3><p>No. {certificate.number} &middot; Terbit {certificate.issued}</p><p className="peserta-certificate-issuer">Penerbit: {certificate.issuer} &middot; {certificate.kind || 'Workshop'}</p></div>
+        <div className="peserta-certificate-icon"><Award size={24} /></div>
+        <div className="peserta-certificate-details"><div className="peserta-certificate-title"><h3>{certificate.workshop.title}</h3><Status>Diterbitkan</Status></div><p>No. <b>{certificate.number}</b> &middot; Terbit {certificate.issued} &middot; {certificate.issuer} &middot; {certificate.kind || 'Workshop'}</p></div>
         <div className="peserta-certificate-actions">
           <Link className="peserta-button peserta-button--secondary" to={`/peserta/sertifikat/${certificate.id}`}><Eye size={17} />Lihat Detail</Link>
           <CertificateDownloadButton certificate={certificate} {...download} />

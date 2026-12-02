@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { Pencil, CalendarDays, Clock, MapPin, Check, Download, QrCode, X, FileText, Search, Inbox, UserCheck } from 'lucide-react';
+import { Pencil, CalendarDays, Clock, MapPin, Check, Download, QrCode, X, FileText, Search, Inbox, UserCheck, Video } from 'lucide-react';
 import { usePagination } from '../../components/Pagination';
 import TambahKegiatanModal from './components/TambahKegiatanModal';
 import useApi from '../../hooks/useApi';
@@ -201,7 +201,9 @@ export default function DetailKegiatanHumas() {
             <div className="humas-detail-meta">
               <span><CalendarDays size={13} /> {kegiatan.tanggal}</span>
               <span><Clock size={13} /> {waktuDisplay}</span>
-              <span><MapPin size={13} /> {kegiatan.lokasi}</span>
+              {kegiatan.mode === 'online'
+                ? <span><Video size={13} /> Melalui tautan pertemuan</span>
+                : <span><MapPin size={13} /> {kegiatan.lokasi}</span>}
             </div>
           </div>
           <button className="humas-edit-btn" onClick={() => setShowEdit(true)}>
@@ -281,10 +283,12 @@ export default function DetailKegiatanHumas() {
                     <span className="humas-info-label">Jenis Pelaksanaan</span>
                     <span className="humas-info-value">{kegiatan.jenisPelaksanaan}</span>
                   </div>
-                  <div className="humas-info-row">
-                    <span className="humas-info-label">Lokasi</span>
-                    <span className="humas-info-value">{kegiatan.lokasi}</span>
-                  </div>
+                  {kegiatan.mode !== 'online' && (
+                    <div className="humas-info-row">
+                      <span className="humas-info-label">Lokasi</span>
+                      <span className="humas-info-value">{kegiatan.lokasi}</span>
+                    </div>
+                  )}
                   <div className="humas-info-row">
                     <span className="humas-info-label">Periode pendaftaran</span>
                     <span className="humas-info-value">{kegiatan.periodePendaftaran}</span>

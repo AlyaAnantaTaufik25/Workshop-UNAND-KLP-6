@@ -33,7 +33,6 @@ class ReportsService {
       persentaseHadir: totalPendaftar ? Math.round((pesertaHadir / totalPendaftar) * 100) : 0,
       sertifikatTerbit: Number(counts.sertifikat_terbit),
       menungguTtd: Number(counts.menunggu_ttd),
-      perbaikanAktif: Number(counts.perbaikan_aktif),
       perJenis: Object.entries(byJenis).map(([jenis, jumlah]) => ({ jenis, jumlah })),
       kegiatanTerdekat: workshops
         .filter((w) => ['publik', 'berlangsung'].includes(w.status))
@@ -52,11 +51,9 @@ class ReportsService {
     const certificatesService = require('../certificates/certificates.service');
     const role = user.role;
     const workshops = (await workshopsService.list(user)).filter((w) => w.status !== 'draft');
-    const [summary, submissions, corrections, replacements] = await Promise.all([
+    const [summary, submissions] = await Promise.all([
       this.summary(user),
       certificatesService.listSubmissions(user),
-      ['humas', 'mitra'].includes(role) ? certificatesService.listCorrections(user) : [],
-      certificatesService.listReplacements(user),
     ]);
 
     const count = (list, fn) => list.filter(fn).length;
@@ -76,9 +73,6 @@ class ReportsService {
       .filter((w) => w.menungguVerifikasi > 0)
       .sort((a, b) => b.menungguVerifikasi - a.menungguVerifikasi)
       .map((w) => ({ id: w.id, nama: w.nama, jumlah: w.menungguVerifikasi, tanggal: w.tanggal }));
-    const perbaikanAktif = corrections
-      .filter((c) => ['menunggu', 'diproses'].includes(c.status))
-      .map((c) => ({ id: c.dbId, nama: c.namaPeserta, kegiatan: c.namaKegiatan, status: c.status, tanggal: c.tanggalPengajuan }));
     const belumDiajukan = workshops
       .filter((w) => w.status === 'selesai' && !w.statusSertifikat && w.hadir > 0)
       .map((w) => ({ id: w.id, nama: w.nama, hadir: w.hadir, tanggal: w.tanggal }));
@@ -86,9 +80,6 @@ class ReportsService {
       .filter((s) => (role === 'mitra' && s.status === 'menunggu-mitra') || (role === 'rektor' && s.status === 'menunggu-rektor')
         || (role === 'sekretariat' && ['menunggu-sekretariat', 'siap-dikirim'].includes(s.status)))
       .map((s) => ({ id: s.id, nama: s.namaKegiatan, jumlah: s.jumlahSertifikat, tanggal: s.tanggalPengajuan }));
-    const penggantiTertunda = replacements
-      .filter((r) => r.status === 'sedang-diproses')
-      .map((r) => ({ id: r.id, nama: r.namaPeserta, kegiatan: r.namaKegiatan, tanggal: r.tanggalPengajuan }));
 
     // Tren bulanan berdasarkan tanggal kegiatan (6 bulan terakhir yang memiliki kegiatan)
     const perBulan = {};
@@ -117,10 +108,8 @@ class ReportsService {
       pipeline,
       tasks: {
         presensiMenunggu: { total: presensiMenunggu.reduce((a, x) => a + x.jumlah, 0), items: top(presensiMenunggu) },
-        perbaikanAktif: { total: perbaikanAktif.length, items: top(perbaikanAktif) },
         belumDiajukan: { total: belumDiajukan.length, items: top(belumDiajukan) },
         menungguTtdSaya: { total: menungguTtdSaya.length, items: top(menungguTtdSaya) },
-        penggantiTertunda: { total: penggantiTertunda.length, items: top(penggantiTertunda) },
       },
       trend,
       kehadiran,

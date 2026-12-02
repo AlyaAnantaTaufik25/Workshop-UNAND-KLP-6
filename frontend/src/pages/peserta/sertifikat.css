@@ -200,3 +200,15 @@
 }
 .cd-page .cd-head h2 { font-weight: 800; }
 .cd-page .cd-card h3 { font-weight: 700; }
+
+/* ── Daftar sertifikat ringkas: satu baris per sertifikat (tombol di kanan), tanpa ruang kosong ── */
+.peserta-certificate-title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.peserta-certificate-title h3 { margin: 0 !important; font-size: 14.5px; font-weight: 700; color: #14271c; }
+.peserta-certificate-details > p { margin: 5px 0 0; font-size: 12px; line-height: 1.5; }
+.peserta-certificate-details > p b { color: #2f3d35; font-weight: 600; }
+:root .peserta-certificate-row { padding: 14px 18px !important; gap: 14px; }
+:root .peserta-certificate-row .peserta-certificate-icon { width: 42px; height: 42px; border-radius: 11px; }
+@media (min-width: 761px) {
+  :root .peserta-certificate-row { flex-wrap: nowrap; align-items: center; }
+  .peserta-certificate-row > .peserta-certificate-actions { flex-basis: auto; flex-shrink: 0; padding-top: 0; margin-top: 0; border-top: 0; }
+}

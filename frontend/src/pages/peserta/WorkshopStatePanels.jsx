@@ -3,7 +3,7 @@ import QrScanner from '../../components/QrScanner';
 import { workshopsApi } from '../../api';
 import { AlertCircle, CalendarPlus, Check, CheckCircle2, ClipboardCheck, Clock3, FileImage, LoaderCircle, LockKeyhole, MapPin, QrCode, Upload, Users, XCircle } from 'lucide-react';
 import { Status } from './components';
-import { attendanceStates, getRegistrationAvailability, registrationStates } from './workshopStates';
+import { attendanceStates, getRegistrationAvailability, isProofAfterEvent, registrationStates } from './workshopStates';
 
 export function StateMessage({ state, title, children }) {
   const Icon = state.tone === 'red' ? AlertCircle : state.tone === 'amber' ? Clock3 : state.tone === 'green' ? CheckCircle2 : LockKeyhole;
@@ -56,7 +56,12 @@ export function AttendancePanel({ workshop, state: stateKey, attendance, onSubmi
   const ref = node => { mounted.current = Boolean(node); };
   const state = attendanceStates[feedbackState || stateKey];
   const online = workshop.mode === 'online';
-  const canSubmit = state.canSubmit && workshop.attendanceState === 'open';
+  // Kegiatan online sudah selesai → absensi hanya dengan unggah bukti kehadiran
+  const afterEvent = isProofAfterEvent(workshop);
+  const batasBukti = afterEvent && workshop.buktiOnline?.batas
+    ? new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).format(new Date(workshop.buktiOnline.batas)) + ' WIB'
+    : '';
+  const canSubmit = state.canSubmit && (workshop.attendanceState === 'open' || afterEvent);
 
   const checkLocation = () => {
     setError('');
@@ -89,7 +94,7 @@ export function AttendancePanel({ workshop, state: stateKey, attendance, onSubmi
     setFile(selected);
   };
 
-  const useUpload = online && onlineMethod === 'upload';
+  const useUpload = online && (afterEvent || onlineMethod === 'upload');
   const ready = agreed && (useUpload ? Boolean(file) : online ? Boolean(code.trim()) : Boolean(code.trim() && location));
   const submit = async event => {
     event.preventDefault();
@@ -116,13 +121,13 @@ export function AttendancePanel({ workshop, state: stateKey, attendance, onSubmi
     {stateKey === 'present' && <div className="peserta-attendance-success"><CheckCircle2 size={19} /><span>Kehadiran sesi ini telah memenuhi validasi panitia.</span></div>}
     {state.canSubmit && !canSubmit && <p className="peserta-registration-note">Sesi sudah ditutup. Hubungi panitia untuk perbaikan presensi.</p>}
     {canSubmit && <form className="peserta-attendance-form" onSubmit={submit} aria-busy={submitting}>
-      <div className="peserta-method-heading">{useUpload ? <Upload size={19} /> : <QrCode size={19} />}<div><strong>{useUpload ? 'Unggah bukti kehadiran' : online ? 'Kode presensi dari panitia' : 'Kode QR & verifikasi lokasi'}</strong><p>{useUpload ? 'Lampirkan tangkapan layar sesi dengan nama Anda terlihat. Panitia akan memverifikasi.' : online ? 'Panitia menampilkan QR / kode di layar Zoom saat absensi dibuka. Masukkan kodenya atau pindai QR — langsung tercatat hadir.' : 'Masukkan kode dari QR panitia dan sertakan lokasi Anda saat ini.'}</p></div></div>
-      {online && <div className="peserta-method-switch" role="tablist" aria-label="Cara presensi online"><button type="button" role="tab" aria-selected={!useUpload} className={!useUpload ? 'is-active' : ''} onClick={() => { setOnlineMethod('kode'); setError(''); }}>Kode dari panitia</button><button type="button" role="tab" aria-selected={useUpload} className={useUpload ? 'is-active' : ''} onClick={() => { setOnlineMethod('upload'); setError(''); }}>Unggah bukti (cadangan)</button></div>}
+      <div className="peserta-method-heading">{useUpload ? <Upload size={19} /> : <QrCode size={19} />}<div><strong>{afterEvent ? 'Kegiatan selesai — isi absensi' : useUpload ? 'Unggah bukti kehadiran' : online ? 'Kode presensi dari panitia' : 'Kode QR & verifikasi lokasi'}</strong><p>{afterEvent ? `Unggah bukti kehadiran Anda, mis. tangkapan layar Zoom/Meet dengan nama Anda terlihat. Bukti diperiksa Humas & Mitra penyelenggara. Batas pengiriman: ${batasBukti}.` : useUpload ? 'Lampirkan tangkapan layar sesi dengan nama Anda terlihat. Panitia akan memverifikasi.' : online ? 'Panitia menampilkan QR / kode di layar Zoom saat absensi dibuka. Masukkan kodenya atau pindai QR — langsung tercatat hadir.' : 'Masukkan kode dari QR panitia dan sertakan lokasi Anda saat ini.'}</p></div></div>
+      {online && !afterEvent && <div className="peserta-method-switch" role="tablist" aria-label="Cara presensi online"><button type="button" role="tab" aria-selected={!useUpload} className={!useUpload ? 'is-active' : ''} onClick={() => { setOnlineMethod('kode'); setError(''); }}>Kode dari panitia</button><button type="button" role="tab" aria-selected={useUpload} className={useUpload ? 'is-active' : ''} onClick={() => { setOnlineMethod('upload'); setError(''); }}>Unggah bukti (cadangan)</button></div>}
       {useUpload ? <label className="peserta-upload"><Upload size={26} /><strong>{file ? file.name : 'Pilih bukti kehadiran'}</strong><span>{file ? `${(file.size / 1024).toFixed(0)} KB · Klik untuk mengganti` : 'JPG, PNG, atau PDF · Maksimal 2 MB'}</span><input type="file" aria-label="Bukti kehadiran" accept="image/jpeg,image/png,application/pdf" onChange={selectFile} disabled={submitting} /></label>
         : <>{scanning && <QrScanner onResult={onScan} onClose={() => setScanning(false)} />}<label className="peserta-field"><span>Kode presensi dari panitia</span><span className="peserta-code-row"><input value={code} onChange={event => { setCode(event.target.value); setFeedbackState(null); }} placeholder="Pindai QR atau ketik kode sesi" autoComplete="off" maxLength={128} required disabled={submitting} /><button type="button" className="peserta-button peserta-button--secondary" onClick={() => setScanning(v => !v)} disabled={submitting}><QrCode size={16} />{scanning ? 'Tutup Kamera' : 'Pindai QR'}</button></span>{initialCode && code === initialCode && <small className="peserta-field-note">Kode terisi dari QR panitia.</small>}</label>{!online && <div className={`peserta-location-check${location ? ' is-ready' : ''}`}><MapPin size={21} /><div><strong>{location ? 'Lokasi berhasil diperoleh' : 'Sertakan lokasi saat ini'}</strong><p>{location ? 'Koordinat akan disertakan untuk diperiksa panitia.' : 'Aktifkan GPS dan izinkan akses lokasi browser.'}</p></div><button type="button" className="peserta-button peserta-button--secondary" onClick={checkLocation} disabled={locating || submitting}>{locating ? <LoaderCircle className="peserta-spin" size={16} /> : <MapPin size={16} />}{locating ? 'Mencari…' : location ? 'Periksa Ulang' : 'Periksa Lokasi'}</button></div>}</>}
       <label className="peserta-checkbox"><input type="checkbox" checked={agreed} onChange={event => setAgreed(event.target.checked)} disabled={submitting} /><span>Saya menyatakan benar-benar mengikuti sesi kegiatan ini.</span></label>
       {error && <p className="peserta-inline-error" role="alert"><AlertCircle size={17} />{error}</p>}
-      <button className="peserta-button" type="submit" disabled={!ready || submitting}>{submitting ? <LoaderCircle size={17} className="peserta-spin" /> : <Check size={17} />}{submitting ? 'Mengirim Presensi…' : stateKey === 'rejected' ? 'Kirim Ulang Presensi' : 'Kirim Presensi'}</button>
+      <button className="peserta-button" type="submit" disabled={!ready || submitting}>{submitting ? <LoaderCircle size={17} className="peserta-spin" /> : <Check size={17} />}{submitting ? 'Mengirim…' : stateKey === 'rejected' ? (afterEvent ? 'Kirim Ulang Bukti' : 'Kirim Ulang Presensi') : afterEvent ? 'Kirim Absensi' : 'Kirim Presensi'}</button>
     </form>}
   </section>;
 }

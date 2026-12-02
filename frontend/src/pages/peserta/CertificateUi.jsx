@@ -47,15 +47,8 @@ export function useCertificateDownload() {
     setDownloadingId(certificate.id);
     setError('');
     try {
-      try {
-        // PDF resmi dibuat server (dengan QR verifikasi & kode keaslian)
-        await certificatePdfApi.download(certificate.id, certificate.number);
-      } catch (err) {
-        if (err?.status !== 404) throw err;
-        // Versi dokumen pengganti belum punya PDF server → buat di browser
-        const { downloadCertificatePdf } = await import('./certificatePdf');
-        await downloadCertificatePdf(certificate);
-      }
+      // PDF resmi dibuat server (dengan QR verifikasi & kode keaslian)
+      await certificatePdfApi.download(certificate.id, certificate.number);
       notify('Unduhan sertifikat PDF dimulai.');
     } catch {
       setError('Sertifikat belum berhasil diunduh. Periksa koneksi, lalu coba lagi.');

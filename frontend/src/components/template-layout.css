@@ -1,0 +1,64 @@
+/* Editor tata letak isian template sertifikat */
+.tle { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 16px; align-items: start; }
+@media (max-width: 900px) { .tle { grid-template-columns: 1fr; } }
+.tle-stage-wrap { display: grid; gap: 8px; min-width: 0; }
+.tle-stage {
+  position: relative; width: 100%; overflow: hidden; border-radius: 10px; background: #fff;
+  box-shadow: 0 10px 28px -16px rgba(16, 41, 27, .45), 0 0 0 1px rgba(20, 83, 45, .12); touch-action: none; user-select: none;
+}
+.tle-stage.is-loading { aspect-ratio: 842 / 595; display: grid; place-items: center; }
+.tle-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.tle-loading { position: relative; font-size: 13px; color: #55625b; }
+.tle-chip {
+  position: absolute; transform: translate(-50%, -50%); padding: 0; margin: 0; border: 1.5px dashed rgba(20, 83, 45, .55);
+  border-radius: 4px; background: rgba(237, 247, 239, .35); cursor: grab; line-height: 1; color: #10291b; white-space: nowrap;
+}
+.tle-chip:hover { background: rgba(237, 247, 239, .6); }
+.tle-chip.is-active { border: 2px solid #d4a017; background: rgba(255, 248, 220, .55); z-index: 2; }
+.tle-chip:active { cursor: grabbing; }
+.tle-chip:focus-visible { outline: 2px solid #14532d; outline-offset: 2px; }
+.tle-text { display: block; padding: 1px 3px; }
+.tle-qr { display: grid; place-items: center; color: #0f3d24; background: rgba(255, 255, 255, .8); }
+.tle-ttd { display: grid; place-items: center; align-content: center; gap: 4px; color: #33433a; font-weight: 600; text-align: center; white-space: normal; }
+.tle-help { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 12px; color: #55625b; }
+
+.tle-panel {
+  display: grid; gap: 12px; padding: 14px; border-radius: 14px; background: rgba(255, 255, 255, .7);
+  border: 1px solid rgba(20, 83, 45, .1);
+}
+.tle-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.tle-list li { display: flex; align-items: center; gap: 6px; border-radius: 9px; }
+.tle-list li.is-active { background: rgba(20, 83, 45, .08); }
+.tle-list-name { flex: 1; text-align: left; border: 0; background: none; padding: 7px 8px; font: inherit; font-size: 13px; color: #1f2a24; cursor: pointer; border-radius: 9px; }
+.tle-list li.is-active .tle-list-name { font-weight: 700; color: #14532d; }
+.tle-eye { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: #14532d; cursor: pointer; }
+.tle-eye[aria-pressed="false"] { color: #8a968f; }
+.tle-eye:hover { background: rgba(20, 83, 45, .08); }
+.tle-size { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid rgba(20, 83, 45, .1); font-size: 12.5px; font-weight: 600; color: #1f2a24; }
+.tle-size input { width: 100%; accent-color: #14532d; }
+.tle-size small { font-weight: 500; color: #55625b; }
+.tle-reset { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; border-radius: 9px; border: 1px solid #d5ddd8; background: #fff; font: inherit; font-size: 12.5px; font-weight: 600; color: #1f2a24; cursor: pointer; }
+.tle-reset:hover:not(:disabled) { background: #f4f7f5; }
+.tle-note { margin: 0; font-size: 11.5px; line-height: 1.5; color: #55625b; }
+.tle-empty, .tle-error { margin: 0; padding: 16px; border-radius: 12px; font-size: 13px; }
+.tle-empty { background: rgba(237, 247, 239, .6); color: #3f4b45; border: 1px dashed rgba(20, 83, 45, .25); }
+.tle-error { background: #fff0ef; color: #a82e32; }
+
+/* Kotak isian lebih bersih: transparan, garis tipis; peringatan bila bertumpuk / menimpa desain */
+.tle-chip { border: 1px dashed rgba(20, 83, 45, .4); background: transparent; }
+.tle-chip:hover { background: rgba(255, 255, 255, .35); border-color: rgba(20, 83, 45, .7); }
+.tle-chip.is-warn { border: 1.5px dashed #d97706; background: rgba(254, 243, 199, .35); }
+.tle-chip.is-active { border: 2px solid #d4a017; background: rgba(255, 248, 220, .45); }
+.tle-chip.is-active.is-warn { border-color: #d97706; }
+.tle-qr { background: rgba(255, 255, 255, .55); }
+.tle-guide { position: absolute; top: 0; bottom: 0; left: 50%; width: 0; border-left: 1px dashed #d4a017; pointer-events: none; z-index: 1; }
+.tle-notice { margin: 0; padding: 9px 11px; border-radius: 10px; background: rgba(237, 247, 239, .9); color: #14532d; font-size: 12px; line-height: 1.5; }
+.tle-warn { display: flex; gap: 8px; padding: 10px 11px; border-radius: 10px; background: #fff7e6; border: 1px solid #f5d9a4; color: #7a4b05; font-size: 12px; line-height: 1.5; }
+.tle-warn > svg { flex: none; margin-top: 2px; color: #d97706; }
+.tle-warn ul { margin: 4px 0; padding-left: 16px; }
+.tle-warn li button { border: 0; padding: 0; background: none; font: inherit; font-weight: 700; color: inherit; text-decoration: underline; cursor: pointer; }
+.tle-warn small { color: #8a5a10; }
+.tle-list li.is-warn .tle-list-name { color: #a15c07; }
+.tle-list-name svg { margin-left: 6px; vertical-align: -1px; color: #d97706; }
+.tle-link { justify-self: start; border: 0; padding: 0; background: none; font: inherit; font-size: 12px; font-weight: 600; color: #14532d; text-decoration: underline; cursor: pointer; }
+.tle-reset--plain { border-color: transparent; background: transparent; color: #55625b; }

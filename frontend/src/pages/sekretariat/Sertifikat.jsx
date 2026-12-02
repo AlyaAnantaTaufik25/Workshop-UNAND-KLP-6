@@ -13,15 +13,14 @@ export default function Sertifikat() {
   const navigate = useNavigate();
   const [search, setSearch]                 = useUrlState('q');
   const [filterJenis, setFilterJenis]       = useUrlState('jenis');
-  const [filterKegiatan, setFilterKegiatan] = useUrlState('kegiatan');
   const [filterStatus, setFilterStatus]     = useUrlState('status');
 
   const filteredSert = sertifikatData.filter(s => {
-    const matchSearch = s.namaKegiatan.toLowerCase().includes(search.toLowerCase());
+    const q = search.trim().toLowerCase();
+    const matchSearch = !q || s.namaKegiatan.toLowerCase().includes(q) || String(s.mitra || '').toLowerCase().includes(q);
     const matchJenis  = filterJenis  ? s.jenis === filterJenis : true;
-    const matchKegiatan = filterKegiatan ? String(s.id) === String(filterKegiatan) : true;
     const matchStatus = filterStatus ? s.statusTandaTangan === filterStatus : true;
-    return matchSearch && matchJenis && matchKegiatan && matchStatus;
+    return matchSearch && matchJenis && matchStatus;
   });
   // Paginasi tabel
   const { pageItems: pg_filteredSert, pager: pager_filteredSert } = usePagination(filteredSert, 10);
@@ -46,14 +45,7 @@ export default function Sertifikat() {
         </div>
         <Select className="filter-select" value={filterJenis} onChange={e => setFilterJenis(e.target.value)}>
           <option value="">Semua jenis</option>
-          <option value="Workshop">Workshop</option>
-          <option value="Seminar">Seminar</option>
-        </Select>
-        <Select className="filter-select" value={filterKegiatan} onChange={e => setFilterKegiatan(e.target.value)}>
-          <option value="">Semua kegiatan</option>
-          {sertifikatData.map(s => (
-            <option key={s.id} value={s.id}>{s.namaKegiatan}</option>
-          ))}
+          {[...new Set(sertifikatData.map(s => s.jenis).filter(Boolean))].sort().map(j => <option key={j} value={j}>{j}</option>)}
         </Select>
         <Select className="filter-select" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
           <option value="">Semua status</option>

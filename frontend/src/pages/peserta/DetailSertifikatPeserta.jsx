@@ -62,7 +62,7 @@ export default function DetailSertifikatPeserta() {
           <p className="cd-preview-note">Pratinjau. Dokumen resmi (dengan tanda tangan elektronik & kode QR) tersedia lewat tombol <b>Unduh PDF</b>.</p>
         </section>
 
-        {/* Kanan: data, verifikasi, perbaikan */}
+        {/* Kanan: data & verifikasi */}
         <aside className="cd-side">
           <section className="cd-card">
             <h3>Data sertifikat</h3>

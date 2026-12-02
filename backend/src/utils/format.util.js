@@ -121,7 +121,31 @@ function workshopDays(start, end, tanggalList = null) {
   return days;
 }
 
+/** Lama jendela unggah bukti kehadiran setelah kegiatan online selesai */
+const BATAS_BUKTI_ONLINE_HARI = 3;
+
+/**
+ * Kegiatan ONLINE yang sudah selesai: peserta langsung dapat mengisi absensi dengan
+ * mengunggah bukti kehadiran (diverifikasi Humas / Mitra) hingga BATAS_BUKTI_ONLINE_HARI hari.
+ * Selesai = jam selesai di hari terakhir sudah lewat (WIB) atau panitia menandai selesai.
+ * Hasil: { dibuka, tanggal (hari presensi yang dicatat), mulai, batas } — waktu dalam ISO.
+ */
+function onlineProofWindow(row, now = new Date()) {
+  const tutup = { dibuka: false, tanggal: null, mulai: null, batas: null };
+  if (!row || row.mode !== 'online' || ['draft', 'dibatalkan'].includes(row.status)) return tutup;
+  const days = workshopDays(row.tanggal_mulai, row.tanggal_selesai, row.tanggal_list);
+  const last = days[days.length - 1];
+  if (!last) return tutup;
+  const jam = hhmm(row.waktu_selesai) || '23:59';
+  const akhir = new Date(`${last}T${jam}:00+07:00`);
+  const batas = new Date(akhir.getTime() + BATAS_BUKTI_ONLINE_HARI * 86400000);
+  const selesai = row.status === 'selesai' || now >= akhir;
+  return { dibuka: selesai && now <= batas, tanggal: last, mulai: akhir.toISOString(), batas: batas.toISOString() };
+}
+
 module.exports = {
+  BATAS_BUKTI_ONLINE_HARI,
+  onlineProofWindow,
   BULAN,
   workshopDays,
   toISODate,

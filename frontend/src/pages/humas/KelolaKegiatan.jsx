@@ -144,7 +144,7 @@ export default function KelolaKegiatan() {
                         {k.nama}
                       </span>
                       <div className="ui-cell-muted" style={{ marginTop: 3 }}>
-                        {k.jenis} · {k.jenisPelaksanaan} · {k.lokasi}
+                        {k.jenis} · {k.jenisPelaksanaan}{k.mode !== 'online' && k.lokasi ? ` · ${k.lokasi}` : ''}
                       </div>
                     </td>
                     <td className="ui-nowrap">{k.tanggal}</td>

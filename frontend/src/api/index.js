@@ -78,6 +78,10 @@ export const certificatesApi = {
   updateTemplate: (id, data) => client.put(`/certificates/templates/${id}`, data),
   deleteTemplate: id => client.delete(`/certificates/templates/${id}`),
   templateFile: id => client.get(`/certificates/templates/${id}/file`),
+  /** Pratinjau PDF dari server (Blob): template tersimpan, draf form, atau pengajuan */
+  templatePreview: id => client.get(`/certificates/templates/${id}/preview`, { responseType: 'blob' }),
+  templatePreviewDraft: data => client.post('/certificates/templates/preview', data, { responseType: 'blob' }),
+  submissionPreview: (id, params) => client.get(`/certificates/submissions/${id}/preview`, { params, responseType: 'blob' }),
 
   submissions: () => client.get('/certificates/submissions'),
   submission: id => client.get(`/certificates/submissions/${id}`),

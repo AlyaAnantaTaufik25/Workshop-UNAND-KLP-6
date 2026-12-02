@@ -1,7 +1,7 @@
 import AvatarFace from '../../components/Avatar';
 import { useState, useRef, useEffect, Suspense } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { CalendarDays, ClipboardCheck, Award, Bell, LayoutDashboard, ShieldCheck } from 'lucide-react';
+import { CalendarDays, Award, Bell, LayoutDashboard, ShieldCheck } from 'lucide-react';
 import './sekretariat.css';
 import { usePortalData } from '../../context/PortalData';
 import useNotifications from '../../hooks/useNotifications';
@@ -14,12 +14,9 @@ import NotifSoundToggle from '../../components/NotifSoundToggle';
 import TopbarClock from '../../components/TopbarClock';
 
 const SECTIONS = [
-  { items: [{ to: '/sekretariat/dashboard', label: 'Dashboard', icon: LayoutDashboard }] },
-  { title: 'Kegiatan', items: [
+  { items: [
+    { to: '/sekretariat/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/sekretariat/kegiatan', label: 'Kegiatan', icon: CalendarDays },
-    { to: '/sekretariat/presensi', label: 'Presensi', icon: ClipboardCheck },
-  ] },
-  { title: 'Sertifikat', items: [
     { to: '/sekretariat/sertifikat', label: 'Sertifikat', icon: Award, match: ['/sekretariat/sertifikat'] },
     { to: '/sekretariat/log-audit', label: 'Log Audit', icon: ShieldCheck },
   ] },
@@ -31,7 +28,6 @@ const pageTitles = {
   '/sekretariat/log-audit':            'Log Audit',
   '/sekretariat/dashboard':            'Dashboard',
   '/sekretariat/kegiatan':             'Kegiatan',
-  '/sekretariat/presensi':             'Presensi',
   '/sekretariat/sertifikat':           'Sertifikat',
   '/sekretariat/profil':               'Profil',
 };

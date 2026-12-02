@@ -64,6 +64,12 @@ class AttendanceRepository {
     const [rows] = await this.db.query('SELECT id FROM attendance_tokens WHERE workshop_id = ? AND expires_at > NOW() LIMIT 1', [workshopId]);
     return rows.length > 0;
   }
+
+  /** Peserta sudah hadir / menunggu verifikasi pada salah satu hari kegiatan */
+  async hasValidAttendance(registrationId) {
+    const [rows] = await this.db.query("SELECT 1 FROM attendances WHERE registration_id = ? AND status IN ('hadir', 'pending') LIMIT 1", [registrationId]);
+    return rows.length > 0;
+  }
 }
 
 module.exports = new AttendanceRepository();

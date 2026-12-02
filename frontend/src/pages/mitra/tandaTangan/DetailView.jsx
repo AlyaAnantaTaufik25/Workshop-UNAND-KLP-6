@@ -5,19 +5,14 @@ import {
   Clock,
   ShieldCheck,
 } from 'lucide-react';
-import UnandLogo from '../../../components/UnandLogo';
+import SubmissionPdfPreview from '../../../components/SubmissionPdfPreview';
+import '../../../components/feedback.css';
 import { statusConfig } from './shared';
 import '../mitra-static.css';
 
 /** Tampilan dipisah dari TandaTanganMitra.jsx */
-export default function DetailView({ handlePratinjauPDF, setSignPinError, setSignPin, currentMitra, setSignPage, setTool, setViewMode, selectedItem, setStampImg }) {
+export default function DetailView({ handlePratinjauPDF, setSignPinError, setSignPin, setSignPage, setTool, setViewMode, selectedItem, setStampImg }) {
   const cfg = statusConfig[selectedItem.statusTandaTangan] ?? statusConfig['menunggu-ttd'];
-  const isSignedMitra =
-    selectedItem.statusTandaTangan === 'diterbitkan' ||
-    selectedItem.statusTandaTangan === 'sudah-ditandatangani' ||
-    ['menunggu-sekretariat', 'menunggu-rektor', 'siap-dikirim'].includes(selectedItem.statusTandaTangan) ||
-    selectedItem.statusTandaTangan === 'selesai';
-
   return (
     <div className="mitra-stack">
       {/* Back Button */}
@@ -48,84 +43,17 @@ export default function DetailView({ handlePratinjauPDF, setSignPinError, setSig
         <div className="mitra-profil-container ix-cb120a0" >
           <div className="ix-d386188">
             <h3 className="ix-6e08798">
-              Pratinjau Ilustrasi Sertifikat
+              Pratinjau Sertifikat
             </h3>
             <span className="ix-e9e7311">
-              Format Baku Resmi UNAND
+              Sesuai template kegiatan
             </span>
           </div>
 
-          <div className="cert-preview-wrapper ix-9664601" >
-            <div className="cert-preview-box">
-              <div className="cert-logo-row">
-                <UnandLogo />
-                <div>
-                  <div className="ix-72341e8">
-                    UNIVERSITAS ANDALAS
-                  </div>
-                  <div className="ix-3353a72">
-                    Mitra Kerja Sama: {selectedItem.mitra}
-                  </div>
-                </div>
-              </div>
-
-              <div className="cert-divider" />
-              <div className="cert-label-sertifikat">SERTIFIKAT</div>
-              <div className="cert-diberikan">Diberikan kepada</div>
-              <div className="cert-nama">{selectedItem.penerimaContoh || 'Nama Peserta'}</div>
-              <div className="cert-atas">atas partisipasinya dalam</div>
-              <div className="cert-kegiatan">{selectedItem.namaKegiatan}</div>
-              <div className="cert-tanggal">Padang, {selectedItem.tanggalKegiatan}</div>
-
-              {/* Area Tanda Tangan */}
-              <div className="cert-ttd-row ix-51b6c18" >
-                {/* TTD Rektor */}
-                <div className="cert-ttd">
-                  <div className="cert-ttd-line" />
-                  <div className="cert-ttd-title">Rektor UNAND</div>
-                  <div className="cert-ttd-sub ix-38cb2e1" >
-                    {selectedItem.perluRektor
-                      ? selectedItem.statusTandaTangan === 'diterbitkan' || selectedItem.statusTandaTangan === 'selesai'
-                        ? '✓ TTD Rektor Sah'
-                        : 'Menunggu TTD Rektor'
-                      : 'Tidak Diperlukan'}
-                  </div>
-                </div>
-
-                {/* TTD Mitra */}
-                <div className="cert-ttd">
-                  <div
-                    style={{
-                      padding: '4px 8px',
-                      borderRadius: 4,
-                      marginBottom: 4,
-                      background: isSignedMitra ? '#DCFCE7' : '#FEF3C7',
-                      border: isSignedMitra ? '1px solid #86EFAC' : '1px dashed #F59E0B',
-                      fontSize: 11,
-                      fontWeight: 700,
-                      color: isSignedMitra ? '#15803d' : '#B45309',
-                    }}
-                  >
-                    {isSignedMitra ? '✓ TTD MITRA TERVERIFIKASI' : 'AREA TANDA TANGAN MITRA'}
-                  </div>
-                  {(selectedItem.signatureImg || selectedItem.mitraSignature) && (
-                    <div style={{ position: 'relative', height: 56, display: 'flex', justifyContent: 'center' }}>
-                      {selectedItem.mitraStamp && <img src={selectedItem.mitraStamp} alt="Stempel mitra" style={{ position: 'absolute', height: 64, top: -4, left: '50%', transform: 'translateX(-75%)', opacity: 0.85 }} />}
-                      <img src={selectedItem.signatureImg || selectedItem.mitraSignature} alt="Tanda tangan mitra" style={{ position: 'relative', height: 56, maxWidth: '100%', objectFit: 'contain' }} />
-                    </div>
-                  )}
-                  <div className="cert-ttd-line" />
-                  <div className="cert-ttd-title">{currentMitra.nama}</div>
-                  <div className="cert-ttd-sub ix-38cb2e1" >
-                    {isSignedMitra ? selectedItem.waktuTtdMitra || 'Tanda Tangan Sah' : 'Perwakilan Mitra (Menunggu TTD)'}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <SubmissionPdfPreview submissionId={selectedItem.id} refreshKey={selectedItem.statusTandaTangan} />
 
           <p className="ix-cd6319f">
-            Pratinjau ilustrasi sertifikat · Contoh peserta: <strong>{selectedItem.penerimaContoh || '-'}</strong>
+            Pratinjau sertifikat · Contoh peserta: <strong>{selectedItem.penerimaContoh || '-'}</strong>
           </p>
         </div>
 

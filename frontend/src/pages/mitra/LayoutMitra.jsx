@@ -1,7 +1,7 @@
 import AvatarFace from '../../components/Avatar';
 import { useState, useRef, useEffect, Suspense } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { Briefcase, Users, FileText, Award, Pencil, BarChart3, Bell } from 'lucide-react';
+import { Briefcase, FileText, Award, Pencil, BarChart3, Bell } from 'lucide-react';
 import './mitra.css';
 import { usePortalData } from '../../context/PortalData';
 import useNotifications from '../../hooks/useNotifications';
@@ -16,7 +16,6 @@ import TopbarClock from '../../components/TopbarClock';
 const SECTIONS = [
   { items: [
     { to: '/mitra/kegiatan-kerja-sama', label: 'Kegiatan Kerja Sama', icon: Briefcase },
-    { to: '/mitra/peserta', label: 'Peserta', icon: Users },
   ] },
   { title: 'Sertifikat', items: [
     { to: '/mitra/template-sertifikat', label: 'Template', icon: FileText },
@@ -28,7 +27,6 @@ const SECTIONS = [
 
 const pageTitles = {
   '/mitra/kegiatan-kerja-sama':  'Kegiatan Kerja Sama',
-  '/mitra/peserta':              'Peserta',
   '/mitra/template-sertifikat':  'Template Sertifikat',
   '/mitra/tanda-tangan':         'Tanda Tangan',
   '/mitra/laporan':              'Laporan',
