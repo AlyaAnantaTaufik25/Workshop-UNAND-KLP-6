@@ -13,6 +13,8 @@ function serialize(p) {
     bidangUsaha: p.bidang_usaha || '',
     alamat: p.alamat || '',
     kegiatanTerkait: p.kegiatan ? p.kegiatan.split('\n') : [],
+    // Mitra hanya dapat dipilih sebagai penyelenggara bila punya akun mitra aktif (yang mengelola & menyetujui)
+    jumlahAkunAktif: Number(p.akun_aktif || 0),
   };
 }
 

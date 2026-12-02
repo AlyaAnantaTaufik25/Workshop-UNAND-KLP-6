@@ -304,6 +304,8 @@ export function SertBadge({ status }) {
     'menunggu-mitra': ['dash-badge--warning', 'Menunggu Mitra'],
     'menunggu-ttd': ['dash-badge--warning', 'Menunggu TTE'],
     'menunggu-sekretariat': ['dash-badge--info', 'Di Sekretariat'],
+    'ditolak-sekretariat': ['dash-badge--warning', 'Ditolak Sekretariat'],
+    draf: ['', 'Belum Diajukan'],
     'menunggu-rektor': ['dash-badge--serious', 'Menunggu Rektor'],
     'siap-dikirim': ['dash-badge--info', 'Siap Dikirim'],
     diterbitkan: ['dash-badge--good', 'Terkirim'],

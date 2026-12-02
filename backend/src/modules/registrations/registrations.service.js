@@ -5,6 +5,7 @@ const workshopsService = require('../workshops/workshops.service');
 const { serializeParticipant } = require('../workshops/workshops.serializer');
 const { notFound, forbidden, conflict, unprocessable } = require('../../utils/http.util');
 const { fillSeats, notifyPromoted } = require('./seats');
+const { cancelDeadline } = require('../../utils/format.util');
 
 /**
  * Business Logic Layer untuk modul registrations
@@ -59,6 +60,13 @@ class RegistrationsService {
     if (!reg) throw notFound('Pendaftaran tidak ditemukan');
     if (user.role === 'peserta' && reg.user_id !== user.id) throw forbidden('Pendaftaran ini bukan milik Anda');
     if (!['terdaftar', 'waiting'].includes(reg.status)) throw unprocessable('Pendaftaran tidak dapat dibatalkan');
+    // Kursi terkonfirmasi tidak bisa dibatalkan peserta mulai H-24 jam (link pertemuan online sudah dibagikan)
+    if (user.role === 'peserta' && reg.status === 'terdaftar') {
+      const batas = cancelDeadline(await workshopsService.getRow(reg.workshop_id, user));
+      if (batas && Date.now() >= batas.getTime()) {
+        throw unprocessable('Pendaftaran tidak dapat dibatalkan lagi karena kegiatan dimulai kurang dari 24 jam');
+      }
+    }
 
     const seats = await this.repository.transaction(async (conn) => {
       // Kunci kegiatan dulu, lalu pastikan status belum berubah oleh permintaan lain

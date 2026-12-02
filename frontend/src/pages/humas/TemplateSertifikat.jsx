@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Search, Plus, Eye, Pencil, Trash2, Inbox } from 'lucide-react';
+import { Search, Plus, Eye, Pencil, Trash2, Inbox, Send } from 'lucide-react';
 import useApi from '../../hooks/useApi';
 import { certificatesApi, workshopsApi } from '../../api';
 import { PageLoader, ErrorNotice } from '../../components/RequireRole';
@@ -10,6 +10,21 @@ import PdfPreviewModal from '../../components/PdfPreviewModal';
 import '../../components/template-form.css';
 import Select from '../../components/Select';
 import useUrlState from '../../hooks/useUrlState';
+
+// Status pengajuan template kegiatan UNAND ke Sekretariat Rektor → Rektor
+const pengajuanConfig = {
+  draf:                   { label: 'Belum diajukan',         className: 'humas-badge humas-badge-draft' },
+  'menunggu-sekretariat': { label: 'Diperiksa Sekretariat',  className: 'humas-badge humas-badge-berlangsung' },
+  'ditolak-sekretariat':  { label: 'Ditolak Sekretariat',    className: 'humas-badge humas-badge-ditolak' },
+  'menunggu-rektor':      { label: 'Menunggu TTD Rektor',    className: 'humas-badge humas-badge-berlangsung' },
+  'siap-dikirim':         { label: 'Ditandatangani Rektor',  className: 'humas-badge humas-badge-publik' },
+  diterbitkan:            { label: 'Terkirim ke peserta',    className: 'humas-badge humas-badge-selesai' },
+};
+const BISA_DIAJUKAN = ['draf', 'ditolak-sekretariat'];
+
+/** Template boleh diajukan: kegiatan UNAND saja, sudah dipilih, dan belum/ditolak diajukan */
+const bisaAjukan = t => Boolean(t.workshopId) && !t.kegiatanMitra
+  && (!t.pengajuan || BISA_DIAJUKAN.includes(t.pengajuan.status));
 
 const statusConfig = {
   'dapat-dipakai': { label: 'Dapat dipakai',  className: 'humas-badge humas-badge-publik' },
@@ -63,6 +78,18 @@ export default function TemplateSertifikat() {
     await reload();
   };
 
+  const handleAjukan = async (t) => {
+    const ulang = t.pengajuan?.status === 'ditolak-sekretariat';
+    const ok = await dialog.confirm({
+      title: ulang ? 'Ajukan ulang template?' : 'Ajukan template ke Sekretariat Rektor?',
+      message: `Template "${t.nama}" untuk kegiatan "${t.kegiatanTerkait}" akan diperiksa Sekretariat Rektor. `
+        + 'Bila diterima, sertifikat diteruskan ke Rektor untuk ditandatangani. Selama diperiksa, template tidak dapat diedit.',
+      confirmText: ulang ? 'Ajukan Ulang' : 'Ajukan',
+    });
+    if (!ok) return;
+    if (await run(() => certificatesApi.ajukanTemplate(t.id))) toast('Template diajukan ke Sekretariat Rektor.');
+  };
+
   const handleHapus = async (id) => {
     if (await dialog.confirm({ title: 'Hapus template?', message: 'Template sertifikat ini akan dihapus permanen.', confirmText: 'Hapus Template', tone: 'danger' })) await run(() => certificatesApi.deleteTemplate(id));
   };
@@ -90,7 +117,7 @@ export default function TemplateSertifikat() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
           <div>
             <h2 className="humas-section-title">Template Sertifikat</h2>
-            <p className="humas-section-sub">Kelola template sertifikat sumber UNAND.</p>
+            <p className="humas-section-sub">Kelola template sertifikat sumber UNAND. Untuk kegiatan UNAND saja, pilih kegiatan terkait lalu ajukan ke Sekretariat Rektor untuk ditandatangani Rektor.</p>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 10 }}>
             <button className="humas-tambah-btn" onClick={() => setFormTarget({})}>
@@ -131,13 +158,14 @@ export default function TemplateSertifikat() {
                 <th>KEGIATAN TERKAIT</th>
                 <th>PENERBIT</th>
                 <th>STATUS PENGGUNAAN</th>
+                <th>PENGAJUAN</th>
                 <th>TINDAKAN</th>
               </tr>
             </thead>
             <tbody>
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="ui-empty-cell"><div className="ui-empty"><Inbox size={30} aria-hidden="true" /><div className="ui-empty-text">Belum ada template sertifikat.</div></div></td>
+                  <td colSpan={6} className="ui-empty-cell"><div className="ui-empty"><Inbox size={30} aria-hidden="true" /><div className="ui-empty-text">Belum ada template sertifikat.</div></div></td>
                 </tr>
               ) : (
                 pg_filtered.map(t => {
@@ -164,7 +192,33 @@ export default function TemplateSertifikat() {
                         <span className={cfg.className}>● {cfg.label}</span>
                       </td>
                       <td>
+                        {(() => {
+                          if (!t.workshopId) return <span style={{ fontSize: 12, color: '#64748b' }}>Pilih kegiatan dulu</span>;
+                          if (t.kegiatanMitra) return <span style={{ fontSize: 12, color: '#64748b' }}>Alur TTD Mitra</span>;
+                          const p = t.pengajuan;
+                          if (!p || p.status === 'draf') return <span className={pengajuanConfig.draf.className}>● {pengajuanConfig.draf.label}</span>;
+                          // Pengajuan kegiatan ini memakai template lain
+                          if (!p.templateIni && !BISA_DIAJUKAN.includes(p.status)) return <span style={{ fontSize: 12, color: '#64748b' }}>Diajukan dengan template lain</span>;
+                          const pc = pengajuanConfig[p.status] || { label: p.statusLabel, className: 'humas-badge humas-badge-selesai' };
+                          return (
+                            <>
+                              <span className={pc.className}>● {pc.label}</span>
+                              {p.status === 'ditolak-sekretariat' && p.catatanTolak && (
+                                <div className="humas-catatan-tolak"><b>Catatan:</b> {p.catatanTolak}</div>
+                              )}
+                            </>
+                          );
+                        })()}
+                      </td>
+                      <td>
                         <div className="ui-row-actions">
+                          {bisaAjukan(t) && (
+                            <IconAction
+                              icon={Send}
+                              label={t.pengajuan?.status === 'ditolak-sekretariat' ? 'Ajukan ulang ke Sekretariat Rektor' : 'Ajukan ke Sekretariat Rektor'}
+                              onClick={() => handleAjukan(t)}
+                            />
+                          )}
                           <IconAction icon={Eye} label="Lihat detail" onClick={() => setPreviewTemplate(t)} />
                           {!locked && (
                             <IconAction icon={Pencil} label="Edit" onClick={() => bukaEdit(t)} />
@@ -184,7 +238,7 @@ export default function TemplateSertifikat() {
         </div>
 
         {/* Footer note */}
-        <p className="tf-footnote">Template yang sudah dipakai pada sertifikat bertanda tangan atau diterbitkan tidak dapat diedit maupun dihapus. Buat template baru untuk kebutuhan berikutnya.</p>
+        <p className="tf-footnote">Template yang sedang diajukan, sudah ditandatangani, atau diterbitkan tidak dapat diedit maupun dihapus. Bila Sekretariat Rektor menolak, perbaiki template sesuai catatan lalu ajukan ulang.</p>
       </div>
 
       {/* ─── PRATINJAU: PDF dari server ─── */}

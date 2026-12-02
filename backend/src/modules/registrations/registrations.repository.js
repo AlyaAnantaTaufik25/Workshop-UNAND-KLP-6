@@ -59,7 +59,7 @@ class RegistrationsRepository {
   async listAll({ partnerId, workshopId } = {}) {
     const where = [];
     const params = [];
-    if (partnerId) { where.push('w.partner_id = ?'); params.push(partnerId); }
+    if (partnerId) { where.push('(w.partner_id = ? OR w.partner2_id = ?)'); params.push(partnerId, partnerId); }
     if (workshopId) { where.push('w.id = ?'); params.push(workshopId); }
     const [regs] = await this.db.query(
       `SELECT r.*, u.nama, u.email, u.jenis_peserta, w.nama AS workshop_nama, w.jenis AS workshop_jenis

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canSubmitAttendance, createRegistration, getAttendanceState, getRegistrationAvailability, getRegistrationState, getRemainingSeats } from '../workshopStates.js';
+import { canCancelRegistration, canSubmitAttendance, createRegistration, getAttendanceState, getRegistrationAvailability, getRegistrationState, getRemainingSeats } from '../workshopStates.js';
 
 const workshop = { id: 'test', remaining: 1, capacity: 20, attendanceState: 'open' };
 
@@ -73,4 +73,14 @@ test('session closure preserves verification results and completion does not imp
   assert.equal(getAttendanceState(workshop, { status: 'waiting' }), 'waiting-list');
   assert.equal(getAttendanceState(workshop, undefined), 'not-registered');
   assert.equal(getAttendanceState({ ...workshop, cancelled: true }, { status: 'registered', attendance: { status: 'present' } }), 'cancelled');
+});
+
+test('pendaftaran terkonfirmasi hanya bisa dibatalkan sebelum batas H-24 jam; antrean kapan saja', () => {
+  const batas = Date.parse('2026-12-10T09:00:00+07:00');
+  const w = { batasPembatalan: new Date(batas).toISOString() };
+  assert.equal(canCancelRegistration(w, 'registered', batas - 1000), true);
+  assert.equal(canCancelRegistration(w, 'registered', batas), false);
+  assert.equal(canCancelRegistration(w, 'registered', batas + 3600000), false);
+  assert.equal(canCancelRegistration(w, 'waiting', batas + 3600000), true);
+  assert.equal(canCancelRegistration(w, 'completed', batas - 1000), false);
 });

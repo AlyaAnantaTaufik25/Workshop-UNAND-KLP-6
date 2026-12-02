@@ -5,12 +5,12 @@ const storage = require('../../services/storage.service');
  * seluruh portal frontend (humas, sekretariat, rektor, mitra, peserta).
  */
 const {
-  attendanceSessionDate, onlineProofWindow, formatRentang, formatTanggal, formatWaktuPresensi, hhmm, initials, toISODate, toISOStringWIB,
+  attendanceSessionDate, cancelDeadline, onlineProofWindow, formatRentang, formatTanggal, formatTanggalJam, formatWaktuPresensi, hhmm, initials, toISODate, toISOStringWIB,
 } = require('../../utils/format.util');
 
 const REG_STATE = { 'belum-dibuka': 'not-open', dibuka: 'open', 'segera-ditutup': 'open', ditutup: 'closed' };
 const ATT_STATE = { 'belum-dibuka': 'not-open', dibuka: 'open', ditutup: 'closed' };
-const SERT_LABEL = { 'menunggu-mitra': 'Menunggu Mitra', 'menunggu-sekretariat': 'Diperiksa Sekretariat', 'siap-dikirim': 'Siap Dikirim', 'menunggu-rektor': 'Menunggu Rektor', diterbitkan: 'Diterbitkan' };
+const SERT_LABEL = { draf: 'Belum Diajukan', 'ditolak-sekretariat': 'Ditolak Sekretariat', 'menunggu-mitra': 'Menunggu Mitra', 'menunggu-sekretariat': 'Diperiksa Sekretariat', 'siap-dikirim': 'Siap Dikirim', 'menunggu-rektor': 'Menunggu Rektor', diterbitkan: 'Diterbitkan' };
 
 /** Daftar tanggal pelaksanaan tidak berurutan (kolom JSON) */
 function parseTanggalList(v) {
@@ -55,7 +55,9 @@ function serializeWorkshop(row) {
   const fullPlace = row.mode === 'online'
     ? (row.tempat || 'Online melalui Zoom Meeting')
     : row.gedung ? `${row.ruangan}, ${row.gedung}${row.lokasi_alamat ? `, ${row.lokasi_alamat}` : ''}` : (row.tempat || '-');
-  const penyelenggara = row.partner_nama || row.penyelenggara;
+  // Penyelenggara: nama mitra (1 atau 2) atau teks penyelenggara (UNAND)
+  const namaMitra = [row.partner_nama, row.partner2_nama].filter(Boolean);
+  const penyelenggara = namaMitra.length ? namaMitra.join(' & ') : row.penyelenggara;
   const pemateriList = (row.pemateri || '').split(/\s*;\s*/).filter(Boolean);
   const quotaText = kuota === null
     ? 'Kuota tidak terbatas'
@@ -87,6 +89,8 @@ function serializeWorkshop(row) {
     waktuSelesai,
     waktu: waktuMulai ? `${waktuMulai}–${waktuSelesai} WIB` : '',
     time: waktuMulai ? `${waktuMulai.replace(':', '.')} - ${(waktuSelesai || '').replace(':', '.')} WIB` : '',
+    // Pendaftaran tidak bisa dibatalkan peserta setelah waktu ini (H-24 jam)
+    batasPembatalan: cancelDeadline(row)?.toISOString() || null,
     pembukaan: toISODate(row.pembukaan),
     penutupan: toISODate(row.penutupan),
     periodePendaftaran: row.pembukaan ? `${formatTanggal(row.pembukaan)} – ${formatTanggal(row.penutupan)}` : '-',
@@ -98,7 +102,16 @@ function serializeWorkshop(row) {
     partner: penyelenggara,
     mitra: penyelenggara,
     partnerId: row.partner_id,
+    partner2Id: row.partner2_id || null,
     sumber: row.sumber,
+    // Kegiatan bermitra dikelola mitra (edit detail, presensi, sertifikat); Humas memantau & menyetujui
+    dikelolaMitra: !!row.partner_id,
+    mitraList: [
+      row.partner_id ? { id: row.partner_id, nama: row.partner_nama || '', jenis: row.partner_jenis || '', slot: 1, setujuAt: row.setuju_mitra1_at ? formatTanggalJam(row.setuju_mitra1_at, ' WIB') : null } : null,
+      row.partner2_id ? { id: row.partner2_id, nama: row.partner2_nama || '', jenis: row.partner2_jenis || '', slot: 2, setujuAt: row.setuju_mitra2_at ? formatTanggalJam(row.setuju_mitra2_at, ' WIB') : null } : null,
+    ].filter(Boolean),
+    diajukanHumasAt: row.diajukan_humas_at ? formatTanggalJam(row.diajukan_humas_at, ' WIB') : null,
+    catatanRevisi: row.catatan_revisi || '',
 
     // Lokasi
     locationId: row.location_id,
@@ -113,6 +126,9 @@ function serializeWorkshop(row) {
     longitude: row.longitude !== null && row.longitude !== undefined ? Number(row.longitude) : null,
     radius: row.radius ? Number(row.radius) : null,
     meetingUrl: row.meeting_url || null,
+    // Kegiatan online yang belum selesai/batal tetapi link pertemuannya masih kosong (ditandai di daftar kegiatan)
+    linkBelumDiisi: row.mode === 'online' && !String(row.meeting_url || '').trim() && !['selesai', 'dibatalkan'].includes(row.status),
+    sisaHariMulai: mulai ? Math.round((Date.parse(`${mulai}T00:00:00Z`) - Date.parse(`${new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10)}T00:00:00Z`)) / 86400000) : null,
 
     // Kuota & statistik
     kuota,
@@ -129,7 +145,7 @@ function serializeWorkshop(row) {
 
     // Status
     status: row.status,
-    statusPublish: row.status === 'draft' ? 'draft' : 'publik',
+    statusPublish: ['draft', 'diajukan'].includes(row.status) ? row.status : 'publik',
     statusPendaftaran: row.status_pendaftaran,
     statusPresensi: row.status_presensi,
     registrationState: REG_STATE[row.status_pendaftaran] || 'open',

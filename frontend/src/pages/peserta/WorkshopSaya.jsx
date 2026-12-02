@@ -4,17 +4,20 @@ import { CalendarCheck, CalendarPlus, CalendarDays, CalendarX, Check, ClipboardC
 import { getWorkshopLocation } from './data';
 import { EmptyState, Modal, Status } from './components';
 import OnlineMeetingInfo from './OnlineMeetingInfo';
-import { attendanceStates, canSubmitAttendance, getAttendanceState, getRegistrationAvailability, getRegistrationState, isProofAfterEvent, registrationStates } from './workshopStates';
+import { attendanceStates, canCancelRegistration, canSubmitAttendance, getAttendanceState, getRegistrationAvailability, getRegistrationState, isProofAfterEvent, registrationStates } from './workshopStates';
 import { AttendancePanel } from './WorkshopStatePanels';
 import WorkshopRegistrationDialog from './WorkshopRegistrationDialog';
 import Select from '../../components/Select';
 import { feedbackApi, workshopsApi } from '../../api';
 import useApi from '../../hooks/useApi';
 import ReviewDialog from './ReviewDialog';
+import useCancelClock from './useCancelClock';
 import useUrlState from '../../hooks/useUrlState';
 
 export default function WorkshopSaya() {
   const { workshops, registrations, submitAttendance, notify } = useOutletContext();
+  // Tombol "Batalkan" hilang otomatis begitu batas H-24 jam terlewati, tanpa muat ulang halaman
+  const now = useCancelClock(workshops.map(w => w.batasPembatalan));
   // Tautan dari QR panitia: ?presensi=<slug>&kode=<KODE> langsung membuka form presensi
   const [params, setParams] = useSearchParams();
   const qrCode = params.get('kode') || '';
@@ -32,6 +35,8 @@ export default function WorkshopSaya() {
   const eligible = new Set(reviewsApi.data?.eligible || []);
   const reviewOf = id => (reviewsApi.data?.reviews || []).find(r => r.workshopId === id);
   const [reviewTarget, setReviewTarget] = useState(null);
+  // Kaki popup presensi: tombol "Kirim Presensi" dirender ke sini (sejajar tombol Tutup)
+  const [modalFooter, setModalFooter] = useState(null);
   const [filter, setFilter] = useUrlState('filter');
   const [mode, setMode] = useUrlState('mode');
   const selected = workshops.find(item => item.id === attendanceId);
@@ -104,17 +109,17 @@ export default function WorkshopSaya() {
             {eligible.has(workshop.id) && (reviewOf(workshop.id)
               ? <button className="peserta-button peserta-button--secondary" onClick={() => setReviewTarget(workshop)} title="Ubah ulasan Anda"><Star size={16} fill="#f2c33a" color="#c99210" />Ulasan {reviewOf(workshop.id).rating}★</button>
               : <button className="peserta-button peserta-button--secondary" onClick={() => setReviewTarget(workshop)}><Star size={16} />Beri Ulasan</button>)}
-            {state.canCancel && <button className="peserta-text-button peserta-text-button--danger" onClick={() => startRegistration(workshop.id, 'cancel')}>Batalkan</button>}
+            {canCancelRegistration(workshop, stateKey, now) && <button className="peserta-text-button peserta-text-button--danger" onClick={() => startRegistration(workshop.id, 'cancel')}>Batalkan</button>}
           </div>
         </div>
       </article>;
     })}</div> : <EmptyState icon={CalendarDays} title={entries.length ? 'Tidak ada workshop dengan filter ini' : 'Belum ada workshop yang diikuti'} action={entries.length ? <button className="peserta-button peserta-button--secondary" onClick={() => { setFilter(''); setMode(''); }}>Tampilkan Semua</button> : <Link className="peserta-button" to="/peserta/cari-workshop">Cari Workshop</Link>}>{entries.length ? 'Pilih status atau mode lain untuk melihat kegiatan Anda.' : 'Temukan kegiatan yang sesuai dengan minat Anda.'}</EmptyState>}
     {reviewTarget && <ReviewDialog workshop={reviewTarget} review={reviewOf(reviewTarget.id)} notify={notify} onClose={() => setReviewTarget(null)} onSaved={() => reviewsApi.reload()} />}
     {registrationWorkshop && <WorkshopRegistrationDialog key={`${registrationWorkshop.id}-${registrationAction.action}`} workshop={registrationWorkshop} registration={registrations.find(item => item.workshopId === registrationWorkshop.id)} action={registrationAction.action} onClose={() => setRegistrationAction(null)} />}
-    {selected && <Modal title={selectedRegistration?.status === 'waiting' ? 'Status Antrean Workshop' : 'Presensi Workshop'} wide onClose={() => setAttendanceId(null)}><div className="peserta-modal-body"><h3>{selected.title}</h3><p>{selected.time} &middot; {getWorkshopLocation(selected)}</p>{selectedRegistration?.status === 'waiting' && <div className="peserta-queue"><span>Nomor antrean Anda</span><strong>{String(selectedRegistration.queue).padStart(2, '0')}</strong><small>Kursi diberikan sesuai urutan antrean.</small></div>}<AttendancePanel key={selected.id} workshop={selected} state={getAttendanceState(selected, selectedRegistration)} attendance={selectedRegistration?.attendance} initialCode={selected.id === params.get('presensi') ? qrCode : ''} onSubmit={async evidence => {
+    {selected && <Modal title={selectedRegistration?.status === 'waiting' ? 'Status Antrean Workshop' : 'Presensi Workshop'} wide onClose={() => setAttendanceId(null)}><div className="peserta-modal-body"><h3>{selected.title}</h3><p>{selected.time} &middot; {getWorkshopLocation(selected)}</p>{selectedRegistration?.status === 'waiting' && <div className="peserta-queue"><span>Nomor antrean Anda</span><strong>{String(selectedRegistration.queue).padStart(2, '0')}</strong><small>Kursi diberikan sesuai urutan antrean.</small></div>}<AttendancePanel key={selected.id} workshop={selected} state={getAttendanceState(selected, selectedRegistration)} attendance={selectedRegistration?.attendance} initialCode={selected.id === params.get('presensi') ? qrCode : ''} actionsTarget={modalFooter} onSubmit={async evidence => {
       const success = await submitAttendance(selected.id, evidence);
       if (success) notify(evidence.method === 'upload' ? 'Bukti presensi terkirim. Status menunggu verifikasi panitia.' : 'Presensi berhasil. Kehadiran Anda tervalidasi.');
       return success;
-    }} /></div><footer><button className="peserta-button peserta-button--secondary" onClick={() => setAttendanceId(null)}>Tutup</button></footer></Modal>}
+    }} /></div><footer ref={setModalFooter}><button type="button" className="peserta-button peserta-button--secondary" onClick={() => setAttendanceId(null)}>Tutup</button></footer></Modal>}
   </div>;
 }

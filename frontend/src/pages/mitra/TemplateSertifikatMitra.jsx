@@ -180,7 +180,9 @@ export default function TemplateSertifikatMitra() {
               pg_filtered.map(t => {
                 const cfg = statusConfig[t.status] ?? statusConfig['dapat-dipakai'];
                 // Template yang sudah dipakai/diterbitkan tidak dapat diubah maupun dihapus (sama dengan Humas)
-                const locked = t.status === 'dipakai' || t.status === 'diterbitkan';
+                // Template milik mitra lain pada kegiatan bersama: hanya dilihat (instansi ini cukup menandatangani)
+                const milikLain = Boolean(t.partnerId && currentMitra?.partnerId && t.partnerId !== currentMitra.partnerId);
+                const locked = milikLain || t.status === 'dipakai' || t.status === 'diterbitkan';
                 return (
                   <tr key={t.id}>
                     <td>
@@ -192,7 +194,7 @@ export default function TemplateSertifikatMitra() {
                       </span>
                     </td>
                     <td>{t.kegiatanTerkait}</td>
-                    <td>{t.penerbit}</td>
+                    <td>{t.penerbit}{milikLain && <div style={{ fontSize: 12, color: 'var(--mitra-muted)' }}>Diunggah mitra lain · Anda cukup menandatangani</div>}</td>
                     <td>
                       <span className={cfg.className}>
                         <i></i> {cfg.label}

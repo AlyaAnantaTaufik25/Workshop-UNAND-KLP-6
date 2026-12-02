@@ -89,7 +89,8 @@ export default function PengajuanSertifikat() {
         </Select>
         <Select className="filter-select" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
           <option value="">Semua status</option>
-          {Object.entries(ttdLabel).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          {/* Rektor hanya menerima pengajuan yang sudah diterima & diteruskan Sekretariat */}
+          {['menunggu-rektor', 'siap-dikirim', 'diterbitkan'].map(k => <option key={k} value={k}>{ttdLabel[k]}</option>)}
         </Select>
       </div>
 

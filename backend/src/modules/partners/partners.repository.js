@@ -10,8 +10,10 @@ class PartnersRepository {
 
   async findAll(partnerId = null) {
     const [rows] = await this.db.query(
-      `SELECT p.*, GROUP_CONCAT(w.nama ORDER BY w.tanggal_mulai DESC SEPARATOR '\\n') AS kegiatan
-       FROM partners p LEFT JOIN workshops w ON w.partner_id = p.id
+      `SELECT p.*, GROUP_CONCAT(w.nama ORDER BY w.tanggal_mulai DESC SEPARATOR '\\n') AS kegiatan,
+              (SELECT COUNT(*) FROM users u JOIN roles r ON r.id = u.role_id
+                WHERE u.partner_id = p.id AND r.code = 'mitra' AND u.status = 'Aktif') AS akun_aktif
+       FROM partners p LEFT JOIN workshops w ON w.partner_id = p.id OR w.partner2_id = p.id
        ${partnerId ? 'WHERE p.id = ?' : ''}
        GROUP BY p.id ORDER BY p.nama`,
       partnerId ? [partnerId] : []

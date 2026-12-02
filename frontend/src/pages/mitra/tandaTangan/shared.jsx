@@ -112,6 +112,11 @@ export const statusConfig = {
     label: 'Menunggu TTD',
     className: 'mitra-badge mitra-badge-menunggu',
   },
+  // Kegiatan 2 mitra: pimpinan instansi ini sudah tanda tangan, tinggal mitra lainnya
+  'menunggu-mitra-lain': {
+    label: 'Menunggu TTD Mitra Lain',
+    className: 'mitra-badge mitra-badge-diproses',
+  },
   'menunggu-sekretariat': {
     label: 'Di Sekretariat Rektor',
     className: 'mitra-badge mitra-badge-diproses',

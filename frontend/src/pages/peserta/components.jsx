@@ -42,7 +42,7 @@ export function Modal({ title, children, onClose, wide = false }) {
   }, []);
   return <div className="peserta-modal-backdrop" onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     <section className={`peserta-modal${wide ? ' peserta-modal--wide' : ''}`} ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
-      <header><h2 id={titleId}>{title}</h2><button type="button" className="peserta-icon-button" onClick={onClose} aria-label="Tutup" title="Tutup"><X size={20} /></button></header>
+      <header className="modal-header"><h2 id={titleId} className="modal-header-title">{title}</h2><button type="button" className="peserta-icon-button modal-close-btn" onClick={onClose} aria-label="Tutup" title="Tutup"><X size={18} /></button></header>
       {children}
     </section>
   </div>;

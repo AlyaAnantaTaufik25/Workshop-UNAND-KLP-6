@@ -87,3 +87,14 @@ export function getRemainingSeats(workshop, registrations, baseline) {
   const current = registrations.find(item => item.workshopId === workshop.id);
   return Math.max(0, Math.min(workshop.capacity, workshop.remaining + Number(holdsSeat(original)) - Number(holdsSeat(current))));
 }
+
+/**
+ * Peserta terdaftar hanya bisa membatalkan sebelum batas pembatalan (H-24 jam sebelum kegiatan,
+ * saat link pertemuan online mulai dibagikan). Antrean waiting list tetap bisa dilepas kapan saja.
+ */
+export function canCancelRegistration(workshop, stateKey, now = Date.now()) {
+  if (!registrationStates[stateKey]?.canCancel) return false;
+  if (stateKey !== 'registered') return true;
+  const batas = Date.parse(workshop?.batasPembatalan || '');
+  return !Number.isFinite(batas) || now < batas;
+}

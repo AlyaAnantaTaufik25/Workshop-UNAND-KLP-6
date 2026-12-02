@@ -11,7 +11,7 @@ import {
 import { usePortalData } from '../../context/PortalData';
 import { certificatesApi } from '../../api';
 import { usePagination } from '../../components/Pagination';
-import { toast } from '../../components/Dialog';
+import { dialog, toast } from '../../components/Dialog';
 import Select from '../../components/Select';
 import useUrlState from '../../hooks/useUrlState';
 import { PERIODE_OPTIONS, inPeriode } from '../../utils/periode';
@@ -53,9 +53,30 @@ export default function TandaTanganMitra() {
   const selectedItem = data.find((d) => d.id === selectedId) || data[0];
 
   // Hitungan Statistik — per kegiatan/batch
+  // Sertifikat kegiatan bermitra diterbitkan sendiri oleh mitra setelah seluruh pimpinan mitra tanda tangan
+  const [busyTerbit, setBusyTerbit] = useState(false);
+  const terbitkan = async () => {
+    const ok = await dialog.confirm({
+      title: 'Terbitkan sertifikat ke peserta?',
+      message: `Sertifikat "${selectedItem.namaKegiatan}" akan diterbitkan ke ${selectedItem.jumlahSertifikat} peserta yang hadir. Tindakan ini tidak dapat dibatalkan.`,
+      confirmText: 'Terbitkan',
+    });
+    if (!ok) return;
+    setBusyTerbit(true);
+    try {
+      const hasil = await certificatesApi.sendSubmission(selectedItem.id);
+      setData(prev => prev.map(d => (d.id === selectedItem.id ? { ...d, ...hasil } : d)));
+      reload();
+      toast('Sertifikat diterbitkan ke peserta.');
+    } catch (err) {
+      toast(err.message, { tone: 'error' });
+    } finally {
+      setBusyTerbit(false);
+    }
+  };
   const countMenungguTtd      = data.filter(d => d.statusTandaTangan === 'menunggu-ttd').length;
   const countSudahTtd         = data.filter(d => d.statusTandaTangan === 'diterbitkan' || d.statusTandaTangan === 'sudah-ditandatangani' || d.statusTandaTangan === 'selesai').length;
-  const countMenungguRektor   = data.filter(d => ['menunggu-sekretariat', 'menunggu-rektor', 'siap-dikirim'].includes(d.statusTandaTangan)).length;
+  const countMenungguRektor   = data.filter(d => ['menunggu-mitra-lain', 'menunggu-sekretariat', 'menunggu-rektor', 'siap-dikirim'].includes(d.statusTandaTangan)).length;
 
   // Daftar Kegiatan Unik untuk Filter
   const kegiatanList = Array.from(new Set(data.map(d => d.namaKegiatan)));
@@ -100,8 +121,10 @@ export default function TandaTanganMitra() {
       return;
     }
     // PIN diverifikasi server; status lanjut ke Rektor atau langsung terbit
+    // Status berikutnya ditentukan server: menunggu mitra lain, siap diterbitkan, atau ke Sekretariat
+    let hasil;
     try {
-      await certificatesApi.sign(selectedItem.id, signPin, canvasRef.current?.getDataURL(), stampImg);
+      hasil = await certificatesApi.sign(selectedItem.id, signPin, canvasRef.current?.getDataURL(), stampImg);
     } catch (err) {
       setSignPinError(err.message);
       return;
@@ -116,7 +139,7 @@ export default function TandaTanganMitra() {
       minute: '2-digit',
     }) + ' WIB';
 
-    const newStatus = 'menunggu-sekretariat';
+    const newStatus = hasil?.statusTandaTangan || 'menunggu-sekretariat';
 
     setData((prev) =>
       prev.map((d) =>
@@ -154,7 +177,7 @@ export default function TandaTanganMitra() {
   if (viewMode === 'detail' && selectedItem) {
     return (
       <>
-        <DetailView {...{ handlePratinjauPDF, setSignPinError, setSignPin, setSignPage, setTool, setViewMode, selectedItem, setStampImg }} />
+        <DetailView {...{ handlePratinjauPDF, setSignPinError, setSignPin, setSignPage, setTool, setViewMode, selectedItem, setStampImg, onTerbitkan: terbitkan, busyTerbit }} />
         {pdfOpen && (
           <PdfPreviewModal
             subtitle="Dibuat dengan data contoh — tampilannya sama dengan sertifikat yang nanti diterbitkan."
@@ -269,6 +292,7 @@ export default function TandaTanganMitra() {
           >
             <option value="">Semua status</option>
             <option value="menunggu-ttd">Menunggu TTD</option>
+            <option value="menunggu-mitra-lain">Menunggu TTD Mitra Lain</option>
             <option value="menunggu-sekretariat">Di Sekretariat Rektor</option>
             <option value="menunggu-rektor">Menunggu Rektor</option>
             <option value="siap-dikirim">Siap Dikirim</option>

@@ -88,7 +88,12 @@ test('mendaftar, membatalkan, lalu mendaftar ulang kegiatan', async () => {
   assert.equal(dup.status, 409);
 
   const regId = reg.body.data.myRegistration.registrationId;
+  // Pembatalan hanya boleh > 24 jam sebelum kegiatan: geser jadwal sementara ke minggu depan
+  const [jadwal] = await query('SELECT tanggal_mulai, tanggal_selesai, tanggal_list FROM workshops WHERE slug = ?', [workshop.slug]);
+  await query('UPDATE workshops SET tanggal_mulai = DATE_ADD(CURDATE(), INTERVAL 7 DAY), tanggal_selesai = DATE_ADD(CURDATE(), INTERVAL 7 DAY), tanggal_list = NULL WHERE slug = ?', [workshop.slug]);
   const cancel = await mobile('PATCH', `/registrations/${regId}/cancel`, { token });
+  await query('UPDATE workshops SET tanggal_mulai = ?, tanggal_selesai = ?, tanggal_list = ? WHERE slug = ?',
+    [jadwal.tanggal_mulai, jadwal.tanggal_selesai, jadwal.tanggal_list === null ? null : JSON.stringify(jadwal.tanggal_list), workshop.slug]);
   assert.equal(cancel.status, 200, cancel.body.message);
   assert.equal(cancel.body.data.myRegistration.status, 'cancelled');
 

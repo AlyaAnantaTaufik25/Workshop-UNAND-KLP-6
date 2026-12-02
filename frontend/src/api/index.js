@@ -24,6 +24,9 @@ export const workshopsApi = {
   setStatus: (id, data) => client.patch(`/workshops/${id}/status`, data),
   /** Humas / Mitra penyelenggara: link pertemuan online (Zoom/Meet) */
   meetingLink: (id, meetingUrl) => client.patch(`/workshops/${id}/meeting-link`, { meetingUrl }),
+  /** Kegiatan bermitra: mitra menyetujui draf; Humas menyetujui ('setujui') / menolak ('tolak' + catatan) */
+  setujuiMitra: id => client.post(`/workshops/${id}/setujui-mitra`),
+  keputusan: (id, keputusan, catatan) => client.post(`/workshops/${id}/keputusan`, { keputusan, catatan }),
   remove: id => client.delete(`/workshops/${id}`),
   /** Tautan berkas kalender (.ics) kegiatan */
   calendarUrl: idOrSlug => `${API_BASE_URL}/workshops/${encodeURIComponent(idOrSlug)}/calendar.ics`,
@@ -89,6 +92,9 @@ export const certificatesApi = {
   sign: (id, pin, signature, stamp) => client.post(`/certificates/submissions/${id}/sign`, { pin, signature, stamp }),
   signBatch: (ids, pin, signature, stamp) => client.post('/certificates/submissions/sign-batch', { ids, pin, signature, stamp }),
   /** Sekretariat: teruskan ke Rektor (opsional sekaligus simpan nomor/template) & kirim ke peserta */
+  // Humas mengajukan template kegiatan UNAND ke Sekretariat Rektor; Sekretariat menolak dengan catatan
+  ajukanTemplate: id => client.post(`/certificates/templates/${id}/ajukan`),
+  rejectSubmission: (id, catatan) => client.post(`/certificates/submissions/${id}/reject`, { catatan }),
   forwardSubmission: (id, data) => client.post(`/certificates/submissions/${id}/forward`, data || {}),
   sendSubmission: id => client.post(`/certificates/submissions/${id}/send`),
   verifySubmission: (id, data) => client.patch(`/certificates/submissions/${id}/verify`, data),
@@ -139,6 +145,8 @@ export const auditApi = {
 
 /** PDF sertifikat resmi dari server (dengan QR verifikasi) */
 export const certificatePdfApi = {
+  /** PDF sebagai Blob — untuk pratinjau & cetak di halaman (sama persis dengan berkas unduhan) */
+  blob: code => client.get(`/certificates/issued/${encodeURIComponent(code)}/pdf`, { responseType: 'blob' }),
   download: (code, nomor) => downloadFile(
     `/certificates/issued/${encodeURIComponent(code)}/pdf`,
     `Sertifikat-${String(nomor || code).replace(/[^\w.-]+/g, '-')}.pdf`,

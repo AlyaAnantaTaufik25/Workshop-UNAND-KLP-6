@@ -398,6 +398,20 @@
   color: #92400e;
 }
 
+:where(.role-humas) .humas-badge-ditolak {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+/* Catatan penolakan Sekretariat pada daftar template */
+:where(.role-humas) .humas-catatan-tolak {
+  margin-top: 6px;
+  max-width: 260px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #b91c1c;
+}
+
 /* Tindakan Buttons */
 :where(.role-humas) .humas-tindakan-group {
   display: flex;

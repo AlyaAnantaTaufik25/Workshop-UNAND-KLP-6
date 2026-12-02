@@ -18,6 +18,8 @@ router.post('/templates', auth('humas', 'mitra'), validate(v.template), asyncHan
 router.put('/templates/:id', auth('humas', 'mitra'), asyncHandler(c.updateTemplate));
 router.delete('/templates/:id', auth('humas', 'mitra'), asyncHandler(c.deleteTemplate));
 router.post('/templates/preview', auth('humas', 'mitra'), asyncHandler(c.templateDraftPreview));
+// Humas mengajukan template kegiatan UNAND ke Sekretariat Rektor
+router.post('/templates/:id/ajukan', auth('humas'), asyncHandler(c.ajukanTemplate));
 router.get('/templates/:id/preview', auth('humas', 'mitra', 'sekretariat', 'rektor'), asyncHandler(c.templatePreview));
 router.get('/templates/:id/file', auth('humas', 'mitra', 'sekretariat', 'rektor'), asyncHandler(c.templateFile));
 
@@ -29,8 +31,10 @@ router.post('/submissions', auth('humas'), validate(v.submission), asyncHandler(
 router.post('/submissions/sign-batch', auth('mitra', 'rektor'), asyncHandler(c.signBatch));
 router.post('/submissions/:id/sign', auth('mitra', 'rektor'), validate(v.sign), asyncHandler(c.signSubmission));
 router.patch('/submissions/:id/verify', auth('sekretariat'), asyncHandler(c.verifySubmission));
+router.post('/submissions/:id/reject', auth('sekretariat'), asyncHandler(c.tolakSubmission));
 router.post('/submissions/:id/forward', auth('sekretariat'), asyncHandler(c.forwardSubmission));
-router.post('/submissions/:id/send', auth('sekretariat'), asyncHandler(c.sendSubmission));
+// Sekretariat (alur dengan Rektor) atau mitra penyelenggara (sertifikat terbit oleh mitra)
+router.post('/submissions/:id/send', auth('sekretariat', 'mitra'), asyncHandler(c.sendSubmission));
 
 // Sertifikat peserta
 router.get('/my', auth('peserta'), asyncHandler(c.my));

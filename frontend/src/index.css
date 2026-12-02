@@ -1287,6 +1287,11 @@ input, select, textarea {
   color: var(--amber-700);
 }
 
+.badge-red {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
 /* MODE BADGES (OFFLINE / ONLINE) */
 .mode-badge {
   display: inline-flex;

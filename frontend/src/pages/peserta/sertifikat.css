@@ -212,3 +212,8 @@
   :root .peserta-certificate-row { flex-wrap: nowrap; align-items: center; }
   .peserta-certificate-row > .peserta-certificate-actions { flex-basis: auto; flex-shrink: 0; padding-top: 0; margin-top: 0; border-top: 0; }
 }
+
+/* Pratinjau = PDF resmi dari server (dirender ke kanvas) */
+.cd-pdf-view { position: relative; width: 100%; }
+.cd-pdf-view canvas { width: 100%; height: auto; border-radius: 6px; background: #fff; box-shadow: 0 1px 2px rgba(16,41,27,.08), 0 12px 30px -18px rgba(16,41,27,.45); }
+.cd-pdf-status { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 220px; margin: 0; color: var(--peserta-muted); font-size: 13px; text-align: center; }

@@ -1,4 +1,5 @@
 import TrendYearly from '../../components/TrendYearly';
+import LinkBelumDiisi from '../../components/LinkBelumDiisi';
 
 import { Link, useNavigate } from 'react-router-dom';
 import { Search, SearchX, CalendarDays, Clock, CheckCircle2 } from 'lucide-react';
@@ -138,6 +139,8 @@ export default function KegiatanKerjaSama() {
           onChange={e => setFilterStatus(e.target.value)}
         >
           <option value="">Semua status</option>
+          <option value="draft">Draf</option>
+          <option value="diajukan">Menunggu Humas</option>
           <option value="publik">Akan datang</option>
           <option value="berlangsung">Berlangsung</option>
           <option value="selesai">Selesai</option>
@@ -189,6 +192,7 @@ export default function KegiatanKerjaSama() {
                           {k.mode === 'online' ? 'Online' : 'Offline'}
                         </span>
                       </div>
+                      <LinkBelumDiisi kegiatan={k} />
                     </div>
                   </td>
                   <td style={{ whiteSpace: 'nowrap' }}>{k.tanggal}</td>

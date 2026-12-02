@@ -12,9 +12,11 @@ function useCountdown(expiresAt) {
     return () => clearInterval(t);
   }, []);
   const left = Math.max(0, new Date(expiresAt).getTime() - now);
-  const m = Math.floor(left / 60000);
-  const s = Math.floor((left % 60000) / 1000);
-  return { expired: left === 0, label: `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` };
+  // Format jam:menit:detik, mis. 02:57:38
+  const totalDetik = Math.floor(left / 1000);
+  const pad = n => String(n).padStart(2, '0');
+  const label = `${pad(Math.floor(totalDetik / 3600))}:${pad(Math.floor((totalDetik % 3600) / 60))}:${pad(totalDetik % 60)}`;
+  return { expired: left === 0, label };
 }
 
 /** Kartu QR presensi untuk panitia: gambar QR, kode cadangan, hitung mundur, layar penuh, unduh */

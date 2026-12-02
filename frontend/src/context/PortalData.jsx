@@ -89,7 +89,8 @@ export function PortalDataProvider({ role, children }) {
       sertifikatData: raw.submissions || [],
       presensiData,
       humasTemplates: raw.library || raw.templatesUnand || [],
-      mitraKegiatan: workshops.filter(w => w.status !== 'draft'),
+      // Mitra melihat draf & kegiatan yang diajukan juga (mereka yang melengkapi & menyetujui)
+      mitraKegiatan: workshops,
       mitraDetailData,
       mitraPeserta: registrations.filter(r => r.registrationStatus !== 'dibatalkan').map(r => ({ ...r, id: r.registrationId })),
       mitraTemplates: raw.templates || [],

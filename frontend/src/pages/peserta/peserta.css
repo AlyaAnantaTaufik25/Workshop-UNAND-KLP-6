@@ -297,3 +297,221 @@
 /* Keadaan kosong dengan ilustrasi */
 :root .peserta-empty > div.peserta-empty-art:first-child { position: relative; display: block; width: auto; height: auto; border-radius: 0; padding: 0; background: none; overflow: visible; }
 .peserta-empty-art > span { position: absolute; right: 18px; bottom: 6px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #14532d; color: #fff; box-shadow: 0 6px 14px -6px rgba(16,41,27,.6); }
+
+/* ════════ Form & popup peserta — seragam dengan form Humas ════════
+   (label 13px di atas kolom, kolom putih berbingkai abu, fokus hijau,
+   tanda * merah, kaki popup kaca, tombol Batal netral) */
+.peserta-shell .req { color: #dc2626; }
+
+.peserta-shell .peserta-field { gap: 6px; }
+.peserta-shell .peserta-field > span:first-child,
+.peserta-shell .peserta-modal .fb-field {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--gray-700, #374151);
+}
+.peserta-shell .peserta-modal .fb-field { gap: 6px; }
+
+.peserta-shell .peserta-field input,
+.peserta-shell .peserta-modal .fb-field :is(input, textarea, select) {
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 42px;
+  padding: 10px 14px;
+  border: 1px solid var(--gray-300, #d1d5db);
+  border-radius: 8px;
+  background: #fff;
+  color: #1f2937;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  transition: border-color .15s, box-shadow .15s;
+}
+.peserta-shell .peserta-modal .fb-field textarea { min-height: 110px; resize: vertical; }
+.peserta-shell .peserta-field input::placeholder,
+.peserta-shell .peserta-modal .fb-field :is(input, textarea)::placeholder { color: var(--gray-400, #9ca3af); }
+.peserta-shell .peserta-field input:focus,
+.peserta-shell .peserta-modal .fb-field :is(input, textarea, select):focus {
+  outline: none;
+  border-color: var(--green-600, #40916c);
+  box-shadow: 0 0 0 3px rgba(64, 145, 108, .12);
+}
+.peserta-shell .peserta-field input:disabled { background: #f7f8fa; color: #66736c; }
+.peserta-shell .peserta-modal .fb-field small { font-size: 12px; font-weight: 400; color: #66736c; }
+.peserta-shell .peserta-code-row .peserta-button { min-height: 42px; }
+
+.peserta-shell .peserta-checkbox { font-size: 13px; color: var(--gray-700, #374151); line-height: 1.5; }
+
+/* Kaki popup mengikuti modal Humas: latar kaca tipis, tombol sejajar kanan */
+:root .peserta-shell .peserta-modal > footer {
+  background: rgba(255, 255, 255, .35) !important;
+  border-top-color: var(--glass-line, #eef2ef) !important;
+}
+.peserta-shell .peserta-modal > footer .peserta-button { box-shadow: none; }
+.peserta-shell .peserta-modal > footer .peserta-button--secondary {
+  border-color: #d5ddd8;
+  background: #fff;
+  color: #263238;
+}
+.peserta-shell .peserta-modal > footer .peserta-button--secondary:hover { border-color: #b9cec0; background: #f7f8fa; }
+.peserta-shell .peserta-modal > footer .peserta-button:not(.peserta-button--secondary):not(.peserta-button--danger) { background: #14532d; border-color: #14532d; }
+.peserta-shell .peserta-modal > footer .peserta-button:not(.peserta-button--secondary):not(.peserta-button--danger):hover:not(:disabled) { background: #0f3d21; }
+
+/* ── Isi popup peserta: rata (tanpa kartu di dalam kartu) & skala huruf Humas ── */
+:root .peserta-shell .peserta-modal .peserta-attendance-panel {
+  margin-top: 18px;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.peserta-shell .peserta-modal-body { font-size: 13.5px; color: #374151; }
+.peserta-shell .peserta-modal-body > h3 { margin: 0 0 4px; font-size: 16px; font-weight: 600; color: #1f2937; }
+.peserta-shell .peserta-modal-body > p { font-size: 13px; color: #66736c; }
+.peserta-shell .peserta-modal .peserta-session-heading > span:first-child { font-size: 13px; }
+.peserta-shell .peserta-modal .peserta-mode-label { font-size: 11.5px; padding: 3px 9px; }
+.peserta-shell .peserta-modal .peserta-state-message h3 { font-size: 15px; font-weight: 600; color: #1f2937; }
+.peserta-shell .peserta-modal .peserta-state-message p { font-size: 13px; line-height: 1.6; }
+.peserta-shell .peserta-modal .peserta-attendance-form { gap: 16px; margin-top: 20px; padding-top: 18px; }
+.peserta-shell .peserta-modal .peserta-method-heading strong { font-size: 14px; }
+.peserta-shell .peserta-modal .peserta-method-heading p { font-size: 13px; line-height: 1.55; }
+.peserta-shell .peserta-modal .peserta-location-check { padding: 14px 16px; }
+.peserta-shell .peserta-modal .peserta-location-check strong { font-size: 13.5px; }
+.peserta-shell .peserta-modal .peserta-location-check p { font-size: 12.5px; }
+.peserta-shell .peserta-modal .peserta-upload strong { font-size: 13.5px; }
+.peserta-shell .peserta-modal .peserta-upload > span { font-size: 12.5px; }
+.peserta-shell .peserta-modal :is(.peserta-summary, .peserta-info, .peserta-attendance-success, .peserta-inline-error, .peserta-registration-note) { font-size: 13px; }
+.peserta-shell .peserta-modal .peserta-rejection strong { font-size: 13px; }
+.peserta-shell .peserta-modal .peserta-queue > span { font-size: 13px; }
+.peserta-shell .peserta-modal .peserta-queue small { font-size: 12px; }
+/* Tombol sekunder di dalam form (Pindai QR, Periksa Lokasi) — netral seperti Humas */
+.peserta-shell .peserta-modal .peserta-attendance-form .peserta-button--secondary { border-color: #d5ddd8; color: #263238; font-size: 13px; font-weight: 600; }
+.peserta-shell .peserta-modal .peserta-attendance-form .peserta-button--secondary:hover { background: #f7f8fa; }
+
+/* ════════════════════════════════════════════════════════════════
+   HALAMAN PESERTA — tampilan disamakan dengan halaman Humas
+   (hanya gaya; angka diambil dari gaya Humas yang sedang tampil)
+   ════════════════════════════════════════════════════════════════ */
+
+/* Dropdown filter: kotak kaca + panah ikon seperti .filter-select Humas */
+.peserta-shell :is(.peserta-filterbar, .peserta-status-filter, .peserta-workshop-filters) select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding: 0 38px 0 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #263238;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2352605a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
+  cursor: pointer;
+}
+.peserta-shell .peserta-searchbox input { font-size: 13px; }
+
+/* Judul seksi ("Workshop tersedia", "Daftar workshop", "Daftar sertifikat") = judul kartu Humas */
+.peserta-shell .peserta-section-line h2 {
+  margin-bottom: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #10291b;
+  letter-spacing: -0.015em;
+}
+.peserta-shell .peserta-section-line > span,
+.peserta-shell .peserta-section-line h2 + span { font-size: 12.5px; color: #66736c; }
+
+/* Label tema & jenis: pil abu seperti badge jenis kegiatan Humas */
+.peserta-shell :is(.peserta-card-theme, .peserta-tag) {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #eef1ef;
+  color: #5d6a63;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+.peserta-shell .peserta-card-meta .peserta-status { text-transform: none; font-size: 12px; }
+.peserta-shell .peserta-mode-label {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #eef1ef;
+  color: #5d6a63;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Judul item: tegas seperti nama kegiatan di tabel Humas */
+.peserta-shell .peserta-workshop-card h3 { font-size: 15px; font-weight: 600; color: #10291b; line-height: 1.45; }
+.peserta-shell .peserta-activity-copy h3 { font-size: 14px; font-weight: 600; color: #14532d; }
+.peserta-shell .peserta-activity-copy p { font-size: 12.5px; color: #66736c; }
+.peserta-shell .peserta-facts p { font-size: 12.5px; }
+.peserta-shell .peserta-state-message h3 { font-weight: 600; color: #10291b; }
+.peserta-shell .peserta-state-message p { font-size: 13px; }
+
+/* Kartu statistik Workshop Saya = kartu statistik dashboard Humas */
+:root .peserta-shell .peserta-stat {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 2px;
+  min-height: 92px;
+  justify-items: start;
+  text-align: left;
+}
+.peserta-shell .peserta-stat .peserta-stat-icon {
+  grid-row: 1 / span 2;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: #edf7ef;
+  color: #14532d;
+}
+.peserta-shell .peserta-stat > span { align-self: end; font-size: 12.5px; font-weight: 400; color: #66736c; }
+.peserta-shell .peserta-stat > strong { align-self: start; font-size: 26px; font-weight: 800; line-height: 1.1; color: #14271c; font-variant-numeric: tabular-nums; }
+
+/* Tombol: ukuran & huruf tombol Humas (13.5px / 600, sudut 8px, tanpa bayangan) */
+.peserta-shell .peserta-button {
+  min-height: 38px;
+  padding: 9px 18px;
+  font-size: 13.5px;
+  font-weight: 600;
+  box-shadow: none;
+}
+.peserta-shell .peserta-button--secondary { border-color: #cbd5e1; color: #14532d; }
+.peserta-shell .peserta-text-button { font-size: 13px; font-weight: 600; }
+
+/* Detail workshop: judul & panel seperti header detail Humas */
+.peserta-shell .peserta-detail-hero h2 { font-size: 22px; font-weight: 700; color: #111827; letter-spacing: -0.015em; line-height: 1.3; }
+.peserta-shell .peserta-detail-hero > div > p { font-size: 13.5px; color: #66736c; }
+.peserta-shell .peserta-hero-meta { font-size: 13px; color: #52605a; }
+.peserta-shell :is(.peserta-detail-copy, .peserta-speaker) h3 { font-size: 14.5px; font-weight: 700; color: #10291b; }
+.peserta-shell .peserta-detail-copy :is(p, li) { font-size: 13.5px; color: #4b5563; }
+
+@media (max-width: 600px) {
+  :root .peserta-shell .peserta-stat { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 6px; min-height: 0; text-align: left; }
+  .peserta-shell .peserta-stat > span, .peserta-shell .peserta-stat > strong { align-self: flex-start; text-align: left; }
+  .peserta-shell .peserta-stat .peserta-stat-icon { grid-row: auto; width: 34px; height: 34px; border-radius: 9px; }
+  .peserta-shell .peserta-stat > strong { font-size: 22px; }
+}
+
+/* Panel samping detail: teks keterangan 12.5–13.5px seperti kartu info Humas */
+.peserta-shell .peserta-person strong { font-size: 13.5px; font-weight: 600; color: #10291b; }
+.peserta-shell .peserta-person div > span { font-size: 12.5px; }
+.peserta-shell .peserta-seat-info > div > span,
+.peserta-shell .peserta-seat-info small,
+.peserta-shell .peserta-seat-info p { font-size: 12.5px; }
+.peserta-shell .peserta-speaker > p { font-size: 13.5px; }
+
+/* Keterangan batas pembatalan pendaftaran (H-24 jam) */
+.peserta-shell .peserta-cancel-note { margin: 10px 0 0; font-size: 12.5px; line-height: 1.5; color: #6b7280; }

@@ -8,7 +8,7 @@
  *
  * Akun demo (kata sandi semua: password123, PIN TTE: 123456):
  *   peserta@unand.ac.id · humas@unand.ac.id · sekretariat@unand.ac.id
- *   mitra@unand.ac.id · rektor@unand.ac.id
+ *   mitra@unand.ac.id · mitra.telkom@unand.ac.id · mitra.fti@unand.ac.id · rektor@unand.ac.id
  */
 const bcrypt = require('bcryptjs');
 const mysql = require('mysql2/promise');
@@ -261,6 +261,8 @@ async function seed() {
   const rektorDemo = await user({ role_id: roleId.rektor, nama: 'Prof. Andani Eka Putra', email: 'rektor@unand.ac.id', telepon: '0812 6789 4321', jabatan: 'Rektor Universitas Andalas', unit_kerja: 'Pimpinan Universitas Andalas', nip: '19720406 199903 1 002', pin_hash: pinHash });
   await user({ role_id: roleId.mitra, partner_id: partnerId.nagari, nama: 'Dewi Anggraini', email: 'mitra.banknagari@unand.ac.id', jabatan: 'Penanggung jawab instansi', pin_hash: pinHash });
   await user({ role_id: roleId.mitra, partner_id: partnerId.telkom, nama: 'Yoga Pratama', email: 'mitra.telkom@unand.ac.id', jabatan: 'Penanggung jawab instansi', pin_hash: pinHash });
+  // Mitra internal UNAND (fakultas) — contoh kegiatan 2 mitra: fakultas + mitra eksternal
+  await user({ role_id: roleId.mitra, partner_id: partnerId.fti, nama: 'Rahmat Hidayat', email: 'mitra.fti@unand.ac.id', jabatan: 'Penanggung jawab instansi', unit_kerja: 'Fakultas Teknologi Informasi UNAND', pin_hash: pinHash });
 
   // ── Peserta dummy
   console.log('[Seed] Membuat peserta...');

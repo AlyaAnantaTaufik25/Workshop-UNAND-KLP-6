@@ -53,7 +53,7 @@ async function buildDefaultPdf(c, sub) {
   // Kop
   if (fs.existsSync(LOGO)) doc.image(LOGO, W / 2 - 26, 58, { width: 52 });
   doc.font('Helvetica-Bold').fontSize(15).fillColor(GREEN).text('UNIVERSITAS ANDALAS', 0, 122, { align: 'center', width: W });
-  const penyelenggara = c.sumber === 'Mitra' ? `Kerja sama dengan ${c.partner_nama || c.penyelenggara}` : 'Sistem Informasi Workshop';
+  const penyelenggara = c.sumber === 'Mitra' ? `Kerja sama dengan ${[c.partner_nama || c.penyelenggara, c.partner2_nama].filter(Boolean).join(' & ')}` : 'Sistem Informasi Workshop';
   doc.font('Helvetica').fontSize(10).fillColor(MUTED).text(penyelenggara, 0, 141, { align: 'center', width: W });
 
   // Judul & penerima
@@ -73,6 +73,7 @@ async function buildDefaultPdf(c, sub) {
   // Tanda tangan
   const slots = [];
   if (sub?.mitra_signed_at) slots.push({ jabatan: `Pimpinan ${c.partner_nama || 'Mitra'}`, nama: sub.mitra_signer || '', ttd: storage.readBuffer(sub.mitra_signature), stempel: storage.readBuffer(sub.mitra_stamp) });
+  if (sub?.mitra2_signed_at) slots.push({ jabatan: `Pimpinan ${c.partner2_nama || sub.partner2_nama || 'Mitra'}`, nama: sub.mitra2_signer || '', ttd: storage.readBuffer(sub.mitra2_signature), stempel: storage.readBuffer(sub.mitra2_stamp) });
   if (sub?.rektor_signed_at) slots.push({ jabatan: 'Rektor Universitas Andalas', nama: sub.rektor_signer || '', ttd: storage.readBuffer(sub.rektor_signature), stempel: storage.readBuffer(sub.rektor_stamp) });
   if (!slots.length) slots.push({ jabatan: 'Universitas Andalas', nama: '', ttd: null });
   const slotW = 200; const gap = 60;
@@ -202,6 +203,7 @@ async function buildFromTemplate(tplBuf, c, sub, layout = null) {
   if (L.ttd.show) {
     const slots = [];
     if (sub?.mitra_signed_at) slots.push({ jabatan: `Pimpinan ${c.partner_nama || 'Mitra'}`, nama: sub.mitra_signer || '', ttd: storage.readBuffer(sub.mitra_signature), stempel: storage.readBuffer(sub.mitra_stamp) });
+    if (sub?.mitra2_signed_at) slots.push({ jabatan: `Pimpinan ${c.partner2_nama || sub.partner2_nama || 'Mitra'}`, nama: sub.mitra2_signer || '', ttd: storage.readBuffer(sub.mitra2_signature), stempel: storage.readBuffer(sub.mitra2_stamp) });
     if (sub?.rektor_signed_at) slots.push({ jabatan: 'Rektor Universitas Andalas', nama: sub.rektor_signer || '', ttd: storage.readBuffer(sub.rektor_signature), stempel: storage.readBuffer(sub.rektor_stamp) });
     if (!slots.length) slots.push({ jabatan: 'Universitas Andalas', nama: '', ttd: null });
     const k = L.ttd.size / 10; // skala blok mengikuti ukuran huruf

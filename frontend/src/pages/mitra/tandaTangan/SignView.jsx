@@ -16,7 +16,7 @@ export default function SignView({ color, setSignPin, setLineWidth, signPinError
   const isSignedMitra =
     selectedItem.statusTandaTangan === 'diterbitkan' ||
     selectedItem.statusTandaTangan === 'sudah-ditandatangani' ||
-    ['menunggu-sekretariat', 'menunggu-rektor', 'siap-dikirim'].includes(selectedItem.statusTandaTangan) ||
+    ['menunggu-mitra-lain', 'menunggu-sekretariat', 'menunggu-rektor', 'siap-dikirim'].includes(selectedItem.statusTandaTangan) ||
     selectedItem.statusTandaTangan === 'selesai';
 
   return (

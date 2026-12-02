@@ -4,6 +4,7 @@ import {
   FileText,
   Clock,
   ShieldCheck,
+  Send,
 } from 'lucide-react';
 import SubmissionPdfPreview from '../../../components/SubmissionPdfPreview';
 import '../../../components/feedback.css';
@@ -11,7 +12,8 @@ import { statusConfig } from './shared';
 import '../mitra-static.css';
 
 /** Tampilan dipisah dari TandaTanganMitra.jsx */
-export default function DetailView({ handlePratinjauPDF, setSignPinError, setSignPin, setSignPage, setTool, setViewMode, selectedItem, setStampImg }) {
+export default function DetailView({ handlePratinjauPDF, setSignPinError, setSignPin, setSignPage, setTool, setViewMode, selectedItem, setStampImg, onTerbitkan, busyTerbit = false }) {
+  const terbitMitra = Boolean(selectedItem.terbitOlehMitra);
   const cfg = statusConfig[selectedItem.statusTandaTangan] ?? statusConfig['menunggu-ttd'];
   return (
     <div className="mitra-stack">
@@ -107,6 +109,15 @@ export default function DetailView({ handlePratinjauPDF, setSignPinError, setSig
                 <span className="ix-0adc26a">{selectedItem.tanggalPengajuan}</span>
               </div>
 
+              {selectedItem.partner2Id && (
+                <div className="ix-c3bc1ca">
+                  <span className="ix-758c699">Tanda tangan pimpinan</span>
+                  <span className="ix-0adc26a">
+                    {selectedItem.namaMitra1}: {selectedItem.waktuTtdMitra ? 'sudah' : 'belum'} · {selectedItem.namaMitra2}: {selectedItem.waktuTtdMitra2 ? 'sudah' : 'belum'}
+                  </span>
+                </div>
+              )}
+
               <div className="ix-eef7c68">
                 <span className="ix-758c699">Status</span>
                 <span className={cfg.className}>{cfg.label}</span>
@@ -138,6 +149,16 @@ export default function DetailView({ handlePratinjauPDF, setSignPinError, setSig
                 >
                   <ShieldCheck size={16} /> Konfirmasi dan Tanda Tangani
                 </button>
+              ) : terbitMitra && selectedItem.statusTandaTangan === 'siap-dikirim' ? (
+                // Seluruh pimpinan mitra sudah tanda tangan → mitra menerbitkan sendiri
+                <button type="button" className="mitra-btn ix-bfe7ab0" onClick={onTerbitkan} disabled={busyTerbit}>
+                  <Send size={16} /> {busyTerbit ? 'Menerbitkan…' : 'Terbitkan ke Peserta'}
+                </button>
+              ) : selectedItem.statusTandaTangan === 'menunggu-mitra-lain' ? (
+                <div className="ix-997f23b">
+                  <Clock size={18} />
+                  <span>Tanda tangan pimpinan Anda sudah dibubuhkan. Menunggu pimpinan mitra lain menandatangani.</span>
+                </div>
               ) : selectedItem.statusTandaTangan !== 'diterbitkan' ? (
                 <div
                   className="ix-997f23b"

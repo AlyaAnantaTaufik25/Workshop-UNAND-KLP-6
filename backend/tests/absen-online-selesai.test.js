@@ -48,11 +48,12 @@ test('kegiatan online baru selesai: jendela absensi terbuka & bukti masuk antrea
   assert.equal(att.method, 'upload');
 
   const notif = await query("SELECT role_code, user_id FROM notifications WHERE judul = 'Bukti presensi online baru'");
-  assert.ok(notif.some((n) => n.role_code === 'humas'), 'Humas diberi tahu');
+  // Kegiatan bermitra: presensi dikelola mitra, jadi mitra (bukan Humas) yang diberi tahu
+  assert.ok(!notif.some((n) => n.role_code === 'humas'), 'Humas tidak perlu memverifikasi kegiatan bermitra');
   const [mitra] = await query("SELECT id FROM users WHERE partner_id = ? LIMIT 1", [w.partner_id]);
   if (mitra) assert.ok(notif.some((n) => n.role_code === 'mitra' || n.user_id === mitra.id), 'Mitra pemilik kegiatan diberi tahu');
 
-  // Muncul di daftar peserta Humas sebagai menunggu verifikasi, lalu bisa diverifikasi
+  // Humas tetap dapat memantau rekap: muncul sebagai menunggu verifikasi
   const humasView = await api('GET', `/workshops/${w.id}`, { session: humas });
   assert.ok(humasView.body.data.menungguVerifikasi >= 1);
 

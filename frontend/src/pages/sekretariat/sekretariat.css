@@ -392,3 +392,8 @@
 .action-buttons .btn-terbitkan { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .sk-nomor-card .ns-modes { grid-template-columns: 1fr; }
 .sk-nomor-card .ns { padding: 12px; }
+
+/* Catatan penolakan pengajuan template (kegiatan UNAND) */
+.sk-tolak-box { padding: 12px 14px; border: 1px solid #fecaca; border-radius: 10px; background: #fef2f2; }
+.sk-tolak-title { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: #b91c1c; }
+.sk-tolak-text { margin: 0 0 6px; font-size: 13px; line-height: 1.5; color: #7f1d1d; white-space: pre-wrap; }
