@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { CalendarDays, Clock, MapPin, ArrowLeft, Users, UserCheck, Calendar, Download, Inbox } from 'lucide-react';
 import { usePortalData } from '../../context/PortalData';
 import MeetingLinkCard from '../../components/MeetingLinkCard';
+import FeedbackPanel from '../../components/FeedbackPanel';
 import { usePagination } from '../../components/Pagination';
 import { exportExcel } from '../../utils/excel';
 import { attendanceApi } from '../../api';
@@ -22,7 +23,7 @@ function daftarHari(k) {
   return out;
 }
 
-const TABS = ['Informasi', 'Peserta', 'Presensi', 'Rekap'];
+const TABS = ['Informasi', 'Peserta', 'Presensi', 'Rekap', 'Pengumuman & Ulasan'];
 
 const statusConfig = {
   berlangsung: { label: 'Berlangsung', className: 'mitra-badge mitra-badge-berlangsung' },
@@ -138,6 +139,11 @@ export default function DetailKegiatanMitra() {
             </button>
           ))}
         </div>
+
+        {/* Tab: Pengumuman & Ulasan */}
+        {activeTab === 'Pengumuman & Ulasan' && (
+          <div className="mitra-tab-content"><FeedbackPanel workshopId={kegiatan.slug || kegiatan.id} /></div>
+        )}
 
         {/* Tab: Informasi */}
         {activeTab === 'Informasi' && (

@@ -40,3 +40,8 @@
     display: table-footer-group;
   }
 }
+
+/* Grafik laporan */
+.laporan-charts { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; margin-bottom: 20px; }
+@media (max-width: 1100px) { .laporan-charts { grid-template-columns: 1fr; } }
+@media print { .laporan-charts { break-inside: avoid; } }

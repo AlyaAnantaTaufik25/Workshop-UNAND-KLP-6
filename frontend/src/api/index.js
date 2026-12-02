@@ -8,6 +8,8 @@ export const authApi = {
   session: () => client.get('/auth/session'),
   updateMe: data => client.put('/auth/me', data),
   changePassword: data => client.put('/auth/me/password', data),
+  updatePhoto: foto => client.put('/auth/me/photo', { foto }),
+  removePhoto: () => client.delete('/auth/me/photo'),
   verifyPin: pin => client.post('/auth/me/pin/verify', { pin }),
   changePin: (oldPin, newPin) => client.put('/auth/me/pin', { oldPin, newPin }),
   resetPin: () => client.post('/auth/me/pin/reset'),
@@ -66,6 +68,8 @@ export const usersApi = {
   setStatus: (id, status) => client.patch(`/users/${id}/status`, { status }),
   /** Humas: reset kata sandi ke bawaan; pengguna wajib menggantinya saat masuk */
   resetPassword: id => client.post(`/users/${id}/reset-password`),
+  /** Humas: impor akun dari Excel; dryRun = hanya memeriksa */
+  importUsers: (rows, dryRun = false) => client.post('/users/import', { rows, dryRun }),
 };
 
 export const certificatesApi = {
@@ -79,6 +83,7 @@ export const certificatesApi = {
   submission: id => client.get(`/certificates/submissions/${id}`),
   submit: data => client.post('/certificates/submissions', data),
   sign: (id, pin, signature, stamp) => client.post(`/certificates/submissions/${id}/sign`, { pin, signature, stamp }),
+  signBatch: (ids, pin, signature, stamp) => client.post('/certificates/submissions/sign-batch', { ids, pin, signature, stamp }),
   /** Sekretariat: teruskan ke Rektor (opsional sekaligus simpan nomor/template) & kirim ke peserta */
   forwardSubmission: (id, data) => client.post(`/certificates/submissions/${id}/forward`, data || {}),
   sendSubmission: id => client.post(`/certificates/submissions/${id}/send`),
@@ -95,6 +100,17 @@ export const reportsApi = {
   summary: () => client.get('/reports/summary'),
   workshops: () => client.get('/reports/workshops'),
   daily: () => client.get('/reports/daily'),
+  evaluations: () => client.get('/reports/evaluations'),
+  trend: () => client.get('/reports/trend'),
+};
+
+/** Ulasan kegiatan & pengumuman ke peserta */
+export const feedbackApi = {
+  myReviews: () => client.get('/feedback/reviews/my'),
+  saveReview: (workshopId, data) => client.put('/feedback/reviews/' + encodeURIComponent(workshopId), data),
+  workshopReviews: workshopId => client.get('/feedback/reviews/workshop/' + encodeURIComponent(workshopId)),
+  announcements: workshopId => client.get('/feedback/announcements/' + encodeURIComponent(workshopId)),
+  announce: (workshopId, data) => client.post('/feedback/announcements/' + encodeURIComponent(workshopId), data),
 };
 
 export const notificationsApi = {

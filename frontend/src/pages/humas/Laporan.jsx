@@ -1,3 +1,4 @@
+import EvaluationReport from '../../components/EvaluationReport';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, Download, Users, UserCheck, UserX, Inbox } from 'lucide-react';
@@ -13,7 +14,10 @@ import PageHeader from '../../components/PageHeader';
 import useUrlState from '../../hooks/useUrlState';
 import { getDateRange } from '../../utils/periode';
 import { useCurrentUser } from '../../context/AuthContext';
-import { StatTile } from '../../components/Dashboard';
+import { StatTile, TrendChart } from '../../components/Dashboard';
+import JenisBars from '../../components/JenisBars';
+
+const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
 /* ══════════════════════════════════════════
    DATA
@@ -191,6 +195,21 @@ export default function Laporan() {
   const totalHadir     = filteredKegiatan.reduce((s, k) => s + k.hadir, 0);
   const totalBelum     = filteredKegiatan.reduce((s, k) => s + k.belumAbsen, 0);
 
+  // Data grafik (mengikuti filter yang aktif)
+  const perBulan = {};
+  const perJenis = {};
+  filteredKegiatan.forEach(k => {
+    const key = (k.tanggalISO || '').slice(0, 7);
+    if (key) {
+      perBulan[key] = perBulan[key] || { bulan: key, label: `${BULAN[Number(key.slice(5, 7)) - 1]} ${key.slice(0, 4)}`, pendaftar: 0, hadir: 0, kegiatan: 0 };
+      perBulan[key].pendaftar += k.pendaftar; perBulan[key].hadir += k.hadir; perBulan[key].kegiatan += 1;
+    }
+    perJenis[k.jenis] = perJenis[k.jenis] || { jenis: k.jenis, pendaftar: 0, hadir: 0, kegiatan: 0 };
+    perJenis[k.jenis].pendaftar += k.pendaftar; perJenis[k.jenis].hadir += k.hadir; perJenis[k.jenis].kegiatan += 1;
+  });
+  const trendData = Object.values(perBulan).sort((a, b) => a.bulan.localeCompare(b.bulan)).slice(-12);
+  const jenisData = Object.values(perJenis).sort((a, b) => b.pendaftar - a.pendaftar);
+
   /* ── Export Excel ── */
   const handleExportExcel = async () => {
     const periodeMap = { 'hari-ini': 'Hari ini', '7-hari': '7 hari terakhir', '1-bulan': '1 bulan terakhir' };
@@ -286,6 +305,12 @@ export default function Laporan() {
         <StatTile icon={UserX} label="Belum absen / tidak hadir" value={totalBelum} />
       </div>
 
+      {/* Grafik */}
+      <div className="laporan-charts">
+        <TrendChart data={trendData} subtitle="Per bulan pelaksanaan, mengikuti filter di atas" />
+        <JenisBars data={jenisData} />
+      </div>
+
       {/* Tabel Kegiatan */}
       <div className="table-container" style={{ marginBottom: 24 }}>
         <table className="data-table">
@@ -329,6 +354,7 @@ export default function Laporan() {
           {pager_filteredKegiatan}
       </div>
 
+      <div style={{ marginTop: 22 }}><EvaluationReport detailPath={id => `/humas/kelola-kegiatan/${id}`} /></div>
 
     </div>
   );

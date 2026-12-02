@@ -123,7 +123,9 @@ class CertificatesService {
 
   async deleteTemplate(id, user) {
     const t = await this.getTemplate(id, user);
-    if (t.status !== 'dapat-dipakai') throw unprocessable('Template yang sedang dipakai tidak dapat dihapus');
+    // Cek status DAN pemakaian nyata: template yang terpasang di pengajuan mana pun tidak boleh dihapus
+    const [[{ n }]] = await repo.db.query('SELECT COUNT(*) AS n FROM certificate_submissions WHERE template_id = ?', [id]);
+    if (t.status !== 'dapat-dipakai' || Number(n) > 0) throw unprocessable('Template yang sedang dipakai tidak dapat dihapus');
     await repo.deleteRow('certificate_templates', id);
   }
 
@@ -220,7 +222,18 @@ class CertificatesService {
       const sub = await repo.submission(id);
       if (['menunggu-mitra', 'menunggu-sekretariat'].includes(sub.status)) {
         const t = await repo.template(body.templateId);
-        if (t) await repo.updateRow('certificate_submissions', id, { template_id: t.id, nomor_mode: t.nomor_mode, nomor_format: t.nomor_format, nomor_awal: t.nomor_awal });
+        if (!t) throw notFound('Template tidak ditemukan');
+        if (t.partner_id && t.partner_id !== w.partner_id) throw badRequest('Template mitra lain tidak dapat dipakai');
+        await repo.updateRow('certificate_submissions', id, { template_id: t.id, nomor_mode: t.nomor_mode, nomor_format: t.nomor_format, nomor_awal: t.nomor_awal });
+        // Tandai template dipakai; template sebelumnya kembali tersedia bila tidak dipakai pengajuan lain
+        if (sub.template_id && sub.template_id !== t.id) {
+          await repo.db.query(
+            `UPDATE certificate_templates SET status = 'dapat-dipakai'
+             WHERE id = ? AND status = 'dipakai' AND NOT EXISTS (SELECT 1 FROM certificate_submissions WHERE template_id = ? AND id <> ?)`,
+            [sub.template_id, sub.template_id, id]
+          );
+        }
+        if (!t.is_library) await repo.updateRow('certificate_templates', t.id, { status: 'dipakai' });
       }
     }
     return this.getSubmission(id, user);
@@ -283,6 +296,51 @@ class CertificatesService {
       description: `TTE ${user.role === 'mitra' ? 'Mitra' : 'Rektor'} untuk "${s.workshop_nama}"${s.nomor_sk ? ` (SK ${s.nomor_sk})` : ''}`,
       meta: { statusSebelum: s.status, statusSesudah: data.status, workshopId: s.workshop_id } });
     return this.getSubmission(s.id, user);
+  }
+
+  /**
+   * TTE massal: PIN diverifikasi SEKALI, gambar tanda tangan & stempel disimpan sekali,
+   * lalu dibubuhkan ke setiap pengajuan yang menunggu tanda tangan peran ini.
+   * Hasil per pengajuan dikembalikan (berhasil / alasan gagal) — satu kegagalan tidak membatalkan yang lain.
+   */
+  async signBatch(body, user) {
+    const ids = [...new Set((Array.isArray(body?.ids) ? body.ids : []).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+    if (!ids.length) throw badRequest('Pilih minimal satu pengajuan untuk ditandatangani');
+    if (ids.length > 50) throw badRequest('Maksimal 50 pengajuan sekali tanda tangan');
+    await authService.verifyPin(user.id, body.pin);
+    const rawSignature = body.signature ? String(body.signature).slice(0, 2_000_000) : null;
+    const signature = rawSignature && rawSignature.startsWith('data:') ? storage.saveDataUrl(rawSignature, 'signatures') : null;
+    const rawStamp = body.stamp ? String(body.stamp).slice(0, 3_000_000) : null;
+    const stamp = rawStamp && /^data:image\/(png|jpeg|webp);base64,/.test(rawStamp) ? storage.saveDataUrl(rawStamp, 'stamps') : null;
+    const menunggu = user.role === 'mitra' ? 'menunggu-mitra' : 'menunggu-rektor';
+    const results = [];
+    for (const id of ids) {
+      try {
+        const s = await this.getSubmissionRow(id, user);
+        if (s.status !== menunggu) throw unprocessable(user.role === 'mitra' ? 'Tidak sedang menunggu tanda tangan mitra' : 'Tidak sedang menunggu tanda tangan Rektor');
+        const docHash = hashDocument({ submission: s.id, workshop: s.workshop_id, nama: s.workshop_nama, nomorSk: s.nomor_sk, template: s.template_id, peran: user.role, signature: rawSignature || '' });
+        const data = user.role === 'mitra'
+          ? { status: 'menunggu-sekretariat', mitra_signed_at: new Date(), mitra_signed_by: user.id, mitra_signature: signature, mitra_stamp: stamp }
+          : { status: 'siap-dikirim', rektor_signed_at: new Date(), rektor_signed_by: user.id, rektor_signature: signature, rektor_stamp: stamp };
+        await repo.updateRow('certificate_submissions', s.id, data);
+        await audit({ action: 'certificate.sign', entity: 'certificate_submission', entityId: s.id, docHash,
+          description: `TTE ${user.role === 'mitra' ? 'Mitra' : 'Rektor'} (massal) untuk "${s.workshop_nama}"${s.nomor_sk ? ` (SK ${s.nomor_sk})` : ''}`,
+          meta: { statusSebelum: s.status, statusSesudah: data.status, workshopId: s.workshop_id, massal: true } });
+        results.push({ id: s.id, kegiatan: s.workshop_nama, ok: true });
+      } catch (err) {
+        results.push({ id, ok: false, message: err.message });
+      }
+    }
+    const berhasil = results.filter((r) => r.ok);
+    if (berhasil.length) {
+      await repo.notify({
+        role_code: 'sekretariat',
+        judul: user.role === 'mitra' ? 'Sertifikat Ditandatangani Mitra' : 'Sertifikat Ditandatangani Rektor',
+        deskripsi: `${berhasil.length} pengajuan ${user.role === 'mitra' ? 'siap diperiksa lalu diteruskan ke Rektor' : 'siap dikirim ke peserta'}`,
+        link: '/sekretariat/sertifikat',
+      });
+    }
+    return { berhasil: berhasil.length, gagal: results.length - berhasil.length, results };
   }
 
   /** Sekretariat Rektor meneruskan pengajuan ke Rektor (setelah memeriksa & mengisi nomor sertifikat) */

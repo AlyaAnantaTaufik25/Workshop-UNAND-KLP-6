@@ -43,32 +43,34 @@ const defaultForm = {
   kuota: 120,
 };
 
-export default function TambahKegiatanModal({ onClose, onSave, editData = null }) {
-  const initialForm = editData
+export default function TambahKegiatanModal({ onClose, onSave, editData = null, copyFrom = null }) {
+  // Duplikat: isi form dari kegiatan sumber, kosongkan tanggal & jadikan kegiatan baru
+  const source = editData || copyFrom;
+  const initialForm = source
     ? {
-        judul:            editData.nama || editData.judul || '',
-        jenis:            editData.jenis || 'Workshop',
-        jenisPelaksanaan: editData.jenisPelaksanaan || (editData.lokasi?.toLowerCase() === 'online' ? 'Online' : 'Offline'),
-        deskripsi:        editData.deskripsi || '',
-        tema:             editData.tema || '',
-        pemateri:         editData.pemateri || (Array.isArray(editData.narasumber) ? editData.narasumber.join(', ') : ''),
-        manfaat:          editData.manfaat || '',
-        targetPeserta:    editData.targetPeserta || '',
-        penyelenggara:    editData.penyelenggara || 'PT Semen Padang',
+        judul:            copyFrom ? `${source.nama || source.judul || ''} (Salinan)` : source.nama || source.judul || '',
+        jenis:            source.jenis || 'Workshop',
+        jenisPelaksanaan: source.jenisPelaksanaan || (source.lokasi?.toLowerCase() === 'online' ? 'Online' : 'Offline'),
+        deskripsi:        source.deskripsi || '',
+        tema:             source.tema || '',
+        pemateri:         source.pemateri || (Array.isArray(source.narasumber) ? source.narasumber.join(', ') : ''),
+        manfaat:          source.manfaat || '',
+        targetPeserta:    source.targetPeserta || '',
+        penyelenggara:    source.penyelenggara || 'PT Semen Padang',
         poster:           null,
-        tanggalMulai:     editData.tanggalMulai || '',
-        tanggalSelesai:   editData.tanggalSelesai || editData.tanggalMulai || '',
-        jadwalMode:       editData.jadwalMode || (editData.tanggalList?.length ? 'terpisah' : 'rentang'),
-        tanggalList:      editData.tanggalList || [],
-        meetingUrl:       editData.meetingUrl || '',
-        waktuMulai:       editData.waktuMulai || '09:00',
-        waktuSelesai:     editData.waktuSelesai || '15:30',
-        gedung:           editData.gedung || '',
-        ruangan:          editData.ruangan || '',
-        pembukaan:        editData.pembukaan || '',
-        penutupan:        editData.penutupan || '',
-        kuotaJenis:       editData.kuota != null ? 'Terbatas' : 'Tanpa Batas',
-        kuota:            editData.kuota || 120,
+        tanggalMulai:     copyFrom ? '' : source.tanggalMulai || '',
+        tanggalSelesai:   copyFrom ? '' : source.tanggalSelesai || source.tanggalMulai || '',
+        jadwalMode:       source.jadwalMode || (source.tanggalList?.length ? 'terpisah' : 'rentang'),
+        tanggalList:      copyFrom ? [] : source.tanggalList || [],
+        meetingUrl:       source.meetingUrl || '',
+        waktuMulai:       source.waktuMulai || '09:00',
+        waktuSelesai:     source.waktuSelesai || '15:30',
+        gedung:           source.gedung || '',
+        ruangan:          source.ruangan || '',
+        pembukaan:        copyFrom ? '' : source.pembukaan || '',
+        penutupan:        copyFrom ? '' : source.penutupan || '',
+        kuotaJenis:       source.kuota != null ? 'Terbatas' : 'Tanpa Batas',
+        kuota:            source.kuota || 120,
       }
     : defaultForm;
 
@@ -157,6 +159,8 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null }
         status: keepStatus ? editData.status : status,
         id: editData?.id,
       };
+      // Duplikat tanpa poster baru: pakai poster kegiatan sumber
+      if (poster === undefined && copyFrom?.imageUrl) payload.imageUrl = copyFrom.imageUrl;
       if (poster === undefined) delete payload.poster;
       else payload.poster = poster;
       await onSave?.(payload);
@@ -176,7 +180,7 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null }
         <div className="modal-header">
           <div>
             <p className="modal-header-crumb">WORKSHOP UNAND</p>
-            <h2 className="modal-header-title">{editData ? 'Edit Kegiatan' : 'Tambah Kegiatan'}</h2>
+            <h2 className="modal-header-title">{editData ? 'Edit Kegiatan' : copyFrom ? 'Duplikat Kegiatan' : 'Tambah Kegiatan'}</h2>
           </div>
           <button className="modal-close-btn" onClick={closeSafely} aria-label="Tutup">
             <X size={16} />
@@ -291,7 +295,7 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null }
               </div>
               <div className="form-group">
                 <label className="form-label">Poster kegiatan <span className="form-label-opt">(opsional)</span></label>
-                <PosterDropzone value={form.poster} currentUrl={editData?.imageUrl} onChange={file => set('poster', file)} disabled={saving} />
+                <PosterDropzone value={form.poster} currentUrl={editData?.imageUrl || copyFrom?.imageUrl} onChange={file => set('poster', file)} disabled={saving} />
               </div>
             </div>
           </div>

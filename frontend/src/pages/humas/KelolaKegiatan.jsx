@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Search, Plus, Eye, Pencil, Trash2, ClipboardCheck, EyeOff, Inbox } from 'lucide-react';
+import { Search, Plus, Eye, Pencil, Trash2, ClipboardCheck, EyeOff, Inbox, Copy } from 'lucide-react';
 import { usePagination, IconAction } from '../../components/Pagination';
 import TambahKegiatanModal from './components/TambahKegiatanModal';
 import useKegiatan from './useKegiatan';
@@ -29,6 +29,7 @@ export default function KelolaKegiatan() {
   const [filterStatus, setFilterStatus] = useUrlState('status');
   const [showTambah, setShowTambah]     = useState(false);
   const [editTarget, setEditTarget]     = useState(null);
+  const [copyTarget, setCopyTarget]     = useState(null);
 
 
   const filtered = kegiatan.filter(k => {
@@ -157,6 +158,7 @@ export default function KelolaKegiatan() {
                       <div className="ui-row-actions">
                         <IconAction icon={Eye} label="Lihat detail" onClick={() => navigate(`/humas/kelola-kegiatan/${k.id}`)} />
                         <IconAction icon={Pencil} label="Edit kegiatan" onClick={() => { setEditTarget(k); setShowTambah(true); }} />
+                        <IconAction icon={Copy} label="Duplikat kegiatan" onClick={() => { setEditTarget(null); setCopyTarget(k); setShowTambah(true); }} />
                         <IconAction icon={ClipboardCheck} label="Kelola absensi" onClick={() => navigate(`/humas/kelola-kegiatan/${k.id}?tab=presensi`)} />
                         {k.status !== 'draft' && <IconAction icon={EyeOff} label="Jadikan draft" tone="warning" onClick={() => handleJadikanDraft(k.id)} />}
                         <IconAction icon={Trash2} label="Hapus kegiatan" tone="danger" onClick={() => handleHapus(k.id)} />
@@ -174,9 +176,10 @@ export default function KelolaKegiatan() {
       {/* Tambah / Edit Kegiatan Modal */}
       {showTambah && (
         <TambahKegiatanModal
-          onClose={() => { setShowTambah(false); setEditTarget(null); }}
+          onClose={() => { setShowTambah(false); setEditTarget(null); setCopyTarget(null); }}
           onSave={handleSave}
           editData={editTarget}
+          copyFrom={copyTarget}
         />
       )}
 

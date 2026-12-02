@@ -69,4 +69,4 @@ function publicUrl(stored) {
 
 const byteSize = (dataUrl) => (parseDataUrl(dataUrl)?.buffer.length || 0);
 
-module.exports = { UPLOAD_ROOT, PUBLIC_URL, saveDataUrl, removeFile, readBuffer, publicUrl, parseDataUrl, byteSize };
+module.exports = { UPLOAD_ROOT, PUBLIC_URL, saveDataUrl, removeFile, readBuffer, publicUrl, parseDataUrl, byteSize, resolvePath };

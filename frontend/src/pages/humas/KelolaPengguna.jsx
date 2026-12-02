@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Search, Plus, Eye, Pencil, X, UserX, UserCheck, Inbox, KeyRound } from 'lucide-react';
+import { Search, Plus, Eye, Pencil, X, UserX, UserCheck, Inbox, KeyRound, FileSpreadsheet } from 'lucide-react';
+import ImporPenggunaModal from './components/ImporPenggunaModal';
 import { dialog } from '../../components/Dialog';
 import useCrud from '../../hooks/useCrud';
 import { usersApi } from '../../api';
@@ -28,6 +29,7 @@ export default function KelolaPengguna() {
     usersApi, () => usersApi.list({ q: q || undefined, role: filterRole || undefined, page, limit: 10 }), [q, filterRole, page],
   );
   const pengguna = data?.items || [];
+  const [showImpor, setShowImpor] = useState(false);
   const meta = data?.meta || { page: 1, pages: 1, total: 0, limit: 10 };
   const [showModal, setShowModal]       = useState(false);
   const [detailPengguna, setDetailPengguna] = useState(null);
@@ -88,7 +90,13 @@ export default function KelolaPengguna() {
 
   const handleToggleStatus = async (id) => {
     const p = pengguna.find(item => item.id === id);
-    if (p) await run(() => usersApi.setStatus(id, p.status === 'Aktif' ? 'Nonaktif' : 'Aktif'));
+    if (!p) return;
+    const nonaktifkan = p.status === 'Aktif';
+    const ok = await dialog.confirm(nonaktifkan
+      ? { title: 'Nonaktifkan akun?', message: `${p.nama} (${p.email}) tidak akan bisa masuk sampai akunnya diaktifkan kembali.`, confirmText: 'Nonaktifkan', tone: 'danger' }
+      : { title: 'Aktifkan akun?', message: `${p.nama} (${p.email}) akan bisa masuk kembali.`, confirmText: 'Aktifkan' });
+    if (!ok) return;
+    await run(() => usersApi.setStatus(id, nonaktifkan ? 'Nonaktif' : 'Aktif'));
   };
 
   return (
@@ -107,9 +115,14 @@ export default function KelolaPengguna() {
             </p>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 10 }}>
-            <button className="humas-tambah-btn" onClick={handleBukaTambah}>
-              <Plus size={15} /> Tambah Akun
-            </button>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+              <button type="button" className="ui-btn ui-btn--secondary" onClick={() => setShowImpor(true)}>
+                <FileSpreadsheet size={15} /> Impor dari Excel
+              </button>
+              <button className="humas-tambah-btn" onClick={handleBukaTambah}>
+                <Plus size={15} /> Tambah Akun
+              </button>
+            </div>
           </div>
         </div>
 
@@ -397,6 +410,8 @@ export default function KelolaPengguna() {
           </div>
         </div>
       )}
+
+      {showImpor && <ImporPenggunaModal onClose={() => setShowImpor(false)} onDone={reload} />}
     </>
   );
 }

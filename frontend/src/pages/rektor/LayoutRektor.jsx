@@ -1,3 +1,4 @@
+import AvatarFace from '../../components/Avatar';
 import { useState, useRef, useEffect, Suspense } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { FileText, Clock, Bell, Award } from 'lucide-react';
@@ -10,6 +11,7 @@ import { PageLoader } from '../../components/RequireRole';
 import useOnChange from '../../hooks/useOnChange';
 import useTopbar from '../../hooks/useTopbar';
 import NotifSoundToggle from '../../components/NotifSoundToggle';
+import TopbarClock from '../../components/TopbarClock';
 
 const SECTIONS = [
   { title: 'Tanda Tangan', items: [
@@ -62,7 +64,7 @@ export default function LayoutRektor() {
   const pageTitle = isDetail
     ? 'Detail Kegiatan'
     : (pageTitles[location.pathname] ?? 'Portal Rektor');
-  const hariIni = useTopbar(pageTitle);
+  useTopbar(pageTitle, unread);
 
   return (
     <div className={`app-layout role-rektor${navClass}`}>
@@ -78,7 +80,7 @@ export default function LayoutRektor() {
           <div className="top-header-left">
             {navToggle}
             
-            <p className="topbar-date">{hariIni}</p>
+            <TopbarClock />
           </div>
 
           <div className="top-header-right">
@@ -126,7 +128,7 @@ export default function LayoutRektor() {
               onClick={() => navigate('/rektor/profil')}
               title={`Profil ${currentRektor.nama}`}
             >
-              <div className="user-avatar">{currentRektor.inisialAvatar}</div>
+              <div className="user-avatar"><AvatarFace user={currentRektor} /></div>
               <div className="user-info">
                 <span className="user-name">{currentRektor.nama}</span>
                 <span className="user-role">{currentRektor.role}</span>

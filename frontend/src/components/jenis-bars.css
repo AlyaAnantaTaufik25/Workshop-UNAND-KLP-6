@@ -1,0 +1,19 @@
+.jb-rows { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.jb-row { position: relative; display: grid; grid-template-columns: minmax(120px, 190px) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 8px; border-radius: 10px; outline: none; }
+.jb-row.is-hover, .jb-row:focus-visible { background: #f4f8f5; }
+.jb-label { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.jb-label strong { font-size: 13.5px; color: #10291b; }
+.jb-label span { font-size: 12px; color: #66736c; }
+/* Dua batang tipis per jenis, celah 2px, ujung data membulat 4px, berpangkal di garis dasar */
+.jb-bars { display: flex; flex-direction: column; gap: 2px; border-left: 1px solid #d5ddd8; }
+.jb-track { display: flex; align-items: center; gap: 8px; min-height: 12px; }
+.jb-bar { display: block; height: 12px; min-width: 2px; border-radius: 0 4px 4px 0; transition: width .6s cubic-bezier(.22, 1, .36, 1); }
+.jb-track em { font-style: normal; font-size: 12px; font-weight: 600; color: #33433a; font-variant-numeric: tabular-nums; }
+.jb-tip { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); z-index: 3; display: flex; flex-direction: column; gap: 3px; pointer-events: none; }
+.jb-tip span { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+@media (max-width: 640px) {
+  .jb-row { grid-template-columns: 1fr; gap: 8px; }
+  .jb-tip { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .jb-bar { transition: none; } }
+.jb-tip { bottom: auto !important; left: auto !important; min-width: 160px; }

@@ -12,6 +12,35 @@ const STATUSES = ['draft', 'publik', 'berlangsung', 'selesai', 'dibatalkan'];
 const REG_STATUSES = ['belum-dibuka', 'dibuka', 'segera-ditutup', 'ditutup'];
 const ATT_STATUSES = ['belum-dibuka', 'dibuka', 'ditutup'];
 
+/** Tanggal (YYYY-MM-DD) tautan rapat mulai dibagikan ke peserta: H-1 sesi pertama */
+function meetingAvailableFrom(row) {
+  let list = [];
+  try { list = row.tanggal_list ? (typeof row.tanggal_list === 'string' ? JSON.parse(row.tanggal_list) : row.tanggal_list) : []; } catch { list = []; }
+  const first = Array.isArray(list) && list.length ? list.map(String).sort()[0] : toISODate(row.tanggal_mulai);
+  if (!first) return null;
+  const d = new Date(`${first}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Tautan rapat online tidak boleh bocor: staf UNAND & mitra pemilik selalu melihatnya,
+ * peserta hanya bila terdaftar dan sudah H-1, pengunjung tanpa login tidak pernah.
+ * `registration` = myRegistration peserta (format serializeMyRegistration) atau null.
+ */
+function gateMeeting(workshop, row, user, registration) {
+  const from = row.mode === 'online' ? meetingAvailableFrom(row) : null;
+  workshop.meetingUrlTersediaMulai = from;
+  workshop.meetingAvailableFrom = from;
+  if (!row.meeting_url) { workshop.meetingUrl = null; return workshop; }
+  if (user && ['humas', 'sekretariat', 'rektor'].includes(user.role)) return workshop;
+  if (user && user.role === 'mitra' && row.partner_id === user.partnerId) return workshop;
+  const terdaftar = registration && ['registered', 'completed'].includes(registration.status);
+  const boleh = user && user.role === 'peserta' && terdaftar && from && todayWIB() >= from;
+  if (!boleh) workshop.meetingUrl = null;
+  return workshop;
+}
+
 /**
  * Business Logic Layer untuk modul workshops
  */
@@ -31,11 +60,13 @@ class WorkshopsService {
   async list(user, query = {}) {
     const rows = await this.repository.findAll({ ...this.scopeFor(user), status: query.status, search: query.search });
     const items = rows.map(serializeWorkshop);
+    let bySlug = {};
     if (user && user.role === 'peserta') {
       const mine = await this.myRegistrations(user.id);
-      const bySlug = Object.fromEntries(mine.map((r) => [r.workshopId, r]));
+      bySlug = Object.fromEntries(mine.map((r) => [r.workshopId, r]));
       items.forEach((w) => { w.myRegistration = bySlug[w.slug] || null; });
     }
+    items.forEach((w, i) => gateMeeting(w, rows[i], user, bySlug[w.slug] || null));
     return items;
   }
 
@@ -55,8 +86,9 @@ class WorkshopsService {
     if (user && user.role === 'peserta') {
       const mine = await this.myRegistrations(user.id);
       workshop.myRegistration = mine.find((r) => r.workshopId === row.slug) || null;
-      return workshop;
+      return gateMeeting(workshop, row, user, workshop.myRegistration);
     }
+    gateMeeting(workshop, row, user, null);
     if (!user) return workshop;
 
     if (['humas', 'mitra'].includes(user.role)) {

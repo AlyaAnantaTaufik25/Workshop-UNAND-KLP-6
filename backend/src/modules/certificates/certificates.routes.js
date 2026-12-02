@@ -23,6 +23,7 @@ router.get('/templates/:id/file', auth('humas', 'mitra', 'sekretariat', 'rektor'
 router.get('/submissions', auth('humas', 'mitra', 'sekretariat', 'rektor'), asyncHandler(c.listSubmissions));
 router.get('/submissions/:id', auth('humas', 'mitra', 'sekretariat', 'rektor'), asyncHandler(c.getSubmission));
 router.post('/submissions', auth('humas'), validate(v.submission), asyncHandler(c.createSubmission));
+router.post('/submissions/sign-batch', auth('mitra', 'rektor'), asyncHandler(c.signBatch));
 router.post('/submissions/:id/sign', auth('mitra', 'rektor'), validate(v.sign), asyncHandler(c.signSubmission));
 router.patch('/submissions/:id/verify', auth('sekretariat'), asyncHandler(c.verifySubmission));
 router.post('/submissions/:id/forward', auth('sekretariat'), asyncHandler(c.forwardSubmission));

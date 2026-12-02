@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Clock3, FileSignature, Table2, BarChart3, ClipboardList } from 'lucide-react';
 import './dashboard.css';
+import CountUp from './CountUp';
 
 /**
  * Komponen dashboard bersama untuk semua portal.
@@ -114,7 +115,7 @@ export function StatTile({ label, value, hint, icon: Icon, to }) {
       {Icon && <span className="dash-stat-icon"><Icon size={18} /></span>}
       <div>
         <p className="dash-stat-label">{label}</p>
-        <p className="dash-stat-value">{value}</p>
+        <p className="dash-stat-value"><CountUp value={value} /></p>
         {hint && <p className="dash-stat-hint">{hint}</p>}
       </div>
     </>

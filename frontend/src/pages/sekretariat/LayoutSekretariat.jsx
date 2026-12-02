@@ -1,3 +1,4 @@
+import AvatarFace from '../../components/Avatar';
 import { useState, useRef, useEffect, Suspense } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { CalendarDays, ClipboardCheck, Award, Bell, LayoutDashboard, ShieldCheck } from 'lucide-react';
@@ -10,6 +11,7 @@ import { PageLoader } from '../../components/RequireRole';
 import useOnChange from '../../hooks/useOnChange';
 import useTopbar from '../../hooks/useTopbar';
 import NotifSoundToggle from '../../components/NotifSoundToggle';
+import TopbarClock from '../../components/TopbarClock';
 
 const SECTIONS = [
   { items: [{ to: '/sekretariat/dashboard', label: 'Dashboard', icon: LayoutDashboard }] },
@@ -69,7 +71,7 @@ export default function Layout() {
   const pageTitle = pageTitles[location.pathname] ??
     Object.entries(pageTitles).find(([k]) => location.pathname.startsWith(k))?.[1] ??
     'Dashboard';
-  const hariIni = useTopbar(pageTitle);
+  useTopbar(pageTitle, unread);
 
   return (
     <div className={`app-layout role-sekretariat${navClass}`}>
@@ -86,7 +88,7 @@ export default function Layout() {
           <div className="top-header-left">
             {navToggle}
             
-            <p className="topbar-date">{hariIni}</p>
+            <TopbarClock />
           </div>
 
           <div className="top-header-right">
@@ -134,7 +136,7 @@ export default function Layout() {
               onClick={() => navigate('/sekretariat/profil')}
               title={`Profil ${currentUser.nama}`}
             >
-              <div className="user-avatar">{currentUser.inisial}</div>
+              <div className="user-avatar"><AvatarFace user={currentUser} /></div>
               <div className="user-info">
                 <span className="user-name">{currentUser.nama}</span>
                 <span className="user-role">{currentUser.role}</span>

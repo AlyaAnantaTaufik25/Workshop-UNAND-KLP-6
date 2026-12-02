@@ -4,6 +4,8 @@ const { parsePage, pageResult } = require('../../utils/pagination.util');
 const usersRepository = require('./users.repository');
 const { notFound, badRequest, conflict, forbidden } = require('../../utils/http.util');
 
+const { publicUrl } = require('../../services/storage.service');
+
 const DEFAULT_PASSWORD = 'password123';
 
 function serialize(u) {
@@ -19,6 +21,7 @@ function serialize(u) {
     instansi: u.partner_nama || '',
     partnerId: u.partner_id,
     jabatan: u.jabatan || '',
+    fotoProfil: publicUrl(u.foto_profil) || null,
     dibuat: u.created_at,
   };
 }
@@ -52,6 +55,9 @@ class UsersService {
     if (body.email !== undefined) data.email = String(body.email).trim().toLowerCase();
     if (body.telepon !== undefined) data.telepon = body.telepon || null;
     if (body.jabatan !== undefined) data.jabatan = body.jabatan || null;
+    if (body.jenis !== undefined) data.jenis_peserta = body.jenis || null;
+    if (body.nim !== undefined) data.nim = body.nim ? String(body.nim).trim() : null;
+    if (body.prodi !== undefined) data.prodi = body.prodi || null;
     if (body.status !== undefined) {
       if (!['Aktif', 'Nonaktif'].includes(body.status)) throw badRequest("Status harus 'Aktif' atau 'Nonaktif'");
       data.status = body.status;
@@ -72,6 +78,73 @@ class UsersService {
       data.password_hash = await bcrypt.hash(String(body.password), 10);
     }
     return data;
+  }
+
+  /**
+   * Impor akun massal dari Excel (Humas). Setiap baris divalidasi tersendiri;
+   * baris bermasalah dilewati dan dilaporkan. dryRun = hanya memeriksa, tidak menyimpan.
+   * Akun baru memakai kata sandi bawaan dan wajib menggantinya saat pertama masuk.
+   */
+  async importUsers({ rows, dryRun = false }, user) {
+    if (!Array.isArray(rows) || !rows.length) throw badRequest('Berkas tidak berisi data pengguna');
+    if (rows.length > 500) throw badRequest('Maksimal 500 pengguna per impor');
+    const ROLE = { peserta: 'peserta', mitra: 'mitra', 'sekretariat rektor': 'sekretariat', sekretariat: 'sekretariat', rektor: 'rektor' };
+    const JENIS = { mahasiswa: 'Mahasiswa', umum: 'Umum', dosen: 'Dosen', profesional: 'Profesional' };
+    const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+    const seen = new Set();
+    const hasil = [];
+    for (let i = 0; i < rows.length; i += 1) {
+      const r = rows[i] || {};
+      const baris = Number(r.baris) || i + 2;
+      const nama = String(r.nama || '').trim();
+      const email = String(r.email || '').trim().toLowerCase();
+      const roleKey = String(r.peran || 'Peserta').trim().toLowerCase();
+      const errors = [];
+      if (nama.length < 3) errors.push('Nama lengkap wajib diisi (min. 3 huruf)');
+      if (!emailOk(email)) errors.push('Format email tidak valid');
+      else if (seen.has(email)) errors.push('Email ganda di dalam berkas');
+      const roleCode = ROLE[roleKey];
+      if (roleKey === 'humas') errors.push('Peran Humas tidak dapat diimpor (akun Humas hanya satu)');
+      else if (!roleCode) errors.push('Peran harus Peserta, Mitra, Sekretariat Rektor, atau Rektor');
+      const status = String(r.status || 'Aktif').trim();
+      const statusOk = { aktif: 'Aktif', nonaktif: 'Nonaktif' }[status.toLowerCase()];
+      if (!statusOk) errors.push('Status harus Aktif atau Nonaktif');
+      let jenis = null;
+      if (roleCode === 'peserta') {
+        jenis = JENIS[String(r.jenis || 'Umum').trim().toLowerCase()];
+        if (!jenis) errors.push('Jenis peserta harus Mahasiswa, Umum, Dosen, atau Profesional');
+        if (jenis === 'Mahasiswa' && !String(r.nim || '').trim()) errors.push('NIM wajib untuk Mahasiswa');
+      }
+      let partnerId = null;
+      if (roleCode === 'mitra') {
+        const instansi = String(r.instansi || '').trim();
+        const p = instansi ? await this.repository.partnerByName(instansi) : null;
+        if (!p) errors.push(instansi ? `Instansi "${instansi}" belum terdaftar di Kelola Mitra` : 'Instansi wajib untuk peran Mitra');
+        else partnerId = p.id;
+      }
+      if (!errors.length) {
+        const [[dup]] = await this.repository.db.query('SELECT id FROM users WHERE email = ?', [email]);
+        if (dup) errors.push('Email sudah terdaftar');
+      }
+      if (emailOk(email)) seen.add(email);
+      if (errors.length) { hasil.push({ baris, nama, email, ok: false, alasan: errors.join('; ') }); continue; }
+      if (!dryRun) {
+        const role = await this.repository.roleByCodeOrName(roleCode);
+        await this.repository.create({
+          nama, email, role_id: role.id, status: statusOk, partner_id: partnerId,
+          telepon: String(r.telepon || '').trim() || null,
+          jenis_peserta: jenis, nim: String(r.nim || '').trim() || null, prodi: String(r.prodi || '').trim() || null,
+          jabatan: String(r.jabatan || '').trim() || null,
+          password_hash: await bcrypt.hash(DEFAULT_PASSWORD, 10), must_change_password: 1,
+        });
+      }
+      hasil.push({ baris, nama, email, ok: true, peran: roleCode });
+    }
+    const berhasil = hasil.filter((h) => h.ok).length;
+    if (!dryRun && berhasil) {
+      await audit({ action: 'user.import', entity: 'user', description: `Impor ${berhasil} akun dari Excel oleh ${user.nama || 'Humas'}` });
+    }
+    return { dryRun: !!dryRun, total: hasil.length, berhasil, gagal: hasil.length - berhasil, hasil };
   }
 
   /** Humas mereset kata sandi pengguna ke bawaan; pengguna wajib menggantinya setelah masuk */
@@ -99,6 +172,8 @@ class UsersService {
 
   async update(id, body, user) {
     const target = await this.get(id, user);
+    // Data peserta dikunci — hanya Humas yang dapat mengoreksinya
+    if (user.role === 'peserta') throw forbidden('Data peserta tidak dapat diubah. Hubungi Humas bila ada kesalahan data.');
     // Selain humas hanya boleh mengubah data dasar miliknya sendiri
     const allowed = user.role === 'humas' ? { ...body } : { nama: body.nama, telepon: body.telepon };
     // Peran akun Humas (satu-satunya) tidak diubah lewat form ini

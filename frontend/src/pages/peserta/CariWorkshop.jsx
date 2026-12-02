@@ -6,6 +6,21 @@ import { EmptyState, Status } from './components';
 import { getRegistrationState, registrationStates } from './workshopStates';
 import Select from '../../components/Select';
 import useUrlState from '../../hooks/useUrlState';
+import { hariIniWIB } from '../../utils/presensiManual';
+
+/** Label penanda di atas foto kartu: sisa kursi sedikit & pendaftaran segera ditutup */
+function urgencyBadges(workshop, canRegister) {
+  const out = [];
+  if (!canRegister) return out;
+  if (workshop.capacity != null && workshop.remaining <= 0) out.push({ tone: 'full', text: 'Kuota penuh' });
+  else if (workshop.capacity != null && workshop.remaining <= 10) out.push({ tone: 'hot', text: `Sisa ${workshop.remaining} kursi` });
+  if (workshop.penutupan) {
+    const sisaHari = Math.round((Date.parse(`${workshop.penutupan}T00:00:00Z`) - Date.parse(`${hariIniWIB()}T00:00:00Z`)) / 86400000);
+    if (sisaHari === 0) out.push({ tone: 'warn', text: 'Ditutup hari ini' });
+    else if (sisaHari > 0 && sisaHari <= 7) out.push({ tone: 'warn', text: `Tutup ${sisaHari} hari lagi` });
+  }
+  return out;
+}
 
 export default function CariWorkshop() {
   const { workshops, registrations } = useOutletContext();
@@ -36,7 +51,12 @@ export default function CariWorkshop() {
     const state = registrationStates[getRegistrationState(workshop, registrations.find(item => item.workshopId === workshop.id))];
     return (
     <article className="peserta-workshop-card" key={workshop.id}>
-      <img src={workshop.image} alt={`Suasana kegiatan ${workshop.title}`} />
+      <div className="peserta-card-media">
+        <img src={workshop.image} alt={`Suasana kegiatan ${workshop.title}`} />
+        <div className="peserta-card-badges">
+          {urgencyBadges(workshop, state.canRegister).map(b => <span key={b.text} className={`peserta-urgency peserta-urgency--${b.tone}`}>{b.text}</span>)}
+        </div>
+      </div>
       <div className="peserta-card-body">
         <div className="peserta-card-meta">
           <div className="peserta-card-context">
@@ -49,6 +69,11 @@ export default function CariWorkshop() {
           <p><CalendarDays size={17} /><span>{workshop.date} &middot; {workshop.time}</span></p>
           <p><MapPin size={17} /><span>{getWorkshopLocation(workshop)}</span></p>
           <p><Users size={17} /><span>{workshop.capacity == null ? 'Kuota tidak terbatas' : workshop.remaining > 0 ? `${workshop.remaining} kursi tersisa` : workshop.waitingListEnabled === false ? 'Kuota penuh' : 'Kuota penuh · Waiting list tersedia'}</span></p>
+          {workshop.capacity > 0 && (
+            <div className="peserta-quota" role="img" aria-label={`Terisi ${Math.min(100, Math.round(((workshop.capacity - workshop.remaining) / workshop.capacity) * 100))}%`}>
+              <span style={{ width: `${Math.min(100, Math.round(((workshop.capacity - workshop.remaining) / workshop.capacity) * 100))}%` }} className={workshop.remaining <= 10 ? 'is-hot' : ''} />
+            </div>
+          )}
           {workshop.mode === 'online' && <p className="peserta-link-timing"><Clock3 size={17} /><span>Link pertemuan tersedia dan dikirim H-1.</span></p>}
         </div>
         <Link className="peserta-button peserta-button--secondary" to={`/peserta/workshop/${workshop.id}`}>Lihat Detail</Link>

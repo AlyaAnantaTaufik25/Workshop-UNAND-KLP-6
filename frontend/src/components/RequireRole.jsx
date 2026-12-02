@@ -22,7 +22,23 @@ export default function RequireRole({ role, children }) {
  * Kerangka (skeleton) halaman saat data dimuat: kepala, kartu ringkas, dan baris tabel.
  * full = layar penuh (sebelum layout tersedia, mis. memeriksa sesi).
  */
-export function PageLoader({ label = 'Memuat data…', full = false, rows = 6 }) {
+export function PageLoader({ label = 'Memuat data…', full = false, rows = 6, variant = 'list' }) {
+  // Kerangka dashboard: hero, 4 kartu statistik, dua panel — sesuai tata letak dashboard aslinya
+  if (variant === 'dashboard') {
+    return (
+      <div className="ui-skeleton" role="status" aria-live="polite" aria-busy="true">
+        <span className="ui-sr-only">{label}</span>
+        <span className="ui-skel ui-skel-hero" />
+        <div className="ui-skel-cards ui-skel-cards--4">
+          {[0, 1, 2, 3].map(i => <span key={i} className="ui-skel ui-skel-card" />)}
+        </div>
+        <div className="ui-skel-split">
+          <span className="ui-skel ui-skel-panel" />
+          <span className="ui-skel ui-skel-panel" />
+        </div>
+      </div>
+    );
+  }
   return (
     <div className={`ui-skeleton${full ? ' ui-skeleton--full' : ''}`} role="status" aria-live="polite" aria-busy="true">
       <span className="ui-sr-only">{label}</span>

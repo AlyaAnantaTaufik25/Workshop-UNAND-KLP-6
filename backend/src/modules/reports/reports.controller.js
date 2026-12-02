@@ -16,6 +16,10 @@ class ReportsController {
 
   workshops = async (req, res) => successResponse(res, 'Laporan per kegiatan', await this.service.workshops(req.user));
 
+  evaluations = async (req, res) => successResponse(res, 'Evaluasi kegiatan', await this.service.evaluations(req.user));
+
+  trend = async (req, res) => successResponse(res, 'Tren per tahun & semester', await this.service.trend(req.user));
+
   daily = async (req, res) => successResponse(res, 'Rekap presensi harian', await this.service.daily(req.user));
 
   /** Data lengkap satu kegiatan untuk diekspor (PDF/Excel dibuat di frontend) */

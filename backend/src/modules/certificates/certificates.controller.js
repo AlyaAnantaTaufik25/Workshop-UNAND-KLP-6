@@ -27,6 +27,11 @@ class CertificatesController {
   forwardSubmission = async (req, res) => successResponse(res, 'Pengajuan diteruskan', await this.service.forwardSubmission(req.params.id, req.body || {}, req.user));
   sendSubmission = async (req, res) => successResponse(res, 'Sertifikat dikirim ke peserta', await this.service.sendSubmission(req.params.id, req.user));
   approveReplacement = async (req, res) => successResponse(res, 'Dokumen pengganti disetujui', await this.service.approveReplacement(req.params.id, req.user));
+  signBatch = async (req, res) => {
+    const data = await this.service.signBatch(req.body, req.user);
+    return successResponse(res, `${data.berhasil} pengajuan berhasil ditandatangani${data.gagal ? `, ${data.gagal} gagal` : ''}`, data);
+  };
+
   signSubmission = async (req, res) => successResponse(res, 'Tanda tangan elektronik berhasil dibubuhkan', await this.service.signSubmission(req.params.id, req.body, req.user));
 
   // Sertifikat

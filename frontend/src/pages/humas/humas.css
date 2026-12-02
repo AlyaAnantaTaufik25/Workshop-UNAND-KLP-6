@@ -2251,3 +2251,45 @@
 
 /* Penomoran sertifikat pada form template */
 .tpl-nomor-wrap { padding: 0 24px 14px; }
+
+
+/* ════════ Tab Presensi: linimasa hari + panel kontrol menempel ════════ */
+.ka-layout { display: grid !important; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+.ka-main { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.ka-timeline { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x proximity; }
+.ka-day {
+  flex: 0 0 190px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 6px; padding: 12px 14px;
+  border: 1px solid #e3ebe6; border-radius: 14px; background: #fff; text-align: left; cursor: pointer; font: inherit;
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.ka-day:hover { border-color: #9cc7ad; transform: translateY(-1px); }
+.ka-day.is-active { border-color: #14532d; box-shadow: 0 0 0 1px #14532d, 0 10px 22px -16px rgba(20, 83, 45, .6); background: linear-gradient(180deg, #f3faf6, #fff); }
+.ka-day-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.ka-day-top strong { font-size: 14px; color: #10291b; }
+.ka-day-top em { font-style: normal; padding: 2px 8px; border-radius: 999px; background: #e5c35c; color: #3d2a00; font-size: 10.5px; font-weight: 800; }
+.ka-day-date { font-size: 12.5px; color: #5d6a63; }
+.ka-day-bar { height: 6px; border-radius: 999px; background: #e7eeea; overflow: hidden; }
+.ka-day-bar i { display: block; height: 100%; border-radius: inherit; background: #1a7f45; transition: width .5s ease; }
+.ka-day-stat { font-size: 12px; color: #5d6a63; }
+.ka-day-stat b { color: #10291b; font-size: 13px; }
+.ka-side { position: sticky; top: 76px; display: flex; flex-direction: column; gap: 14px; }
+.ka-side-card { padding: 16px; border: 1px solid #e3ebe6; border-radius: 14px; background: #fff; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.ka-side-card > button { width: 100%; }
+.ka-side-label { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #4b5a52; }
+.ka-side-desc { margin: 0; font-size: 12.5px; line-height: 1.55; color: #5d6a63; }
+.ka-qr-empty { align-items: center; text-align: center; color: #14532d; background: #f8fcf9; border-style: dashed; }
+.ka-qr-empty strong { color: #10291b; font-size: 13.5px; }
+.ka-qr-empty span { font-size: 12.5px; color: #5d6a63; }
+.ka-side .qrp-card { margin: 0; }
+@media (max-width: 1100px) {
+  .ka-layout { grid-template-columns: 1fr; }
+  .ka-side { position: static; }
+}
+/* Kartu QR di panel samping: tersusun vertikal & terpusat */
+.ka-side .qrp-card { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 12px; padding: 18px 16px; }
+.ka-side .qrp-image { width: 200px; }
+.ka-side .qrp-info { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ka-side .qrp-code { font-size: 26px; letter-spacing: .18em; }
+.ka-side .qrp-hint { font-size: 12px; }
+.ka-side .qrp-actions { grid-column: 1; justify-content: center; flex-wrap: wrap; }
+.ka-side .qrp-close { position: absolute; top: 10px; right: 10px; }

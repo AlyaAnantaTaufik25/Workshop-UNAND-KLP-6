@@ -206,3 +206,35 @@
 :root .modal-footer,
 :root .confirm-modal-footer { gap: 10px !important; padding: 16px 24px !important; background: #fafbfa !important; border-top: 1px solid #eef2ef !important; }
 :root .modal-body { padding: 20px 24px !important; }
+
+/* ════════ Jam & sapaan di bilah atas ════════ */
+.tb-clock { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: nowrap; }
+.tb-clock-greet { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 700; color: #10291b; white-space: nowrap; }
+.tb-clock-greet svg { color: #c99a1b; }
+.tb-clock-date { font-size: 13px; color: #5d6a63; white-space: nowrap; padding-left: 10px; border-left: 1px solid #dfe6e1; }
+.tb-clock-time {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px;
+  background: #f0f7f2; border: 1px solid #d6e8dc; color: #14532d; font-size: 13px; font-weight: 700;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.tb-clock-time small { font-size: 10.5px; font-weight: 700; color: #2f5e40; }
+/* Bilah atas: putih bersih dengan garis halus & sedikit bayangan */
+:root .top-header, :root .mitra-topbar, :root .peserta-topbar {
+  background: rgba(255, 255, 255, .92) !important;
+  backdrop-filter: saturate(1.4) blur(8px);
+  border-bottom: 1px solid #e6ece8 !important;
+  box-shadow: 0 6px 18px -16px rgba(16, 41, 27, .35);
+}
+@media (max-width: 1100px) { .tb-clock-date { display: none; } }
+@media (max-width: 560px) { .tb-clock-greet { display: none; } }
+
+
+/* ════════ Ilustrasi keadaan kosong (tabel) ════════ */
+:root .ui-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 26px 12px 22px; }
+:root .ui-empty > svg { display: none; }
+:root .ui-empty::before {
+  content: ''; width: 170px; height: 116px;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20220%20150%22%20width%3D%22180%22%20height%3D%22123%22%3E%3Cellipse%20cx%3D%22110%22%20cy%3D%22134%22%20rx%3D%2282%22%20ry%3D%229%22%20fill%3D%22%23e6efe9%22%20%2F%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%2238%22%20r%3D%2222%22%20fill%3D%22%23eef7f1%22%20%2F%3E%3Ccircle%20cx%3D%22188%22%20cy%3D%2256%22%20r%3D%2214%22%20fill%3D%22%23fdf3d4%22%20%2F%3E%3Cpath%20d%3D%22M168%20118c-2-20%2010-34%2028-36-1%2019-12%2033-28%2036z%22%20fill%3D%22%239fd3b1%22%20%2F%3E%3Cpath%20d%3D%22M168%20118c8-10%2015-19%2026-34%22%20stroke%3D%22%231a7f45%22%20stroke-width%3D%222%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20%2F%3E%3Cpath%20d%3D%22M44%20122c-12-14-10-30%204-40%208%2015%206%2030-4%2040z%22%20fill%3D%22%23c4e6cf%22%20%2F%3E%3Crect%20x%3D%2274%22%20y%3D%2230%22%20width%3D%2274%22%20height%3D%2292%22%20rx%3D%229%22%20fill%3D%22%23d6e9dc%22%20transform%3D%22rotate(-7%20111%2076)%22%20%2F%3E%3Crect%20x%3D%2270%22%20y%3D%2226%22%20width%3D%2276%22%20height%3D%2294%22%20rx%3D%229%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%23cfe3d6%22%20stroke-width%3D%222%22%20%2F%3E%3Crect%20x%3D%2282%22%20y%3D%2240%22%20width%3D%2234%22%20height%3D%227%22%20rx%3D%223.5%22%20fill%3D%22%231a7f45%22%20%2F%3E%3Crect%20x%3D%2282%22%20y%3D%2256%22%20width%3D%2252%22%20height%3D%225%22%20rx%3D%222.5%22%20fill%3D%22%23e3ece6%22%20%2F%3E%3Crect%20x%3D%2282%22%20y%3D%2267%22%20width%3D%2246%22%20height%3D%225%22%20rx%3D%222.5%22%20fill%3D%22%23e3ece6%22%20%2F%3E%3Crect%20x%3D%2282%22%20y%3D%2278%22%20width%3D%2250%22%20height%3D%225%22%20rx%3D%222.5%22%20fill%3D%22%23e3ece6%22%20%2F%3E%3Crect%20x%3D%2282%22%20y%3D%2289%22%20width%3D%2230%22%20height%3D%225%22%20rx%3D%222.5%22%20fill%3D%22%23e3ece6%22%20%2F%3E%3Ccircle%20cx%3D%22140%22%20cy%3D%2292%22%20r%3D%2217%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%22.7%22%20stroke%3D%22%2314532d%22%20stroke-width%3D%225%22%20%2F%3E%3Cpath%20d%3D%22M152%20105l14%2014%22%20stroke%3D%22%2314532d%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%20%2F%3E%3Cpath%20d%3D%22M58%2070l3-7%203%207%207%203-7%203-3%207-3-7-7-3z%22%20fill%3D%22%23e5c35c%22%20%2F%3E%3Cpath%20d%3D%22M176%2028l2-4%202%204%204%202-4%202-2%204-2-4-4-2z%22%20fill%3D%22%231a7f45%22%20%2F%3E%3C%2Fsvg%3E") center / contain no-repeat;
+}
+:root .ui-empty .ui-empty-text { font-size: 14px; font-weight: 600; color: #33433a; }
+:root .ui-empty .ui-empty-text::after { content: 'Coba ubah kata kunci atau filter, atau tambahkan data baru.'; display: block; margin-top: 4px; font-size: 12.5px; font-weight: 400; color: #7a877f; }

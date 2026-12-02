@@ -1,3 +1,4 @@
+import AvatarFace from '../../components/Avatar';
 import { useState, useRef, useEffect, Suspense } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { Briefcase, Users, FileText, Award, Pencil, BarChart3, Bell } from 'lucide-react';
@@ -10,6 +11,7 @@ import { PageLoader } from '../../components/RequireRole';
 import useOnChange from '../../hooks/useOnChange';
 import useTopbar from '../../hooks/useTopbar';
 import NotifSoundToggle from '../../components/NotifSoundToggle';
+import TopbarClock from '../../components/TopbarClock';
 
 const SECTIONS = [
   { items: [
@@ -69,7 +71,7 @@ export default function LayoutMitra() {
     pageTitles[location.pathname] ??
     Object.entries(pageTitles).find(([k]) => location.pathname.startsWith(k))?.[1] ??
     'Kegiatan Kerja Sama';
-  const hariIni = useTopbar(pageTitle);
+  useTopbar(pageTitle, unread);
 
   return (
     <div className={`mitra-shell${navClass}`}>
@@ -85,7 +87,7 @@ export default function LayoutMitra() {
             {navToggle}
             <div>
               
-              <p className="topbar-date">{hariIni}</p>
+              <TopbarClock />
             </div>
           </div>
 
@@ -135,7 +137,7 @@ export default function LayoutMitra() {
               onClick={() => navigate('/mitra/profil')}
               title={`Profil ${currentMitra.nama}`}
             >
-              <span className="mitra-avatar">{currentMitra.inisial}</span>
+              <span className="mitra-avatar"><AvatarFace user={currentMitra} /></span>
               <div className="mitra-profile-text">
                 <strong>{currentMitra.nama}</strong>
                 <span>{currentMitra.role}</span>

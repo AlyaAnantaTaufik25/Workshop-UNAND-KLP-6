@@ -1,3 +1,4 @@
+import AvatarFace from '../../components/Avatar';
 import { useState, useRef, useEffect, Suspense } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { Home, Briefcase, Handshake, MapPin, Users, FileText, BarChart3, ChevronDown, Bell, X } from 'lucide-react';
@@ -10,6 +11,7 @@ import { PageLoader } from '../../components/RequireRole';
 import { ShieldCheck } from 'lucide-react';
 import useTopbar from '../../hooks/useTopbar';
 import NotifSoundToggle from '../../components/NotifSoundToggle';
+import TopbarClock from '../../components/TopbarClock';
 
 const SECTIONS = [
   { items: [{ to: '/humas/ringkasan', label: 'Dashboard', icon: Home }] },
@@ -67,7 +69,7 @@ export default function LayoutHumas() {
     pageTitles[location.pathname] ??
     Object.entries(pageTitles).find(([k]) => location.pathname.startsWith(k))?.[1] ??
     'Dashboard';
-  const hariIni = useTopbar(pageTitle);
+  useTopbar(pageTitle, unreadCount);
 
 
   return (
@@ -85,7 +87,7 @@ export default function LayoutHumas() {
           <div className="top-header-left">
             {navToggle}
             
-            <p className="topbar-date">{hariIni}</p>
+            <TopbarClock />
           </div>
 
           <div className="top-header-right">
@@ -137,7 +139,7 @@ export default function LayoutHumas() {
               onClick={() => navigate('/humas/profil')}
               title={`Profil ${currentHumas.nama}`}
             >
-              <div className="user-avatar">{currentHumas.inisial}</div>
+              <div className="user-avatar"><AvatarFace user={currentHumas} /></div>
               <div className="user-info">
                 <span className="user-name">{currentHumas.nama}</span>
                 <span className="user-role">{currentHumas.role}</span>

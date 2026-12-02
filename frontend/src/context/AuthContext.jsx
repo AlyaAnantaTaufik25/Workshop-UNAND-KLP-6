@@ -24,7 +24,12 @@ export function AuthProvider({ children }) {
       .then(({ user: me }) => {
         if (me) { setUser(me); storeUser(me); } else { clearSession(); setUser(null); }
       })
-      .catch(() => { clearSession(); setUser(null); })
+      .catch(err => {
+        // Server tidak dapat dihubungi (mis. backend mati): pertahankan sesi tersimpan agar
+        // halaman portal tetap tampil dengan pesan gagal memuat, bukan terlempar ke login tanpa pesan.
+        if (err?.status === 0 && readStoredUser()) return;
+        clearSession(); setUser(null);
+      })
       .finally(() => setChecking(false));
   }, []);
 
@@ -55,6 +60,21 @@ export function AuthProvider({ children }) {
     return me;
   }, []);
 
+  // Foto profil: langsung tersimpan di server, lalu profil di-cache ulang
+  const updatePhoto = useCallback(async foto => {
+    const me = await authApi.updatePhoto(foto);
+    storeUser(me);
+    setUser(me);
+    return me;
+  }, []);
+
+  const removePhoto = useCallback(async () => {
+    const me = await authApi.removePhoto();
+    storeUser(me);
+    setUser(me);
+    return me;
+  }, []);
+
   const refresh = useCallback(async () => {
     const me = await authApi.me();
     storeUser(me);
@@ -62,7 +82,7 @@ export function AuthProvider({ children }) {
     return me;
   }, []);
 
-  const value = useMemo(() => ({ user, checking, login, register, logout, updateProfile, refresh }), [user, checking, login, register, logout, updateProfile, refresh]);
+  const value = useMemo(() => ({ user, checking, login, register, logout, updateProfile, updatePhoto, removePhoto, refresh }), [user, checking, login, register, logout, updateProfile, updatePhoto, removePhoto, refresh]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

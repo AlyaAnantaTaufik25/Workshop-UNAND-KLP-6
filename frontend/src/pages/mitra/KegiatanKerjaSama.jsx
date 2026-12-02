@@ -1,15 +1,18 @@
+import TrendYearly from '../../components/TrendYearly';
 
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Search, SearchX, CalendarDays, Clock, CheckCircle2 } from 'lucide-react';
 import { usePortalData } from '../../context/PortalData';
 import { usePagination } from '../../components/Pagination';
 import Select from '../../components/Select';
-import { TaskPanel } from '../../components/Dashboard';
 import { FileSignature } from 'lucide-react';
 import useUrlState from '../../hooks/useUrlState';
+import RoleHero, { HeroBars } from '../../components/RoleHero';
+import CountUp from '../../components/CountUp';
 
 export default function KegiatanKerjaSama() {
-  const { mitraKegiatan, mitraTandaTangan } = usePortalData();
+  const { mitraKegiatan, mitraTandaTangan, currentMitra } = usePortalData();
+  const inisialInstansi = (currentMitra?.instansi || currentMitra?.nama || 'M').split(/\s+/).filter(w => /^[A-Za-z]/.test(w)).slice(0, 2).map(w => w[0].toUpperCase()).join('');
   // Tugas yang menunggu tindakan Mitra
   const menungguTte = mitraTandaTangan.filter(t => t.statusTandaTangan === 'menunggu-ttd');
   const navigate = useNavigate();
@@ -40,29 +43,42 @@ export default function KegiatanKerjaSama() {
   return (
     <div className="mitra-stack">
       {/* ── PAGE TITLE / HEADER ── */}
-      <div className="mitra-list-header">
-        <div className="mitra-intro">
-          <h2 style={{ margin: '2px 0 4px 0' }}>Kegiatan Kerja Sama</h2>
-          <p>Hanya kegiatan yang ditautkan Humas kepada instansi Anda.</p>
-        </div>
-      </div>
+      <RoleHero
+        theme="humas"
+        slides={[
+          { key: 'partisipasi', label: 'Partisipasi peserta', title: 'Peserta kegiatan kerja sama',
+            content: (
+              <div className="rh-split">
+                <div className="rh-kpis">
+                  <div><span>Total pendaftar</span><strong>{mitraKegiatan.reduce((n, k) => n + (k.pendaftar || 0), 0).toLocaleString('id-ID')}</strong></div>
+                  <div><span>Hadir</span><strong>{mitraKegiatan.reduce((n, k) => n + (k.hadir || 0), 0).toLocaleString('id-ID')}</strong></div>
+                </div>
+                <HeroBars items={[...mitraKegiatan].sort((a, b) => (b.pendaftar || 0) - (a.pendaftar || 0)).slice(0, 4).map(k => ({ label: k.nama, value: k.pendaftar || 0, to: `/mitra/kegiatan-kerja-sama/${k.id}` }))} />
+              </div>
+            ) },
+          { key: 'tahunan', label: 'Tahunan', title: 'Perbandingan antar tahun & semester', content: <TrendYearly /> },
+          { key: 'status', label: 'Status kegiatan', title: 'Kegiatan per status',
+            content: <HeroBars items={[
+              { label: 'Akan datang', value: mitraKegiatan.filter(k => k.status === 'publik').length },
+              { label: 'Berlangsung', value: countBerlangsung },
+              { label: 'Selesai', value: countSelesai },
+            ]} /> },
+        ]}
+        badge={<span className="rh-monogram" aria-hidden="true">{inisialInstansi}</span>}
+        eyebrow="Mitra Kerja Sama UNAND"
+        title={currentMitra.instansi || currentMitra.nama || 'Instansi Mitra'}
+        subtitle="Kegiatan kolaborasi instansi Anda bersama Universitas Andalas, peserta, dan tanda tangan sertifikat."
+        aside={
+          <Link to="/mitra/tanda-tangan" className="rh-panel">
+            <span className="rh-panel-label">Menunggu tanda tangan Anda</span>
+            <span className="rh-panel-big"><CountUp value={menungguTte.length} /></span>
+            <span className="rh-panel-meta">{menungguTte.length ? 'batch sertifikat siap ditandatangani' : 'tidak ada yang tertunda'}</span>
+            <span className="rh-panel-cta"><FileSignature size={14} />Buka tanda tangan</span>
+          </Link>
+        }
+      />
 
       {/* ── RINGKASAN STATISTIK (CARDS) ── */}
-      {/* ── Perlu tindakan Anda (satu panel ringkas) ── */}
-      <TaskPanel
-        title="Perlu tindakan Anda"
-        columns={2}
-        tasks={[
-          {
-            key: 'tte', icon: FileSignature, title: 'Sertifikat menunggu tanda tangan Anda', unit: 'pengajuan',
-            total: menungguTte.length, items: menungguTte, to: '/mitra/tanda-tangan', actionLabel: 'Tanda tangani',
-            doneText: 'tidak ada sertifikat yang menunggu tanda tangan',
-            renderItem: t => (
-              <span className="dash-item-main"><strong>{t.namaKegiatan}</strong><small>{t.jumlahSertifikat} sertifikat · diajukan {t.tanggalPengajuan}</small></span>
-            ),
-          },
-        ]}
-      />
 
       <div className="mitra-stats-grid">
         <div

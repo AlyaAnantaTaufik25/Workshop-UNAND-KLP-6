@@ -15,7 +15,9 @@ class WorkshopsController {
   /** Berkas kalender (.ics) kegiatan — Google Calendar, Outlook, iPhone/Android */
   calendar = async (req, res) => {
     const w = await this.service.getRow(req.params.id, req.user);
-    const ics = buildIcs({ ...w, lokasiTeks: w.tempat || [w.gedung, w.ruangan].filter(Boolean).join(' · ') });
+    // Tautan rapat hanya dimasukkan bila pengguna berhak melihatnya (aturan sama dengan detail kegiatan)
+    const { meetingUrl } = await this.service.detail(req.params.id, req.user);
+    const ics = buildIcs({ ...w, meeting_url: meetingUrl || null, lokasiTeks: w.tempat || [w.gedung, w.ruangan].filter(Boolean).join(' · ') });
     res.set({ 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': `attachment; filename="${w.slug || w.id}.ics"` });
     return res.send(ics);
   };

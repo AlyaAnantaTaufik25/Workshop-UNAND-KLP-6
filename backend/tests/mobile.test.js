@@ -55,10 +55,13 @@ test('token tidak valid ditolak 401 (aplikasi menghapus sesi)', async () => {
   assert.equal(res.status, 401);
 });
 
-test('peserta memperbarui profil dari mobile (PUT tanpa Origin tidak terkena CSRF)', async () => {
-  const res = await mobile('PUT', '/auth/me', { token, body: { nama: 'Peserta Mobile Baru', telepon: '089876543210' } });
+test('peserta mengganti foto profil dari mobile (PUT tanpa Origin tidak terkena CSRF); data peserta dikunci', async () => {
+  const foto = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const res = await mobile('PUT', '/auth/me/photo', { token, body: { foto } });
   assert.equal(res.status, 200, res.body.message);
-  assert.equal(res.body.data.nama, 'Peserta Mobile Baru');
+  assert.ok(res.body.data.fotoProfil.includes("/uploads/avatars/"));
+  const edit = await mobile('PUT', '/auth/me', { token, body: { nama: 'Peserta Mobile Baru' } });
+  assert.equal(edit.status, 403);
 });
 
 test('daftar kegiatan menyertakan tanggal sesi presensi dan status pendaftaran saya', async () => {

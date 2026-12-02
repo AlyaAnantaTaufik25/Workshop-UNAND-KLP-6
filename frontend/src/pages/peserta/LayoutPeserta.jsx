@@ -1,3 +1,4 @@
+import AvatarFace from '../../components/Avatar';
 import { useCallback, useEffect, useRef, useState, Suspense } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Award, Bell, CalendarDays, House, Menu, Search, User } from 'lucide-react';
@@ -16,6 +17,7 @@ import useOnChange from '../../hooks/useOnChange';
 import useTopbar from '../../hooks/useTopbar';
 import { subscribeChanges } from '../../api/realtime';
 import NotifSoundToggle from '../../components/NotifSoundToggle';
+import TopbarClock from '../../components/TopbarClock';
 
 const SECTIONS = [
   { items: [
@@ -151,7 +153,7 @@ export default function LayoutPeserta() {
     return true;
   };
   const pageTitle = location.pathname.startsWith('/peserta/sertifikat') ? 'Sertifikat' : location.pathname.includes('/workshop/') ? 'Detail Workshop' : navItems.find(item => location.pathname === item.to)?.label || 'Cari Workshop';
-  const hariIni = useTopbar(pageTitle);
+  useTopbar(pageTitle, totalUnread);
 
   return <div className="peserta-shell">
     <a className="peserta-skip" href="#peserta-content">Ke konten utama</a>
@@ -159,7 +161,7 @@ export default function LayoutPeserta() {
     <Sidebar asideRef={sidebarRef} id="peserta-navigation" className={`peserta-sidebar${menuOpen ? ' is-open' : ''}`} ariaLabel="Navigasi peserta" portal="Peserta" sections={SECTIONS} onClose={() => setMenuOpen(false)} />
     <div className="peserta-main">
       <header className="peserta-topbar">
-        <div className="peserta-title-wrap"><button ref={menuButtonRef} className="peserta-menu-button peserta-icon-button" aria-label="Buka navigasi" title="Buka navigasi" aria-expanded={menuOpen} aria-controls="peserta-navigation" onClick={() => setMenuOpen(true)}><Menu size={22} /></button><div><p className="topbar-date">{hariIni}</p></div></div>
+        <div className="peserta-title-wrap"><button ref={menuButtonRef} className="peserta-menu-button peserta-icon-button" aria-label="Buka navigasi" title="Buka navigasi" aria-expanded={menuOpen} aria-controls="peserta-navigation" onClick={() => setMenuOpen(true)}><Menu size={22} /></button><div><TopbarClock /></div></div>
         <div className="peserta-top-actions">
           <div className="peserta-notifications" ref={notificationRef}><button className="peserta-icon-button" aria-label={totalUnread ? `Notifikasi, ${totalUnread} belum dibaca` : 'Notifikasi'} title="Notifikasi" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(value => !value)}><Bell size={20} />{totalUnread > 0 && <span className="peserta-notification-count" aria-hidden="true">{totalUnread > 9 ? '9+' : totalUnread}</span>}</button>
             {notificationsOpen && <div className="peserta-notification-popover"><div className="peserta-notif-head"><h2>Notifikasi</h2><NotifSoundToggle />{serverUnread > 0 && <button type="button" className="peserta-notif-readall" onClick={() => markRead()}>Tandai semua dibaca</button>}</div>
@@ -169,10 +171,10 @@ export default function LayoutPeserta() {
               </div>
             </div>}
           </div>
-          <NavLink to="/peserta/profil" className="peserta-profile-link" aria-label={`Profil ${profile.nama}`}><span className="peserta-avatar">{initials(profile.nama)}</span><div><strong>{profile.nama}</strong><span>Peserta</span></div></NavLink>
+          <NavLink to="/peserta/profil" className="peserta-profile-link" aria-label={`Profil ${profile.nama}`}><span className="peserta-avatar"><AvatarFace user={user} inisial={initials(profile.nama)} /></span><div><strong>{profile.nama}</strong><span>Peserta</span></div></NavLink>
         </div>
       </header>
-      <main id="peserta-content" className="peserta-content">{loading ? <PageLoader /> : loadError && !workshops.length ? <ErrorNotice error={loadError} onRetry={() => { setLoading(true); reload(); }} /> : <Suspense fallback={<PageLoader />}><Outlet context={{ profile, saveProfile, workshops, registrations, certificates, certificateOriginals, register, cancelRegistration, submitAttendance, notify, reload }} /></Suspense>}</main>
+      <main id="peserta-content" className="peserta-content">{loading ? <PageLoader variant={location.pathname.endsWith('/beranda') ? 'dashboard' : 'list'} /> : loadError && !workshops.length ? <ErrorNotice error={loadError} onRetry={() => { setLoading(true); reload(); }} /> : <Suspense fallback={<PageLoader />}><Outlet context={{ profile, saveProfile, workshops, registrations, certificates, certificateOriginals, register, cancelRegistration, submitAttendance, notify, reload }} /></Suspense>}</main>
     </div>
   </div>;
 }

@@ -396,7 +396,6 @@ async function seed() {
 
   // ── Pengajuan sertifikat & sertifikat individual
   const certSeq = { UNAND: 1000, Mitra: 0 };
-  const certIds = {};
   for (const w of WORKSHOPS.filter((x) => x.submission)) {
     const id = ws[w.slug].id;
     const perluMitra = !!w.partner;
@@ -450,78 +449,23 @@ async function seed() {
         'seminar-teknologi-informasi': ['DEMO/Mitra/6/2026', 'mitra-demo-006'],
       };
       if (isDemo && demoNumbers[w.slug]) [nomor, code] = demoNumbers[w.slug];
-      const certId = await insert(conn, 'certificates', {
+      await insert(conn, 'certificates', {
         code, workshop_id: id, user_id: r.user_id, nomor,
-        nama_penerima: isDemo && w.slug === 'metodologi-penelitian' ? 'Nadia Amela' : r.nama,
+        nama_penerima: r.nama,
         jenis: w.jenis, issued_at: addDays(w.selesai, 3),
       });
-      certIds[`${w.slug}:${r.user_id}`] = certId;
     }
   }
 
-  // ── Perbaikan sertifikat
-  console.log('[Seed] Membuat pengajuan perbaikan sertifikat...');
-  const corr = async (code, slug, uid, status, change, date, extra = {}) => {
-    const certificateId = certIds[`${slug}:${uid}`];
-    if (!certificateId) return;
-    const at = (h) => `${date}T${h}:00+07:00`;
-    const events = [{ status: 'menunggu', at: at('10:15'), note: 'Pengajuan diterima oleh penerbit.' }];
-    if (status !== 'menunggu') events.push({ status, at: at('11:30'), note: extra.issuer_note || 'Status diperbarui oleh penerbit.' });
-    await insert(conn, 'certificate_corrections', {
-      code, certificate_id: certificateId, user_id: uid, status,
-      changes: JSON.stringify([change]),
-      reason: extra.reason || 'Mohon menyesuaikan data pada sertifikat dengan identitas peserta.',
-      events: JSON.stringify(events),
-      notification_read: ['selesai', 'ditolak'].includes(status) ? 0 : 1,
-      created_at: `${date} 10:15:00`, updated_at: `${date} ${status === 'menunggu' ? '10:15' : '11:30'}:00`,
-      issuer_note: extra.issuer_note || null, replacement_number: extra.replacement_number || null,
-      replacement_issued: extra.replacement_issued || null, tte_status: extra.tte_status || 'tidak-perlu',
-    });
-  };
-  await corr('PB-2026-1004', 'penulisan-artikel-ilmiah', pesertaDemo, 'diproses', { field: 'recipient', label: 'Nama peserta', oldValue: 'Nadia Amelia', newValue: 'Nadia Amelia Putri' }, '2026-05-17', { issuer_note: 'Penerbit sedang memeriksa kesesuaian nama dengan data peserta.' });
-  await corr('PB-2026-1005', 'desain-grafis', pesertaDemo, 'menunggu', { field: 'activity', label: 'Informasi kegiatan', oldValue: 'Workshop Desain Grafis', newValue: 'Workshop Desain Grafis dan Komunikasi Visual' }, '2026-05-17');
-  await corr('PB-2026-1006', 'metodologi-penelitian', pesertaDemo, 'selesai', { field: 'recipient', label: 'Nama peserta', oldValue: 'Nadia Amela', newValue: 'Nadia Amelia' }, '2026-05-16', { issuer_note: 'Ejaan nama telah diperbaiki sesuai daftar peserta. Dokumen pengganti tersedia.', replacement_number: 'UNAND/SERT/1005/2026-R1', replacement_issued: '2026-05-16', tte_status: 'sedang-diproses' });
-  await corr('PB-2026-1007', 'seminar-teknologi-informasi', pesertaDemo, 'ditolak', { field: 'degree', label: 'Gelar peserta', oldValue: '', newValue: 'S.Kom.' }, '2026-05-15', { issuer_note: 'Dokumen pendukung gelar belum tersedia. Ajukan kembali dengan bukti yang sesuai.' });
-
-  // Perbaikan dari peserta lain (untuk portal mitra & humas)
-  const [others] = await conn.query(
-    `SELECT c.user_id, w.slug, c.nama_penerima FROM certificates c JOIN workshops w ON w.id = c.workshop_id
-     WHERE c.user_id <> ? ORDER BY c.id`, [pesertaDemo]
-  );
-  const variants = [
-    ['menunggu', 'recipient', 'Nama peserta', (n) => `${n} Putra`],
-    ['diproses', 'degree', 'Gelar peserta', () => 'S.Kom'],
-    ['selesai', 'recipient', 'Nama peserta', (n) => n.toUpperCase()],
-    ['menunggu', 'degree', 'Gelar peserta', () => 'M.Kom'],
-    ['selesai', 'recipient', 'Nama peserta', (n) => `${n}wati`],
-    ['menunggu', 'recipient', 'Nama peserta', (n) => n.split(' ')[0]],
-    ['ditolak', 'degree', 'Gelar peserta', () => 'S.T.'],
-    ['diproses', 'recipient', 'Nama peserta', (n) => `${n} Sari`],
-  ];
-  const chosen = [];
-  for (const slug of ['ui-ux-design-system', 'manajemen-proyek', 'desain-grafis', 'seminar-teknologi-informasi', 'public-speaking', 'penulisan-artikel-ilmiah']) {
-    chosen.push(...others.filter((o) => o.slug === slug).slice(0, 2));
-  }
-  for (let i = 0; i < Math.min(variants.length, chosen.length); i += 1) {
-    const [status, field, label, fn] = variants[i];
-    const o = chosen[i];
-    const day = String(8 - (i % 7)).padStart(2, '0');
-    await corr(`PB-2026-${2001 + i}`, o.slug, o.user_id, status,
-      { field, label, oldValue: field === 'recipient' ? o.nama_penerima : '', newValue: fn(o.nama_penerima) },
-      `2026-11-${day}`,
-      status === 'selesai' ? { issuer_note: 'Perbaikan disetujui. Dokumen pengganti diterbitkan.', replacement_number: `SRT-PB-2026-${2001 + i}`, replacement_issued: `2026-11-${day}`, tte_status: 'selesai' }
-        : status === 'ditolak' ? { issuer_note: 'Dokumen pendukung belum sesuai.' } : {});
-  }
-
   // ── Notifikasi
-  await insert(conn, 'notifications', { role_code: 'humas', judul: 'Pengajuan Perbaikan Sertifikat Baru', deskripsi: 'Nadia Amelia · Workshop Penulisan Artikel Ilmiah', link: '/humas/perbaikan-sertifikat', created_at: '2026-05-17 10:15:00' });
+  await insert(conn, 'notifications', { role_code: 'humas', judul: 'Presensi Menunggu Verifikasi', deskripsi: 'Bukti kehadiran peserta kegiatan online perlu diperiksa', link: '/humas/kelola-kegiatan', created_at: '2026-05-17 10:15:00' });
   await insert(conn, 'notifications', { role_code: 'mitra', judul: 'Pengajuan Tanda Tangan Sertifikat', deskripsi: 'Workshop Digital Marketing menunggu TTE Anda', link: '/mitra/tanda-tangan', created_at: '2026-11-08 09:00:00' });
   await insert(conn, 'notifications', { role_code: 'rektor', judul: 'Sertifikat Menunggu Persetujuan', deskripsi: 'Workshop Data Science untuk Riset Akademik', link: '/rektor/pengajuan', created_at: '2026-05-18 10:15:00' });
 
   const [[counts]] = await conn.query(`SELECT
     (SELECT COUNT(*) FROM users) users, (SELECT COUNT(*) FROM workshops) workshops,
     (SELECT COUNT(*) FROM registrations) registrations, (SELECT COUNT(*) FROM attendances) attendances,
-    (SELECT COUNT(*) FROM certificates) certificates, (SELECT COUNT(*) FROM certificate_corrections) corrections`);
+    (SELECT COUNT(*) FROM certificates) certificates`);
   console.log('[Seed] Selesai:', counts);
   console.log(`[Seed] Akun demo: peserta|humas|sekretariat|mitra|rektor @unand.ac.id · kata sandi "${DEMO_PASSWORD}" · PIN TTE ${DEMO_PIN}`);
   await conn.end();

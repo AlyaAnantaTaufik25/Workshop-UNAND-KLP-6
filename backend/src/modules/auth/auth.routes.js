@@ -15,6 +15,8 @@ router.get('/me', authenticate, asyncHandler(c.me));
 router.get('/session', optionalAuth, asyncHandler(c.session));
 router.put('/me', authenticate, asyncHandler(c.updateMe));
 router.put('/me/password', authenticate, asyncHandler(c.changePassword));
+router.put('/me/photo', authenticate, asyncHandler(c.updatePhoto));
+router.delete('/me/photo', authenticate, asyncHandler(c.removePhoto));
 
 // PIN tanda tangan elektronik (Rektor & Mitra)
 router.post('/me/pin/verify', authenticate, authorizeRoles('rektor', 'mitra'), asyncHandler(c.verifyPin));
