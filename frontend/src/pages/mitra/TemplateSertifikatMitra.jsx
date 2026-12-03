@@ -5,39 +5,35 @@ import {
   Eye,
   Pencil,
   Trash2,
-  Upload,
   X,
   SearchX,
-  ArrowLeft,
   AlertTriangle,
-  Check,
-  CheckCircle2,
 } from 'lucide-react';
-import UnandLogo from '../../components/UnandLogo';
 import { usePortalData } from '../../context/PortalData';
-import { certificatesApi, readFileAsDataUrl } from '../../api';
-import { usePagination } from '../../components/Pagination';
+import { certificatesApi } from '../../api';
+import { usePagination, IconAction } from '../../components/Pagination';
 import { toast } from '../../components/Dialog';
 import Select from '../../components/Select';
 import useUrlState from '../../hooks/useUrlState';
 import useOnChange from '../../hooks/useOnChange';
-import NomorSertifikatFields from '../../components/NomorSertifikatFields';
+import TemplateForm from '../../components/TemplateForm';
+import PdfPreviewModal from '../../components/PdfPreviewModal';
+import '../../components/template-form.css';
 
 
 const statusConfig = {
   'dapat-dipakai': { label: 'Dapat dipakai', className: 'mitra-badge-status mitra-badge-status--berlangsung' },
-  'dipakai':       { label: 'Dipakai',       className: 'mitra-badge-status mitra-badge-status--berlangsung' },
+  'dipakai':       { label: 'Dipakai',       className: 'mitra-badge-status mitra-badge-status--dipakai' },
   'diterbitkan':   { label: 'Diterbitkan',   className: 'mitra-badge-status mitra-badge-status--gray' },
 };
 
 const defaultForm = { id: null, nama: '', kegiatanTerkait: '', berkas: null, berkasNama: '', nomorMode: 'urut', nomorFormat: '', nomorAwal: 1 };
 
 export default function TemplateSertifikatMitra() {
-  const { mitraTemplates, mitraKegiatan, reload } = usePortalData();
+  const { mitraTemplates, mitraKegiatan, reload, currentMitra } = usePortalData();
   const [templates, setTemplates]       = useState(mitraTemplates);
   useOnChange(mitraTemplates, next => setTemplates(next));
   const [search, setSearch]             = useUrlState('q');
-  const kegiatanOptions = mitraKegiatan.map(k => k.nama);
   const [filterStatus, setFilterStatus] = useUrlState('status');
 
   // View mode: 'list' atau 'form' (halaman form baru)
@@ -45,18 +41,35 @@ export default function TemplateSertifikatMitra() {
   const [isEdit, setIsEdit]             = useState(false);
   const [form, setForm]                 = useState(defaultForm);
 
+  // 1 kegiatan hanya boleh punya 1 template, dan kegiatan yang sertifikatnya sudah terbit tidak bisa dipilih
+  const kegiatanOptions = mitraKegiatan
+    .filter(k => {
+      if (form.kegiatanTerkait && k.nama === form.kegiatanTerkait) return true;
+      if (k.statusSertifikat === 'diterbitkan') return false;
+      const sudahPunyaTemplate = templates.some(
+        t => t.id !== form.id && (t.workshopId === k.id || (t.kegiatanTerkait && t.kegiatanTerkait === k.nama))
+      );
+      return !sudahPunyaTemplate;
+    })
+    .map(k => ({
+      value: k.nama,
+      label: k.tanggal ? `${k.nama} (${k.tanggal})` : k.nama,
+    }));
+
   // Modal pratinjau & modal hapus kustom formal
   const [previewItem, setPreviewItem]   = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
-  const set = (k, v) => setForm(prev => ({ ...prev, [k]: v }));
 
   // Toast seragam (komponen Dialog global)
   const showToast = (msg) => toast(msg, { tone: /gagal|salah|tidak|ditolak/i.test(msg) ? 'error' : 'success' });
 
   const filtered = templates.filter(t => {
     const q = search.toLowerCase();
-    const matchSearch = t.nama.toLowerCase().includes(q) || t.kegiatanTerkait?.toLowerCase().includes(q);
+    const matchSearch =
+      t.nama.toLowerCase().includes(q) ||
+      t.kegiatanTerkait?.toLowerCase().includes(q) ||
+      t.tanggalKegiatan?.toLowerCase().includes(q);
     const matchStatus = filterStatus ? t.status === filterStatus : true;
     return matchSearch && matchStatus;
   });
@@ -77,62 +90,19 @@ export default function TemplateSertifikatMitra() {
       berkas: null,
       berkasNama: `${item.nama}.pdf`,
       nomorMode: item.nomorMode || 'urut', nomorFormat: item.nomorFormat || '', nomorAwal: item.nomorAwal || 1,
+      tataLetak: item.tataLetak || null,
     });
     setIsEdit(true);
     setViewMode('form');
   };
 
-  const handleBerkas = (e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      set('berkas', file);
-      set('berkasNama', file.name);
-    }
-  };
-
-  const handleSimpanForm = async (e) => {
-    e.preventDefault();
-    if (!form.nama.trim()) return;
-    try {
-      const body = {
-        nama: form.nama,
-        kegiatanTerkait: form.kegiatanTerkait,
-        nomorMode: form.nomorMode, nomorFormat: form.nomorFormat, nomorAwal: form.nomorAwal,
-        ...(form.berkas ? { berkas: await readFileAsDataUrl(form.berkas), berkasNama: form.berkasNama } : {}),
-      };
-      if (isEdit && form.id) await certificatesApi.updateTemplate(form.id, body);
-      else await certificatesApi.createTemplate(body);
-    } catch (err) {
-      showToast(err.message);
-      return;
-    }
-    reload();
-
-    if (isEdit && form.id) {
-      setTemplates(prev =>
-        prev.map(t =>
-          t.id === form.id
-            ? { ...t, nama: form.nama, kegiatanTerkait: form.kegiatanTerkait || '—' }
-            : t
-        )
-      );
-      showToast('Perubahan template berhasil disimpan.');
-    } else {
-      setTemplates(prev => [
-        {
-          id: Date.now(),
-          nama: form.nama,
-          kegiatanTerkait: form.kegiatanTerkait || '—',
-          penerbit: 'PT Semen Padang',
-          status: 'dapat-dipakai',
-        },
-        ...prev,
-      ]);
-      showToast('Template sertifikat berhasil diunggah.');
-    }
-
+  const simpanForm = async (body) => {
+    if (isEdit && form.id) await certificatesApi.updateTemplate(form.id, body);
+    else await certificatesApi.createTemplate(body);
+    showToast(isEdit ? 'Perubahan template berhasil disimpan.' : 'Template sertifikat berhasil ditambahkan.');
     setViewMode('list');
     setForm(defaultForm);
+    reload();
   };
 
   const handleConfirmHapus = async () => {
@@ -151,186 +121,21 @@ export default function TemplateSertifikatMitra() {
     }
   };
 
-  // ── RENDER 1: HALAMAN FORM BARU (UNTUK UPLOAD / EDIT DENGAN TAMPILAN SAMA PERSIS) ──
+  // ── Form tambah / edit: komponen bersama (sama persis dengan Humas)
   if (viewMode === 'form') {
     return (
-      <div className="mitra-stack">
-        <div>
-          <button
-            type="button"
-            className="mitra-back-btn"
-            onClick={() => setViewMode('list')}
-          >
-            <ArrowLeft size={16} /> Kembali ke Daftar Template
-          </button>
-        </div>
-
-        <div className="mitra-intro">
-          <h2>{isEdit ? 'Edit Template Sertifikat' : 'Upload Template Sertifikat Baru'}</h2>
-          <p>
-            {isEdit
-              ? 'Perbarui konfigurasi data atau ganti berkas desain template sertifikat mitra.'
-              : 'Unggah berkas desain sertifikat resmi dalam format PDF beresolusi tinggi untuk kegiatan kerja sama.'}
-          </p>
-        </div>
-
-        <form onSubmit={handleSimpanForm}>
-          <div className="mitra-profil-container">
-            {/* Bagian 1: Informasi Template */}
-            <div style={{ marginBottom: 24 }}>
-              <h3 style={{ fontSize: 16, fontWeight: 700, color: '#111827', margin: '0 0 4px 0' }}>
-                Informasi Umum Template
-              </h3>
-              <p style={{ fontSize: 13, color: '#6B7280', margin: 0 }}>
-                Konfigurasi identitas template sertifikat dan pengaitannya ke kegiatan resmi mitra.
-              </p>
-            </div>
-
-            <div className="mitra-profil-grid">
-              {/* Kolom 1: Nama Template */}
-              <div className="mitra-profil-field">
-                <label>
-                  Nama Template Sertifikat <span className="req">*</span>
-                </label>
-                <input
-                  type="text"
-                  placeholder="Contoh: Template Resmi Workshop Data Science 2026"
-                  value={form.nama}
-                  onChange={e => set('nama', e.target.value)}
-                  required
-                  className="mitra-profil-input"
-                />
-              </div>
-
-              {/* Kolom 2: Instansi Penerbit */}
-              <div className="mitra-profil-field">
-                <label>Instansi Penerbit</label>
-                <input
-                  type="text"
-                  value="PT Semen Padang"
-                  readOnly
-                  className="mitra-profil-input mitra-profil-input--readonly"
-                />
-              </div>
-
-              {/* Kolom 3: Kegiatan Kerja Sama Terkait */}
-              <div className="mitra-profil-field">
-                <label>Pilih Kegiatan Kerja Sama Terkait</label>
-                <Select
-                  value={form.kegiatanTerkait}
-                  onChange={e => set('kegiatanTerkait', e.target.value)}
-                  className="mitra-profil-input"
-                  style={{ cursor: 'pointer' }}
-                >
-                  <option value="">-- Belum dikaitkan ke kegiatan khusus --</option>
-                  {kegiatanOptions.map(k => (
-                    <option key={k} value={k}>{k}</option>
-                  ))}
-                </Select>
-                <span style={{ fontSize: 11.5, color: '#6B7280', marginTop: 4 }}>
-                  Template akan otomatis digunakan saat sertifikat kegiatan diterbitkan.
-                </span>
-              </div>
-            </div>
-
-            <div className="mitra-profil-divider" style={{ margin: '28px 0 24px 0' }} />
-
-            {/* Bagian 2: Unggah Berkas PDF */}
-            <div className="tpl-nomor-mitra">
-              <NomorSertifikatFields value={form} onChange={v => setForm(prev => ({ ...prev, ...v }))} />
-            </div>
-
-            <div style={{ marginBottom: 14 }}>
-              <h3 style={{ fontSize: 15, fontWeight: 700, color: '#111827', margin: '0 0 4px 0' }}>
-                Berkas Desain Sertifikat {!isEdit && <span style={{ color: '#111827' }}>*</span>}
-              </h3>
-              <p style={{ fontSize: 12.5, color: '#6B7280', margin: 0 }}>
-                Pilih file PDF template beresolusi tinggi dengan orientasi lanskap (rekomendasi rasio A4).
-              </p>
-            </div>
-
-            <label
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '32px 24px',
-                border: form.berkasNama ? '1.5px solid #14532d' : '1.5px dashed #D1D5DB',
-                borderRadius: '10px',
-                background: form.berkasNama ? '#F0FDF4' : '#F9FAFB',
-                cursor: 'pointer',
-                textAlign: 'center',
-                transition: 'all 0.15s',
-              }}
-            >
-              <div
-                style={{
-                  width: 50,
-                  height: 50,
-                  borderRadius: '50%',
-                  background: form.berkasNama ? '#DCFCE7' : '#EBF5EE',
-                  color: '#14532d',
-                  display: 'grid',
-                  placeItems: 'center',
-                  marginBottom: 12,
-                }}
-              >
-                {form.berkasNama ? <CheckCircle2 size={26} /> : <Upload size={24} />}
-              </div>
-
-              <div>
-                <strong style={{ fontSize: 14, color: '#111827', display: 'block', marginBottom: 4 }}>
-                  {form.berkasNama ? form.berkasNama : 'Klik untuk memilih berkas template sertifikat (.pdf)'}
-                </strong>
-                <p style={{ fontSize: 12, color: form.berkasNama ? '#15803d' : '#6B7280', margin: 0 }}>
-                  {form.berkasNama
-                    ? 'Berkas PDF telah siap · Klik di sini jika ingin mengganti dengan berkas lain'
-                    : 'Format berkas: PDF resolusi tinggi · Ukuran maksimal 10 MB'}
-                </p>
-              </div>
-
-              <input
-                type="file"
-                accept=".pdf"
-                style={{ display: 'none' }}
-                onChange={handleBerkas}
-                required={!isEdit && !form.berkasNama}
-              />
-            </label>
-
-            <div className="mitra-profil-divider" style={{ marginTop: 32 }} />
-
-            {/* Tombol Aksi Kanan Bawah */}
-            <div className="mitra-profil-actions">
-              <button
-                type="button"
-                className="mitra-profil-btn-batal"
-                onClick={() => setViewMode('list')}
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                className="mitra-profil-btn-simpan"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}
-              >
-                {isEdit ? (
-                  <>
-                    <Check size={16} /> Simpan Perubahan
-                  </>
-                ) : (
-                  <>
-                    <Upload size={16} /> Upload Template
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </form>
-      </div>
+      <TemplateForm
+        key={form.id || 'baru'}
+        initial={{ ...form, berkasSaatIni: form.id ? form.berkasNama : '' }}
+        penerbit={currentMitra?.instansi || 'Instansi mitra'}
+        kegiatanOptions={kegiatanOptions}
+        kegiatanLabel="Kegiatan kerja sama terkait"
+        onSubmit={simpanForm}
+        onCancel={() => setViewMode('list')}
+      />
     );
   }
+
 
   // ── RENDER 2: HALAMAN DAFTAR UTAMA (TABEL TEMPLATE) ──
   return (
@@ -340,10 +145,10 @@ export default function TemplateSertifikatMitra() {
       <div className="mitra-list-header">
         <div className="mitra-intro">
           <h2>Template Sertifikat</h2>
-          <p>Kelola berkas template sertifikat resmi sumber mitra PT Semen Padang.</p>
+          <p>Kelola template sertifikat sumber mitra {currentMitra?.instansi || 'instansi Anda'}.</p>
         </div>
         <button className="mitra-btn" onClick={handleBukaTambah}>
-          <Plus size={16} /> Upload Template
+          <Plus size={16} /> Tambah Template
         </button>
       </div>
 
@@ -373,15 +178,16 @@ export default function TemplateSertifikatMitra() {
             <tr>
               <th>Nama Template</th>
               <th>Kegiatan Terkait</th>
+              <th>Tanggal Kegiatan</th>
               <th>Penerbit</th>
               <th>Status Penggunaan</th>
-              <th style={{ textAlign: 'center', width: 140 }}>Tindakan</th>
+              <th>Tindakan</th>
             </tr>
           </thead>
           <tbody>
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={5}>
+                <td colSpan={6}>
                   <div className="mitra-empty">
                     <SearchX size={36} />
                     <p>Belum ada template sertifikat yang cocok.</p>
@@ -391,6 +197,13 @@ export default function TemplateSertifikatMitra() {
             ) : (
               pg_filtered.map(t => {
                 const cfg = statusConfig[t.status] ?? statusConfig['dapat-dipakai'];
+                // Masih boleh diedit selama belum ada tanda tangan atau belum diterbitkan;
+                // namun tetap tidak dapat dihapus saat dipakai di pengajuan aktif.
+                // Template milik mitra lain pada kegiatan bersama: hanya dilihat (instansi ini cukup menandatangani).
+                const milikLain = Boolean(t.partnerId && currentMitra?.partnerId && t.partnerId !== currentMitra.partnerId);
+                const sudahDitandatangani = Boolean(t.sudahDitandatangani) || t.status === 'diterbitkan';
+                const lockedEdit = milikLain || sudahDitandatangani;
+                const lockedDelete = milikLain || t.status === 'dipakai' || t.status === 'diterbitkan';
                 return (
                   <tr key={t.id}>
                     <td>
@@ -401,47 +214,30 @@ export default function TemplateSertifikatMitra() {
                         {t.nama}
                       </span>
                     </td>
-                    <td>{t.kegiatanTerkait}</td>
-                    <td>{t.penerbit}</td>
+                    <td>{t.kegiatanTerkait || '—'}</td>
+                    <td style={{ whiteSpace: 'nowrap' }}>{t.tanggalKegiatan || '—'}</td>
+                    <td>{t.penerbit}{milikLain && <div style={{ fontSize: 12, color: 'var(--mitra-muted)' }}>Diunggah mitra lain · Anda cukup menandatangani</div>}</td>
                     <td>
                       <span className={cfg.className}>
                         <i></i> {cfg.label}
                       </span>
                     </td>
-                    <td style={{ textAlign: 'center' }}>
-                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                        {/* 1. Ikon Mata (Pratinjau) */}
-                        <button
-                          className="mitra-tindakan-btn mitra-tindakan-view"
-                          title="Pratinjau Template"
-                          aria-label="Pratinjau Template"
-                          onClick={() => setPreviewItem(t)}
-                          style={{ padding: '6px 8px' }}
-                        >
-                          <Eye size={15} />
-                        </button>
-
-                        {/* 2. Ikon Edit (Membuka Halaman Form Edit) */}
-                        <button
-                          className="mitra-tindakan-btn mitra-tindakan-sign"
-                          title="Edit Template"
-                          aria-label="Edit Template"
+                    <td>
+                      <div className="ui-row-actions">
+                        <IconAction icon={Eye} label="Lihat detail" onClick={() => setPreviewItem(t)} />
+                        <IconAction
+                          icon={Pencil}
+                          label={milikLain ? 'Template milik mitra lain' : sudahDitandatangani ? 'Template sudah ditandatangani / diterbitkan' : 'Edit'}
+                          disabled={lockedEdit}
                           onClick={() => handleBukaEdit(t)}
-                          style={{ padding: '6px 8px' }}
-                        >
-                          <Pencil size={15} />
-                        </button>
-
-                        {/* 3. Ikon Hapus (Membuka Modal Hapus Web Formal) */}
-                        <button
-                          className="mitra-tindakan-btn mitra-tindakan-reject"
-                          title="Hapus Template"
-                          aria-label="Hapus Template"
+                        />
+                        <IconAction
+                          icon={Trash2}
+                          label={milikLain ? 'Template milik mitra lain' : lockedDelete ? 'Template yang sedang dipakai atau diterbitkan tidak dapat dihapus' : 'Hapus'}
+                          tone="danger"
+                          disabled={lockedDelete}
                           onClick={() => setDeleteTarget(t)}
-                          style={{ padding: '6px 8px' }}
-                        >
-                          <Trash2 size={15} />
-                        </button>
+                        />
                       </div>
                     </td>
                   </tr>
@@ -452,6 +248,7 @@ export default function TemplateSertifikatMitra() {
         </table>
           {pager_filtered}
       </div>
+      <p className="tf-footnote">Template masih dapat diedit selama belum ada tanda tangan atau belum diterbitkan. Template yang sedang dipakai di pengajuan aktif atau sudah diterbitkan tidak dapat dihapus.</p>
 
       {/* ── MODAL KONFIRMASI HAPUS FORMAL & ELEGAN ── */}
       {deleteTarget && (
@@ -563,7 +360,7 @@ export default function TemplateSertifikatMitra() {
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
                   <span style={{ color: '#64748B', fontSize: 12 }}>Instansi Penerbit:</span>
-                  <span style={{ color: '#334155' }}>{deleteTarget.penerbit || 'PT Semen Padang'}</span>
+                  <span style={{ color: '#334155' }}>{deleteTarget.penerbit || currentMitra?.instansi || '-'}</span>
                 </div>
               </div>
 
@@ -641,83 +438,16 @@ export default function TemplateSertifikatMitra() {
         </div>
       )}
 
-      {/* ── MODAL PRATINJAU TEMPLATE ── */}
+      {/* ── PRATINJAU: PDF dari server ── */}
       {previewItem && (
-        <div className="modal-overlay" onClick={() => setPreviewItem(null)}>
-          <div className="modal-box" style={{ maxWidth: 640 }} onClick={e => e.stopPropagation()}>
-            <div className="modal-header">
-              <div>
-                <span className="modal-header-crumb">PRATINJAU TEMPLATE</span>
-                <h3 className="modal-header-title">{previewItem.nama}</h3>
-              </div>
-              <button className="modal-close-btn" onClick={() => setPreviewItem(null)} aria-label="Tutup">
-                <X size={16} />
-              </button>
-            </div>
-
-            <div className="modal-body">
-              <div className="cert-preview-wrapper" style={{ margin: 0 }}>
-                <div className="cert-preview-box">
-                  <div className="cert-logo-row">
-                    <UnandLogo style={{ width: 36, height: 36 }} />
-                    <div>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--green-800)' }}>
-                        {previewItem.penerbit || 'PT SEMEN PADANG'}
-                      </div>
-                      <div style={{ fontSize: 11, color: 'var(--gray-500, #6b7280)' }}>
-                        Pratinjau Desain Template Sertifikat
-                      </div>
-                    </div>
-                  </div>
-                  <div className="cert-divider" />
-                  <div className="cert-label-sertifikat">SERTIFIKAT</div>
-                  <div className="cert-diberikan">Diberikan kepada</div>
-                  <div className="cert-nama">[Nama Peserta Terdaftar]</div>
-                  <div className="cert-atas">atas partisipasinya sebagai peserta dalam</div>
-                  <div className="cert-kegiatan">
-                    {previewItem.kegiatanTerkait && previewItem.kegiatanTerkait !== '—'
-                      ? previewItem.kegiatanTerkait
-                      : 'Kegiatan Kemitraan UNAND'}
-                  </div>
-                  <div className="cert-tanggal">Padang, Sumatera Barat</div>
-                  <div className="cert-ttd-row">
-                    <div className="cert-ttd">
-                      <div className="cert-ttd-line" />
-                      <div className="cert-ttd-title">Rektor UNAND</div>
-                      <div className="cert-ttd-sub">Tanda tangan elektronik</div>
-                    </div>
-                    <div className="cert-ttd">
-                      <div className="cert-ttd-line" />
-                      <div className="cert-ttd-title">Pimpinan Mitra</div>
-                      <div className="cert-ttd-sub">Tanda tangan elektronik</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="modal-footer">
-              <button
-                type="button"
-                className="mitra-btn mitra-btn--secondary"
-                onClick={() => setPreviewItem(null)}
-              >
-                Tutup
-              </button>
-              <button
-                type="button"
-                className="mitra-btn"
-                onClick={() => {
-                  const itm = previewItem;
-                  setPreviewItem(null);
-                  handleBukaEdit(itm);
-                }}
-              >
-                <Pencil size={14} /> Edit Template Ini
-              </button>
-            </div>
-          </div>
-        </div>
+        <PdfPreviewModal
+          title={`Pratinjau: ${previewItem.nama}`}
+          subtitle={previewItem.hasBerkas === false
+            ? 'Template ini belum memiliki berkas desain — pratinjau memakai desain bawaan sistem.'
+            : 'Dibuat dengan data contoh dari berkas template & tata letak yang tersimpan — sama dengan sertifikat yang nanti terbit.'}
+          load={() => certificatesApi.templatePreview(previewItem.id)}
+          onClose={() => setPreviewItem(null)}
+        />
       )}
     </div>
   );

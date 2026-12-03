@@ -1,7 +1,7 @@
 /** Hasil nomor untuk urutan ke-n (sama dengan aturan backend) */
 export function contohNomor({ nomorMode, nomorFormat, nomorAwal }, urutan = 1, jumlah = 100) {
   const fmt = String(nomorFormat || '').trim();
-  if (!fmt) return '(format bawaan sistem)';
+  if (!fmt) return 'Nomor otomatis sistem';
   if (nomorMode === 'sama') return fmt;
   const awal = Number(nomorAwal) || 1;
   const width = Math.max(3, String(awal + jumlah).length);

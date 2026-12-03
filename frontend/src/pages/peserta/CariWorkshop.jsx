@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { CalendarDays, Clock3, MapPin, Search, SearchX, Users } from 'lucide-react';
-import { getWorkshopLocation } from './data';
+import { getWorkshopImage, getWorkshopLocation, handleWorkshopImageError } from './data';
 import { EmptyState, Status } from './components';
 import { getRegistrationState, registrationStates } from './workshopStates';
 import Select from '../../components/Select';
@@ -52,7 +52,7 @@ export default function CariWorkshop() {
     return (
     <article className="peserta-workshop-card" key={workshop.id}>
       <div className="peserta-card-media">
-        <img src={workshop.image} alt={`Suasana kegiatan ${workshop.title}`} />
+        <img src={getWorkshopImage(workshop)} alt={`Suasana kegiatan ${workshop.title}`} loading="lazy" onError={handleWorkshopImageError} />
         <div className="peserta-card-badges">
           {urgencyBadges(workshop, state.canRegister).map(b => <span key={b.text} className={`peserta-urgency peserta-urgency--${b.tone}`}>{b.text}</span>)}
         </div>

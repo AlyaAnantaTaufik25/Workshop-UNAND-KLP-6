@@ -15,7 +15,7 @@ class ReportsService {
   }
 
   async summary(user) {
-    const workshops = (await workshopsService.list(user)).filter((w) => w.status !== 'draft');
+    const workshops = (await workshopsService.list(user)).filter((w) => !['draft', 'diajukan'].includes(w.status));
     const counts = await this.repository.counts(this.partnerOf(user));
     const sum = (k) => workshops.reduce((a, w) => a + (w[k] || 0), 0);
     const totalPendaftar = sum('pendaftar');
@@ -33,7 +33,6 @@ class ReportsService {
       persentaseHadir: totalPendaftar ? Math.round((pesertaHadir / totalPendaftar) * 100) : 0,
       sertifikatTerbit: Number(counts.sertifikat_terbit),
       menungguTtd: Number(counts.menunggu_ttd),
-      perbaikanAktif: Number(counts.perbaikan_aktif),
       perJenis: Object.entries(byJenis).map(([jenis, jumlah]) => ({ jenis, jumlah })),
       kegiatanTerdekat: workshops
         .filter((w) => ['publik', 'berlangsung'].includes(w.status))
@@ -51,7 +50,7 @@ class ReportsService {
     // Dimuat saat dipakai agar tidak terjadi dependensi melingkar antar-modul
     const certificatesService = require('../certificates/certificates.service');
     const role = user.role;
-    const workshops = (await workshopsService.list(user)).filter((w) => w.status !== 'draft');
+    const workshops = (await workshopsService.list(user)).filter((w) => !['draft', 'diajukan'].includes(w.status));
     const [summary, submissions] = await Promise.all([
       this.summary(user),
       certificatesService.listSubmissions(user),
@@ -74,15 +73,13 @@ class ReportsService {
       .filter((w) => w.menungguVerifikasi > 0)
       .sort((a, b) => b.menungguVerifikasi - a.menungguVerifikasi)
       .map((w) => ({ id: w.id, nama: w.nama, jumlah: w.menungguVerifikasi, tanggal: w.tanggal }));
-    const perbaikanAktif = [];
     const belumDiajukan = workshops
-      .filter((w) => w.status === 'selesai' && !w.statusSertifikat && w.hadir > 0)
+      .filter((w) => w.status === 'selesai' && (!w.statusSertifikat || ['draf', 'ditolak-sekretariat'].includes(w.statusSertifikat)) && w.hadir > 0)
       .map((w) => ({ id: w.id, nama: w.nama, hadir: w.hadir, tanggal: w.tanggal }));
     const menungguTtdSaya = submissions
       .filter((s) => (role === 'mitra' && s.status === 'menunggu-mitra') || (role === 'rektor' && s.status === 'menunggu-rektor')
         || (role === 'sekretariat' && ['menunggu-sekretariat', 'siap-dikirim'].includes(s.status)))
       .map((s) => ({ id: s.id, nama: s.namaKegiatan, jumlah: s.jumlahSertifikat, tanggal: s.tanggalPengajuan }));
-    const penggantiTertunda = [];
 
     // Tren bulanan berdasarkan tanggal kegiatan (6 bulan terakhir yang memiliki kegiatan)
     const perBulan = {};
@@ -111,10 +108,8 @@ class ReportsService {
       pipeline,
       tasks: {
         presensiMenunggu: { total: presensiMenunggu.reduce((a, x) => a + x.jumlah, 0), items: top(presensiMenunggu) },
-        perbaikanAktif: { total: perbaikanAktif.length, items: top(perbaikanAktif) },
         belumDiajukan: { total: belumDiajukan.length, items: top(belumDiajukan) },
         menungguTtdSaya: { total: menungguTtdSaya.length, items: top(menungguTtdSaya) },
-        penggantiTertunda: { total: penggantiTertunda.length, items: top(penggantiTertunda) },
       },
       trend,
       kehadiran,
@@ -125,7 +120,7 @@ class ReportsService {
 
   /** Baris laporan per kegiatan */
   async workshops(user) {
-    const workshops = (await workshopsService.list(user)).filter((w) => w.status !== 'draft');
+    const workshops = (await workshopsService.list(user)).filter((w) => !['draft', 'diajukan'].includes(w.status));
     return workshops.map((w) => ({
       id: w.id,
       kegiatan: w.nama,
@@ -205,10 +200,10 @@ ReportsService.prototype.evaluations = async function evaluations(user) {
        FROM workshops w
        LEFT JOIN partners p ON p.id = w.partner_id
        LEFT JOIN workshop_reviews rv ON rv.workshop_id = w.id
-      WHERE w.status <> 'draft' ${partner ? 'AND w.partner_id = ?' : ''}
+      WHERE w.status NOT IN ('draft', 'diajukan') ${partner ? 'AND (w.partner_id = ? OR w.partner2_id = ?)' : ''}
       GROUP BY w.id
       ORDER BY w.tanggal_mulai DESC`,
-    partner ? [partner] : []
+    partner ? [partner, partner] : []
   );
   const kegiatan = rows.map((r) => ({
     id: r.slug,
@@ -243,9 +238,9 @@ ReportsService.prototype.evaluations = async function evaluations(user) {
   const [komentar] = await pool.query(
     `SELECT rv.rating, rv.komentar, rv.updated_at, w.nama, u.nama AS peserta FROM workshop_reviews rv
        JOIN workshops w ON w.id = rv.workshop_id JOIN users u ON u.id = rv.user_id
-      WHERE rv.komentar IS NOT NULL AND rv.komentar <> '' ${partner ? 'AND w.partner_id = ?' : ''}
+      WHERE rv.komentar IS NOT NULL AND rv.komentar <> '' ${partner ? 'AND (w.partner_id = ? OR w.partner2_id = ?)' : ''}
       ORDER BY rv.updated_at DESC LIMIT 8`,
-    partner ? [partner] : []
+    partner ? [partner, partner] : []
   );
   return {
     ringkasan: {
@@ -276,8 +271,8 @@ ReportsService.prototype.trend = async function trend(user) {
             (SELECT COUNT(*) FROM workshop_reviews rv WHERE rv.workshop_id = w.id) AS ulasan,
             (SELECT SUM(rv.rating) FROM workshop_reviews rv WHERE rv.workshop_id = w.id) AS total_rating
        FROM workshops w
-      WHERE w.status NOT IN ('draft', 'dibatalkan') ${partner ? 'AND w.partner_id = ?' : ''}`,
-    partner ? [partner] : []
+      WHERE w.status NOT IN ('draft', 'diajukan', 'dibatalkan') ${partner ? 'AND (w.partner_id = ? OR w.partner2_id = ?)' : ''}`,
+    partner ? [partner, partner] : []
   );
   const bucket = (map, key, label, r) => {
     const b = map[key] || (map[key] = { key, label, kegiatan: 0, pendaftar: 0, hadir: 0, sertifikat: 0, ulasan: 0, totalRating: 0 });

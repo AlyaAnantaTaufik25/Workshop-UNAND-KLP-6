@@ -329,3 +329,7 @@
   .dash-hero h2 { font-size: 20px !important; }
 }
 .dash-pipe--info .dash-pipe-icon { background: #eaf1fd; color: #1e4fa3; }
+
+/* Dua kartu berdampingan (dashboard sederhana) */
+.dash-grid-2 { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+@media (max-width: 900px) { .dash-grid-2 { grid-template-columns: 1fr; } }

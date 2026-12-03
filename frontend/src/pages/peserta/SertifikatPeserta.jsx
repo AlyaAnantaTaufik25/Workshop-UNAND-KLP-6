@@ -14,7 +14,7 @@ export default function SertifikatPeserta() {
   const filtered = certificates.filter(certificate => {
     const text = `${certificate.recipient} ${certificate.workshop.title} ${certificate.number} ${certificate.issuer}`.toLocaleLowerCase('id-ID');
     return text.includes(query.trim().toLocaleLowerCase('id-ID')) && (!issuer || certificate.issuerType === issuer);
-  }).sort((a, b) => (b.workshop.isoDate || '').localeCompare(a.workshop.isoDate || ''));
+  }).sort((a, b) => (b.issuedIso || b.workshop.isoDate || '').localeCompare(a.issuedIso || a.workshop.isoDate || '') || (b.dbId || 0) - (a.dbId || 0));
   if (!certificates.length) return <CertificateEmpty />;
   return <div className="peserta-stack">
     <CertificateHeading title="Sertifikat Anda" description="Lihat dan unduh sertifikat dari kegiatan yang telah Anda ikuti." />
@@ -26,8 +26,8 @@ export default function SertifikatPeserta() {
     {download.error && <p className="peserta-inline-error" role="alert">{download.error}</p>}
     {filtered.length ? filtered.map(certificate => (
       <article className="peserta-certificate-row" key={certificate.id} aria-label={certificate.workshop.title}>
-        <div className="peserta-certificate-icon"><Award size={30} /></div>
-        <div className="peserta-certificate-details"><div className="peserta-activity-status"><Status>Diterbitkan</Status></div><h3>{certificate.workshop.title}</h3><p>No. {certificate.number} &middot; Terbit {certificate.issued}</p><p className="peserta-certificate-issuer">Penerbit: {certificate.issuer} &middot; {certificate.kind || 'Workshop'}</p></div>
+        <div className="peserta-certificate-icon"><Award size={24} /></div>
+        <div className="peserta-certificate-details"><div className="peserta-certificate-title"><h3>{certificate.workshop.title}</h3><Status>Diterbitkan</Status></div><p>No. <b>{certificate.number}</b> &middot; Terbit {certificate.issued} &middot; {certificate.issuer} &middot; {certificate.kind || 'Workshop'}</p></div>
         <div className="peserta-certificate-actions">
           <Link className="peserta-button peserta-button--secondary" to={`/peserta/sertifikat/${certificate.id}`}><Eye size={17} />Lihat Detail</Link>
           <CertificateDownloadButton certificate={certificate} {...download} />

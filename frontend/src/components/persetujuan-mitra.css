@@ -1,0 +1,24 @@
+/* Panel alur persetujuan kegiatan bermitra (Humas & Mitra) */
+.pm-card { margin: 0 0 18px; padding: 16px 18px; border: 1px solid #fde68a; border-radius: 14px; background: #fffbeb; }
+.pm-card.is-done { border-color: #bbf7d0; background: #f0fdf4; }
+.pm-head { display: flex; gap: 12px; align-items: flex-start; }
+.pm-icon { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 10px; background: #fef3c7; color: #b45309; }
+.pm-card.is-done .pm-icon { background: #dcfce7; color: #15803d; }
+.pm-title { margin: 0; font-size: 14.5px; font-weight: 700; color: #1f2937; }
+.pm-sub { margin: 3px 0 0; font-size: 12.5px; line-height: 1.5; color: #64748b; }
+.pm-revisi { display: flex; gap: 8px; margin-top: 12px; padding: 10px 12px; border: 1px solid #fecaca; border-radius: 10px; background: #fef2f2; color: #991b1b; font-size: 13px; line-height: 1.5; }
+.pm-revisi svg { flex-shrink: 0; margin-top: 2px; }
+.pm-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; }
+.pm-steps li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; }
+.pm-steps li.is-ok { border-color: #bbf7d0; }
+.pm-dot { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: #f1f5f9; color: #475569; font-size: 12px; font-weight: 700; }
+.pm-steps li.is-ok .pm-dot { background: #dcfce7; color: #15803d; }
+.pm-steps strong { display: block; font-size: 13px; color: #1f2937; }
+.pm-steps small { display: block; margin-top: 2px; font-size: 12px; color: #64748b; }
+.pm-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+.pm-actions:empty { display: none; }
+.pm-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1px solid #166534; border-radius: 9px; background: #166534; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+.pm-btn:disabled { opacity: .6; cursor: not-allowed; }
+.pm-btn--ghost { border-color: #cbd5e1; background: #fff; color: #1f2937; }
+.pm-btn--danger { border-color: #fecaca; background: #fff; color: #b91c1c; }
+.pm-note { font-size: 12.5px; color: #64748b; }

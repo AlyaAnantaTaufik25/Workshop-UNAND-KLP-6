@@ -35,7 +35,7 @@ function authenticityCode(c) {
  * @param sub baris pengajuan TTE (mitra/rektor signature + nama penandatangan) atau null
  * @returns Promise<Buffer>
  */
-async function buildCertificatePdf(c, sub) {
+async function buildDefaultPdf(c, sub) {
   const qr = await QRCode.toBuffer(verifyUrl(c.code), { margin: 0, width: 220, color: { dark: '#0f3d24', light: '#ffffff' } });
   const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 0, info: {
     Title: `Sertifikat ${c.nomor}`, Author: 'Universitas Andalas', Subject: c.workshop_nama, Creator: 'Sistem Informasi Workshop UNAND',
@@ -53,7 +53,7 @@ async function buildCertificatePdf(c, sub) {
   // Kop
   if (fs.existsSync(LOGO)) doc.image(LOGO, W / 2 - 26, 58, { width: 52 });
   doc.font('Helvetica-Bold').fontSize(15).fillColor(GREEN).text('UNIVERSITAS ANDALAS', 0, 122, { align: 'center', width: W });
-  const penyelenggara = c.sumber === 'Mitra' ? `Kerja sama dengan ${c.partner_nama || c.penyelenggara}` : 'Sistem Informasi Workshop';
+  const penyelenggara = c.sumber === 'Mitra' ? `Kerja sama dengan ${[c.partner_nama || c.penyelenggara, c.partner2_nama].filter(Boolean).join(' & ')}` : 'Sistem Informasi Workshop';
   doc.font('Helvetica').fontSize(10).fillColor(MUTED).text(penyelenggara, 0, 141, { align: 'center', width: W });
 
   // Judul & penerima
@@ -73,6 +73,7 @@ async function buildCertificatePdf(c, sub) {
   // Tanda tangan
   const slots = [];
   if (sub?.mitra_signed_at) slots.push({ jabatan: `Pimpinan ${c.partner_nama || 'Mitra'}`, nama: sub.mitra_signer || '', ttd: storage.readBuffer(sub.mitra_signature), stempel: storage.readBuffer(sub.mitra_stamp) });
+  if (sub?.mitra2_signed_at) slots.push({ jabatan: `Pimpinan ${c.partner2_nama || sub.partner2_nama || 'Mitra'}`, nama: sub.mitra2_signer || '', ttd: storage.readBuffer(sub.mitra2_signature), stempel: storage.readBuffer(sub.mitra2_stamp) });
   if (sub?.rektor_signed_at) slots.push({ jabatan: 'Rektor Universitas Andalas', nama: sub.rektor_signer || '', ttd: storage.readBuffer(sub.rektor_signature), stempel: storage.readBuffer(sub.rektor_stamp) });
   if (!slots.length) slots.push({ jabatan: 'Universitas Andalas', nama: '', ttd: null });
   const slotW = 200; const gap = 60;
@@ -101,4 +102,165 @@ async function buildCertificatePdf(c, sub) {
   return done;
 }
 
-module.exports = { buildCertificatePdf, authenticityCode, verifyUrl };
+/* ════════════════ SERTIFIKAT DARI TEMPLATE YANG DIUNGGAH ════════════════
+ * Halaman pertama berkas template (PDF / PNG / JPG) yang diunggah Humas atau Mitra
+ * dipakai sebagai LATAR sertifikat, lalu data peserta ditimpakan di atasnya:
+ * nomor, nama penerima, nama kegiatan, tanggal, tanda tangan + stempel, QR verifikasi.
+ * Posisi teks relatif terhadap ukuran halaman template (bekerja untuk A4 lanskap maupun ukuran lain).
+ */
+const { PDFDocument: LibPDF, StandardFonts, rgb } = require('pdf-lib');
+const { normalizeLayout } = require('./certificateLayout');
+
+const hex = (h) => {
+  const v = String(h).replace('#', '');
+  return rgb(parseInt(v.slice(0, 2), 16) / 255, parseInt(v.slice(2, 4), 16) / 255, parseInt(v.slice(4, 6), 16) / 255);
+};
+
+/** Jenis berkas dari tanda tangan biner (bukan dari nama berkas) */
+function fileKind(buf) {
+  if (!buf || buf.length < 8) return null;
+  if (buf.slice(0, 4).toString('latin1') === '%PDF') return 'pdf';
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'png';
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpg';
+  return null;
+}
+
+/** Font standar PDF hanya mendukung WinAnsi: karakter lain diganti agar tidak gagal */
+function safeText(font, text) {
+  const out = [];
+  for (const ch of String(text || '')) {
+    try { font.encodeText(ch); out.push(ch); } catch { out.push(ch.normalize('NFD').replace(/[̀-ͯ]/g, '') || '?'); }
+  }
+  return out.join('');
+}
+
+async function embedImage(pdf, buf) {
+  const k = fileKind(buf);
+  if (k === 'png') return pdf.embedPng(buf);
+  if (k === 'jpg') return pdf.embedJpg(buf);
+  return null;
+}
+
+/**
+ * @param tplBuf berkas template (PDF/PNG/JPG)
+ * @param c      data sertifikat (lihat buildDefaultPdf)
+ * @param sub    pengajuan TTE (tanda tangan & stempel) atau null
+ */
+async function buildFromTemplate(tplBuf, c, sub, layout = null) {
+  const kind = fileKind(tplBuf);
+  if (!kind) throw new Error('Berkas template bukan PDF/PNG/JPG');
+  const pdf = await LibPDF.create();
+  pdf.setTitle(`Sertifikat ${c.nomor}`);
+  pdf.setAuthor('Universitas Andalas');
+  pdf.setSubject(String(c.workshop_nama || ''));
+  pdf.setCreator('Sistem Informasi Workshop UNAND');
+
+  // ── Latar: halaman pertama template apa adanya
+  let page;
+  if (kind === 'pdf') {
+    const src = await LibPDF.load(tplBuf, { ignoreEncryption: true });
+    const [embedded] = await pdf.embedPdf(src, [0]);
+    page = pdf.addPage([embedded.width, embedded.height]);
+    page.drawPage(embedded, { x: 0, y: 0, width: embedded.width, height: embedded.height });
+  } else {
+    const img = await embedImage(pdf, tplBuf);
+    // Lebar A4 lanskap; tinggi mengikuti rasio gambar
+    const W0 = 842; const H0 = Math.round((img.height / img.width) * W0);
+    page = pdf.addPage([W0, H0]);
+    page.drawImage(img, { x: 0, y: 0, width: W0, height: H0 });
+  }
+  const { width: W, height: H } = page.getSize();
+  const u = Math.min(W, H) / 595; // skala relatif terhadap A4 lanskap
+
+  const regular = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const serifBold = await pdf.embedFont(StandardFonts.TimesRomanBold);
+
+  // ── Isian mengikuti tata letak template (x/y = titik tengah dalam persen; y dari atas)
+  const L = normalizeLayout(layout);
+  const px = (f) => (f.x / 100) * W;
+  const pyTop = (f) => (f.y / 100) * H; // jarak dari atas
+  /** Teks satu baris berpusat di (x, y) isian */
+  const text = (f, value, font, color, maxW = W * 0.8) => {
+    if (!f.show) return;
+    const t = safeText(font, value);
+    if (!t) return;
+    let s = f.size * u;
+    while (s > 5 && font.widthOfTextAtSize(t, s) > maxW) s -= 0.5;
+    const w = font.widthOfTextAtSize(t, s);
+    const x = Math.min(Math.max(px(f) - w / 2, 4), W - w - 4);
+    page.drawText(t, { x, y: H - pyTop(f) - s * 0.35, size: s, font, color });
+  };
+
+  text(L.nomor, `Nomor: ${c.nomor}`, regular, hex('#3f4b45'));
+  text(L.nama, [c.nama_penerima, c.gelar].filter(Boolean).join(', '), serifBold, hex('#10291b'));
+  text(L.keterangan, `atas partisipasinya sebagai peserta ${String(c.jenis || 'kegiatan').toLowerCase()}`, regular, hex('#33433a'));
+  text(L.kegiatan, c.workshop_nama, bold, hex(GREEN));
+  const periode = c.tanggal_selesai && c.tanggal_selesai !== c.tanggal_mulai ? `${tanggal(c.tanggal_mulai)} - ${tanggal(c.tanggal_selesai)}` : tanggal(c.tanggal_mulai);
+  text(L.tanggal, `Dilaksanakan ${periode} - Padang, ${tanggal(c.issued_at)}`, regular, hex(MUTED));
+
+  // ── Tanda tangan elektronik (+ stempel): blok berpusat di (x, y)
+  if (L.ttd.show) {
+    const slots = [];
+    if (sub?.mitra_signed_at) slots.push({ jabatan: `Pimpinan ${c.partner_nama || 'Mitra'}`, nama: sub.mitra_signer || '', ttd: storage.readBuffer(sub.mitra_signature), stempel: storage.readBuffer(sub.mitra_stamp) });
+    if (sub?.mitra2_signed_at) slots.push({ jabatan: `Pimpinan ${c.partner2_nama || sub.partner2_nama || 'Mitra'}`, nama: sub.mitra2_signer || '', ttd: storage.readBuffer(sub.mitra2_signature), stempel: storage.readBuffer(sub.mitra2_stamp) });
+    if (sub?.rektor_signed_at) slots.push({ jabatan: 'Rektor Universitas Andalas', nama: sub.rektor_signer || '', ttd: storage.readBuffer(sub.rektor_signature), stempel: storage.readBuffer(sub.rektor_stamp) });
+    if (!slots.length) slots.push({ jabatan: 'Universitas Andalas', nama: '', ttd: null });
+    const k = L.ttd.size / 10; // skala blok mengikuti ukuran huruf
+    const slotW = 190 * u * k; const gap = 50 * u * k; const blockH = 100 * u * k;
+    const totalW = slots.length * slotW + (slots.length - 1) * gap;
+    let x = px(L.ttd) - totalW / 2;
+    const top = H - pyTop(L.ttd) + blockH / 2; // baris jabatan (koordinat PDF dari bawah)
+    for (const s of slots) {
+      const j = safeText(regular, s.jabatan);
+      const js = 10 * u * k;
+      page.drawText(j, { x: x + (slotW - regular.widthOfTextAtSize(j, js)) / 2, y: top - js, size: js, font: regular, color: hex('#33433a') });
+      try {
+        const st = s.stempel ? await embedImage(pdf, s.stempel) : null;
+        if (st) { const d = st.scaleToFit(62 * u * k, 62 * u * k); page.drawImage(st, { x: x + 24 * u * k, y: top - 14 * u * k - d.height, width: d.width, height: d.height, opacity: 0.85 }); }
+      } catch { /* stempel tidak valid */ }
+      try {
+        const tt = s.ttd ? await embedImage(pdf, s.ttd) : null;
+        if (tt) { const d = tt.scaleToFit(110 * u * k, 48 * u * k); page.drawImage(tt, { x: x + (slotW - d.width) / 2, y: top - 16 * u * k - d.height, width: d.width, height: d.height }); }
+      } catch { /* tanda tangan tidak valid */ }
+      const lineY = top - 70 * u * k;
+      page.drawLine({ start: { x: x + 20 * u * k, y: lineY }, end: { x: x + slotW - 20 * u * k, y: lineY }, thickness: 0.6 * u, color: hex('#8a9a90') });
+      const n = safeText(bold, s.nama);
+      const ns = 10.5 * u * k;
+      if (n) page.drawText(n, { x: x + (slotW - bold.widthOfTextAtSize(n, ns)) / 2, y: lineY - 4 * u * k - ns, size: ns, font: bold, color: hex('#10291b') });
+      const e = 'Ditandatangani secara elektronik';
+      const es = 7.5 * u * k;
+      page.drawText(e, { x: x + (slotW - regular.widthOfTextAtSize(e, es)) / 2, y: lineY - 20 * u * k - es, size: es, font: regular, color: hex(MUTED) });
+      x += slotW + gap;
+    }
+  }
+
+  // ── QR verifikasi (berpusat di x, y) + kode keaslian
+  if (L.qr.show) {
+    const qrPng = await QRCode.toBuffer(verifyUrl(c.code), { margin: 1, width: 240, color: { dark: '#0f3d24', light: '#ffffff' } });
+    const qr = await pdf.embedPng(qrPng);
+    const qs = L.qr.size * u;
+    page.drawImage(qr, { x: px(L.qr) - qs / 2, y: H - pyTop(L.qr) - qs / 2, width: qs, height: qs });
+  }
+  text(L.kode, `Kode keaslian: ${authenticityCode(c)}`, regular, hex(MUTED));
+
+  return Buffer.from(await pdf.save());
+}
+
+/**
+ * Sertifikat resmi: memakai berkas template yang diunggah bila ada & valid,
+ * selain itu desain bawaan (template pustaka / template lama tanpa berkas).
+ */
+async function buildCertificatePdf(c, sub, templateBuffer = null, layout = null) {
+  if (templateBuffer && fileKind(templateBuffer)) {
+    try {
+      return await buildFromTemplate(templateBuffer, c, sub, layout);
+    } catch (err) {
+      require('../utils/logger.util').warn(`[Sertifikat] Template tidak dapat dipakai (${err.message}); memakai desain bawaan`);
+    }
+  }
+  return buildDefaultPdf(c, sub);
+}
+
+module.exports = { buildCertificatePdf, buildFromTemplate, buildDefaultPdf, fileKind, authenticityCode, verifyUrl };
+

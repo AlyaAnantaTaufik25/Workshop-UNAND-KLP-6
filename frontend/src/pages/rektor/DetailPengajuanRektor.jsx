@@ -8,12 +8,14 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import BackButton from '../../components/BackButton';
-import UnandLogo from '../../components/UnandLogo';
 import { usePortalData } from '../../context/PortalData';
 import { certificatesApi } from '../../api';
 import { toast } from '../../components/Dialog';
 import { statusClass, statusLabel } from './detailPengajuan/shared';
 import SignView from './detailPengajuan/SignView';
+import SubmissionPdfPreview from '../../components/SubmissionPdfPreview';
+import PdfPreviewModal from '../../components/PdfPreviewModal';
+import '../../components/feedback.css';
 import './rektor-static.css';
 
 export default function DetailPengajuanRektor() {
@@ -22,15 +24,16 @@ export default function DetailPengajuanRektor() {
   const navigate = useNavigate();
 
   const sert = sertifikatData.find(s => String(s.id) === id);
-  const contohPeserta = sert?.penerimaContoh && sert.penerimaContoh !== '-' ? sert.penerimaContoh : 'Nadia Amelia';
+  const [pdfOpen, setPdfOpen] = useState(false);
+  const contohPeserta = sert?.penerimaContoh && sert.penerimaContoh !== '-' ? sert.penerimaContoh : 'Nama Peserta';
 
   // View mode: 'detail' | 'sign'
   const [viewMode, setViewMode] = useState('detail');
 
   // Status TTD Rektor
   const [signed, setSigned] = useState(['siap-dikirim', 'diterbitkan'].includes(sert?.statusTandaTangan));
-  const [signatureImg, setSignatureImg] = useState(sert?.rektorSignature || null);
   const bisaTtd = sert?.statusTandaTangan === 'menunggu-rektor';
+  const [waktuTtdRektor, setWaktuTtdRektor] = useState(sert?.waktuTtdRektor || null);
 
   // State untuk penandatanganan (Canvas, Tools, PIN)
   const [tool, setTool] = useState('pen'); // 'pen' | 'eraser'
@@ -100,117 +103,23 @@ export default function DetailPengajuanRektor() {
     }
     reload();
 
-    const dataUrl = canvasRef.current?.getDataURL();
-    setSignatureImg(dataUrl);
+    const waktuSekarang =
+      new Date().toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }) + ' WIB';
+
+    setWaktuTtdRektor(waktuSekarang);
     setSigned(true);
     setViewMode('detail');
     showToast('Tanda tangan berhasil dibubuhkan. Berkas dikembalikan ke Sekretariat Rektor untuk dikirim ke peserta.');
   };
 
-  // Dialog Pratinjau PDF Cetak Resmi
-  const handlePratinjauPDF = () => {
-    const printWindow = window.open('', '_blank', 'width=950,height=750');
-    if (!printWindow) {
-      showToast('Gagal membuka jendela pratinjau. Pastikan pop-up diizinkan browser.');
-      return;
-    }
-
-    const html = `<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="utf-8" />
-  <title>Pratinjau_Sertifikat_${(sert.namaKegiatan || 'Kegiatan').replace(/\\s+/g, '_')}</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      margin: 0; padding: 24px; background: #f8fafc; color: #111827;
-    }
-    .action-bar {
-      position: sticky; top: 0; background: #ffffff; border-bottom: 2px solid #14532d;
-      padding: 12px 24px; display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 24px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.06);
-    }
-    .btn {
-      padding: 8px 16px; border-radius: 6px; font-size: 13.5px; font-weight: 600; cursor: pointer; border: none;
-    }
-    .btn-print { background: #14532d; color: #ffffff; }
-    .btn-close { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
-    .cert-frame {
-      max-width: 900px; margin: 0 auto; background: #ffffff; border: 8px double #14532d;
-      padding: 44px 50px; text-align: center; border-radius: 4px; box-shadow: 0 8px 30px rgba(0,0,0,0.08);
-    }
-    .univ-name { font-size: 16px; font-weight: 800; color: #14532d; letter-spacing: 0.5px; }
-    .mitra-name { font-size: 13px; font-weight: 700; color: #4b5563; }
-    .cert-title { font-size: 26px; font-weight: 900; color: #14532d; letter-spacing: 2px; margin: 16px 0 6px; }
-    .cert-no { font-family: monospace; font-size: 13px; color: #64748b; margin-bottom: 20px; }
-    .cert-giver { font-size: 14px; color: #475569; font-style: italic; margin-bottom: 8px; }
-    .cert-name { font-size: 24px; font-weight: 800; color: #14532d; margin-bottom: 12px; }
-    .cert-desc { font-size: 14px; color: #334155; max-width: 700px; margin: 0 auto 20px; line-height: 1.6; }
-    .sig-row { display: flex; justify-content: space-around; margin-top: 36px; padding-top: 16px; border-top: 1px dashed #cbd5e1; }
-    .sig-block { min-width: 220px; text-align: center; }
-    .sig-role { font-weight: 700; font-size: 13px; color: #1e293b; margin-bottom: 6px; }
-    .sig-space { min-height: 55px; display: flex; align-items: center; justify-content: center; }
-    .sig-img { max-height: 50px; max-width: 160px; object-fit: contain; }
-    .sig-name { font-weight: 700; font-size: 13.5px; color: #14532d; border-top: 1px solid #94a3b8; display: inline-block; padding-top: 4px; min-width: 170px; }
-    .sig-status { font-size: 11px; color: #15803d; font-weight: 600; margin-top: 4px; }
-    @media print {
-      body { padding: 0; background: #fff; }
-      .action-bar { display: none; }
-      .cert-frame { box-shadow: none; border-width: 6px; }
-    }
-  </style>
-</head>
-<body>
-  <div class="action-bar">
-    <div style="font-weight: 700; color: #14532d;">Pratinjau Resmi Sertifikat UNAND</div>
-    <div style="display: flex; gap: 10px;">
-      <button class="btn btn-print" onclick="window.print()">Cetak / Simpan PDF</button>
-      <button class="btn btn-close" onclick="window.close()">Tutup</button>
-    </div>
-  </div>
-  <div class="cert-frame">
-    <div class="univ-name">UNIVERSITAS ANDALAS</div>
-    <div class="mitra-name">Mitra Kerja Sama: ${sert.penyelenggara}</div>
-    <div class="cert-title">SERTIFIKAT PENGHARGAAN</div>
-    <div class="cert-no">Nomor: ${sert.nomorSK || 'UNAND/CERT/2026/042'}</div>
-    <div class="cert-giver">Diberikan Kepada:</div>
-    <div class="cert-name">NADIA AMELIA</div>
-    <div class="cert-desc">
-      Atas partisipasi dan kontribusinya secara aktif sebagai peserta dalam kegiatan
-      <strong>${sert.namaKegiatan}</strong> yang diselenggarakan oleh <strong>${sert.penyelenggara}</strong>
-      bekerja sama dengan Universitas Andalas pada tanggal ${sert.tanggalPengajuan}.
-    </div>
-    <div class="sig-row">
-      <div class="sig-block">
-        <div class="sig-role">Rektor Universitas Andalas</div>
-        <div class="sig-space">
-          ${
-            signed && signatureImg
-              ? `<img src="${signatureImg}" class="sig-img" alt="TTD Rektor" />`
-              : `<span style="font-family: cursive; font-size: 17px; color: #14532d; font-weight: bold;">${currentRektor?.nama || 'Prof. Dr. apt. Henny Lucida'}</span>`
-          }
-        </div>
-        <div class="sig-name">${currentRektor?.nama || 'Prof. Dr. apt. Henny Lucida'}</div>
-        <div class="sig-status">${signed ? '✓ Ditandatangani Elektronik' : 'Menunggu TTE'}</div>
-      </div>
-      <div class="sig-block">
-        <div class="sig-role">Pimpinan Mitra Kerja Sama</div>
-        <div class="sig-space">
-          ${sert.mitraSignature ? `<img src="${sert.mitraSignature}" class="sig-img" alt="TTD Mitra" />` : '<span style="font-family: cursive; font-size: 15px; color: #14532d; font-weight: bold;">Pimpinan Mitra</span>'}
-        </div>
-        <div class="sig-name">${sert.penyelenggara}</div>
-        <div class="sig-status">✓ Ditandatangani Elektronik</div>
-      </div>
-    </div>
-  </div>
-</body>
-</html>`;
-
-    printWindow.document.open();
-    printWindow.document.write(html);
-    printWindow.document.close();
-  };
+  // Pratinjau PDF resmi: dibuat server dari template & tata letak yang sama dengan sertifikat terbit
+  const handlePratinjauPDF = () => setPdfOpen(true);
 
   // =========================================================================
   // VIEW MODE: SIGN (Canvas Tanda Tangan + Tools + PIN 6-Digit)
@@ -268,88 +177,13 @@ export default function DetailPengajuanRektor() {
         {/* LEFT: Certificate Preview */}
         <div className="detail-preview-panel">
           <div className="detail-preview-header">
-            <span className="detail-preview-label">Pratinjau dokumen resmi</span>
+            <span className="detail-preview-label">Pratinjau Sertifikat</span>
             <button className="btn-perbesar" type="button" onClick={handlePratinjauPDF}>
               <Eye size={14} /> Pratinjau PDF
             </button>
           </div>
 
-          <div className="certificate-preview">
-            <div className="certificate-doc">
-              <div className="cert-header-row">
-                <UnandLogo className="cert-logo" />
-                <div className="cert-univ-name">
-                  UNIVERSITAS ANDALAS<br />
-                  <span className="ix-d6681c4">
-                    Mitra Kerja Sama: {sert.penyelenggara}
-                  </span>
-                </div>
-              </div>
-
-              <p className="ix-8366ab4">
-                Pratinjau ilustrasi sertifikat baku · Contoh peserta: {contohPeserta}
-              </p>
-              <p className="cert-title">SERTIFIKAT</p>
-              <p className="cert-given">Diberikan kepada</p>
-              <p className="cert-recipient">{contohPeserta.toUpperCase()}</p>
-              <p className="cert-participation">atas partisipasinya sebagai peserta dalam</p>
-              <p className="cert-event-name">{sert.namaKegiatan}</p>
-              <p className="cert-date-place">
-                {sert.tanggalPengajuan} · Universitas Andalas
-              </p>
-
-              <div className="cert-signatures">
-                {/* TTD Rektor UNAND */}
-                <div className="cert-sig-item">
-                  <p className="cert-sig-line">Rektor UNAND</p>
-                  <div style={{
-                    minHeight: 32,
-                    margin: '6px 20px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderBottom: '1px solid var(--gray-300)',
-                    fontFamily: 'cursive',
-                    fontSize: '15px',
-                    color: signed ? 'var(--green-900)' : '#9ca3af',
-                    fontWeight: 700,
-                  }}>
-                    {signed ? (
-                      signatureImg ? (
-                        <img src={signatureImg} alt="TTD Rektor" style={{ maxHeight: 28, maxWidth: 120, objectFit: 'contain' }} />
-                      ) : (
-                        currentRektor?.nama || 'Prof. Dr. apt. Henny Lucida'
-                      )
-                    ) : (
-                      'Menunggu TTE'
-                    )}
-                  </div>
-                  <p className="cert-sig-role" style={{ color: signed ? '#15803d' : 'inherit', fontWeight: signed ? 600 : 400 }}>
-                    {signed ? '✓ Ditandatangani Elektronik' : 'Menunggu Pengesahan'}
-                  </p>
-                </div>
-
-                {/* TTD Pimpinan Mitra */}
-                {sert.perluMitra && (
-                  <div className="cert-sig-item">
-                    <p className="cert-sig-line">Pimpinan Mitra</p>
-                    <div className="ix-eaa3ab6">
-                      {sert.mitraSignature ? (
-                        <img src={sert.mitraSignature} alt="TTD Mitra" className="ix-8e8d2de" />
-                      ) : (
-                        <span className="ix-eb54941">
-                          Pimpinan Mitra
-                        </span>
-                      )}
-                    </div>
-                    <p className="cert-sig-role ix-0d92821">
-                      {sert.waktuTtdMitra ? '✓ TTD Mitra Terverifikasi' : 'Menunggu TTD Mitra'}
-                    </p>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
+          <SubmissionPdfPreview submissionId={sert.id} refreshKey={waktuTtdRektor} />
         </div>
 
         {/* RIGHT: Document Info + Process + Signature Status Card */}
@@ -439,6 +273,13 @@ export default function DetailPengajuanRektor() {
           </div>
         </div>
       </div>
+      {pdfOpen && (
+        <PdfPreviewModal
+          subtitle={`Contoh peserta: ${contohPeserta} — tampilannya sama dengan sertifikat yang nanti diterbitkan.`}
+          load={() => certificatesApi.submissionPreview(sert.id)}
+          onClose={() => setPdfOpen(false)}
+        />
+      )}
     </div>
   );
 }

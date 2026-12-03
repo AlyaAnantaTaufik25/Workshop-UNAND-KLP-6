@@ -160,3 +160,8 @@
 }
 @media (max-width: 999px) { .an-panel .rh-trend-kpis { align-items: flex-start; } .an-panel .rh-trend { height: auto; } }
 @media (max-width: 999px) { .an-slide { justify-content: flex-start; min-height: 0; } }
+
+/* Tombol pintasan di kartu sambutan (mis. filter Rektor) */
+.rh-actions button.rh-action { font-family: inherit; cursor: pointer; }
+.rh-actions .rh-action.is-primary { background: #fff; color: var(--rh-ink); border-color: #fff; font-weight: 700; }
+.rh-actions button.rh-action:hover { filter: brightness(.97); }

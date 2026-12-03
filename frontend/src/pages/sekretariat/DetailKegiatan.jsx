@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Check, Send, Forward, Save } from 'lucide-react';
+import { Check, Send, Forward, Save, X } from 'lucide-react';
 import BackButton from '../../components/BackButton';
-import CertificateTemplateRenderer from '../../components/CertificateTemplateRenderer';
+import SubmissionPdfPreview from '../../components/SubmissionPdfPreview';
+import '../../components/feedback.css';
 import NomorSertifikatFields from '../../components/NomorSertifikatFields';
 import { contohNomor } from '../../utils/nomorSertifikat';
 import { usePortalData } from '../../context/PortalData';
@@ -14,12 +15,22 @@ import { sertStatusClass, sertStatusLabel } from './utils/sertifikatStatus';
 /* ─── Alur: (Mitra) → Sekretariat → Rektor → Sekretariat kirim ─── */
 const URUTAN = ['menunggu-mitra', 'menunggu-sekretariat', 'menunggu-rektor', 'siap-dikirim', 'diterbitkan'];
 function getSteps(sert) {
-  const pos = URUTAN.indexOf(sert.statusTandaTangan);
+  // Ditolak = kembali ke tahap pemeriksaan Sekretariat (menunggu perbaikan Humas)
+  const ditolak = sert.statusTandaTangan === 'ditolak-sekretariat';
+  const pos = URUTAN.indexOf(ditolak ? 'menunggu-sekretariat' : sert.statusTandaTangan);
   const steps = [];
+  if (!sert.perluMitra) {
+    steps.push({
+      label: 'Template diajukan Humas',
+      done: !ditolak && pos >= 1,
+      note: ditolak ? null : sert.waktuDiajukan ? `Diajukan ${sert.waktuDiajukan}` : null,
+      pending: ditolak ? 'Menunggu perbaikan Humas' : null,
+    });
+  }
   if (sert.perluMitra) {
     steps.push({ label: 'Tanda tangan Pimpinan Mitra', done: pos > 0, note: sert.waktuTtdMitra ? `Ditandatangani ${sert.waktuTtdMitra}` : null });
   }
-  steps.push({ label: 'Pemeriksaan & nomor oleh Sekretariat', done: pos > 1, note: sert.waktuDiteruskan ? `Diteruskan ${sert.waktuDiteruskan}` : null });
+  steps.push({ label: 'Pemeriksaan & nomor oleh Sekretariat', done: pos > 1, note: sert.waktuDiteruskan ? `Diterima & diteruskan ${sert.waktuDiteruskan}` : null });
   steps.push({ label: 'Tanda tangan Rektor', done: pos > 2, note: sert.waktuTtdRektor ? `Ditandatangani ${sert.waktuTtdRektor}` : null });
   steps.push({ label: 'Dikirim ke peserta oleh Sekretariat', done: pos > 3, note: sert.waktuDikirim ? `Dikirim ${sert.waktuDikirim}` : null });
   const firstOpen = steps.findIndex(s => !s.done);
@@ -46,14 +57,12 @@ export default function DetailKegiatan() {
     return templateOptions.find(t => t.id === sert.templateId) || { id: '', nama: 'Belum dipilih', desainKey: sert.desainKey || 'klasik' };
   });
   const [nomor, setNomor] = useState(() => (sert ? nomorDari(sert) : nomorDari({})));
-  const [nomorSk, setNomorSk] = useState(() => (sert && sert.nomorSK !== '-' ? sert.nomorSK : ''));
 
   // Sinkronkan isian bila data pengajuan berubah dari server (SSE/reload)
-  const sertKey = sert ? `${sert.id}|${sert.nomorMode}|${sert.nomorFormat}|${sert.nomorAwal}|${sert.nomorSK}` : '';
+  const sertKey = sert ? `${sert.id}|${sert.nomorMode}|${sert.nomorFormat}|${sert.nomorAwal}` : '';
   useEffect(() => {
     if (!sert) return;
     setNomor(nomorDari(sert));
-    setNomorSk(sert.nomorSK !== '-' ? sert.nomorSK : '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sertKey]);
 
@@ -83,7 +92,7 @@ export default function DetailKegiatan() {
 
   const status = sert.statusTandaTangan;
   const bolehEditNomor = status === 'menunggu-mitra' || status === 'menunggu-sekretariat';
-  const nomorBerubah = !samaNomor(nomor, nomorDari(sert)) || (nomorSk || '') !== (sert.nomorSK !== '-' ? sert.nomorSK : '');
+  const nomorBerubah = !samaNomor(nomor, nomorDari(sert));
   const steps = getSteps(sert);
 
   const validNomor = () => {
@@ -95,19 +104,36 @@ export default function DetailKegiatan() {
   };
 
   const simpanNomor = () => validNomor() && jalan(
-    () => certificatesApi.verifySubmission(sert.id, { ...nomor, nomorSk }),
+    () => certificatesApi.verifySubmission(sert.id, { ...nomor }),
     'Nomor sertifikat disimpan.',
   );
 
   const teruskan = async () => {
     if (!validNomor()) return;
     const ok = await dialog.confirm({
-      title: 'Teruskan ke Rektor?',
+      title: sert.perluMitra ? 'Teruskan ke Rektor?' : 'Terima & teruskan ke Rektor?',
       message: `Pengajuan "${sert.namaKegiatan}" akan diteruskan ke Rektor untuk ditandatangani. Contoh nomor: ${contohNomor(nomor, 1, sert.jumlahSertifikat)}.`,
-      confirmText: 'Teruskan ke Rektor',
+      confirmText: sert.perluMitra ? 'Teruskan ke Rektor' : 'Terima & Teruskan',
     });
     if (!ok) return;
-    await jalan(() => certificatesApi.forwardSubmission(sert.id, { ...nomor, nomorSk }), 'Pengajuan diteruskan ke Rektor.');
+    await jalan(() => certificatesApi.forwardSubmission(sert.id, { ...nomor }), 'Pengajuan diteruskan ke Rektor.');
+  };
+
+  // Kegiatan UNAND saja: template dari Humas bisa ditolak dengan catatan (kembali ke Humas untuk diperbaiki)
+  const bisaTolak = status === 'menunggu-sekretariat' && !sert.perluMitra;
+  const tolak = async () => {
+    const catatan = await dialog.prompt({
+      title: 'Tolak pengajuan template?',
+      message: `Pengajuan "${sert.namaKegiatan}" dikembalikan ke Humas. Tuliskan apa yang perlu diperbaiki.`,
+      label: 'Catatan penolakan', placeholder: 'Contoh: Nama & gelar Rektor salah, posisi tanda tangan menutupi logo.',
+      required: true, confirmText: 'Tolak Pengajuan', tone: 'danger',
+    });
+    if (catatan === null || catatan === undefined) return;
+    if (String(catatan).trim().length < 5) {
+      toast('Catatan penolakan minimal 5 karakter.', { tone: 'error' });
+      return;
+    }
+    await jalan(() => certificatesApi.rejectSubmission(sert.id, String(catatan).trim()), 'Pengajuan ditolak dan dikembalikan ke Humas.');
   };
 
   const kirim = async () => {
@@ -149,24 +175,78 @@ export default function DetailKegiatan() {
       </div>
 
       <div className="detail-layout">
-        {/* KIRI: pratinjau sertifikat dengan TTD & stempel yang sudah masuk */}
+        {/* KIRI: pratinjau sertifikat, lalu alur tanda tangan & tindakan di bawahnya */}
+        <div className="sk-left-col">
         <div className="detail-preview-panel">
           <div className="detail-preview-header">
             <span className="detail-preview-label">Pratinjau Sertifikat</span>
           </div>
           <div style={{ padding: '4px' }}>
-            <CertificateTemplateRenderer
-              desainKey={selectedTemplate?.desainKey || 'klasik'}
-              namaKegiatan={sert.namaKegiatan}
-              namaPeserta={sert.penerimaContoh && sert.penerimaContoh !== '-' ? sert.penerimaContoh : 'Nama Peserta'}
-              tanggal={sert.tanggalKegiatan || sert.tanggalPengajuan}
-              penyelenggara={sert.penyelenggara}
-              nomorSertifikat={contohNomor(nomor, 1, sert.jumlahSertifikat)}
-              ttdMitra={sert.mitraSignature}
-              stempelMitra={sert.mitraStamp}
-              ttdRektor={sert.rektorSignature}
-              stempelRektor={sert.rektorStamp}
-            />
+            {/* PDF dari server: template, tata letak, nomor, TTD & stempel = sertifikat yang nanti terbit */}
+            <SubmissionPdfPreview submissionId={sert.id} templateId={selectedTemplate?.id} nomor={nomor} />
+          </div>
+        </div>
+          <div className="sk-flow-row">
+            <div className="process-card">
+              <p className="process-card-title">Alur tanda tangan · Sumber {sert.sumber}</p>
+              {steps.map((step, i) => (
+                <div className="process-step" key={i}>
+                  <div className={`process-step-num ${step.done ? 'step-done' : 'step-waiting'}`}>
+                    {step.done ? <Check size={12} /> : i + 1}
+                  </div>
+                  <div className="process-step-info">
+                    <p className="process-step-label">{step.label}</p>
+                    <p className={`process-step-status${step.done ? ' done' : ''}`}>
+                      {step.done ? (step.note || 'Selesai') : step.pending || (step.current ? 'Sedang berjalan' : 'Menunggu')}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="action-buttons">
+              {status === 'menunggu-mitra' && (
+                <p className="btn-terbitkan-note">Menunggu Pimpinan Mitra menandatangani. Anda tetap dapat menyiapkan nomor sertifikat.</p>
+              )}
+              {status === 'menunggu-sekretariat' && (
+                <>
+                  <button type="button" className="btn-terbitkan" disabled={saving} onClick={teruskan}>
+                    <Forward size={15} /> {bisaTolak ? 'Terima & Teruskan ke Rektor' : 'Teruskan ke Rektor'}
+                  </button>
+                  {bisaTolak && (
+                    <button type="button" className="ui-btn ui-btn--secondary" style={{ width: '100%', color: '#b91c1c' }} disabled={saving} onClick={tolak}>
+                      <X size={15} /> Tolak dengan Catatan
+                    </button>
+                  )}
+                  <p className="btn-terbitkan-note">
+                    {bisaTolak
+                      ? 'Periksa template & nomor sertifikat dari Humas. Terima untuk diteruskan ke Rektor, atau tolak dengan catatan agar Humas memperbaiki.'
+                      : 'Periksa template & nomor sertifikat, lalu teruskan ke Rektor untuk ditandatangani.'}
+                  </p>
+                </>
+              )}
+              {status === 'ditolak-sekretariat' && (
+                <div className="sk-tolak-box">
+                  <p className="sk-tolak-title">Ditolak{sert.waktuDitolak ? ` · ${sert.waktuDitolak}` : ''}</p>
+                  {sert.catatanTolak && <p className="sk-tolak-text">{sert.catatanTolak}</p>}
+                  <p className="btn-terbitkan-note">Menunggu Humas memperbaiki template lalu mengajukan ulang.</p>
+                </div>
+              )}
+              {status === 'menunggu-rektor' && (
+                <p className="btn-terbitkan-note">Menunggu tanda tangan Rektor{sert.waktuDiteruskan ? ` (diteruskan ${sert.waktuDiteruskan})` : ''}.</p>
+              )}
+              {status === 'siap-dikirim' && (
+                <>
+                  <button type="button" className="btn-terbitkan" disabled={saving} onClick={kirim}>
+                    <Send size={15} /> Kirim ke Peserta
+                  </button>
+                  <p className="btn-terbitkan-note">Rektor sudah menandatangani. Klik kirim untuk menerbitkan sertifikat ke seluruh peserta.</p>
+                </>
+              )}
+              {status === 'diterbitkan' && (
+                <p className="btn-terbitkan-note">Sertifikat sudah dikirim ke peserta{sert.waktuDikirim ? ` pada ${sert.waktuDikirim}` : ''}.</p>
+              )}
+            </div>
           </div>
         </div>
 
@@ -229,12 +309,7 @@ export default function DetailKegiatan() {
           {/* Nomor sertifikat: diisi Sekretariat sebelum diteruskan ke Rektor */}
           <div className="info-card sk-nomor-card">
             <p className="info-card-title">Nomor Sertifikat</p>
-            <NomorSertifikatFields value={nomor} onChange={setNomor} disabled={saving || !bolehEditNomor} jumlahPeserta={sert.jumlahSertifikat} />
-            <label className="sk-nomor-sk">
-              <span>Nomor SK (opsional)</span>
-              <input className="form-input" value={nomorSk} maxLength={100} disabled={saving || !bolehEditNomor}
-                onChange={e => setNomorSk(e.target.value)} placeholder="Contoh: 1234/UN16.R/KPT/2026" />
-            </label>
+            <NomorSertifikatFields bare value={nomor} onChange={setNomor} disabled={saving || !bolehEditNomor} jumlahPeserta={sert.jumlahSertifikat} />
             {bolehEditNomor && nomorBerubah && (
               <button type="button" className="ui-btn ui-btn--secondary" disabled={saving} onClick={simpanNomor}>
                 <Save size={15} /> Simpan Nomor
@@ -243,50 +318,6 @@ export default function DetailKegiatan() {
             {!bolehEditNomor && <p className="sk-nomor-lock">Nomor terkunci setelah pengajuan diteruskan ke Rektor.</p>}
           </div>
 
-          <div className="process-card">
-            <p className="process-card-title">Alur tanda tangan · Sumber {sert.sumber}</p>
-            {steps.map((step, i) => (
-              <div className="process-step" key={i}>
-                <div className={`process-step-num ${step.done ? 'step-done' : 'step-waiting'}`}>
-                  {step.done ? <Check size={12} /> : i + 1}
-                </div>
-                <div className="process-step-info">
-                  <p className="process-step-label">{step.label}</p>
-                  <p className={`process-step-status${step.done ? ' done' : ''}`}>
-                    {step.done ? (step.note || 'Selesai') : step.current ? 'Sedang berjalan' : 'Menunggu'}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="action-buttons">
-            {status === 'menunggu-mitra' && (
-              <p className="btn-terbitkan-note">Menunggu Pimpinan Mitra menandatangani. Anda tetap dapat menyiapkan nomor sertifikat.</p>
-            )}
-            {status === 'menunggu-sekretariat' && (
-              <>
-                <button type="button" className="btn-terbitkan" disabled={saving} onClick={teruskan}>
-                  <Forward size={15} /> Teruskan ke Rektor
-                </button>
-                <p className="btn-terbitkan-note">Periksa template & nomor sertifikat, lalu teruskan ke Rektor untuk ditandatangani.</p>
-              </>
-            )}
-            {status === 'menunggu-rektor' && (
-              <p className="btn-terbitkan-note">Menunggu tanda tangan Rektor{sert.waktuDiteruskan ? ` (diteruskan ${sert.waktuDiteruskan})` : ''}.</p>
-            )}
-            {status === 'siap-dikirim' && (
-              <>
-                <button type="button" className="btn-terbitkan" disabled={saving} onClick={kirim}>
-                  <Send size={15} /> Kirim ke Peserta
-                </button>
-                <p className="btn-terbitkan-note">Rektor sudah menandatangani. Klik kirim untuk menerbitkan sertifikat ke seluruh peserta.</p>
-              </>
-            )}
-            {status === 'diterbitkan' && (
-              <p className="btn-terbitkan-note">Sertifikat sudah dikirim ke peserta{sert.waktuDikirim ? ` pada ${sert.waktuDikirim}` : ''}.</p>
-            )}
-          </div>
         </div>
       </div>
     </div>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import LinkBelumDiisi from '../../components/LinkBelumDiisi';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Search, Plus, Eye, Pencil, Trash2, ClipboardCheck, EyeOff, Inbox, Copy } from 'lucide-react';
 import { usePagination, IconAction } from '../../components/Pagination';
@@ -14,6 +15,7 @@ const statusConfig = {
   publik:      { label: 'Publik',      className: 'humas-badge humas-badge-publik'      },
   selesai:     { label: 'Selesai',     className: 'humas-badge humas-badge-selesai'     },
   draft:       { label: 'Draft',       className: 'humas-badge humas-badge-draft'       },
+  diajukan:    { label: 'Menunggu Persetujuan', className: 'humas-badge humas-badge-draft' },
   dibatalkan:  { label: 'Dibatalkan',  className: 'humas-badge humas-badge-selesai'     },
 };
 
@@ -108,6 +110,7 @@ export default function KelolaKegiatan() {
             <option value="publik">Publik</option>
             <option value="selesai">Selesai</option>
             <option value="draft">Draft</option>
+            <option value="diajukan">Menunggu Persetujuan</option>
             <option value="dibatalkan">Dibatalkan</option>
           </Select>
         </div>
@@ -144,8 +147,9 @@ export default function KelolaKegiatan() {
                         {k.nama}
                       </span>
                       <div className="ui-cell-muted" style={{ marginTop: 3 }}>
-                        {k.jenis} · {k.jenisPelaksanaan} · {k.lokasi}
+                        {k.jenis} · {k.jenisPelaksanaan}{k.mode !== 'online' && k.lokasi ? ` · ${k.lokasi}` : ''}
                       </div>
+                      <LinkBelumDiisi kegiatan={k} />
                     </td>
                     <td className="ui-nowrap">{k.tanggal}</td>
                     <td className="ui-cell-muted" style={{ minWidth: 140 }}>{k.penyelenggara}</td>
@@ -157,10 +161,11 @@ export default function KelolaKegiatan() {
                     <td>
                       <div className="ui-row-actions">
                         <IconAction icon={Eye} label="Lihat detail" onClick={() => navigate(`/humas/kelola-kegiatan/${k.id}`)} />
-                        <IconAction icon={Pencil} label="Edit kegiatan" onClick={() => { setEditTarget(k); setShowTambah(true); }} />
+                        {/* Kegiatan bermitra hanya dapat diedit Humas selama masih draf; selebihnya dikelola mitra */}
+                        {(!k.dikelolaMitra || k.status === 'draft') && <IconAction icon={Pencil} label="Edit kegiatan" onClick={() => { setEditTarget(k); setShowTambah(true); }} />}
                         <IconAction icon={Copy} label="Duplikat kegiatan" onClick={() => { setEditTarget(null); setCopyTarget(k); setShowTambah(true); }} />
-                        <IconAction icon={ClipboardCheck} label="Kelola absensi" onClick={() => navigate(`/humas/kelola-kegiatan/${k.id}?tab=presensi`)} />
-                        {k.status !== 'draft' && <IconAction icon={EyeOff} label="Jadikan draft" tone="warning" onClick={() => handleJadikanDraft(k.id)} />}
+                        <IconAction icon={ClipboardCheck} label={k.dikelolaMitra ? 'Lihat presensi' : 'Kelola absensi'} onClick={() => navigate(`/humas/kelola-kegiatan/${k.id}?tab=presensi`)} />
+                        {k.status !== 'draft' && !k.dikelolaMitra && <IconAction icon={EyeOff} label="Jadikan draft" tone="warning" onClick={() => handleJadikanDraft(k.id)} />}
                         <IconAction icon={Trash2} label="Hapus kegiatan" tone="danger" onClick={() => handleHapus(k.id)} />
                       </div>
                     </td>

@@ -13,8 +13,12 @@ router.get('/:id/calendar.ics', optionalAuth, asyncHandler(c.calendar));
 router.get('/:id', optionalAuth, asyncHandler(c.detail));
 
 router.post('/', authenticate, authorizeRoles('humas'), validate(v.create), asyncHandler(c.create));
-router.put('/:id', authenticate, authorizeRoles('humas'), asyncHandler(c.update));
-router.patch('/:id/status', authenticate, authorizeRoles('humas'), asyncHandler(c.updateStatus));
+// Mitra penyelenggara ikut mengelola kegiatannya (hak dibatasi di service: lihat guardUpdate)
+router.put('/:id', authenticate, authorizeRoles('humas', 'mitra'), asyncHandler(c.update));
+router.patch('/:id/status', authenticate, authorizeRoles('humas', 'mitra'), asyncHandler(c.updateStatus));
+// Kegiatan bermitra: tiap mitra menyetujui draf → diajukan → Humas menyetujui / menolak
+router.post('/:id/setujui-mitra', authenticate, authorizeRoles('mitra'), asyncHandler(c.setujuiMitra));
+router.post('/:id/keputusan', authenticate, authorizeRoles('humas'), asyncHandler(c.keputusanHumas));
 router.patch('/:id/meeting-link', authenticate, authorizeRoles('humas', 'mitra'), asyncHandler(c.meetingLink));
 router.delete('/:id', authenticate, authorizeRoles('humas'), asyncHandler(c.remove));
 

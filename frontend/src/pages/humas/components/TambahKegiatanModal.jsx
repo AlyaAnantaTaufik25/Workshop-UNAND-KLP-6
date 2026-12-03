@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import TimeInput from '../../../components/TimeInput';
+import { jamValid } from '../../../utils/formatJam';
 import { X, Calendar, Clock } from 'lucide-react';
 import useApi from '../../../hooks/useApi';
 import { locationsApi, partnersApi, readFileAsDataUrl } from '../../../api';
@@ -26,7 +28,8 @@ const defaultForm = {
   pemateri: '',
   manfaat: '',
   targetPeserta: '',
-  penyelenggara: 'PT Semen Padang',
+  penyelenggara: 'UNAND',
+  penyelenggara2: '',
   poster: null,
   tanggalMulai: '',
   tanggalSelesai: '',
@@ -43,7 +46,11 @@ const defaultForm = {
   kuota: 120,
 };
 
-export default function TambahKegiatanModal({ onClose, onSave, editData = null, copyFrom = null }) {
+/**
+ * Form kegiatan. mitraMode: dipakai mitra penyelenggara untuk melengkapi draf — penyelenggara
+ * tidak dapat diubah dan tidak ada tombol publikasi (publikasi lewat persetujuan mitra & Humas).
+ */
+export default function TambahKegiatanModal({ onClose, onSave, editData = null, copyFrom = null, mitraMode = false }) {
   // Duplikat: isi form dari kegiatan sumber, kosongkan tanggal & jadikan kegiatan baru
   const source = editData || copyFrom;
   const initialForm = source
@@ -56,7 +63,8 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
         pemateri:         source.pemateri || (Array.isArray(source.narasumber) ? source.narasumber.join(', ') : ''),
         manfaat:          source.manfaat || '',
         targetPeserta:    source.targetPeserta || '',
-        penyelenggara:    source.penyelenggara || 'PT Semen Padang',
+        penyelenggara:    source.mitraList?.[0]?.nama || 'UNAND',
+        penyelenggara2:   source.mitraList?.[1]?.nama || '',
         poster:           null,
         tanggalMulai:     copyFrom ? '' : source.tanggalMulai || '',
         tanggalSelesai:   copyFrom ? '' : source.tanggalSelesai || source.tanggalMulai || '',
@@ -86,6 +94,23 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
   const { data: partners } = useApi(() => partnersApi.list(), []);
   const { data: locations } = useApi(() => locationsApi.list(), []);
   const mitraOptions = partners?.length ? ['UNAND', ...partners.map(p => p.nama)] : fallbackMitraOptions;
+  // Mitra kedua (opsional): mitra terdaftar selain mitra pertama
+  const mitra2Options = mitraOptions.filter(m => m !== 'UNAND' && m !== 'Lainnya' && m !== form.penyelenggara);
+  const jenisMitra = nama => partners?.find(p => p.nama === nama)?.jenis;
+  // Mitra tanpa akun aktif tidak dapat dipilih: tidak ada yang bisa melengkapi, menyetujui, atau menandatangani
+  const tanpaAkun = nama => {
+    const p = partners?.find(x => x.nama === nama);
+    return Boolean(p) && Number(p.jumlahAkunAktif || 0) === 0;
+  };
+  // Mitra yang sudah terpasang pada kegiatan yang sedang diedit tetap boleh dipertahankan
+  const mitraTersimpan = (editData?.mitraList || []).map(m => m.nama);
+  const opsiMitra = m => {
+    const terkunci = tanpaAkun(m) && !mitraTersimpan.includes(m);
+    const label = `${m}${jenisMitra(m) ? ` (${jenisMitra(m)})` : ''}${terkunci ? ' — belum ada akun' : ''}`;
+    return <option key={m} value={m} disabled={terkunci}>{label}</option>;
+  };
+  const adaTanpaAkun = mitraOptions.some(m => tanpaAkun(m));
+  const bermitra = form.penyelenggara && form.penyelenggara !== 'UNAND';
   const ruanganMap = locations?.length
     ? locations.reduce((map, l) => ({ ...map, [l.gedung]: [...(map[l.gedung] || []), l.ruangan] }), {})
     : fallbackRuanganMap;
@@ -135,6 +160,9 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
       if (form.tanggalMulai < minTanggal) { setError('Tanggal mulai tidak boleh tanggal yang sudah lewat.'); return; }
       if (form.tanggalSelesai && form.tanggalSelesai < form.tanggalMulai) { setError('Tanggal selesai tidak boleh sebelum tanggal mulai.'); return; }
     }
+    // Jam diformat otomatis "HH:MM"; pastikan lengkap & selesai setelah mulai
+    if (!jamValid(form.waktuMulai) || !jamValid(form.waktuSelesai)) { setError('Isi waktu mulai dan selesai dengan format jam 24 jam, contoh 09:00 dan 15:30.'); return; }
+    if (!terpisah && (form.tanggalSelesai || form.tanggalMulai) === form.tanggalMulai && form.waktuSelesai <= form.waktuMulai) { setError('Waktu selesai harus setelah waktu mulai.'); return; }
     if (form.meetingUrl && !/^https?:\/\//i.test(form.meetingUrl.trim())) { setError('Link pertemuan harus diawali https:// (contoh: https://zoom.us/j/123…).'); return; }
     if (form.jenisPelaksanaan !== 'Online' && !form.gedung) { setError('Pilih gedung dan ruangan untuk kegiatan offline.'); return; }
     const jadwal = terpisah
@@ -163,6 +191,9 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
       if (poster === undefined && copyFrom?.imageUrl) payload.imageUrl = copyFrom.imageUrl;
       if (poster === undefined) delete payload.poster;
       else payload.poster = poster;
+      if (!bermitra) payload.penyelenggara2 = '';
+      // Mitra hanya melengkapi detail: penyelenggara & status diatur lewat alur persetujuan
+      if (mitraMode) { delete payload.penyelenggara; delete payload.penyelenggara2; delete payload.status; }
       await onSave?.(payload);
       onClose();
     } catch (err) {
@@ -180,7 +211,7 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
         <div className="modal-header">
           <div>
             <p className="modal-header-crumb">WORKSHOP UNAND</p>
-            <h2 className="modal-header-title">{editData ? 'Edit Kegiatan' : copyFrom ? 'Duplikat Kegiatan' : 'Tambah Kegiatan'}</h2>
+            <h2 className="modal-header-title">{mitraMode ? 'Lengkapi Detail Kegiatan' : editData ? 'Edit Kegiatan' : copyFrom ? 'Duplikat Kegiatan' : 'Tambah Kegiatan'}</h2>
           </div>
           <button className="modal-close-btn" onClick={closeSafely} aria-label="Tutup">
             <X size={16} />
@@ -285,13 +316,46 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
             <div className="modal-grid-2">
               <div className="form-group">
                 <label className="form-label">Penyelenggara / Mitra <span className="req">*</span></label>
-                <Select
-                  className="form-input form-select"
-                  value={form.penyelenggara}
-                  onChange={e => set('penyelenggara', e.target.value)}
-                >
-                  {mitraOptions.map(m => <option key={m} value={m}>{m}</option>)}
-                </Select>
+                {mitraMode ? (
+                  <p className="form-input" style={{ display: 'flex', alignItems: 'center', background: '#f8fafc', color: '#334155' }}>
+                    {[form.penyelenggara, form.penyelenggara2].filter(Boolean).join(' & ')}
+                  </p>
+                ) : (
+                  <>
+                    <Select
+                      className="form-input form-select"
+                      value={form.penyelenggara}
+                      onChange={e => setForm(prev => ({ ...prev, penyelenggara: e.target.value, penyelenggara2: e.target.value === 'UNAND' || e.target.value === prev.penyelenggara2 ? '' : prev.penyelenggara2 }))}
+                    >
+                      {mitraOptions.map(opsiMitra)}
+                    </Select>
+                    {/* Mitra kedua selalu terlihat; aktif setelah mitra pertama dipilih */}
+                    <label className="form-label" style={{ marginTop: 12 }}>
+                      Mitra kedua <span className="form-label-opt">(opsional)</span>
+                    </label>
+                    <Select
+                      className="form-input form-select"
+                      value={form.penyelenggara2}
+                      onChange={e => set('penyelenggara2', e.target.value)}
+                      disabled={!bermitra}
+                      aria-label="Mitra kedua (opsional)"
+                    >
+                      <option value="">{bermitra ? 'Tanpa mitra kedua' : 'Pilih mitra pertama terlebih dahulu'}</option>
+                      {mitra2Options.map(opsiMitra)}
+                    </Select>
+                    {adaTanpaAkun && (
+                      <span className="form-hint" style={{ display: 'block', marginTop: 6, fontSize: 12, color: '#b45309' }}>
+                        Mitra bertanda “belum ada akun” tidak dapat dipilih. Buat akun mitranya di menu Kelola Pengguna terlebih dahulu.
+                      </span>
+                    )}
+                    {bermitra && (
+                      <span className="form-hint" style={{ display: 'block', marginTop: 6, fontSize: 12, color: '#64748b' }}>
+                        Kegiatan bermitra disimpan sebagai draf. Mitra melengkapi & menyetujui, lalu Humas menyetujui sebelum tampil ke peserta.
+                        Presensi & sertifikat dikelola mitra.
+                      </span>
+                    )}
+                  </>
+                )}
               </div>
               <div className="form-group">
                 <label className="form-label">Poster kegiatan <span className="form-label-opt">(opsional)</span></label>
@@ -354,12 +418,11 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
               <div className="form-group">
                 <label className="form-label">Waktu mulai <span className="req">*</span></label>
                 <div className="input-with-icon-wrap">
-                  <input
-                    className="form-input"
-                    type="text"
-                    placeholder="09.00"
+                  <TimeInput
+                    placeholder="09:00"
                     value={form.waktuMulai}
-                    onChange={e => set('waktuMulai', e.target.value)}
+                    onChange={v => set('waktuMulai', v)}
+                    aria-label="Waktu mulai"
                   />
                   <Clock size={15} className="input-field-icon" />
                 </div>
@@ -367,12 +430,11 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
               <div className="form-group">
                 <label className="form-label">Waktu selesai <span className="req">*</span></label>
                 <div className="input-with-icon-wrap">
-                  <input
-                    className="form-input"
-                    type="text"
-                    placeholder="15.30"
+                  <TimeInput
+                    placeholder="15:30"
                     value={form.waktuSelesai}
-                    onChange={e => set('waktuSelesai', e.target.value)}
+                    onChange={v => set('waktuSelesai', v)}
+                    aria-label="Waktu selesai"
                   />
                   <Clock size={15} className="input-field-icon" />
                 </div>
@@ -492,12 +554,25 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
           <button className="modal-btn modal-btn-batal" onClick={closeSafely} disabled={saving}>
             Batal
           </button>
-          <button className="modal-btn modal-btn-draft" onClick={() => handleSubmit('draft')} disabled={saving}>
-            {saving ? 'Menyimpan…' : 'Simpan Draft'}
-          </button>
-          <button className="modal-btn modal-btn-publish" onClick={() => handleSubmit('publik')} disabled={saving}>
-            {saving ? 'Menyimpan…' : !editData ? 'Publikasikan' : editData.status === 'draft' ? 'Publish Kegiatan' : 'Simpan Perubahan'}
-          </button>
+          {mitraMode ? (
+            <button className="modal-btn modal-btn-publish" onClick={() => handleSubmit(undefined)} disabled={saving}>
+              {saving ? 'Menyimpan…' : 'Simpan Perubahan'}
+            </button>
+          ) : bermitra && (!editData || editData.status === 'draft') ? (
+            // Kegiatan bermitra tidak dipublikasikan langsung oleh Humas
+            <button className="modal-btn modal-btn-publish" onClick={() => handleSubmit('draft')} disabled={saving}>
+              {saving ? 'Menyimpan…' : editData ? 'Simpan Draf' : 'Simpan Draf & Kirim ke Mitra'}
+            </button>
+          ) : (
+            <>
+              <button className="modal-btn modal-btn-draft" onClick={() => handleSubmit('draft')} disabled={saving}>
+                {saving ? 'Menyimpan…' : 'Simpan Draft'}
+              </button>
+              <button className="modal-btn modal-btn-publish" onClick={() => handleSubmit('publik')} disabled={saving}>
+                {saving ? 'Menyimpan…' : !editData ? 'Publikasikan' : editData.status === 'draft' ? 'Publish Kegiatan' : 'Simpan Perubahan'}
+              </button>
+            </>
+          )}
         </div>
 
       </div>

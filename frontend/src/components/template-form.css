@@ -1,0 +1,72 @@
+/* Form template sertifikat (Humas & Mitra) — kartu kaca bertahap */
+.tf-page { display: grid; gap: 16px; width: 100%; max-width: 980px; margin-inline: auto; }
+.tf-back {
+  justify-self: start; display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px;
+  border-radius: 10px; border: 1px solid rgba(255, 255, 255, .85); background: rgba(255, 255, 255, .75);
+  font: inherit; font-size: 13px; font-weight: 600; color: #1f2a24; cursor: pointer;
+}
+.tf-back:hover:not(:disabled) { background: #fff; }
+.tf-head h2 { margin: 0; font-size: 20px; font-weight: 800; color: #14271c; letter-spacing: -0.01em; }
+.tf-head p { margin: 4px 0 0; font-size: 13px; color: #55625b; }
+
+.tf-card {
+  display: grid; gap: 0; padding: 6px 24px 20px; border-radius: 18px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, .78), rgba(255, 255, 255, .5) 48%, rgba(255, 255, 255, .62));
+  -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8);
+  border: 1px solid rgba(255, 255, 255, .85); box-shadow: 0 12px 32px -16px rgba(16, 41, 27, .28), inset 0 1px 0 #fff;
+}
+.tf-section { padding: 20px 0; border-bottom: 1px solid rgba(20, 83, 45, .1); display: grid; gap: 14px; }
+.tf-section-head { display: flex; gap: 12px; align-items: flex-start; }
+.tf-section-head h3 { margin: 0; font-size: 15px; font-weight: 700; color: #14271c; }
+.tf-section-head h3 i, .tf-field i { color: #a82e32; font-style: normal; }
+.tf-section-head p { margin: 2px 0 0; font-size: 12.5px; color: #55625b; }
+.tf-step {
+  flex-shrink: 0; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%;
+  background: #14532d; color: #fff; font-size: 13px; font-weight: 700;
+}
+.tf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+.tf-field { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: #1f2a24; min-width: 0; }
+.tf-field small { font-weight: 500; color: #55625b; }
+.tf-field--full { grid-column: 1 / -1; }
+.tf-field .form-input { width: 100%; height: 42px; border-radius: 10px; font-size: 14px; font-weight: 400; }
+.tf-field input[readonly] { background: rgba(240, 244, 241, .9); color: #3f4b45; }
+.tf-hint { font-size: 11.5px !important; }
+
+.tf-drop {
+  display: grid; justify-items: center; gap: 6px; padding: 28px 20px; text-align: center; cursor: pointer;
+  border-radius: 14px; border: 1.5px dashed rgba(20, 83, 45, .28); background: rgba(237, 247, 239, .5);
+  transition: background .15s, border-color .15s;
+}
+.tf-drop:hover, .tf-drop.is-drag { border-color: #14532d; background: rgba(237, 247, 239, .9); }
+.tf-drop.is-ready { border-style: solid; border-color: #14532d; background: rgba(220, 252, 231, .55); }
+.tf-drop-icon { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #14532d; box-shadow: 0 6px 16px -10px rgba(16, 41, 27, .5); }
+.tf-drop strong { font-size: 14px; color: #14271c; overflow-wrap: anywhere; }
+.tf-drop small { font-size: 12px; color: #55625b; }
+.tf-current { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; color: #14532d !important; }
+
+.tf-error { margin: 14px 0 0; padding: 10px 12px; border-radius: 10px; background: #fff0ef; color: #a82e32; font-size: 13px; }
+.tf-actions { display: flex; justify-content: flex-end; gap: 10px; padding-top: 18px; }
+.tf-btn {
+  display: inline-flex; align-items: center; gap: 7px; height: 42px; padding: 0 18px; border-radius: 10px;
+  border: 1px solid #14532d; background: #14532d; color: #fff; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+}
+.tf-btn:hover:not(:disabled) { filter: brightness(1.12); }
+.tf-btn:disabled { opacity: .6; cursor: not-allowed; }
+.tf-btn--ghost { background: #fff; color: #1f2a24; border-color: #d5ddd8; }
+.tf-spin { animation: tf-spin .9s linear infinite; }
+@keyframes tf-spin { to { transform: rotate(360deg); } }
+@media (max-width: 720px) {
+  .tf-card { padding: 4px 16px 16px; }
+  .tf-grid { grid-template-columns: 1fr; }
+  .tf-actions .tf-btn { flex: 1; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .tf-spin { animation: none; } }
+
+/* Isian nomor di dalam form ini tanpa bingkai ganda */
+.tf-section .ns.ns--bare { border: 0; padding: 0; margin: 0; background: none; box-shadow: none; }
+.tf-section .ns.ns--bare > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Catatan kaki halaman template (Humas & Mitra) */
+.tf-footnote { margin: 14px 2px 0; font-size: 12.5px; color: #55625b; line-height: 1.6; }
+
+.tf-section-head .tf-preview-btn { margin-left: auto; height: 36px; flex-shrink: 0; }

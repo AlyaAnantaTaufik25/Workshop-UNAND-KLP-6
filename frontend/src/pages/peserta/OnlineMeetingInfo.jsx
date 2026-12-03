@@ -40,7 +40,7 @@ export default function OnlineMeetingInfo({ workshop, registration, compact = fa
       {availableAt !== null && <small>Jadwal pembagian: {releaseDateFormatter.format(availableAt)} (H-1).</small>}
       {access.status === 'waiting-list' && <small>Link akan diberikan setelah pendaftaran Anda terkonfirmasi.</small>}
       {pending && <small>Link belum tersedia. Silakan menunggu informasi dari panitia.</small>}
-      {ready && <a className="peserta-button" href={access.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} />Gabung pertemuan</a>}
+      {ready && <a className="peserta-button" href={access.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} />Masuk pertemuan</a>}
     </div>
   </section>;
 }

@@ -161,7 +161,7 @@ workshop-unand/
 7. **Pengujian backend** (memakai database terpisah `sim_workshop_unand_test` yang dibuat ulang otomatis —
    database pengembangan tidak tersentuh):
    ```bash
-   npm test   # login & penguncian, CSRF, audit, presensi QR + geofence, alur TTE, PDF & verifikasi, perbaikan
+   npm test   # login & penguncian, CSRF, audit, presensi QR + geofence, alur TTE (termasuk TTE massal), PDF & verifikasi, ulasan & pengumuman, foto profil
    ```
 
 ### Keamanan & fitur backend
@@ -171,7 +171,7 @@ workshop-unand/
 | Sesi login | Cookie `httpOnly` + `SameSite=Lax` (tidak bisa dibaca JavaScript). Klien API tetap boleh memakai header `Authorization: Bearer`. |
 | Penguncian | 5× kata sandi / PIN TTE salah → dikunci 15 menit. Ditambah pembatas laju (rate limit) per IP. |
 | CSRF | Permintaan pengubah data dari origin yang tidak terdaftar ditolak (403). |
-| Audit log | Login, PIN, verifikasi, TTE (dengan hash SHA-256 dokumen), penerbitan, perbaikan — tabel `audit_logs`, halaman **Log Audit** (Humas, Sekretariat). |
+| Audit log | Login, PIN, verifikasi, TTE (dengan hash SHA-256 dokumen), penerbitan, pengumuman, foto profil — tabel `audit_logs`, halaman **Log Audit** (Humas, Sekretariat). |
 | Berkas | Poster, bukti presensi, tanda tangan, lampiran disimpan di `backend/uploads/` (bukan base64 di database). |
 | Sertifikat | PDF resmi dibuat server dengan QR → halaman publik `/verifikasi/<nomor>` + kode keaslian. |
 | Notifikasi | Real-time (Server-Sent Events) + email (antrean `email_outbox`; isi `SMTP_*` di `.env` untuk mengirim sungguhan). |

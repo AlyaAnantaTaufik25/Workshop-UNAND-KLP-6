@@ -1,21 +1,8 @@
 const storage = require('../../services/storage.service');
+const { normalizeLayout } = require('../../services/certificateLayout');
 const {
-  formatTanggal, formatTanggalJam, toISODate, toISOStringWIB,
+  formatRentang, formatTanggal, formatTanggalJam, toISODate,
 } = require('../../utils/format.util');
-
-const FIELD_LABEL = {
-  recipient: 'Nama peserta',
-  degree: 'Gelar peserta',
-  activity: 'Informasi kegiatan',
-  other: 'Informasi lainnya',
-};
-const JENIS_PERBAIKAN = { recipient: 'Nama Peserta', degree: 'Gelar Akademik', activity: 'Informasi Kegiatan', other: 'Informasi Lainnya' };
-
-const parseJSON = (v, fallback) => {
-  if (v === null || v === undefined) return fallback;
-  if (typeof v !== 'string') return v;
-  try { return JSON.parse(v); } catch { return fallback; }
-};
 
 const issuerOf = (row) => (row.sumber === 'Mitra' ? (row.partner_nama || row.penyelenggara) : 'UNAND');
 
@@ -29,7 +16,9 @@ function serializeTemplate(t) {
     partnerId: t.partner_id,
     workshopId: t.workshop_id,
     kegiatanTerkait: t.workshop_nama || '',
+    tanggalKegiatan: t.workshop_tanggal_mulai ? formatRentang(t.workshop_tanggal_mulai, t.workshop_tanggal_selesai) : '',
     status: t.status,
+    sudahDitandatangani: !!t.sudah_ditandatangani,
     orientasi: t.orientasi || 'Lanskap (A4)',
     warnaUtama: t.warna_utama || '#14532d',
     deskripsi: t.deskripsi || '',
@@ -41,10 +30,26 @@ function serializeTemplate(t) {
     nomorMode: t.nomor_mode || 'urut',
     nomorFormat: t.nomor_format || '',
     nomorAwal: Number(t.nomor_awal || 1),
+    // Posisi isian di atas berkas template (null = memakai tata letak bawaan)
+    tataLetak: t.tata_letak ? normalizeLayout(t.tata_letak) : null,
+    // Kegiatan terkait diselenggarakan bersama mitra (tidak diajukan dari template Humas)
+    kegiatanMitra: !!t.workshop_partner_id,
+    workshopPartnerIds: [t.workshop_partner_id, t.workshop_partner2_id].filter(Boolean),
+    // Pengajuan sertifikat kegiatan terkait (alur UNAND: ajukan → Sekretariat → Rektor)
+    pengajuan: t.sub_id ? {
+      id: t.sub_id,
+      status: t.sub_status,
+      statusLabel: SUBMISSION_LABEL[t.sub_status] || t.sub_status,
+      templateIni: t.sub_template_id === t.id,
+      catatanTolak: t.sub_catatan_tolak || '',
+      waktuDitolak: t.sub_ditolak_at ? formatTanggalJam(t.sub_ditolak_at, ' WIB') : null,
+    } : null,
   };
 }
 
 const SUBMISSION_LABEL = {
+  draf: 'Belum Diajukan Humas',
+  'ditolak-sekretariat': 'Ditolak Sekretariat',
   'menunggu-mitra': 'Menunggu TTD Mitra',
   'menunggu-sekretariat': 'Diperiksa Sekretariat',
   'menunggu-rektor': 'Menunggu TTD Rektor',
@@ -52,8 +57,14 @@ const SUBMISSION_LABEL = {
   diterbitkan: 'Terkirim ke Peserta',
 };
 
-function serializeSubmission(s, role) {
-  const status = role === 'mitra' && s.status === 'menunggu-mitra' ? 'menunggu-ttd' : s.status;
+function serializeSubmission(s, role, partnerId = null) {
+  // Mitra: "menunggu-ttd" bila pimpinan instansinya belum tanda tangan, "menunggu-mitra-lain" bila tinggal mitra lain
+  let status = s.status;
+  if (role === 'mitra' && s.status === 'menunggu-mitra') {
+    const sudahSaya = partnerId && ((s.partner_id === partnerId && s.mitra_signed_at) || (s.partner2_id === partnerId && s.mitra2_signed_at));
+    status = sudahSaya ? 'menunggu-mitra-lain' : 'menunggu-ttd';
+  }
+  const namaMitra = [s.partner_nama, s.partner2_nama].filter(Boolean).join(' & ');
   return {
     id: s.id,
     workshopId: s.workshop_id,
@@ -61,8 +72,14 @@ function serializeSubmission(s, role) {
     namaKegiatan: s.workshop_nama,
     jenis: s.jenis,
     sumber: s.sumber,
-    mitra: s.partner_nama || s.penyelenggara,
-    penyelenggara: s.partner_nama || s.penyelenggara,
+    mitra: namaMitra || s.penyelenggara,
+    penyelenggara: namaMitra || s.penyelenggara,
+    partnerId: s.partner_id || null,
+    partner2Id: s.partner2_id || null,
+    namaMitra1: s.partner_nama || null,
+    namaMitra2: s.partner2_nama || null,
+    // Sertifikat kegiatan bermitra: ditandatangani pimpinan seluruh mitra & diterbitkan mitra (tanpa Rektor)
+    terbitOlehMitra: !!s.perlu_mitra && !s.perlu_rektor,
     jumlahSertifikat: Number(s.jumlah_hadir || 0),
     statusTandaTangan: status,
     status: s.status,
@@ -80,6 +97,8 @@ function serializeSubmission(s, role) {
     waktuTtdMitra: s.mitra_signed_at ? formatTanggalJam(s.mitra_signed_at, ' WIB') : null,
     waktuTtdRektor: s.rektor_signed_at ? formatTanggalJam(s.rektor_signed_at, ' WIB') : null,
     penandatanganMitra: s.mitra_signer || null,
+    waktuTtdMitra2: s.mitra2_signed_at ? formatTanggalJam(s.mitra2_signed_at, ' WIB') : null,
+    penandatanganMitra2: s.mitra2_signer || null,
     penandatanganRektor: s.rektor_signer || null,
     catatan: s.catatan || '',
     terverifikasi: !!s.verified_at,
@@ -92,9 +111,14 @@ function serializeSubmission(s, role) {
     waktuDiteruskan: s.diteruskan_at ? formatTanggalJam(s.diteruskan_at, ' WIB') : null,
     waktuDikirim: s.dikirim_at ? formatTanggalJam(s.dikirim_at, ' WIB') : null,
     otomatis: !!s.otomatis,
+    waktuDiajukan: s.diajukan_at ? formatTanggalJam(s.diajukan_at, ' WIB') : null,
+    catatanTolak: s.catatan_tolak || '',
+    waktuDitolak: s.ditolak_at ? formatTanggalJam(s.ditolak_at, ' WIB') : null,
     mitraSignature: storage.publicUrl(s.mitra_signature),
     rektorSignature: storage.publicUrl(s.rektor_signature),
     mitraStamp: storage.publicUrl(s.mitra_stamp),
+    mitra2Signature: storage.publicUrl(s.mitra2_signature),
+    mitra2Stamp: storage.publicUrl(s.mitra2_stamp),
     rektorStamp: storage.publicUrl(s.rektor_stamp),
   };
 }
@@ -106,8 +130,9 @@ function serializeCertificate(c) {
     workshopId: c.slug,
     number: c.nomor,
     issued: formatTanggal(c.issued_at),
+    issuedIso: c.issued_at ? toISODate(c.issued_at) : '',
     recipient: c.nama_penerima,
-    issuer: issuerOf(c),
+    issuer: c.sumber === 'Mitra' && c.partner2_nama ? `${issuerOf(c)} & ${c.partner2_nama}` : issuerOf(c),
     issuerType: c.sumber === 'Mitra' ? 'mitra' : 'unand',
     kind: c.jenis,
     degree: c.gelar || '',
@@ -115,92 +140,8 @@ function serializeCertificate(c) {
   };
 }
 
-/** Perbaikan sertifikat — superset untuk portal peserta, humas, mitra */
-function serializeCorrection(c) {
-  const changes = parseJSON(c.changes, []);
-  const events = parseJSON(c.events, []);
-  const rawAttachment = parseJSON(c.attachment, null);
-  // Lampiran disimpan di disk; dataUrl tetap disediakan agar portal lama kompatibel
-  const attachment = rawAttachment ? { ...rawAttachment, url: storage.publicUrl(rawAttachment.url || rawAttachment.dataUrl), dataUrl: storage.publicUrl(rawAttachment.url || rawAttachment.dataUrl) } : null;
-  const first = changes[0] || {};
-  return {
-    // Portal peserta
-    id: c.code,
-    dbId: c.id,
-    certificateId: c.cert_code,
-    status: c.status,
-    createdAt: toISOStringWIB(c.created_at),
-    updatedAt: toISOStringWIB(c.updated_at),
-    changes,
-    reason: c.reason,
-    attachment,
-    notificationRead: !!c.notification_read,
-    events,
-    issuerNote: c.issuer_note || undefined,
-    replacementNumber: c.replacement_number || undefined,
-    replacementIssued: c.replacement_issued ? formatTanggal(c.replacement_issued) : undefined,
-    certificateNumber: c.nomor,
-    issuer: issuerOf(c),
-    issuerType: c.sumber === 'Mitra' ? 'mitra' : 'unand',
-
-    // Portal humas & mitra
-    namaPeserta: c.user_nama,
-    email: c.user_email,
-    namaKegiatan: c.workshop_nama,
-    kegiatanSingkat: c.workshop_nama.replace(/ UNAND$/, ''),
-    nomorSertifikat: c.nomor,
-    jenisPerbaikan: JENIS_PERBAIKAN[first.field] || 'Lainnya',
-    bagian: FIELD_LABEL[first.field] || first.label || '',
-    tanggalKegiatan: formatTanggal(c.tanggal_selesai, true),
-    tanggalPengajuan: formatTanggalJam(c.created_at),
-    catatan: c.reason,
-    usulanNama: first.newValue || '',
-    nilaiLama: first.oldValue || '',
-    detail: {
-      jenisKegiatan: c.jenis,
-      tanggalKegiatan: formatTanggal(c.tanggal_selesai),
-      penerbit: issuerOf(c),
-    },
-    tteStatus: c.tte_status,
-  };
-}
-
-/** Dokumen pengganti (portal sekretariat & rektor) */
-function serializeReplacement(c) {
-  const changes = parseJSON(c.changes, []);
-  const name = changes.find((x) => x.field === 'recipient');
-  const first = changes[0] || {};
-  const d = toISODate(c.tanggal_selesai);
-  return {
-    id: c.id,
-    code: c.code,
-    namaPeserta: name ? name.newValue : c.nama_penerima,
-    namaPesertaLama: name ? name.oldValue : c.nama_penerima,
-    namaKegiatan: c.workshop_nama,
-    jenisKegiatan: c.jenis,
-    penyelenggara: c.partner_nama || c.penyelenggara,
-    nomorSertifikat: c.nomor,
-    nomorPengganti: c.replacement_number || null,
-    tanggalKegiatan: d ? `${Number(d.slice(8))}/${Number(d.slice(5, 7))}/${d.slice(0, 4)}` : '-',
-    jenisPerbaikan: JENIS_PERBAIKAN[first.field] || 'Lainnya',
-    jenisPerbaikanDetail: changes.map((x) => `${x.label}: "${x.oldValue || '-'}" menjadi "${x.newValue}"`).join('; ') + (c.reason ? `. ${c.reason}` : ''),
-    tanggalPengajuan: formatTanggalJam(c.created_at).replace(':', '.'),
-    status: c.tte_status === 'selesai' ? 'selesai' : 'sedang-diproses',
-    waktuTte: c.tte_signed_at ? formatTanggalJam(c.tte_signed_at, ' WIB') : null,
-    penandatangan: c.tte_signer || null,
-    disetujuiMitra: !!c.mitra_approved_at,
-    waktuSetujuMitra: c.mitra_approved_at ? formatTanggalJam(c.mitra_approved_at, ' WIB') : null,
-    penyetujuMitra: c.mitra_approver || null,
-    sumber: c.sumber,
-  };
-}
-
 module.exports = {
-  FIELD_LABEL,
-  parseJSON,
   serializeTemplate,
   serializeSubmission,
   serializeCertificate,
-  serializeCorrection,
-  serializeReplacement,
 };

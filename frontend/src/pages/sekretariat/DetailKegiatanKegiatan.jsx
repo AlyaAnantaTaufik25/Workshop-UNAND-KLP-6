@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { MapPin, Clock, Briefcase, Users, Check, Download } from 'lucide-react';
+import { MapPin, Clock, Users, Check, Download, UserX, Percent, Search, Inbox } from 'lucide-react';
 import BackButton from '../../components/BackButton';
-import { downloadPresensiCSV, downloadPesertaCSV } from './utils/exportHelper';
+import { downloadRekapKegiatan } from './utils/exportHelper';
 import { usePortalData } from '../../context/PortalData';
 import { usePagination } from '../../components/Pagination';
 
@@ -17,7 +17,7 @@ const statusClass = {
   'diterbitkan':     'badge badge-green',
 };
 
-const tabs = ['Informasi', 'Peserta', 'Presensi', 'Rekap'];
+const tabs = ['Informasi', 'Rekap'];
 
 const LABEL_HADIR = { 'hadir-valid': 'Hadir', 'menunggu-verifikasi': 'Menunggu verifikasi', ditolak: 'Ditolak', 'tidak-hadir': 'Tidak hadir', 'belum-hadir': 'Belum hadir' };
 function usePesertaKegiatan(w) {
@@ -108,24 +108,53 @@ function TabInformasi({ w }) {
   );
 }
 
-// ── Tab: Peserta ─────────────────────────────────────────────
-function TabPeserta({ w }) {
-  const pesertaList = usePesertaKegiatan(w);
-  const { pageItems: pesertaPage, pager: pesertaPager } = usePagination(pesertaList, 15);
+// ── Tab: Rekap (ringkasan kehadiran + data peserta, bisa diunduh) ──
+const BADGE_HADIR = { Hadir: 'badge badge-green', 'Menunggu verifikasi': 'badge badge-amber', Ditolak: 'badge badge-orange', 'Tidak hadir': 'badge badge-orange' };
+function TabRekap({ w }) {
+  const peserta = usePesertaKegiatan(w);
+  const [cari, setCari] = useState('');
+  const hadir = peserta.filter(p => p.status === 'Hadir').length;
+  const total = peserta.length;
+  const tampil = peserta.filter(p => p.nama.toLowerCase().includes(cari.trim().toLowerCase()));
+  const { pageItems, pager } = usePagination(tampil, 15);
+  const cards = [
+    { label: 'Total pendaftar', value: total, icon: Users },
+    { label: 'Peserta hadir', value: hadir, icon: Check },
+    { label: 'Belum / tidak hadir', value: total - hadir, icon: UserX },
+    { label: 'Tingkat kehadiran', value: `${total ? Math.round((hadir / total) * 100) : 0}%`, icon: Percent },
+  ];
 
   return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '10px' }}>
-        <p style={{ margin: 0, fontSize: '13px', color: 'var(--gray-600)' }}>
-          Daftar seluruh peserta terdaftar kegiatan <strong>{w.nama}</strong>
-        </p>
+    <div style={{ display: 'grid', gap: 16 }}>
+      <div className="rekap-cards-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}>
+        {cards.map(c => {
+          const IconComponent = c.icon;
+          return (
+            <div className="rekap-stat-card" key={c.label}>
+              <div className="rekap-stat-top">
+                <div className="rekap-stat-icon-box"><IconComponent size={18} color="var(--green-700)" /></div>
+                <span className="rekap-stat-label">{c.label}</span>
+              </div>
+              <div className="rekap-stat-value">{c.value}</div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+        <div className="search-wrap" style={{ flex: '1 1 240px', maxWidth: 380, width: 'auto' }}>
+          <Search size={15} className="search-icon" />
+          <input className="search-input" placeholder="Cari nama peserta..." value={cari} onChange={e => setCari(e.target.value)} aria-label="Cari nama peserta" />
+        </div>
         <button
-          onClick={() => downloadPesertaCSV(w.nama, pesertaList)}
-          className="btn-outline-green"
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '7px 14px', fontSize: '12.5px' }}
+          type="button"
+          onClick={() => downloadRekapKegiatan(w, peserta)}
+          className="btn-primary"
+          disabled={!total}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '9px 16px', fontSize: 13, width: 'auto', flex: '0 0 auto', marginLeft: 'auto' }}
         >
           <Download size={14} />
-          Unduh Data Peserta (CSV)
+          Unduh Rekap Peserta (Excel)
         </button>
       </div>
 
@@ -135,141 +164,25 @@ function TabPeserta({ w }) {
             <tr>
               <th>NAMA PESERTA</th>
               <th>JENIS PESERTA</th>
-              <th>KEGIATAN</th>
-              <th>STATUS PENDAFTARAN</th>
-              <th>STATUS KEHADIRAN</th>
-            </tr>
-          </thead>
-          <tbody>
-            {pesertaPage.map(p => (
-              <tr key={p.id}>
-                <td><span className="table-name-bold">{p.nama}</span></td>
-                <td>{p.jenis}</td>
-                <td>{p.kegiatan}</td>
-                <td>
-                  <span className="badge badge-green">
-                    {p.statusPendaftaran}
-                  </span>
-                </td>
-                <td>
-                  <span className={p.statusKehadiran === 'Hadir' ? 'badge badge-green' : 'badge badge-amber'}>
-                    {p.statusKehadiran}
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-            {pesertaPager}
-      </div>
-    </div>
-  );
-}
-
-// ── Tab: Presensi ────────────────────────────────────────────
-function TabPresensi({ w }) {
-  const presensiSample = usePesertaKegiatan(w);
-  const { pageItems: presensiPage, pager: presensiPager } = usePagination(presensiSample, 15, 'page2');
-
-  return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '10px' }}>
-        <p style={{ margin: 0, fontSize: '13px', color: 'var(--gray-600)' }}>
-          Daftar presensi kehadiran peserta kegiatan <strong>{w.nama}</strong>
-        </p>
-        <button
-          onClick={() => downloadPresensiCSV(w.nama, presensiSample)}
-          className="btn-outline-green"
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '7px 14px', fontSize: '12.5px' }}
-        >
-          <Download size={14} />
-          Unduh Rekap Presensi (CSV)
-        </button>
-      </div>
-
-      <div className="table-container">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>NAMA PESERTA</th>
               <th>WAKTU PRESENSI</th>
               <th>STATUS KEHADIRAN</th>
             </tr>
           </thead>
           <tbody>
-            {presensiPage.map(p => (
+            {pageItems.length === 0 && (
+              <tr><td colSpan={4} className="ui-empty-cell"><div className="ui-empty"><Inbox size={30} aria-hidden="true" /><div className="ui-empty-text">{total ? 'Peserta tidak ditemukan.' : 'Belum ada peserta terdaftar.'}</div></div></td></tr>
+            )}
+            {pageItems.map(p => (
               <tr key={p.id}>
                 <td><span className="table-name-bold">{p.nama}</span></td>
-                <td style={{ color: p.waktu ? 'var(--gray-700)' : 'var(--gray-400)' }}>
-                  {p.waktu ?? '—'}
-                </td>
-                <td>
-                  <span className={p.status === 'Hadir' ? 'badge badge-green' : 'badge badge-amber'}>
-                    {p.status}
-                  </span>
-                </td>
+                <td>{p.jenis || '—'}</td>
+                <td style={{ color: p.waktu ? 'var(--gray-700)' : 'var(--gray-400)' }}>{p.waktu ?? '—'}</td>
+                <td><span className={BADGE_HADIR[p.status] || 'badge badge-gray'}>{p.status}</span></td>
               </tr>
             ))}
           </tbody>
         </table>
-            {presensiPager}
-      </div>
-    </div>
-  );
-}
-
-// ── Tab: Rekap ───────────────────────────────────────────────
-function TabRekap({ w }) {
-  const rekapPeserta = usePesertaKegiatan(w);
-  const cards = [
-    {
-      label: 'Total kegiatan',
-      value: '1',
-      sub: '',
-      icon: Briefcase,
-    },
-    {
-      label: 'Total pendaftar',
-      value: String(w.pendaftar ?? 0),
-      sub: '',
-      icon: Users,
-    },
-    {
-      label: 'Peserta hadir',
-      value: String(w.hadir ?? 0),
-      sub: '',
-      icon: Check,
-    },
-  ];
-
-  return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '16px' }}>
-        <button
-          onClick={() => downloadPresensiCSV(w.nama, rekapPeserta)}
-          className="btn-primary"
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '8px 16px', fontSize: '13px' }}
-        >
-          <Download size={14} />
-          Unduh Data Kegiatan & Rekap (CSV)
-        </button>
-      </div>
-      <div className="rekap-cards-grid">
-        {cards.map((c, i) => {
-          const IconComponent = c.icon;
-          return (
-            <div className="rekap-stat-card" key={i}>
-              <div className="rekap-stat-top">
-                <div className="rekap-stat-icon-box">
-                  <IconComponent size={18} color="var(--green-700)" />
-                </div>
-                <span className="rekap-stat-label">{c.label}</span>
-              </div>
-              <div className="rekap-stat-value">{c.value}</div>
-              <div className="rekap-stat-sub">{c.sub}</div>
-            </div>
-          );
-        })}
+        {pager}
       </div>
     </div>
   );
@@ -334,8 +247,6 @@ export default function DetailKegiatanKegiatan() {
         {/* Tab content */}
         <div className="dk-tab-content">
           {activeTab === 'Informasi' && <TabInformasi w={w} />}
-          {activeTab === 'Peserta'   && <TabPeserta   w={w} />}
-          {activeTab === 'Presensi'  && <TabPresensi  w={w} />}
           {activeTab === 'Rekap'     && <TabRekap     w={w} />}
         </div>
       </div>

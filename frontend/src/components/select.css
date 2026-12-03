@@ -71,3 +71,19 @@ select { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .ui-select-menu { animation: none; }
 }
+
+/* Kotak pencarian di panel dropdown form */
+.ui-select-search {
+  position: sticky; top: -6px; z-index: 1; display: flex; align-items: center; gap: 8px;
+  margin: -6px -6px 6px; padding: 10px 12px; background: #fff;
+  border-bottom: 1px solid rgba(20, 83, 45, .12); color: #55625b;
+}
+.ui-select-search input {
+  flex: 1; min-width: 0; height: 30px; border: 0; outline: 0; background: transparent;
+  font: inherit; font-size: 13.5px; color: #14271c;
+}
+.ui-select-search:focus-within { color: #14532d; }
+.ui-select-empty { padding: 12px 14px; font-size: 13px; color: #6b7770; }
+.ui-select-search input,
+.ui-select-search input:focus,
+.ui-select-search input:focus-visible { outline: none !important; box-shadow: none !important; border: 0 !important; background: transparent !important; padding: 0 !important; height: 30px !important; }

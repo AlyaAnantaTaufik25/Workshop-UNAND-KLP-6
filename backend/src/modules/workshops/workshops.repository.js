@@ -1,13 +1,16 @@
 const { pool } = require('../../config/database');
+const { partnerSql, partnerParams } = require('../../utils/partner.util');
 
 /** Query dasar kegiatan beserta lokasi, mitra, status sertifikat, dan statistik peserta */
 const BASE_SELECT = `
   SELECT w.*, l.gedung, l.ruangan, l.lokasi AS lokasi_alamat, l.latitude, l.longitude, l.radius,
-         p.nama AS partner_nama, s.status AS sertifikat_status, s.id AS submission_id,
+         p.nama AS partner_nama, p.jenis AS partner_jenis, p2.nama AS partner2_nama, p2.jenis AS partner2_jenis,
+         s.status AS sertifikat_status, s.id AS submission_id,
          st.pendaftar, st.waiting, st.hadir, st.pending, st.ditolak
   FROM workshops w
   LEFT JOIN locations l ON l.id = w.location_id
   LEFT JOIN partners p ON p.id = w.partner_id
+  LEFT JOIN partners p2 ON p2.id = w.partner2_id
   LEFT JOIN certificate_submissions s ON s.workshop_id = w.id
   LEFT JOIN (
     SELECT r.workshop_id,
@@ -36,8 +39,9 @@ class WorkshopsRepository {
   async findAll({ partnerId, publicOnly, status, search } = {}) {
     const where = [];
     const params = [];
-    if (partnerId) { where.push('w.partner_id = ?'); params.push(partnerId); }
-    if (publicOnly) where.push("w.status <> 'draft'");
+    if (partnerId) { where.push(partnerSql('w')); params.push(...partnerParams(partnerId)); }
+    // Draf & kegiatan yang menunggu persetujuan Humas belum tampil ke peserta / publik
+    if (publicOnly) where.push("w.status NOT IN ('draft', 'diajukan')");
     if (status) { where.push('w.status = ?'); params.push(status); }
     if (search) { where.push('(w.nama LIKE ? OR w.penyelenggara LIKE ?)'); params.push(`%${search}%`, `%${search}%`); }
     const [rows] = await this.db.query(
@@ -71,6 +75,20 @@ class WorkshopsRepository {
   async slugExists(slug, exceptId = 0) {
     const [rows] = await this.db.query('SELECT id FROM workshops WHERE slug = ? AND id <> ?', [slug, exceptId]);
     return rows.length > 0;
+  }
+
+  async findPartnerById(id) {
+    const [rows] = await this.db.query('SELECT id, nama FROM partners WHERE id = ?', [Number(id)]);
+    return rows[0] || null;
+  }
+
+  /** Instansi mitra punya minimal satu akun mitra berstatus aktif? */
+  async partnerHasActiveAccount(partnerId) {
+    const [[row]] = await this.db.query(
+      `SELECT COUNT(*) AS n FROM users u JOIN roles r ON r.id = u.role_id
+       WHERE u.partner_id = ? AND r.code = 'mitra' AND u.status = 'Aktif'`, [partnerId]
+    );
+    return Number(row.n) > 0;
   }
 
   async findPartnerByName(nama) {

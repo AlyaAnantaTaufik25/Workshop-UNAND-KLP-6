@@ -54,8 +54,16 @@ test('beberapa penerbitan susulan tidak bentrok nomor dan tidak menggandakan ser
 
 test('bukti ditolak tidak menerbitkan sertifikat', async () => {
   const x = await latePending('susulan4@example.com');
-  const res = await api('PATCH', `/attendance/${x.attendanceId}/verify`, { session: humas, body: { status: 'ditolak', reason: 'Nama tidak terlihat' } });
-  assert.equal(res.status, 200);
+  // Bukti unggahan (dan penolakannya) hanya ada pada kegiatan online
+  const [{ mode }] = await query('SELECT mode FROM workshops WHERE id = ?', [workshop.id]);
+  await query("UPDATE workshops SET mode = 'online' WHERE id = ?", [workshop.id]);
+  let res;
+  try {
+    res = await api('PATCH', `/attendance/${x.attendanceId}/verify`, { session: humas, body: { status: 'ditolak', reason: 'Nama tidak terlihat' } });
+  } finally {
+    await query('UPDATE workshops SET mode = ? WHERE id = ?', [mode, workshop.id]);
+  }
+  assert.equal(res.status, 200, res.body.message);
   const rows = await query('SELECT id FROM certificates WHERE workshop_id = ? AND user_id = ?', [workshop.id, x.userId]);
   assert.equal(rows.length, 0);
 });

@@ -7,13 +7,14 @@ import { contohNomor } from '../utils/nomorSertifikat';
  *  - "sama": satu nomor untuk semua peserta
  * value: { nomorMode, nomorFormat, nomorAwal }, onChange(next)
  */
-export default function NomorSertifikatFields({ value, onChange, disabled = false, jumlahPeserta }) {
+export default function NomorSertifikatFields({ value, onChange, disabled = false, jumlahPeserta, bare = false }) {
   const v = { nomorMode: 'urut', nomorFormat: '', nomorAwal: 1, ...value };
   const set = (k, x) => onChange({ ...v, [k]: x });
   const urut = v.nomorMode !== 'sama';
   return (
-    <fieldset className="ns" disabled={disabled}>
-      <legend className="ns-legend">Nomor sertifikat</legend>
+    <fieldset className={`ns${bare ? ' ns--bare' : ''}`} disabled={disabled}>
+      {/* bare: dipakai di dalam kartu yang sudah berjudul "Nomor Sertifikat" */}
+      <legend className={bare ? undefined : 'ns-legend'}>Nomor sertifikat</legend>
       <div className="ns-modes" role="radiogroup" aria-label="Cara penomoran">
         <label className={urut ? 'is-active' : ''}>
           <input type="radio" name="nomorMode" checked={urut} onChange={() => set('nomorMode', 'urut')} />
@@ -39,7 +40,9 @@ export default function NomorSertifikatFields({ value, onChange, disabled = fals
       </div>
       <p className="ns-hint">
         {urut
-          ? <>Tulis <code>{'{n}'}</code> di posisi nomor urut. Contoh hasil: <b>{contohNomor(v, 1, jumlahPeserta)}</b>, <b>{contohNomor(v, 2, jumlahPeserta)}</b>, …</>
+          ? String(v.nomorFormat || '').trim()
+            ? <>Tulis <code>{'{n}'}</code> di posisi nomor urut. Contoh hasil: <b>{contohNomor(v, 1, jumlahPeserta)}</b>, <b>{contohNomor(v, 2, jumlahPeserta)}</b>, …</>
+            : <>Kosongkan untuk memakai <b>nomor otomatis sistem</b>, atau tulis format dengan <code>{'{n}'}</code> di posisi nomor urut.</>
           : <>Semua peserta menerima nomor: <b>{contohNomor(v)}</b>. Keaslian tiap sertifikat tetap dibedakan lewat kode QR unik.</>}
       </p>
     </fieldset>

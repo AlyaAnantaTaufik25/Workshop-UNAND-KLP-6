@@ -89,34 +89,21 @@ contoh pada `data.js` bersifat statis untuk demonstrasi tampilan.
 
 ## Sertifikat peserta
 
-Menu **Sertifikat** mencakup daftar, detail sertifikat, pengajuan perbaikan,
-riwayat, detail pengajuan, notifikasi, dan dokumen pengganti. Detail menampilkan
-nama peserta, kegiatan, jenis, nomor, tanggal, penerbit, serta pratinjau.
+Menu **Sertifikat** mencakup daftar dan detail sertifikat. Detail menampilkan
+nama peserta, kegiatan, jenis, nomor, tanggal, penerbit, serta pratinjau, dan
+PDF resmi (ber-TTE dengan kode QR verifikasi) diunduh dari server.
 Sertifikat hanya tersedia untuk kegiatan selesai dengan kehadiran tervalidasi.
 
-- `/peserta/sertifikat`: daftar, pencarian, filter penerbit dan status perbaikan.
-- `/peserta/sertifikat/:id`: detail, pratinjau, unduh, cetak, dan riwayat versi.
-- `/peserta/sertifikat/:id/perbaikan`: formulir dan konfirmasi pengajuan.
-- `/peserta/sertifikat/perbaikan`: riwayat dengan filter status dan sertifikat.
-- `/peserta/sertifikat/perbaikan/:requestId`: rincian, tanggapan, timeline,
-  pembatalan saat menunggu, pengajuan ulang, dan dokumen pengganti.
-- `/peserta/sertifikat/notifikasi`: hasil perbaikan dan status dibaca.
+- `/peserta/sertifikat`: daftar, pencarian, dan filter penerbit.
+- `/peserta/sertifikat/:id`: detail, pratinjau, unduh PDF, dan verifikasi.
 
-Pengajuan dapat mencakup nama, gelar, informasi kegiatan, dan informasi lain.
-Sertifikat tidak berubah saat peserta mengajukan. Hanya hasil penerbit dengan
-status selesai yang membentuk versi pengganti; versi awal tetap dapat dibuka.
-Pengajuan ganda diblokir saat menunggu/diproses. Contoh UNAND dan mitra
-mencakup menunggu, diproses, selesai, dan ditolak, dengan dua notifikasi awal.
+Data sertifikat dihasilkan langsung oleh sistem dari data peserta yang terkunci,
+sehingga tidak ada fitur pengajuan perbaikan sertifikat. Bila ada data peserta
+yang keliru, Humas memperbaikinya sebelum sertifikat diterbitkan.
 
-Pengajuan serta lampiran PDF/JPG/PNG maksimal 2 MB disimpan di localStorage.
-Lampiran dapat diunduh lagi setelah reload. Kegagalan penyimpanan tidak
-mengubah pengajuan. Data ini belum dikirim ke server atau tersambung ke
-portal penerbit; tanggapan penerbit berasal dari contoh yang sudah disiapkan.
-
-Unduhan menggunakan jsPDF yang dimuat saat dibutuhkan. Berkas berisi data
-penerima saat sertifikat diterbitkan, nomor, kegiatan, serta tanggal, dan
-ditandai sebagai dokumen contoh. Ini belum merupakan sertifikat bertanda
-tangan elektronik dari server.
+Unduhan memakai PDF resmi dari server (`GET /certificates/issued/:kode/pdf`):
+berisi nama penerima, nomor, kegiatan, tanggal, tanda tangan elektronik, stempel,
+serta kode QR untuk verifikasi keaslian.
 
 Jalankan pengujian aturan status, sertifikat, dan akses pertemuan dari folder `frontend`:
 

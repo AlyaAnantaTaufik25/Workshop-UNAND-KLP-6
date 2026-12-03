@@ -1,22 +1,117 @@
+import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
+  Check,
   CheckCircle2,
   FileText,
   Clock,
   ShieldCheck,
+  Send,
+  Users,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
-import UnandLogo from '../../../components/UnandLogo';
+import { certificatesApi } from '../../../api';
+import SubmissionPdfPreview from '../../../components/SubmissionPdfPreview';
+import '../../../components/feedback.css';
 import { statusConfig } from './shared';
 import '../mitra-static.css';
 
+function buildSteps(item) {
+  const status = item.statusTandaTangan;
+  const mitra1Done = Boolean(item.waktuTtdMitra) || !['menunggu-ttd', 'menunggu-mitra-lain'].includes(status);
+  const mitra2Done = Boolean(item.waktuTtdMitra2) || !['menunggu-ttd', 'menunggu-mitra-lain'].includes(status);
+  const semuaMitraDone = item.partner2Id ? (mitra1Done && mitra2Done) : mitra1Done;
+  const steps = [];
+
+  if (item.partner2Id) {
+    steps.push({
+      label: `Tanda tangan ${item.namaMitra1 || 'Mitra 1'}`,
+      done: mitra1Done,
+      note: item.waktuTtdMitra
+        ? `Ditandatangani${item.penandatanganMitra ? ` oleh ${item.penandatanganMitra}` : ''} · ${item.waktuTtdMitra}`
+        : 'Menunggu tanda tangan pimpinan mitra',
+    });
+    steps.push({
+      label: `Tanda tangan ${item.namaMitra2 || 'Mitra 2'}`,
+      done: mitra2Done,
+      note: item.waktuTtdMitra2
+        ? `Ditandatangani${item.penandatanganMitra2 ? ` oleh ${item.penandatanganMitra2}` : ''} · ${item.waktuTtdMitra2}`
+        : 'Menunggu tanda tangan pimpinan mitra',
+    });
+  } else {
+    steps.push({
+      label: `Tanda tangan Pimpinan Mitra (${item.mitra})`,
+      done: mitra1Done,
+      note: item.waktuTtdMitra
+        ? `Ditandatangani${item.penandatanganMitra ? ` oleh ${item.penandatanganMitra}` : ''} · ${item.waktuTtdMitra}`
+        : 'Menunggu tanda tangan Anda',
+    });
+  }
+
+  if (item.terbitOlehMitra) {
+    steps.push({
+      label: 'Diterbitkan ke peserta oleh Mitra',
+      done: status === 'diterbitkan',
+      note: status === 'diterbitkan'
+        ? (item.waktuDikirim ? `Dikirim ${item.waktuDikirim}` : 'Sertifikat sudah dikirim ke peserta')
+        : semuaMitraDone ? 'Siap diterbitkan ke peserta' : 'Menunggu seluruh pimpinan mitra tanda tangan',
+    });
+  } else {
+    const sekretariatDone = semuaMitraDone && ['menunggu-rektor', 'siap-dikirim', 'diterbitkan'].includes(status);
+    const rektorDone = semuaMitraDone && ['siap-dikirim', 'diterbitkan'].includes(status);
+    steps.push({
+      label: 'Pemeriksaan & penomoran Sekretariat Rektor',
+      done: sekretariatDone,
+      note: sekretariatDone
+        ? (item.waktuDiteruskan ? `Diteruskan ${item.waktuDiteruskan}` : item.waktuVerifikasi ? `Diverifikasi ${item.waktuVerifikasi}` : 'Selesai diperiksa')
+        : semuaMitraDone ? 'Sedang diperiksa Sekretariat Rektor' : 'Menunggu tanda tangan mitra',
+    });
+    steps.push({
+      label: 'Tanda tangan Rektor UNAND',
+      done: rektorDone,
+      note: rektorDone
+        ? (item.waktuTtdRektor ? `Ditandatangani · ${item.waktuTtdRektor}` : 'Sudah ditandatangani Rektor')
+        : sekretariatDone ? 'Menunggu tanda tangan Rektor' : 'Menunggu proses Sekretariat',
+    });
+    steps.push({
+      label: 'Dikirim ke peserta oleh Sekretariat',
+      done: status === 'diterbitkan',
+      note: status === 'diterbitkan'
+        ? (item.waktuDikirim ? `Dikirim ${item.waktuDikirim}` : 'Sertifikat telah diterima peserta')
+        : rektorDone ? 'Siap dikirim ke peserta' : 'Setelah Rektor menandatangani',
+    });
+  }
+
+  const firstOpen = steps.findIndex(s => !s.done);
+  return steps.map((s, i) => ({ ...s, current: i === firstOpen }));
+}
+
 /** Tampilan dipisah dari TandaTanganMitra.jsx */
-export default function DetailView({ handlePratinjauPDF, setSignPinError, setSignPin, currentMitra, setSignPage, setTool, setViewMode, selectedItem, setStampImg }) {
+export default function DetailView({ handlePratinjauPDF, setSignPinError, setSignPin, setSignPage, setTool, setViewMode, selectedItem, setStampImg, onTerbitkan, busyTerbit = false }) {
+  const fetchKey = `${selectedItem.id}|${selectedItem.statusTandaTangan}`;
+  const [detailState, setDetailState] = useState({ key: '', penerima: [] });
+  const [showPenerima, setShowPenerima] = useState(false);
+
+  useEffect(() => {
+    let off = false;
+    certificatesApi.submission(selectedItem.id)
+      .then(res => { if (!off) setDetailState({ key: fetchKey, penerima: res?.penerima || [] }); })
+      .catch(() => { if (!off) setDetailState({ key: fetchKey, penerima: [] }); });
+    return () => { off = true; };
+  }, [fetchKey, selectedItem.id]);
+
+  const loadingPenerima = detailState.key !== fetchKey;
+  const penerima = loadingPenerima ? [] : detailState.penerima;
+
+  const terbitMitra = Boolean(selectedItem.terbitOlehMitra);
   const cfg = statusConfig[selectedItem.statusTandaTangan] ?? statusConfig['menunggu-ttd'];
-  const isSignedMitra =
-    selectedItem.statusTandaTangan === 'diterbitkan' ||
-    selectedItem.statusTandaTangan === 'sudah-ditandatangani' ||
-    ['menunggu-sekretariat', 'menunggu-rektor', 'siap-dikirim'].includes(selectedItem.statusTandaTangan) ||
-    selectedItem.statusTandaTangan === 'selesai';
+  const steps = buildSteps(selectedItem);
+  const formatPenomoran = selectedItem.nomorFormat
+    ? selectedItem.nomorFormat
+    : selectedItem.nomorMode === 'sama'
+      ? 'Satu nomor untuk semua'
+      : 'Urut otomatis';
 
   return (
     <div className="mitra-stack">
@@ -42,145 +137,182 @@ export default function DetailView({ handlePratinjauPDF, setSignPinError, setSig
         </div>
       </div>
 
-      {/* ── 2 KOLOM UTAMA: PRATINJAU ILUSTRASI SERTIFIKAT & INFORMASI DOKUMEN ── */}
-      <div className="ix-00faf49">
-        {/* SISI KIRI: PRATINJAU ILUSTRASI SERTIFIKAT */}
-        <div className="mitra-profil-container ix-cb120a0" >
-          <div className="ix-d386188">
-            <h3 className="ix-6e08798">
-              Pratinjau Ilustrasi Sertifikat
-            </h3>
-            <span className="ix-e9e7311">
-              Format Baku Resmi UNAND
-            </span>
-          </div>
-
-          <div className="cert-preview-wrapper ix-9664601" >
-            <div className="cert-preview-box">
-              <div className="cert-logo-row">
-                <UnandLogo />
-                <div>
-                  <div className="ix-72341e8">
-                    UNIVERSITAS ANDALAS
-                  </div>
-                  <div className="ix-3353a72">
-                    Mitra Kerja Sama: {selectedItem.mitra}
-                  </div>
-                </div>
-              </div>
-
-              <div className="cert-divider" />
-              <div className="cert-label-sertifikat">SERTIFIKAT</div>
-              <div className="cert-diberikan">Diberikan kepada</div>
-              <div className="cert-nama">{selectedItem.penerimaContoh || 'Nama Peserta'}</div>
-              <div className="cert-atas">atas partisipasinya dalam</div>
-              <div className="cert-kegiatan">{selectedItem.namaKegiatan}</div>
-              <div className="cert-tanggal">Padang, {selectedItem.tanggalKegiatan}</div>
-
-              {/* Area Tanda Tangan */}
-              <div className="cert-ttd-row ix-51b6c18" >
-                {/* TTD Rektor */}
-                <div className="cert-ttd">
-                  <div className="cert-ttd-line" />
-                  <div className="cert-ttd-title">Rektor UNAND</div>
-                  <div className="cert-ttd-sub ix-38cb2e1" >
-                    {selectedItem.perluRektor
-                      ? selectedItem.statusTandaTangan === 'diterbitkan' || selectedItem.statusTandaTangan === 'selesai'
-                        ? '✓ TTD Rektor Sah'
-                        : 'Menunggu TTD Rektor'
-                      : 'Tidak Diperlukan'}
-                  </div>
-                </div>
-
-                {/* TTD Mitra */}
-                <div className="cert-ttd">
-                  <div
-                    style={{
-                      padding: '4px 8px',
-                      borderRadius: 4,
-                      marginBottom: 4,
-                      background: isSignedMitra ? '#DCFCE7' : '#FEF3C7',
-                      border: isSignedMitra ? '1px solid #86EFAC' : '1px dashed #F59E0B',
-                      fontSize: 11,
-                      fontWeight: 700,
-                      color: isSignedMitra ? '#15803d' : '#B45309',
-                    }}
-                  >
-                    {isSignedMitra ? '✓ TTD MITRA TERVERIFIKASI' : 'AREA TANDA TANGAN MITRA'}
-                  </div>
-                  {(selectedItem.signatureImg || selectedItem.mitraSignature) && (
-                    <div style={{ position: 'relative', height: 56, display: 'flex', justifyContent: 'center' }}>
-                      {selectedItem.mitraStamp && <img src={selectedItem.mitraStamp} alt="Stempel mitra" style={{ position: 'absolute', height: 64, top: -4, left: '50%', transform: 'translateX(-75%)', opacity: 0.85 }} />}
-                      <img src={selectedItem.signatureImg || selectedItem.mitraSignature} alt="Tanda tangan mitra" style={{ position: 'relative', height: 56, maxWidth: '100%', objectFit: 'contain' }} />
-                    </div>
-                  )}
-                  <div className="cert-ttd-line" />
-                  <div className="cert-ttd-title">{currentMitra.nama}</div>
-                  <div className="cert-ttd-sub ix-38cb2e1" >
-                    {isSignedMitra ? selectedItem.waktuTtdMitra || 'Tanda Tangan Sah' : 'Perwakilan Mitra (Menunggu TTD)'}
-                  </div>
-                </div>
-              </div>
+      {/* ── 2 KOLOM UTAMA: PRATINJAU + ALUR TTD (KIRI) & INFORMASI KEGIATAN + TINDAKAN (KANAN) ── */}
+      <div className="mitra-ttd-detail-grid">
+        {/* SISI KIRI: PRATINJAU SERTIFIKAT & ALUR TANDA TANGAN */}
+        <div className="mitra-ttd-left-col">
+          <div className="mitra-profil-container ix-cb120a0">
+            <div className="ix-d386188">
+              <h3 className="ix-6e08798">
+                Pratinjau Sertifikat
+              </h3>
+              <span className="ix-e9e7311">
+                Sesuai template kegiatan
+              </span>
             </div>
+
+            <SubmissionPdfPreview submissionId={selectedItem.id} refreshKey={selectedItem.statusTandaTangan} />
+
+            <p className="ix-cd6319f">
+              Pratinjau otomatis memakai akun peserta hadir (contoh: <strong>{penerima[0]?.nama || selectedItem.penerimaContoh || '-'}</strong>). Saat diterbitkan, nama setiap peserta terisi otomatis.
+            </p>
           </div>
 
-          <p className="ix-cd6319f">
-            Pratinjau ilustrasi sertifikat · Contoh peserta: <strong>{selectedItem.penerimaContoh || '-'}</strong>
-          </p>
+          <div className="mitra-profil-container ix-cb120a0">
+            <div className="mitra-penerima-head">
+              <div>
+                <h3 className="ix-6e08798" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <Users size={16} color="var(--mitra-green)" />
+                  Penerima Sertifikat ({loadingPenerima ? selectedItem.jumlahSertifikat : penerima.length} Peserta)
+                </h3>
+                <p className="mitra-penerima-sub">
+                  Nama penerima di sertifikat diambil otomatis dari akun pengguna yang terdaftar &amp; hadir valid.
+                </p>
+              </div>
+              {penerima.length > 0 && (
+                <button
+                  type="button"
+                  className="mitra-btn mitra-btn--secondary mitra-btn--sm"
+                  onClick={() => setShowPenerima(v => !v)}
+                >
+                  {showPenerima ? <><ChevronUp size={14} /> Sembunyikan</> : <><ChevronDown size={14} /> Lihat Daftar</>}
+                </button>
+              )}
+            </div>
+
+            {loadingPenerima ? (
+              <p className="mitra-penerima-empty">Memuat daftar penerima…</p>
+            ) : penerima.length === 0 ? (
+              <p className="mitra-penerima-empty">Belum ada peserta dengan presensi hadir valid.</p>
+            ) : (
+              <ul className="mitra-penerima-list">
+                {(showPenerima ? penerima : penerima.slice(0, 3)).map((p, i) => (
+                  <li key={p.userId || i} className="mitra-penerima-item">
+                    <div>
+                      <strong>{p.nama}</strong>
+                      <span>{p.email}</span>
+                    </div>
+                    <span className="mitra-penerima-tag">
+                      {p.nomor ? p.nomor : 'Otomatis dari akun'}
+                    </span>
+                  </li>
+                ))}
+                {!showPenerima && penerima.length > 3 && (
+                  <li className="mitra-penerima-more">
+                    <button type="button" onClick={() => setShowPenerima(true)}>
+                      +{penerima.length - 3} peserta lainnya
+                    </button>
+                  </li>
+                )}
+              </ul>
+            )}
+          </div>
+
+          <div className="process-card">
+            <p className="process-card-title">
+              Alur tanda tangan · Sumber {selectedItem.sumber}
+            </p>
+            {steps.map((step, i) => (
+              <div className="process-step" key={i}>
+                <div className={`process-step-num ${step.done ? 'step-done' : step.current ? 'step-current' : 'step-waiting'}`}>
+                  {step.done ? <Check size={12} /> : i + 1}
+                </div>
+                <div className="process-step-info">
+                  <p className="process-step-label">{step.label}</p>
+                  <p className={`process-step-status${step.done ? ' done' : ''}`}>
+                    {step.note}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* SISI KANAN: INFORMASI KEGIATAN BATCH & TINDAKAN */}
-        <div className="ix-d165583">
+        <div className="mitra-ttd-right-col">
           {/* Tabel Informasi Kegiatan Batch */}
-          <div className="mitra-profil-container ix-cb120a0" >
+          <div className="mitra-profil-container ix-cb120a0">
             <h3 className="ix-6430d3c">
               Informasi Kegiatan
             </h3>
 
-            <div className="ix-d1ab608">
-              <div className="ix-c3bc1ca">
-                <span className="ix-758c699">Nama Kegiatan</span>
-                <strong className="ix-5ba4bd0">
+            <div className="mitra-ttd-info-list">
+              <div className="mitra-ttd-info-row">
+                <span className="mitra-ttd-info-label">Nama Kegiatan</span>
+                <strong className="mitra-ttd-info-val mitra-ttd-info-val--strong">
                   {selectedItem.namaKegiatan}
                 </strong>
               </div>
 
-              <div className="ix-c3bc1ca">
-                <span className="ix-758c699">Jenis Kegiatan</span>
-                <span className="ix-0adc26a">{selectedItem.jenis}</span>
+              <div className="mitra-ttd-info-row">
+                <span className="mitra-ttd-info-label">Jenis &amp; Tanggal</span>
+                <span className="mitra-ttd-info-val">
+                  {selectedItem.jenis}{selectedItem.tanggalKegiatan ? ` · ${selectedItem.tanggalKegiatan}` : ''}
+                </span>
               </div>
 
-              <div className="ix-c3bc1ca">
-                <span className="ix-758c699">Mitra</span>
-                <span className="ix-0adc26a">{selectedItem.mitra}</span>
+              <div className="mitra-ttd-info-row">
+                <span className="mitra-ttd-info-label">Mitra Penyelenggara</span>
+                <span className="mitra-ttd-info-val">{selectedItem.mitra}</span>
               </div>
 
-              <div className="ix-c3bc1ca">
-                <span className="ix-758c699">Sumber</span>
-                <span className="ix-6edfe9b">
+              <div className="mitra-ttd-info-row">
+                <span className="mitra-ttd-info-label">Sumber</span>
+                <span className={`source-tag ${selectedItem.sumber === 'UNAND' ? 'source-unand' : 'source-mitra'}`}>
                   {selectedItem.sumber}
                 </span>
               </div>
 
-              <div className="ix-c3bc1ca">
-                <span className="ix-758c699">Nomor SK</span>
-                <span className="ix-10d2aca">
-                  {selectedItem.nomorSK}
+              <div className="mitra-ttd-info-row">
+                <span className="mitra-ttd-info-label">Template Sertifikat</span>
+                <span className="mitra-ttd-info-val">{selectedItem.template || '-'}</span>
+              </div>
+
+              {selectedItem.nomorSK && selectedItem.nomorSK !== '-' ? (
+                <div className="mitra-ttd-info-row">
+                  <span className="mitra-ttd-info-label">Nomor SK</span>
+                  <span className="mitra-ttd-info-val mitra-ttd-info-val--mono">{selectedItem.nomorSK}</span>
+                </div>
+              ) : (
+                <div className="mitra-ttd-info-row">
+                  <span className="mitra-ttd-info-label">Penomoran Sertifikat</span>
+                  <span className="mitra-ttd-info-val mitra-ttd-info-val--mono">{formatPenomoran}</span>
+                </div>
+              )}
+
+              <div className="mitra-ttd-info-row">
+                <span className="mitra-ttd-info-label">Jumlah Sertifikat</span>
+                <span className="mitra-ttd-info-val mitra-ttd-info-val--strong">
+                  {selectedItem.jumlahSertifikat} Sertifikat
                 </span>
               </div>
 
-              <div className="ix-c3bc1ca">
-                <span className="ix-758c699">Jumlah Sertifikat</span>
-                <span className="ix-46290f4">{selectedItem.jumlahSertifikat} Sertifikat</span>
+              <div className="mitra-ttd-info-row">
+                <span className="mitra-ttd-info-label">Tanggal Pengajuan</span>
+                <span className="mitra-ttd-info-val">{selectedItem.tanggalPengajuan}</span>
               </div>
 
-              <div className="ix-c3bc1ca">
-                <span className="ix-758c699">Tanggal Pengajuan</span>
-                <span className="ix-0adc26a">{selectedItem.tanggalPengajuan}</span>
-              </div>
+              {selectedItem.waktuTtdMitra && (
+                <div className="mitra-ttd-info-row">
+                  <span className="mitra-ttd-info-label">Waktu TTD Mitra</span>
+                  <span className="mitra-ttd-info-val">
+                    {selectedItem.waktuTtdMitra}
+                    {selectedItem.penandatanganMitra ? ` (${selectedItem.penandatanganMitra})` : ''}
+                  </span>
+                </div>
+              )}
 
-              <div className="ix-eef7c68">
-                <span className="ix-758c699">Status</span>
+              {selectedItem.partner2Id && (
+                <div className="mitra-ttd-info-row">
+                  <span className="mitra-ttd-info-label">Tanda tangan pimpinan</span>
+                  <span className="mitra-ttd-info-val">
+                    {selectedItem.namaMitra1}: {selectedItem.waktuTtdMitra ? 'sudah' : 'belum'} · {selectedItem.namaMitra2}: {selectedItem.waktuTtdMitra2 ? 'sudah' : 'belum'}
+                  </span>
+                </div>
+              )}
+
+              <div className="mitra-ttd-info-row">
+                <span className="mitra-ttd-info-label">Status</span>
                 <span className={cfg.className}>{cfg.label}</span>
               </div>
             </div>
@@ -210,6 +342,16 @@ export default function DetailView({ handlePratinjauPDF, setSignPinError, setSig
                 >
                   <ShieldCheck size={16} /> Konfirmasi dan Tanda Tangani
                 </button>
+              ) : terbitMitra && selectedItem.statusTandaTangan === 'siap-dikirim' ? (
+                // Seluruh pimpinan mitra sudah tanda tangan → mitra menerbitkan sendiri
+                <button type="button" className="mitra-btn ix-bfe7ab0" onClick={onTerbitkan} disabled={busyTerbit}>
+                  <Send size={16} /> {busyTerbit ? 'Menerbitkan…' : 'Terbitkan ke Peserta'}
+                </button>
+              ) : selectedItem.statusTandaTangan === 'menunggu-mitra-lain' ? (
+                <div className="ix-997f23b">
+                  <Clock size={18} />
+                  <span>Tanda tangan pimpinan Anda sudah dibubuhkan. Menunggu pimpinan mitra lain menandatangani.</span>
+                </div>
               ) : selectedItem.statusTandaTangan !== 'diterbitkan' ? (
                 <div
                   className="ix-997f23b"

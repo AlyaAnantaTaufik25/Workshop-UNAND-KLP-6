@@ -121,11 +121,51 @@ function workshopDays(start, end, tanggalList = null) {
   return days;
 }
 
+/** Lama jendela unggah bukti kehadiran setelah kegiatan online selesai */
+const BATAS_BUKTI_ONLINE_HARI = 3;
+
+/**
+ * Kegiatan ONLINE yang sudah selesai: peserta langsung dapat mengisi absensi dengan
+ * mengunggah bukti kehadiran (diverifikasi Humas / Mitra) hingga BATAS_BUKTI_ONLINE_HARI hari.
+ * Selesai = jam selesai di hari terakhir sudah lewat (WIB) atau panitia menandai selesai.
+ * Hasil: { dibuka, tanggal (hari presensi yang dicatat), mulai, batas } — waktu dalam ISO.
+ */
+function onlineProofWindow(row, now = new Date()) {
+  const tutup = { dibuka: false, tanggal: null, mulai: null, batas: null };
+  if (!row || row.mode !== 'online' || ['draft', 'diajukan', 'dibatalkan'].includes(row.status)) return tutup;
+  const days = workshopDays(row.tanggal_mulai, row.tanggal_selesai, row.tanggal_list);
+  const last = days[days.length - 1];
+  if (!last) return tutup;
+  const jam = hhmm(row.waktu_selesai) || '23:59';
+  const akhir = new Date(`${last}T${jam}:00+07:00`);
+  const batas = new Date(akhir.getTime() + BATAS_BUKTI_ONLINE_HARI * 86400000);
+  const selesai = row.status === 'selesai' || now >= akhir;
+  return { dibuka: selesai && now <= batas, tanggal: last, mulai: akhir.toISOString(), batas: batas.toISOString() };
+}
+
+/**
+ * Batas pembatalan pendaftaran: 24 jam sebelum kegiatan dimulai (WIB).
+ * Kegiatan online juga ditutup saat link pertemuan dibagikan (00.00 WIB H-1), mana yang lebih dulu,
+ * agar peserta yang sudah menerima link tidak bisa membatalkan.
+ */
+function cancelDeadline(row) {
+  const tgl = toISODate(row.tanggal_mulai);
+  if (!tgl) return null;
+  const mulai = Date.parse(`${tgl}T${hhmm(row.waktu_mulai) || '00:00'}:00+07:00`);
+  if (!Number.isFinite(mulai)) return null;
+  let batas = mulai - 24 * 3600 * 1000;
+  if (row.mode === 'online') batas = Math.min(batas, Date.parse(`${tgl}T00:00:00+07:00`) - 24 * 3600 * 1000);
+  return new Date(batas);
+}
+
 module.exports = {
+  BATAS_BUKTI_ONLINE_HARI,
+  onlineProofWindow,
   BULAN,
   workshopDays,
   toISODate,
   attendanceSessionDate,
+  cancelDeadline,
   formatTanggal,
   formatRentang,
   formatWaktuPresensi,

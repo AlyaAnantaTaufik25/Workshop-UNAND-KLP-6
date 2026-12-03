@@ -57,9 +57,9 @@ const executablePath = CHROME_CANDIDATES.find(p => fs.existsSync(p));
 const ROUTES = {
   peserta: ['/peserta/beranda', '/peserta/cari-workshop', '/peserta/workshop-saya', '/peserta/sertifikat', '/peserta/profil'],
   humas: ['/humas/ringkasan', '/humas/kelola-kegiatan', '/humas/kelola-kegiatan/1', '/humas/kelola-kegiatan/1?tab=presensi', '/humas/kelola-mitra', '/humas/kelola-gedung', '/humas/kelola-pengguna', '/humas/template-sertifikat', '/humas/laporan', '/humas/log-audit', '/humas/profil'],
-  sekretariat: ['/sekretariat/dashboard', '/sekretariat/kegiatan', '/sekretariat/kegiatan/1', '/sekretariat/presensi', '/sekretariat/sertifikat', '/sekretariat/log-audit', '/sekretariat/profil'],
+  sekretariat: ['/sekretariat/dashboard', '/sekretariat/kegiatan', '/sekretariat/kegiatan/1', '/sekretariat/sertifikat', '/sekretariat/log-audit', '/sekretariat/profil'],
   rektor: ['/rektor/pengajuan', '/rektor/pengajuan/1', '/rektor/riwayat', '/rektor/profil'],
-  mitra: ['/mitra/kegiatan-kerja-sama', '/mitra/kegiatan-kerja-sama/1', '/mitra/peserta', '/mitra/template-sertifikat', '/mitra/tanda-tangan', '/mitra/laporan', '/mitra/profil'],
+  mitra: ['/mitra/kegiatan-kerja-sama', '/mitra/kegiatan-kerja-sama/1', '/mitra/template-sertifikat', '/mitra/tanda-tangan', '/mitra/laporan', '/mitra/profil'],
 };
 // Halaman bertabel yang dicek juga di layar HP
 const MOBILE = [['sekretariat', '/sekretariat/sertifikat'], ['humas', '/humas/kelola-kegiatan'], ['mitra', '/mitra/laporan'], ['rektor', '/rektor/riwayat'], ['peserta', '/peserta/sertifikat']];
@@ -244,9 +244,9 @@ async function run() {
       const pp = await pub.newPage();
       const pubErrors = watch(pp);
       await visit(pp, pubErrors, `/verifikasi/${encodeURIComponent(cert.number)}`);
-      record('Verifikasi publik: sertifikat sah', await pp.getByText('Sertifikat SAH').isVisible().catch(() => false) && pubErrors.length === 0, cert.number);
+      record('Verifikasi publik: sertifikat sah', await pp.getByText('Sertifikat SAH').waitFor({ timeout: 10000 }).then(() => true).catch(() => false) && pubErrors.length === 0, cert.number);
       await visit(pp, pubErrors, '/verifikasi/NOMOR-PALSU-000');
-      record('Verifikasi publik: nomor palsu ditolak', await pp.getByText('Sertifikat tidak ditemukan').isVisible().catch(() => false));
+      record('Verifikasi publik: nomor palsu ditolak', await pp.getByText('Sertifikat tidak ditemukan').waitFor({ timeout: 10000 }).then(() => true).catch(() => false));
       await pub.close();
     } else record('Peserta demo punya sertifikat', false);
     const ics = await ctx.request.get(`${API}/workshops/data-science/calendar.ics`);

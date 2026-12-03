@@ -70,19 +70,21 @@ function AnnounceModal({ workshopId, onClose, onSent }) {
 }
 
 /**
- * Tab "Pengumuman & Ulasan" pada detail kegiatan (Humas & Mitra):
+ * Pengumuman & ulasan pada detail kegiatan (Humas & Mitra). show: 'semua' | 'pengumuman' | 'ulasan'.
  * kirim pengumuman + riwayatnya, serta ringkasan ulasan peserta.
  */
-export default function FeedbackPanel({ workshopId, canAnnounce = true }) {
-  const ann = useApi(() => feedbackApi.announcements(workshopId), [workshopId]);
-  const rev = useApi(() => feedbackApi.workshopReviews(workshopId), [workshopId]);
+export default function FeedbackPanel({ workshopId, canAnnounce = true, show = 'semua' }) {
+  const showAnn = show !== 'ulasan';
+  const showRev = show !== 'pengumuman';
+  const ann = useApi(() => (showAnn ? feedbackApi.announcements(workshopId) : Promise.resolve(null)), [workshopId, showAnn]);
+  const rev = useApi(() => (showRev ? feedbackApi.workshopReviews(workshopId) : Promise.resolve(null)), [workshopId, showRev]);
   const [open, setOpen] = useState(false);
   const r = rev.data?.ringkasan;
   const total = r?.jumlahUlasan || 0;
 
   return (
     <div className="fb-panel">
-      <section className="fb-card" aria-label="Pengumuman">
+      {showAnn && <section className="fb-card" aria-label="Pengumuman">
         <header className="fb-card-head">
           <div><h3>Pengumuman ke peserta</h3><p>Info mendadak seperti ruangan pindah atau jadwal mundur.</p></div>
           {canAnnounce && <button type="button" className="fb-btn" onClick={() => setOpen(true)}><Megaphone size={15} />Kirim pengumuman</button>}
@@ -101,9 +103,9 @@ export default function FeedbackPanel({ workshopId, canAnnounce = true }) {
                   ))}
                 </ul>
               )}
-      </section>
+      </section>}
 
-      <section className="fb-card" aria-label="Ulasan peserta">
+      {showRev && <section className="fb-card" aria-label="Ulasan peserta">
         <header className="fb-card-head">
           <div><h3>Ulasan peserta</h3><p>Penilaian dari peserta yang hadir. Ulasan bersifat opsional.</p></div>
           <MessageSquareText size={20} color="#14532d" aria-hidden="true" />
@@ -145,7 +147,7 @@ export default function FeedbackPanel({ workshopId, canAnnounce = true }) {
                 )}
               </>
             )}
-      </section>
+      </section>}
 
       {open && <AnnounceModal workshopId={workshopId} onClose={() => setOpen(false)} onSent={ann.reload} />}
     </div>

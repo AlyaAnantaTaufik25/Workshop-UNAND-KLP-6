@@ -1,20 +1,15 @@
-import TrendYearly from '../../components/TrendYearly';
+import LinkBelumDiisi from '../../components/LinkBelumDiisi';
 
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Search, SearchX, CalendarDays, Clock, CheckCircle2 } from 'lucide-react';
 import { usePortalData } from '../../context/PortalData';
 import { usePagination } from '../../components/Pagination';
 import Select from '../../components/Select';
-import { FileSignature } from 'lucide-react';
 import useUrlState from '../../hooks/useUrlState';
-import RoleHero, { HeroBars } from '../../components/RoleHero';
-import CountUp from '../../components/CountUp';
+import { STATUS_PELAKSANAAN } from './statusPelaksanaan';
 
 export default function KegiatanKerjaSama() {
-  const { mitraKegiatan, mitraTandaTangan, currentMitra } = usePortalData();
-  const inisialInstansi = (currentMitra?.instansi || currentMitra?.nama || 'M').split(/\s+/).filter(w => /^[A-Za-z]/.test(w)).slice(0, 2).map(w => w[0].toUpperCase()).join('');
-  // Tugas yang menunggu tindakan Mitra
-  const menungguTte = mitraTandaTangan.filter(t => t.statusTandaTangan === 'menunggu-ttd');
+  const { mitraKegiatan, currentMitra } = usePortalData();
   const navigate = useNavigate();
   const [search, setSearch]             = useUrlState('q');
   const [filterJenis, setFilterJenis]   = useUrlState('jenis');
@@ -43,40 +38,14 @@ export default function KegiatanKerjaSama() {
   return (
     <div className="mitra-stack">
       {/* ── PAGE TITLE / HEADER ── */}
-      <RoleHero
-        theme="humas"
-        slides={[
-          { key: 'partisipasi', label: 'Partisipasi peserta', title: 'Peserta kegiatan kerja sama',
-            content: (
-              <div className="rh-split">
-                <div className="rh-kpis">
-                  <div><span>Total pendaftar</span><strong>{mitraKegiatan.reduce((n, k) => n + (k.pendaftar || 0), 0).toLocaleString('id-ID')}</strong></div>
-                  <div><span>Hadir</span><strong>{mitraKegiatan.reduce((n, k) => n + (k.hadir || 0), 0).toLocaleString('id-ID')}</strong></div>
-                </div>
-                <HeroBars items={[...mitraKegiatan].sort((a, b) => (b.pendaftar || 0) - (a.pendaftar || 0)).slice(0, 4).map(k => ({ label: k.nama, value: k.pendaftar || 0, to: `/mitra/kegiatan-kerja-sama/${k.id}` }))} />
-              </div>
-            ) },
-          { key: 'tahunan', label: 'Tahunan', title: 'Perbandingan antar tahun & semester', content: <TrendYearly /> },
-          { key: 'status', label: 'Status kegiatan', title: 'Kegiatan per status',
-            content: <HeroBars items={[
-              { label: 'Akan datang', value: mitraKegiatan.filter(k => k.status === 'publik').length },
-              { label: 'Berlangsung', value: countBerlangsung },
-              { label: 'Selesai', value: countSelesai },
-            ]} /> },
-        ]}
-        badge={<span className="rh-monogram" aria-hidden="true">{inisialInstansi}</span>}
-        eyebrow="Mitra Kerja Sama UNAND"
-        title={currentMitra.instansi || currentMitra.nama || 'Instansi Mitra'}
-        subtitle="Kegiatan kolaborasi instansi Anda bersama Universitas Andalas, peserta, dan tanda tangan sertifikat."
-        aside={
-          <Link to="/mitra/tanda-tangan" className="rh-panel">
-            <span className="rh-panel-label">Menunggu tanda tangan Anda</span>
-            <span className="rh-panel-big"><CountUp value={menungguTte.length} /></span>
-            <span className="rh-panel-meta">{menungguTte.length ? 'batch sertifikat siap ditandatangani' : 'tidak ada yang tertunda'}</span>
-            <span className="rh-panel-cta"><FileSignature size={14} />Buka tanda tangan</span>
-          </Link>
-        }
-      />
+      <div className="mitra-list-header">
+        <div className="mitra-intro">
+          <h2>Kegiatan Kerja Sama</h2>
+          <p>
+            Daftar kegiatan kolaborasi {currentMitra?.instansi || currentMitra?.nama || 'instansi Anda'} bersama Universitas Andalas.
+          </p>
+        </div>
+      </div>
 
       {/* ── RINGKASAN STATISTIK (CARDS) ── */}
 
@@ -86,7 +55,6 @@ export default function KegiatanKerjaSama() {
           onClick={() => setFilterStatus('')}
           style={{
             cursor: 'pointer',
-            transition: 'all 0.15s ease',
             outline: filterStatus === '' ? '2px solid #14532d' : 'none',
           }}
           title="Klik untuk tampilkan semua kegiatan"
@@ -105,7 +73,6 @@ export default function KegiatanKerjaSama() {
           onClick={() => setFilterStatus(filterStatus === 'berlangsung' ? '' : 'berlangsung')}
           style={{
             cursor: 'pointer',
-            transition: 'all 0.15s ease',
             outline: filterStatus === 'berlangsung' ? '2px solid #B45309' : 'none',
           }}
           title="Klik untuk filter kegiatan berlangsung"
@@ -124,7 +91,6 @@ export default function KegiatanKerjaSama() {
           onClick={() => setFilterStatus(filterStatus === 'selesai' ? '' : 'selesai')}
           style={{
             cursor: 'pointer',
-            transition: 'all 0.15s ease',
             outline: filterStatus === 'selesai' ? '2px solid #15803d' : 'none',
           }}
           title="Klik untuk filter kegiatan selesai"
@@ -164,6 +130,9 @@ export default function KegiatanKerjaSama() {
           onChange={e => setFilterStatus(e.target.value)}
         >
           <option value="">Semua status</option>
+          <option value="draft">Draf</option>
+          <option value="diajukan">Menunggu Humas</option>
+          <option value="publik">Akan datang</option>
           <option value="berlangsung">Berlangsung</option>
           <option value="selesai">Selesai</option>
         </Select>
@@ -210,10 +179,11 @@ export default function KegiatanKerjaSama() {
                     <div>
                       <span>{k.jenis}</span>
                       <div>
-                        <span className={`mitra-mode-badge mitra-mode-badge--${k.mode || 'offline'}`}>
-                          <i></i> {k.mode === 'online' ? 'Online' : 'Offline'}
+                        <span className={`mode-badge mode-badge--${k.mode || 'offline'}`}>
+                          {k.mode === 'online' ? 'Online' : 'Offline'}
                         </span>
                       </div>
+                      <LinkBelumDiisi kegiatan={k} />
                     </div>
                   </td>
                   <td style={{ whiteSpace: 'nowrap' }}>{k.tanggal}</td>
@@ -230,8 +200,8 @@ export default function KegiatanKerjaSama() {
                     )}
                   </td>
                   <td>
-                    <span className={`mitra-badge-status mitra-badge-status--${k.status}`}>
-                      <i></i> {k.status === 'berlangsung' ? 'Berlangsung' : 'Selesai'}
+                    <span className={(STATUS_PELAKSANAAN[k.status] || STATUS_PELAKSANAAN.selesai)[0]}>
+                      {(STATUS_PELAKSANAAN[k.status] || STATUS_PELAKSANAAN.selesai)[1]}
                     </span>
                   </td>
                   <td>

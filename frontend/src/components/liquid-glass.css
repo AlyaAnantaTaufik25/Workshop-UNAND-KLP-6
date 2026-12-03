@@ -39,7 +39,7 @@ html body,
   .humas-detail-card, .humas-info-card, .humas-detail-toprow, .mitra-card, .mitra-info-card, .mitra-detail-section, .mitra-profil-container,
   .dk-card, .dk-info-panel, .dk-content-section, .detail-preview-panel,
   .peserta-workshop-card, .peserta-certificate-row, .peserta-certificate-panel, .peserta-registration-panel, .peserta-attendance-panel,
-  .peserta-panel, .peserta-card, .cd-card, .cd-preview-frame, .ringkasan-card-container, .ip-card, .ml-card, .qrp-card
+  .peserta-panel, .peserta-card, .peserta-stat, .peserta-activity, .cd-card, .cd-preview-frame, .ringkasan-card-container, .ip-card, .ml-card, .qrp-card
 ) {
   background: var(--glass-bg) !important;
   -webkit-backdrop-filter: var(--glass-blur);
@@ -73,7 +73,7 @@ html body,
 }
 :root .an-panel .rh-bars-track { background: rgba(16, 41, 27, .08); }
 /* Kolom isian di atas kaca */
-:root :is(.filter-bar, .mitra-filterbar, .peserta-filterbar, .ui-table-toolbar) :is(input, .ui-select-trigger, select, .search-input),
+:root :is(.filter-bar, .mitra-filterbar, .peserta-filterbar, .peserta-workshop-filters, .peserta-status-filter, .ui-table-toolbar) :is(input, .ui-select-trigger, select, .search-input),
 :root :is(.search-wrap, .mitra-searchbox, .peserta-searchbox, .ui-table-search) {
   background-color: rgba(255, 255, 255, .72) !important;
   border-color: rgba(255, 255, 255, .9) !important;
@@ -168,7 +168,7 @@ html body,
   .humas-detail-card, .humas-info-card, .humas-detail-toprow, .mitra-card, .mitra-info-card, .mitra-detail-section, .mitra-profil-container,
   .dk-card, .dk-info-panel, .dk-content-section, .detail-preview-panel,
   .peserta-workshop-card, .peserta-certificate-row, .peserta-certificate-panel, .peserta-registration-panel, .peserta-attendance-panel,
-  .peserta-panel, .peserta-card, .cd-card, .cd-preview-frame, .ringkasan-card-container, .ip-card, .ml-card, .qrp-card
+  .peserta-panel, .peserta-card, .peserta-stat, .peserta-activity, .cd-card, .cd-preview-frame, .ringkasan-card-container, .ip-card, .ml-card, .qrp-card
 ) {
   background:
     linear-gradient(135deg, rgba(255, 255, 255, .72) 0%, rgba(255, 255, 255, .42) 48%, rgba(255, 255, 255, .56) 100%) !important;
@@ -182,3 +182,64 @@ html:root body .login-root, html:root body .login-root .login-right {
     radial-gradient(520px 420px at 70% 10%, rgba(42, 120, 214, .18), transparent 62%),
     #e6efe9 !important;
 }
+
+/* Panel presensi peserta (di dalam popup): beri jarak dalam agar isi tidak menempel ke tepi kartu */
+:root .peserta-attendance-panel { padding: 18px 20px 20px !important; }
+@media (max-width: 600px) { :root .peserta-attendance-panel { padding: 14px 14px 16px !important; } }
+
+/* Filter yang sedang dipakai (bukan "Semua …"): bingkai hijau seperti kartu statistik terpilih */
+:root :is(.filter-bar, .mitra-filterbar, .peserta-filterbar, .peserta-workshop-filters, .peserta-status-filter, .ui-table-toolbar) select[data-filled="true"] {
+  border-color: #14532d !important;
+  box-shadow: 0 0 0 1px #14532d inset, 0 4px 12px -8px rgba(20, 83, 45, .45) !important;
+  background-color: rgba(237, 247, 239, .9) !important;
+  color: #14532d !important;
+  font-weight: 600;
+}
+
+/* Kotak isi detail kegiatan (Sekretariat): beri jarak dalam agar teks tidak menempel ke tepi */
+:root .dk-content-section { padding: 14px 18px !important; margin-bottom: 12px !important; }
+:root .dk-content-section :is(h3, h4, p, ul, ol):first-child { margin-top: 0; }
+
+/* ── Detail sertifikat Sekretariat: alur & tindakan di bawah pratinjau (kolom seimbang) ── */
+.sk-left-col { display: grid; gap: 16px; min-width: 0; align-content: start; }
+.sk-flow-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.sk-flow-row > .process-card { margin: 0; }
+.sk-flow-row > .action-buttons {
+  margin: 0; padding: 18px 20px; justify-content: center;
+  background: linear-gradient(135deg, rgba(255, 255, 255, .72), rgba(255, 255, 255, .42) 48%, rgba(255, 255, 255, .56));
+  -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8);
+  border: 1px solid rgba(255, 255, 255, .78); border-radius: 18px; box-shadow: 0 12px 32px -16px rgba(16, 41, 27, .28);
+}
+.sk-flow-row > .action-buttons .btn-terbitkan-note { text-align: left; }
+@media (max-width: 1100px) { .sk-flow-row { grid-template-columns: 1fr; } }
+
+/* Isian nomor tanpa bingkai ganda di dalam kartu "Nomor Sertifikat" */
+.ns.ns--bare { border: 0 !important; padding: 0 !important; margin: 0 0 12px !important; background: none !important; box-shadow: none !important; }
+
+/* ── Detail workshop peserta: kartu kaca seragam, judul tegas, poster mengisi ruang kosong ── */
+:root :is(.peserta-detail-hero, .peserta-detail-copy, .peserta-speaker) {
+  background: linear-gradient(135deg, rgba(255, 255, 255, .72), rgba(255, 255, 255, .42) 48%, rgba(255, 255, 255, .56)) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8);
+  border: 1px solid rgba(255, 255, 255, .78) !important; border-radius: 18px !important;
+  box-shadow: 0 12px 32px -16px rgba(16, 41, 27, .28), inset 0 1px 0 rgba(255, 255, 255, .9) !important;
+}
+:root .peserta-detail-hero { align-items: stretch; }
+:root .peserta-detail-hero > div:first-child { flex: 1; max-width: none; display: flex; flex-direction: column; }
+:root .peserta-detail-hero h2 { font-weight: 800; color: #14271c; letter-spacing: -0.01em; margin: 8px 0 6px; }
+:root .peserta-detail-hero p { margin-bottom: 14px; }
+.peserta-detail-poster {
+  margin-top: 18px; width: 100%; flex: 1; min-height: 180px; max-height: 300px; object-fit: cover;
+  border-radius: 14px; box-shadow: 0 10px 24px -14px rgba(16, 41, 27, .45);
+}
+:root :is(.peserta-detail-copy, .peserta-speaker) h3 { font-size: 15px; font-weight: 700; color: #14271c; }
+:root :is(.peserta-detail-copy, .peserta-speaker) :is(p, li) { font-size: 13px; color: #3f4b45; }
+@media (max-width: 900px) { .peserta-detail-poster { max-height: 220px; min-height: 0; } }
+/* Label pembaca layar untuk isian nomor di kartu berjudul (tidak tampil di layar) */
+.ns.ns--bare > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Kartu pemateri peserta: jarak antar-subjudul */
+:root .peserta-speaker h3:not(:first-child) { margin-top: 20px; }
+
+/* Workshop Saya: kartu statistik terpilih & kotak tanggal ikut gaya kaca */
+:root :is(.peserta-stat):hover, :root .peserta-stat.is-selected { background: var(--glass-bg-strong) !important; }
+:root .peserta-stat.is-selected { box-shadow: 0 0 0 1.5px #14532d, var(--glass-shadow) !important; }
+:root .peserta-activity > .peserta-datebox { background: rgba(255, 255, 255, .45) !important; border-color: rgba(255, 255, 255, .7) !important; }

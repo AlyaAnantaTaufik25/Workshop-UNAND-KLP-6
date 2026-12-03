@@ -18,7 +18,6 @@ const ProfilPeserta = lazy(() => import('./pages/peserta/ProfilPeserta'));
 const Layout = lazy(() => import('./components/Layout'));
 const DashboardSekretariat = lazy(() => import('./pages/sekretariat/Dashboard'));
 const Kegiatan = lazy(() => import('./pages/sekretariat/Kegiatan'));
-const Presensi = lazy(() => import('./pages/sekretariat/Presensi'));
 const Sertifikat = lazy(() => import('./pages/sekretariat/Sertifikat'));
 const DetailKegiatanKegiatan = lazy(() => import('./pages/sekretariat/DetailKegiatanKegiatan'));
 const DetailKegiatan = lazy(() => import('./pages/sekretariat/DetailKegiatan'));
@@ -33,7 +32,6 @@ const LayoutHumas = lazy(() => import('./components/LayoutHumas'));
 const LayoutMitra = lazy(() => import('./pages/mitra/LayoutMitra'));
 const KegiatanKerjaSama = lazy(() => import('./pages/mitra/KegiatanKerjaSama'));
 const DetailKegiatanMitra = lazy(() => import('./pages/mitra/DetailKegiatanMitra'));
-const PesertaMitra = lazy(() => import('./pages/mitra/PesertaMitra'));
 const TemplateSertifikatMitra = lazy(() => import('./pages/mitra/TemplateSertifikatMitra'));
 const TandaTanganMitra = lazy(() => import('./pages/mitra/TandaTanganMitra'));
 const LaporanMitra = lazy(() => import('./pages/mitra/LaporanMitra'));
@@ -83,7 +81,7 @@ function App() {
           <Route path="dashboard" element={<DashboardSekretariat />} />
           <Route path="kegiatan" element={<Kegiatan />} />
           <Route path="kegiatan/:id" element={<DetailKegiatanKegiatan />} />
-          <Route path="presensi" element={<Presensi />} />
+          <Route path="presensi" element={<Navigate to="/sekretariat/kegiatan" replace />} />
           <Route path="sertifikat" element={<Sertifikat />} />
           <Route path="log-audit" element={<LogAudit />} />
           <Route path="sertifikat/:id" element={<DetailKegiatan />} />
@@ -120,7 +118,7 @@ function App() {
           <Route index element={<Navigate to="kegiatan-kerja-sama" replace />} />
           <Route path="kegiatan-kerja-sama" element={<KegiatanKerjaSama />} />
           <Route path="kegiatan-kerja-sama/:id" element={<DetailKegiatanMitra />} />
-          <Route path="peserta" element={<PesertaMitra />} />
+          <Route path="peserta" element={<Navigate to="/mitra/kegiatan-kerja-sama" replace />} />
           <Route path="template-sertifikat" element={<TemplateSertifikatMitra />} />
           <Route path="tanda-tangan" element={<TandaTanganMitra />} />
           <Route path="tanda-tangan/:id" element={<TandaTanganMitra />} />
