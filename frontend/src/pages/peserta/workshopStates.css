@@ -89,3 +89,20 @@
 .peserta-method-switch { display: inline-flex; gap: 4px; padding: 4px; border-radius: 10px; background: #f0f4f1; width: fit-content; max-width: 100%; flex-wrap: wrap; }
 .peserta-method-switch button { border: 0; border-radius: 8px; padding: 7px 12px; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #4f5c54; cursor: pointer; }
 .peserta-method-switch button.is-active { background: #fff; color: #14532d; box-shadow: 0 1px 3px rgba(16, 41, 27, .12); }
+
+/* Detail workshop: kolom utama (hero + deskripsi) & kolom samping (status, pemateri) yang ikut menggulir */
+.peserta-detail-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.peserta-detail-main { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.peserta-detail-side { position: sticky; top: 92px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.peserta-detail-side .peserta-registration-sidebar { flex: none; width: 100%; }
+.peserta-detail-layout .peserta-detail-hero { display: block; }
+.peserta-detail-explore { display: flex; justify-content: center; align-self: center; }
+@media (max-width: 1100px) {
+  .peserta-detail-layout { display: flex; flex-direction: column; }
+  .peserta-detail-main, .peserta-detail-side { display: contents; }
+  .peserta-detail-layout .peserta-detail-hero { order: 1; }
+  .peserta-detail-side .peserta-registration-sidebar { order: 2; }
+  .peserta-detail-layout .peserta-detail-copy { order: 3; }
+  .peserta-detail-side .peserta-speaker { order: 4; }
+  .peserta-detail-explore { order: 5; }
+}

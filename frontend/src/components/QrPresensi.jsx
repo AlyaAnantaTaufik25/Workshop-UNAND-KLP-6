@@ -3,14 +3,19 @@ import QRCode from 'qrcode';
 import { Download, Maximize2, X } from 'lucide-react';
 import './qr.css';
 import { presensiLink } from '../utils/presensiQr';
+import { attendanceApi } from '../api';
 
 
-function useCountdown(expiresAt) {
+function useNow() {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
+  return now;
+}
+
+function useCountdown(expiresAt, now) {
   const left = Math.max(0, new Date(expiresAt).getTime() - now);
   // Format jam:menit:detik, mis. 02:57:38
   const totalDetik = Math.floor(left / 1000);
@@ -19,11 +24,36 @@ function useCountdown(expiresAt) {
   return { expired: left === 0, label };
 }
 
-/** Kartu QR presensi untuk panitia: gambar QR, kode cadangan, hitung mundur, layar penuh, unduh */
-export default function QrPresensi({ qr, slug, title, onClose, onRenew, online = false }) {
+/**
+ * Kartu QR presensi untuk panitia: QR DINAMIS (kode berganti setiap 30 detik sehingga foto QR tidak bisa
+ * dipakai ulang), kode cadangan, hitung mundur, layar penuh, unduh.
+ * `workshopId` dipakai untuk mengambil kode terbaru dari server setiap kali kode berganti.
+ */
+export default function QrPresensi({ qr: qrAwal, workshopId, slug, title, onClose, onRenew, online = false }) {
   const [src, setSrc] = useState('');
   const [full, setFull] = useState(false);
-  const { expired, label } = useCountdown(qr.expiresAt);
+  const [qr, setQr] = useState(qrAwal);
+  const now = useNow();
+  const { expired, label } = useCountdown(qr.expiresAt, now);
+  const id = workshopId ?? qr.workshopId;
+
+  // Sesi baru dari induk (mis. "Buat kode baru") → pakai kode tersebut
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { setQr(qrAwal); }, [qrAwal.token, qrAwal.expiresAt]);
+
+  // Ambil kode baru tepat saat kode lama berganti
+  useEffect(() => {
+    if (!qr.gantiPada || !id || expired) return undefined;
+    let alive = true;
+    const tunggu = Math.max(500, new Date(qr.gantiPada).getTime() - Date.now() + 300);
+    const t = setTimeout(() => {
+      attendanceApi.currentQr(id)
+        .then(baru => { if (alive && baru) setQr(baru); })
+        .catch(() => { if (alive) setQr(q => ({ ...q, gantiPada: new Date(Date.now() + 5000).toISOString() })); });
+    }, tunggu);
+    return () => { alive = false; clearTimeout(t); };
+  }, [qr.gantiPada, id, expired]);
+  const gantiDetik = qr.gantiPada ? Math.max(0, Math.ceil((new Date(qr.gantiPada).getTime() - now) / 1000)) : null;
 
   useEffect(() => {
     let alive = true;
@@ -56,8 +86,14 @@ export default function QrPresensi({ qr, slug, title, onClose, onRenew, online =
         <span className="qrp-eyebrow">Kode cadangan</span>
         <strong className="qrp-code">{qr.token}</strong>
         <span className={`qrp-timer${expired ? ' is-expired' : ''}`}>
-          {expired ? 'Kode sudah tidak berlaku' : <>Berlaku <b>{label}</b> lagi</>}
+          {expired ? 'Sesi absensi sudah berakhir' : <>Sesi berlaku <b>{label}</b> lagi</>}
         </span>
+        {!expired && gantiDetik !== null && (
+          <span className="qrp-rotate" aria-live="polite">
+            <span className="qrp-rotate-bar" style={{ width: `${Math.min(100, (gantiDetik / (qr.intervalDetik || 30)) * 100)}%` }} />
+            <span className="qrp-rotate-label">QR berganti dalam <b>{gantiDetik}s</b> · foto/tangkapan layar lama tidak berlaku</span>
+          </span>
+        )}
         <p className="qrp-hint">{online
           ? <>Bagikan layar QR ini (atau sebutkan kodenya) di ruang Zoom. Peserta memasukkan kode atau memindai QR di halaman <em>Workshop Saya</em> — tanpa perlu lokasi.</>
           : <>Peserta memindai QR dengan kamera ponsel atau tombol <em>Pindai QR</em> di halaman Workshop Saya, lalu menyertakan lokasi.</>}</p>

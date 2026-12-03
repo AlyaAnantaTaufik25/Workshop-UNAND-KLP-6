@@ -107,7 +107,8 @@ test('mendaftar, membatalkan, lalu mendaftar ulang kegiatan', async () => {
 });
 
 test('presensi online: unggah screenshot tercatat per hari pada attendanceDays', async () => {
-  await query("UPDATE workshops SET mode = 'online', status_presensi = 'dibuka' WHERE slug = ?", [workshop.slug]);
+  // Absensi online hanya terbuka sebelum jam selesai kegiatan → pastikan kegiatan masih berlangsung
+  await query("UPDATE workshops SET mode = 'online', status_presensi = 'dibuka', tanggal_list = NULL, tanggal_selesai = GREATEST(tanggal_selesai, CURDATE()), waktu_selesai = '23:59:59' WHERE slug = ?", [workshop.slug]);
   // Kegiatan online: check-in tanpa kode dari panitia ditolak (unggah bukti tetap tersedia)
   const bypass = await mobile('POST', '/attendance/check-in', { token, body: { workshopId: workshop.slug } });
   assert.equal(bypass.status, 422);

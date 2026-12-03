@@ -14,6 +14,10 @@ export function usePagination(items, pageSize = 10, urlKey = 'page') {
   const [params, setParams] = useSearchParams();
   const page = Math.max(1, parseInt(params.get(urlKey), 10) || 1);
   const setPage = useCallback(next => {
+    // Sudah di halaman tsb → jangan navigasi (setParams memakai path saat render; bila halaman baru saja
+    // berpindah, mis. ke detail setelah menyimpan, navigasi ini akan menarik kembali ke daftar)
+    const sekarang = new URLSearchParams(window.location.search).get(urlKey);
+    if ((next <= 1 && !sekarang) || String(next) === sekarang) return;
     setParams(() => {
       const out = new URLSearchParams(window.location.search); // URL terkini, lihat useUrlState
       if (next <= 1) out.delete(urlKey); else out.set(urlKey, String(next));

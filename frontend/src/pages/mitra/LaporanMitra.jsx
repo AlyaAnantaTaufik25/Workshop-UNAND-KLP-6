@@ -1,5 +1,8 @@
 import EvaluationReport from '../../components/EvaluationReport';
+import RentangWaktu, { resolveRentang, dalamRentang, labelBulan } from '../../components/RentangWaktu';
 import { useState } from 'react';
+import { TrendChart, KomposisiBar } from '../../components/Dashboard';
+import JenisBars from '../../components/JenisBars';
 import { usePortalData } from '../../context/PortalData';
 import { usePagination } from '../../components/Pagination';
 import { dialog } from '../../components/Dialog';
@@ -26,28 +29,56 @@ export default function LaporanMitra() {
   const [filterJenis, setFilterJenis] = useUrlState('jenis');
   const [filterKegiatan, setFilterKegiatan] = useUrlState('kegiatan');
   const [filterTanggal, setFilterTanggal] = useUrlState('periode');
+  // Bulan pelaksanaan (YYYY-MM) — dipilih dengan mengklik kolom grafik tren
+  const [filterBulan, setFilterBulan] = useUrlState('bulan');
+  // Rentang waktu grafik & laporan (lihat RentangWaktu)
+  const [filterRentang, setFilterRentang] = useUrlState('rentang');
+  const rentang = resolveRentang(filterRentang);
   const [exportToast, setExportToast] = useState('');
 
-  const filtered = mitraKegiatan.filter(k => {
+  const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const sebelumBulan = mitraKegiatan.filter(k => {
     const q = search.toLowerCase();
     const matchSearch = k.nama.toLowerCase().includes(q) || k.penyelenggara.toLowerCase().includes(q);
     const matchJenis = filterJenis ? k.jenis === filterJenis : true;
     const matchKegiatan = filterKegiatan ? k.nama === filterKegiatan : true;
     const matchTanggal = inPeriode(k.isoTanggal, filterTanggal);
-    return matchSearch && matchJenis && matchKegiatan && matchTanggal;
+    return matchSearch && matchJenis && matchKegiatan && matchTanggal && dalamRentang(k.isoTanggal, rentang);
   });
+  const filtered = filterBulan ? sebelumBulan.filter(k => (k.isoTanggal || '').startsWith(filterBulan)) : sebelumBulan;
+
+  // Data grafik: tren per bulan (sebelum filter bulan agar bulan lain tetap bisa dipilih), per jenis, komposisi
+  const perBulan = {};
+  sebelumBulan.forEach(k => {
+    const key = (k.isoTanggal || '').slice(0, 7);
+    if (!key) return;
+    perBulan[key] = perBulan[key] || { bulan: key, label: `${BULAN[Number(key.slice(5, 7)) - 1]} ${key.slice(0, 4)}`, pendaftar: 0, hadir: 0, kegiatan: 0 };
+    perBulan[key].pendaftar += k.pendaftar || 0; perBulan[key].hadir += k.hadir || 0; perBulan[key].kegiatan += 1;
+  });
+  // Tanpa rentang: 12 bulan terakhir; dengan rentang: seluruh bulan dalam rentang
+  const trendData = Object.values(perBulan).sort((a, b) => a.bulan.localeCompare(b.bulan)).slice(filterRentang ? -36 : -12);
+  const perJenis = {};
+  filtered.forEach(k => {
+    perJenis[k.jenis] = perJenis[k.jenis] || { jenis: k.jenis, pendaftar: 0, hadir: 0, kegiatan: 0 };
+    perJenis[k.jenis].pendaftar += k.pendaftar || 0; perJenis[k.jenis].hadir += k.hadir || 0; perJenis[k.jenis].kegiatan += 1;
+  });
+  const jenisData = Object.values(perJenis).sort((a, b) => b.pendaftar - a.pendaftar);
   // Paginasi tabel
   const { pageItems: pg_filtered, pager: pager_filtered } = usePagination(filtered, 10);
 
   const totalPendaftar = filtered.reduce((s, k) => s + (k.pendaftar || 0), 0);
   const totalHadir = filtered.reduce((s, k) => s + (k.hadir || 0), 0);
   const totalBelum = filtered.reduce((s, k) => s + (k.belumAbsen || 0), 0);
+  const totalMenunggu = filtered.reduce((s, k) => s + (k.menungguVerifikasi || 0), 0);
+  const totalDitolak = filtered.reduce((s, k) => s + (k.ditolak || 0), 0);
 
   const resetFilter = () => {
     setSearch('');
     setFilterJenis('');
     setFilterKegiatan('');
     setFilterTanggal('');
+    setFilterBulan('');
+    setFilterRentang('');
   };
 
   // ── Ekspor Excel (.xlsx) ──
@@ -61,6 +92,8 @@ export default function LaporanMitra() {
           ['Jenis', filterJenis || 'Semua jenis'],
           ...(filterKegiatan ? [['Kegiatan', filterKegiatan]] : []),
           ['Periode', periodeLabel(filterTanggal)],
+          ...(rentang ? [['Rentang', `${labelBulan(rentang.dari)} – ${labelBulan(rentang.sampai)}`]] : []),
+          ...(filterBulan ? [['Bulan', perBulan[filterBulan]?.label || filterBulan]] : []),
           ...(search ? [['Pencarian', `"${search}"`]] : []),
           ['Jumlah kegiatan', `${filtered.length} kegiatan`],
         ],
@@ -522,7 +555,7 @@ export default function LaporanMitra() {
           {PERIODE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
         </Select>
 
-        {(search || filterJenis || filterKegiatan || filterTanggal) && (
+        {(search || filterJenis || filterKegiatan || filterTanggal || filterBulan || filterRentang) && (
           <button
             type="button"
             className="mitra-btn mitra-btn--secondary"
@@ -533,6 +566,23 @@ export default function LaporanMitra() {
           </button>
         )}
       </div>
+
+      {/* ── GRAFIK INTERAKTIF: klik kolom bulan / baris jenis untuk memfilter tabel ── */}
+      <RentangWaktu value={filterRentang} onChange={v => { setFilterRentang(v); setFilterBulan(''); }} bulanData={mitraKegiatan.map(k => (k.isoTanggal || '').slice(0, 7)).filter(Boolean)} />
+      <div className="laporan-charts--mitra">
+        <TrendChart data={trendData} subtitle={rentang ? `Per bulan pelaksanaan · ${labelBulan(rentang.dari)} – ${labelBulan(rentang.sampai)}` : 'Per bulan pelaksanaan, 12 bulan terakhir yang ada datanya'} selected={filterBulan} onSelect={setFilterBulan} />
+        <JenisBars data={jenisData} selected={filterJenis} onSelect={setFilterJenis} />
+      </div>
+      <KomposisiBar
+        title="Komposisi status kehadiran"
+        subtitle={`Dari ${totalPendaftar.toLocaleString('id-ID')} pendaftar${filterBulan ? ` · ${perBulan[filterBulan]?.label || filterBulan}` : ''}${filterJenis ? ` · ${filterJenis}` : ''}`}
+        parts={[
+          { key: 'hadir', label: 'Hadir', value: totalHadir, color: '#1a7f45' },
+          { key: 'menunggu', label: 'Menunggu verifikasi', value: totalMenunggu, color: '#fbb315', ink: '#0b0b0b' },
+          { key: 'ditolak', label: 'Bukti ditolak', value: totalDitolak, color: '#dc3c3d' },
+          { key: 'belum', label: 'Tidak hadir / belum absen', value: totalBelum, color: '#9aa7a0', ink: '#0b0b0b' },
+        ]}
+      />
 
       {/* ── DATA TABLE LAPORAN (URUTAN KOLOM SESUAI PERMINTAAN) ── */}
       <div className="mitra-table-card">

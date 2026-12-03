@@ -41,7 +41,7 @@ class WorkshopsRepository {
     const params = [];
     if (partnerId) { where.push(partnerSql('w')); params.push(...partnerParams(partnerId)); }
     // Draf & kegiatan yang menunggu persetujuan Humas belum tampil ke peserta / publik
-    if (publicOnly) where.push("w.status NOT IN ('draft', 'diajukan')");
+    if (publicOnly) where.push("w.status NOT IN ('draft', 'diajukan', 'ditolak')");
     if (status) { where.push('w.status = ?'); params.push(status); }
     if (search) { where.push('(w.nama LIKE ? OR w.penyelenggara LIKE ?)'); params.push(`%${search}%`, `%${search}%`); }
     const [rows] = await this.db.query(

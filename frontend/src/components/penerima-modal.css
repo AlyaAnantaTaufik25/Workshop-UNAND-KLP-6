@@ -1,0 +1,19 @@
+.pm-search { display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 42px; border: 1px solid #dbe3de; border-radius: 10px; background: #fff; color: #66736c; margin-bottom: 12px; }
+.pm-search input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: inherit; font-size: 14px; color: #10291b; }
+.pm-search small { font-size: 12px; white-space: nowrap; }
+.pm-search:focus-within { border-color: #14532d; box-shadow: 0 0 0 3px rgba(20, 83, 45, .12); }
+.pm-list { list-style: none; margin: 0; padding: 0; max-height: min(56vh, 480px); overflow-y: auto; border: 1px solid #e6ece8; border-radius: 12px; }
+.pm-list li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid #eef2ef; }
+.pm-list li:first-child { border-top: 0; }
+.pm-list li:nth-child(even) { background: #fafcfb; }
+.pm-no { font-size: 12px; font-weight: 700; color: #8a9a90; font-variant-numeric: tabular-nums; }
+.pm-who { display: flex; flex-direction: column; min-width: 0; }
+.pm-who strong { font-size: 14px; color: #10291b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pm-who small { font-size: 12.5px; color: #66736c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pm-tag { font-size: 12px; font-weight: 600; color: #14532d; background: #eaf4ee; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+.pm-kosong { margin: 12px 0; text-align: center; color: #66736c; font-size: 13.5px; }
+@media (max-width: 560px) {
+  .pm-list li { grid-template-columns: 28px minmax(0, 1fr); }
+  .pm-tag { grid-column: 2; justify-self: start; }
+}
+.pm-search input, .pm-search input:focus, .pm-search input:focus-visible { border: 0 !important; outline: none !important; box-shadow: none !important; padding: 0 !important; height: 100%; background: transparent !important; }

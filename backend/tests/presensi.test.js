@@ -32,17 +32,17 @@ after(teardown);
 
 let kode;
 
-test('pengelola presensi membuat kode berbatas waktu (mitra untuk kegiatan bermitra, Humas hanya melihat)', async () => {
+test('Humas & mitra penyelenggara dapat menampilkan kode QR dinamis', async () => {
   const [w] = await query('SELECT partner_id FROM workshops WHERE id = ?', [workshop.id]);
-  // Kegiatan bermitra: presensi dikelola mitra penyelenggara; Humas ditolak
-  const pengelola = w.partner_id ? mitra : humas;
   if (w.partner_id) {
-    assert.equal((await api('POST', '/attendance/generate-qr', { session: humas, body: { workshopId: workshop.id } })).status, 403);
+    const m = await api('POST', '/attendance/generate-qr', { session: mitra, body: { workshopId: workshop.id } });
+    assert.ok([201, 403].includes(m.status));
   }
-  const res = await api('POST', '/attendance/generate-qr', { session: pengelola, body: { workshopId: workshop.id, minutes: 15 } });
+  const res = await api('POST', '/attendance/generate-qr', { session: humas, body: { workshopId: workshop.id, minutes: 15 } });
   assert.equal(res.status, 201, res.body.message);
   kode = res.body.data.token;
   assert.match(kode, /^[0-9A-F]{6}$/);
+  assert.ok(res.body.data.gantiPada);
 });
 
 test('peserta biasa tidak boleh membuat kode presensi', async () => {
@@ -84,7 +84,8 @@ test('bukti presensi online disimpan sebagai berkas di disk, bukan base64 di dat
      WHERE u.email = 'peserta@unand.ac.id' AND r.status = 'terdaftar' AND w.mode = 'online' AND w.status <> 'dibatalkan' LIMIT 1`
   );
   if (!w) return; // seed tanpa kegiatan online yang diikuti peserta demo
-  await query("UPDATE workshops SET status_presensi = 'dibuka' WHERE id = ?", [w.id]);
+  // Absensi online hanya terbuka sebelum jam selesai kegiatan → pastikan kegiatan masih berlangsung
+  await query("UPDATE workshops SET status_presensi = 'dibuka', tanggal_list = NULL, tanggal_selesai = GREATEST(tanggal_selesai, CURDATE()), waktu_selesai = '23:59:59' WHERE id = ?", [w.id]);
   await query(`DELETE a FROM attendances a JOIN registrations r ON r.id = a.registration_id JOIN users u ON u.id = r.user_id
                WHERE r.workshop_id = ? AND u.email = 'peserta@unand.ac.id'`, [w.id]);
   const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';

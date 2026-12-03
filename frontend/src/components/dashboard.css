@@ -333,3 +333,61 @@
 /* Dua kartu berdampingan (dashboard sederhana) */
 .dash-grid-2 { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 @media (max-width: 900px) { .dash-grid-2 { grid-template-columns: 1fr; } }
+
+/* ═════════ Grafik interaktif (tren, komposisi) ═════════ */
+.dash-legend--toggle button { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid transparent; border-radius: 999px; background: transparent; font: inherit; font-size: 12.5px; color: #33433a; cursor: pointer; transition: background-color 120ms, opacity 120ms; }
+.dash-legend--toggle button:hover { background: #f1f5f2; }
+.dash-legend--toggle button:focus-visible { outline: 2px solid #14532d; outline-offset: 1px; }
+.dash-legend--toggle button.is-off { opacity: .45; text-decoration: line-through; }
+.dash-legend--toggle button.is-off i { background: #c9d2cd !important; }
+
+/* Kolom tren: sorot satu bulan, redupkan lainnya */
+.dash-group { border: 0; background: transparent; padding: 0; font: inherit; color: inherit; }
+.dash-group.is-clickable { cursor: pointer; }
+.dash-groups.has-focus .dash-group:not(.is-focus) .dash-bar { opacity: .4; }
+.dash-bar { position: relative; transition: height 700ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms; }
+.dash-group.is-selected::before { background: rgba(20, 83, 45, 0.08); box-shadow: inset 0 0 0 1.5px rgba(20, 83, 45, .35); }
+.dash-group:focus-visible { outline: none; }
+.dash-group:focus-visible::before { box-shadow: inset 0 0 0 2px #14532d; }
+.dash-bar-value { position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%); font-style: normal; font-size: 11px; font-weight: 700; color: #10291b; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dash-avg { position: absolute; left: 0; right: 0; border-top: 1.5px dashed #8a9a90; pointer-events: none; z-index: 1; }
+.dash-avg span { position: absolute; right: 0; bottom: 2px; padding: 1px 6px; border-radius: 6px; background: rgba(255, 255, 255, .9); font-size: 10.5px; font-weight: 600; color: #4b5852; }
+.dash-tooltip { z-index: 5; }
+.dash-tooltip-meter { display: block !important; height: 4px; border-radius: 4px; background: #e3eae6; overflow: hidden; margin: 2px 0; }
+.dash-tooltip-meter i { display: block; height: 100%; width: 0; border-radius: 4px; background: #1a7f45; }
+.dash-tooltip-hint { color: #14532d; font-size: 11.5px; font-weight: 600; }
+.dash-chart-hint { margin: 10px 0 0; font-size: 12px; color: #66736c; }
+.dash-link-btn { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: #14532d; text-decoration: underline; cursor: pointer; }
+
+/* Komposisi (tall segmented bar) */
+.kb-bar { display: flex; gap: 2px; height: 44px; margin: 10px 0 14px; }
+.kb-seg { position: relative; flex-basis: 0; min-width: 0; display: flex; align-items: center; justify-content: center; border-radius: 4px; transition: flex-grow 800ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms; cursor: default; }
+.kb-seg:first-child { border-radius: 8px 4px 4px 8px; }
+.kb-seg:last-child { border-radius: 4px 8px 8px 4px; }
+.kb-seg:only-child { border-radius: 8px; }
+.kb-seg.is-dim { opacity: .35; }
+.kb-seg > b { font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none; }
+.kb-tip { left: 50%; bottom: calc(100% + 6px); top: auto; transform: translateX(-50%); color: #10291b; white-space: nowrap; }
+.kb-legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 14px; }
+.kb-legend li { display: grid; grid-template-columns: 10px 1fr auto auto; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; font-size: 12.5px; color: #33433a; transition: opacity 150ms, background-color 150ms; }
+.kb-legend li:hover { background: #f4f8f5; }
+.kb-legend li.is-dim { opacity: .45; }
+.kb-legend i { width: 10px; height: 10px; border-radius: 3px; }
+.kb-legend b { color: #10291b; font-variant-numeric: tabular-nums; }
+.kb-legend small { color: #66736c; font-variant-numeric: tabular-nums; min-width: 34px; text-align: right; }
+@media (prefers-reduced-motion: reduce) { .kb-seg, .dash-bar { transition: none; } }
+.laporan-komposisi { margin: 0 0 20px; }
+.laporan-charts--mitra { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
+@media (max-width: 1100px) { .laporan-charts--mitra { grid-template-columns: 1fr; } }
+/* Tooltip tren di samping kolom (tidak terpotong tepi atas kartu) */
+.dash-group .dash-tooltip--side { top: 6px; bottom: auto; left: calc(50% + 34px); transform: none; }
+.dash-group .dash-tooltip--side.is-left { left: auto; right: calc(50% + 34px); }
+/* Layar sempit: legenda turun di bawah judul, legenda komposisi 1 kolom */
+@media (max-width: 640px) {
+  .dash-chart .dash-card-head { flex-wrap: wrap; row-gap: 8px; }
+  .dash-chart .dash-card-head > div:first-child { flex: 1 1 100%; min-width: 0; }
+  .dash-chart .dash-chart-tools { flex: 1 1 100%; justify-content: space-between; }
+  .kb-legend { grid-template-columns: 1fr; }
+  .dash-avg span { font-size: 10px; }
+  .dash-xlabel { font-size: 10.5px; }
+}

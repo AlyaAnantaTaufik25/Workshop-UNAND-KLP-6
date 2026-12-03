@@ -358,7 +358,7 @@
   color: var(--gray-700);
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.15s;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
 }
 
 :where(.role-humas) .humas-lihat-btn:hover {
@@ -433,7 +433,7 @@
   border: 1px solid #d5ddd8;
   background: #ffffff;
   color: #14532d;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
   white-space: nowrap;
 }
 
@@ -547,7 +547,7 @@
   justify-content: center;
   color: #66736c;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
   flex-shrink: 0;
 }
 
@@ -736,7 +736,7 @@
   border-radius: 6px;
   font-size: 13.5px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
 }
 
 :where(.role-humas) .modal-btn-batal {
@@ -870,7 +870,7 @@
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.15s;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
   flex-shrink: 0;
 }
 
@@ -895,7 +895,7 @@
   font-weight: 500;
   color: var(--gray-500);
   cursor: pointer;
-  transition: all 0.15s;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
 }
 
 :where(.role-humas) .humas-tab-btn:hover {
@@ -1365,7 +1365,7 @@
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
   white-space: nowrap;
 }
 
@@ -1670,7 +1670,7 @@
   font-weight: 600;
   color: #14532d;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
   white-space: nowrap;
 }
 
@@ -1993,7 +1993,7 @@
   color: #14532d;
   cursor: pointer;
   margin-top: 16px;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
 }
 
 :where(.role-humas) .btn-kelola-absensi:hover {
@@ -2140,7 +2140,7 @@
   font-weight: 600;
   color: #1e293b;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
   white-space: nowrap;
 }
 
@@ -2158,7 +2158,7 @@
   font-weight: 600;
   color: #dc2626;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
   white-space: nowrap;
 }
 
@@ -2307,3 +2307,12 @@
 .ka-side .qrp-hint { font-size: 12px; }
 .ka-side .qrp-actions { grid-column: 1; justify-content: center; flex-wrap: wrap; }
 .ka-side .qrp-close { position: absolute; top: 10px; right: 10px; }
+
+/* ── Lencana status kegiatan: satu warna per status (lihat statusKegiatan.js) ── */
+.role-humas .humas-status--draft       { background: #eef1f4 !important; color: #475467 !important; }
+.role-humas .humas-status--diajukan    { background: #efe9fd !important; color: #6d28d9 !important; }
+.role-humas .humas-status--publik      { background: #e0ecff !important; color: #1d4ed8 !important; }
+.role-humas .humas-status--berlangsung { background: #fef3c7 !important; color: #92400e !important; }
+.role-humas .humas-status--selesai     { background: #dcf5e6 !important; color: #166534 !important; }
+.role-humas .humas-status--dibatalkan  { background: #ffedd5 !important; color: #c2410c !important; }
+.role-humas .humas-status--ditolak     { background: #fee2e2 !important; color: #b91c1c !important; }

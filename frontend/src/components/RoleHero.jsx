@@ -155,16 +155,23 @@ function HeroCarousel({ theme, label, main, slides, icon: Icon, badge, fill }) {
 /* ═════════ Isi slide analisis (putih di atas latar tema; satu seri + label angka) ═════════ */
 
 /** Batang horizontal: [{ label, value, display?, to? }] */
+function useTumbuh() {
+  const [ok, setOk] = useState(false);
+  useEffect(() => { const id = requestAnimationFrame(() => setOk(true)); return () => cancelAnimationFrame(id); }, []);
+  return ok;
+}
+
 export function HeroBars({ items, max, empty = 'Belum ada data.' }) {
+  const tumbuh = useTumbuh();
   if (!items.length) return <p className="rh-empty">{empty}</p>;
   const top = max || Math.max(1, ...items.map(i => i.value));
   return (
-    <ul className="rh-bars">
+    <ul className="rh-bars rh-bars--interaktif">
       {items.map(i => {
         const row = (
           <>
             <span className="rh-bars-label" title={i.label}>{i.label}</span>
-            <span className="rh-bars-track"><i style={{ width: `${Math.max(2, (i.value / top) * 100)}%` }} /></span>
+            <span className="rh-bars-track"><i style={{ width: tumbuh ? `${Math.max(2, (i.value / top) * 100)}%` : 0 }} /></span>
             <span className="rh-bars-value">{i.display ?? i.value.toLocaleString('id-ID')}</span>
           </>
         );
@@ -176,17 +183,33 @@ export function HeroBars({ items, max, empty = 'Belum ada data.' }) {
 
 /** Kolom mini per periode: [{ label, value }] — kolom terakhir ditonjolkan */
 export function HeroColumns({ items, unit = '', empty = 'Belum ada data.' }) {
+  const tumbuh = useTumbuh();
+  const [hover, setHover] = useState(null);
   if (!items.length) return <p className="rh-empty">{empty}</p>;
   const top = Math.max(1, ...items.map(i => i.value));
+  const total = items.reduce((n, i) => n + i.value, 0);
   return (
-    <div className="rh-cols" role="list">
-      {items.map((i, n) => (
-        <div key={i.label} className={`rh-col${n === items.length - 1 ? ' is-latest' : ''}`} role="listitem" aria-label={`${i.label}: ${i.value} ${unit}`}>
-          <span className="rh-col-value">{i.value.toLocaleString('id-ID')}</span>
-          <span className="rh-col-bar"><i style={{ height: `${Math.max(3, (i.value / top) * 100)}%` }} /></span>
-          <span className="rh-col-label">{i.label}</span>
-        </div>
-      ))}
+    <div className={`rh-cols${hover !== null ? ' has-hover' : ''}`} role="list">
+      {items.map((i, n) => {
+        const prev = items[n - 1]?.value;
+        const delta = prev ? Math.round(((i.value - prev) / prev) * 100) : null;
+        return (
+          <div key={i.label} className={`rh-col${n === items.length - 1 ? ' is-latest' : ''}${hover === n ? ' is-hover' : ''}`} role="listitem" tabIndex={0}
+            aria-label={`${i.label}: ${i.value} ${unit}`}
+            onMouseEnter={() => setHover(n)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(n)} onBlur={() => setHover(null)}>
+            <span className="rh-col-value">{i.value.toLocaleString('id-ID')}</span>
+            <span className="rh-col-bar"><i style={{ height: tumbuh ? `${Math.max(3, (i.value / top) * 100)}%` : 0 }} /></span>
+            <span className="rh-col-label">{i.label}</span>
+            {hover === n && (
+              <span className={`rh-col-tip${n >= items.length / 2 ? ' is-left' : ''}`} role="tooltip">
+                <strong>{i.label}</strong>
+                <span>{i.value.toLocaleString('id-ID')} {unit}</span>
+                <small>{total ? Math.round((i.value / total) * 100) : 0}% dari total{delta !== null ? ` · ${delta > 0 ? '+' : ''}${delta}% vs bulan sebelumnya` : ''}</small>
+              </span>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

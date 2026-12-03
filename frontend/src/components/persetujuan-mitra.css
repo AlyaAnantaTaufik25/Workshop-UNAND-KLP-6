@@ -22,3 +22,9 @@
 .pm-btn--ghost { border-color: #cbd5e1; background: #fff; color: #1f2937; }
 .pm-btn--danger { border-color: #fecaca; background: #fff; color: #b91c1c; }
 .pm-note { font-size: 12.5px; color: #64748b; }
+
+/* Ditolak Humas */
+.pm-card.is-rejected { border-color: #fecaca; background: #fef2f2; }
+.pm-card.is-rejected .pm-icon { background: #fee2e2; color: #b91c1c; }
+.pm-steps li.is-bad { border-color: #fecaca; }
+.pm-steps li.is-bad .pm-dot { background: #fee2e2; color: #b91c1c; }

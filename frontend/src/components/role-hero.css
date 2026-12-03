@@ -116,9 +116,9 @@ a.rh-panel:hover, button.rh-panel:hover { background: rgba(255, 255, 255, .2); }
 .rh-hint {
   display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .16); color: #fff;
-  font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; animation: rh-hint 1.8s ease-in-out infinite;
+  font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; animation: rh-hint 1.8s ease-in-out 3;
 }
-.rh-hint svg:first-child { animation: rh-hand 1.8s ease-in-out infinite; }
+.rh-hint svg:first-child { animation: rh-hand 1.8s ease-in-out 3; }
 @keyframes rh-hint { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, .25); } 50% { box-shadow: 0 0 0 6px rgba(255, 255, 255, 0); } }
 @keyframes rh-hand { 0%, 100% { transform: translateX(3px); } 50% { transform: translateX(-4px); } }
 .rh-current { font-size: 12px; font-weight: 700; color: rgba(255, 255, 255, .85); }
@@ -243,3 +243,17 @@ a.rh-bars-row:hover { background: rgba(255, 255, 255, .1); }
 .rh-ring-track { stroke: rgba(255, 255, 255, .18); }
 .rh-ring-arc { stroke: #fff; }
 .rh-ring-value { fill: #fff; }
+
+/* Kolom & batang interaktif: sorot saat disorot, tooltip, animasi tumbuh */
+.rh-col { position: relative; outline: none; cursor: default; border-radius: 10px; padding-top: 2px; transition: background-color 150ms; }
+.rh-col-bar i { transition: height .9s cubic-bezier(.22, 1, .36, 1), opacity .15s, background-color .15s; }
+.rh-cols.has-hover .rh-col:not(.is-hover) .rh-col-bar i { opacity: .45; }
+.rh-col:focus-visible { box-shadow: 0 0 0 2px currentColor; }
+.rh-col-tip { position: absolute; left: 50%; top: 0; transform: translate(-50%, -100%); z-index: 6; display: grid; gap: 2px; min-width: 150px; padding: 8px 10px; border: 1px solid #e3e9e5; border-radius: 10px; background: #fff; box-shadow: 0 12px 28px -12px rgba(15, 42, 24, .35); color: #263238; font-size: 12.5px; white-space: nowrap; pointer-events: none; }
+.rh-col-tip strong { color: #10291b; }
+.rh-col-tip small { color: #66736c; font-size: 11.5px; }
+.rh-bars--interaktif .rh-bars-row { transition: background-color 150ms; }
+.rh-bars--interaktif li:hover .rh-bars-track i { filter: brightness(1.08); }
+@media (prefers-reduced-motion: reduce) { .rh-col-bar i, .rh-bars-track i { transition: none; } }
+.rh-col-tip { top: 28%; left: calc(50% + 26px); transform: none; }
+.rh-col-tip.is-left { left: auto; right: calc(50% + 26px); }

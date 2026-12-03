@@ -29,7 +29,7 @@ class WorkshopsController {
   update = async (req, res) => successResponse(res, 'Kegiatan berhasil diperbarui', await this.service.update(req.params.id, req.body, req.user));
 
   setujuiMitra = async (req, res) => successResponse(res, 'Persetujuan mitra tersimpan', await this.service.setujuiMitra(req.params.id, req.user));
-  keputusanHumas = async (req, res) => successResponse(res, req.body?.keputusan === 'setujui' ? 'Kegiatan disetujui dan dipublikasikan' : 'Kegiatan dikembalikan ke mitra untuk direvisi', await this.service.keputusanHumas(req.params.id, req.body || {}, req.user));
+  keputusanHumas = async (req, res) => successResponse(res, req.body?.keputusan === 'setujui' ? 'Kegiatan disetujui dan dipublikasikan' : 'Kegiatan ditolak dan tidak dipublikasikan', await this.service.keputusanHumas(req.params.id, req.body || {}, req.user));
 
   updateStatus = async (req, res) => {
     const { status, statusPendaftaran, statusPresensi } = req.body;

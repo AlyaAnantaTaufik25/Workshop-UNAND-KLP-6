@@ -157,10 +157,13 @@ class UsersService {
     return { ...(await this.get(id)), kataSandiBawaan: DEFAULT_PASSWORD };
   }
 
+  /** Humas menambah satu akun. Pemilik akun wajib mengganti kata sandi saat pertama kali masuk */
   async create(body) {
     const data = await this.toColumns({ role: 'peserta', status: 'Aktif', ...body });
     if (!data.nama || !data.email) throw badRequest('Nama dan email wajib diisi');
     if (!data.password_hash) data.password_hash = await bcrypt.hash(DEFAULT_PASSWORD, 10);
+    // Akun dibuat Humas (kata sandi bawaan / diketahui Humas) → wajib diganti saat pertama masuk
+    data.must_change_password = 1;
     try {
       const id = await this.repository.create(data);
       return this.get(id);

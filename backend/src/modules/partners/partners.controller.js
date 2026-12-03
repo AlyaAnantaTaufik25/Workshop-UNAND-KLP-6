@@ -9,7 +9,7 @@ class PartnersController {
     this.service = partnersService;
   }
 
-  list = async (req, res) => successResponse(res, 'Daftar mitra', await this.service.list(req.user));
+  list = async (req, res) => successResponse(res, 'Daftar mitra', await this.service.list(req.user, req.query));
 
   get = async (req, res) => successResponse(res, 'Detail mitra', await this.service.get(req.params.id, req.user));
 

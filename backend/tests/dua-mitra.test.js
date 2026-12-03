@@ -49,21 +49,24 @@ test('mitra pertama & kedua sama-sama bisa mengedit draf; mitra tidak bisa mengg
   assert.equal((await api('POST', `/workshops/${w.id}/setujui-mitra`, { session: humas })).status, 403);
 });
 
-test('perubahan setelah satu mitra setuju mengulang persetujuan; keduanya setuju → diajukan ke Humas', async () => {
+test('mitra kedua mengedit tanpa membatalkan persetujuan pembuat; pembuat mengedit → setujui ulang; keduanya setuju → diajukan ke Humas', async () => {
   const s1 = await api('POST', `/workshops/${w.id}/setujui-mitra`, { session: semen });
   assert.equal(s1.status, 200, s1.body.message);
   assert.equal(s1.body.data.status, 'draft');
   assert.ok((await baris()).setuju_mitra1_at);
 
-  // Mitra kedua mengubah isi → persetujuan mitra pertama harus diulang
+  // Mitra kedua meninjau & mengedit → persetujuan mitra pertama tetap
   await api('PUT', `/workshops/${w.id}`, { session: nagari, body: { manfaat: 'Sertifikat & relasi' } });
+  assert.ok((await baris()).setuju_mitra1_at);
+  // Mitra pertama mengubah lagi → persetujuannya sendiri diulang
+  await api('PUT', `/workshops/${w.id}`, { session: semen, body: { manfaat: 'Sertifikat, relasi & materi' } });
   assert.equal((await baris()).setuju_mitra1_at, null);
 
   await api('POST', `/workshops/${w.id}/setujui-mitra`, { session: semen });
   const s2 = await api('POST', `/workshops/${w.id}/setujui-mitra`, { session: nagari });
   assert.equal(s2.status, 200, s2.body.message);
   assert.equal(s2.body.data.status, 'diajukan');
-  const [notif] = await query("SELECT id FROM notifications WHERE role_code = 'humas' AND judul = 'Kegiatan Mitra Menunggu Persetujuan' AND link = ?", [`/humas/kelola-kegiatan/${w.id}`]);
+  const [notif] = await query("SELECT id FROM notifications WHERE role_code = 'humas' AND judul = 'Pengajuan Kegiatan dari Mitra' AND link = ?", [`/humas/kelola-kegiatan/${w.id}`]);
   assert.ok(notif, 'Humas diberi tahu');
 
   assert.equal((await api('PUT', `/workshops/${w.id}`, { session: semen, body: { tema: 'Lain' } })).status, 422, 'menunggu Humas → tidak bisa diedit');
@@ -71,34 +74,78 @@ test('perubahan setelah satu mitra setuju mengulang persetujuan; keduanya setuju
   assert.equal((await api('GET', `/workshops/${w.slug}`, { session: peserta })).status, 404, 'belum tampil ke peserta');
 });
 
-test('Humas menolak dengan catatan → kembali draf, persetujuan mitra direset', async () => {
-  assert.equal((await api('POST', `/workshops/${w.id}/keputusan`, { session: humas, body: { keputusan: 'tolak', catatan: '' } })).status, 400);
-  const res = await api('POST', `/workshops/${w.id}/keputusan`, { session: humas, body: { keputusan: 'tolak', catatan: 'Lengkapi profil pemateri' } });
-  assert.equal(res.status, 200, res.body.message);
-  assert.equal(res.body.data.status, 'draft');
-  assert.equal(res.body.data.catatanRevisi, 'Lengkapi profil pemateri');
-  const r = await baris();
-  assert.equal(r.setuju_mitra1_at, null);
-  assert.equal(r.setuju_mitra2_at, null);
+test('mitra membuat kegiatan sendiri: kolaborasi UNAND langsung ke Humas; Humas menolak → ditolak & tidak tampil', async () => {
+  const body = { nama: 'Pelatihan K3 Industri Semen', jenis: 'Pelatihan', tanggalMulai: besok, tanggalSelesai: besok, mode: 'online' };
+  const res = await api('POST', '/workshops', { session: semen, body });
+  assert.equal(res.status, 201, res.body.message);
+  const k = res.body.data;
+  assert.equal(k.status, 'diajukan', 'kolaborasi dengan UNAND langsung diajukan ke Humas');
+  assert.equal(k.mitraList.length, 1);
+  assert.equal(k.penyelenggara, 'PT Semen Padang');
+  const [n] = await query("SELECT id FROM notifications WHERE role_code = 'humas' AND judul = 'Pengajuan Kegiatan dari Mitra' AND link = ?", [`/humas/kelola-kegiatan/${k.id}`]);
+  assert.ok(n, 'Humas diberi tahu');
+  assert.equal((await api('POST', '/workshops', { session: peserta, body })).status, 403);
+
+  assert.ok([400, 422].includes((await api('POST', `/workshops/${k.id}/keputusan`, { session: humas, body: { keputusan: 'tolak', catatan: '' } })).status));
+  const tolak = await api('POST', `/workshops/${k.id}/keputusan`, { session: humas, body: { keputusan: 'tolak', catatan: 'Jadwal bentrok dengan wisuda' } });
+  assert.equal(tolak.status, 200, tolak.body.message);
+  assert.equal(tolak.body.data.status, 'ditolak');
+  assert.equal(tolak.body.data.catatanRevisi, 'Jadwal bentrok dengan wisuda');
+  assert.equal((await api('GET', `/workshops/${k.slug}`, { session: peserta })).status, 404, 'tidak tampil ke peserta');
+  const publik = await api('GET', '/workshops', { session: peserta });
+  assert.ok(!publik.body.data.some((x) => x.id === k.id));
+  assert.equal((await api('PUT', `/workshops/${k.id}`, { session: semen, body: { tema: 'Ulang' } })).status >= 400, true, 'kegiatan ditolak tidak bisa diedit');
+  const [nt] = await query("SELECT id FROM notifications WHERE judul = 'Kegiatan Ditolak Humas' AND link = ?", [`/mitra/kegiatan-kerja-sama/${k.id}`]);
+  assert.ok(nt, 'mitra diberi tahu alasan penolakan');
 });
 
-test('diajukan ulang lalu disetujui Humas → tampil ke peserta; Humas tidak bisa mengedit kegiatan bermitra', async () => {
-  await api('PUT', `/workshops/${w.id}`, { session: semen, body: { pemateri: 'Dr. Andi, S.H., M.H.' } });
-  await api('POST', `/workshops/${w.id}/setujui-mitra`, { session: semen });
-  await api('POST', `/workshops/${w.id}/setujui-mitra`, { session: nagari });
+test('mitra membuat kegiatan kolaborasi dengan mitra lain → draf; mitra kedua klik "Buat Kegiatan" → diajukan', async () => {
+  const res = await api('POST', '/workshops', { session: semen, body: {
+    nama: 'Seminar Keuangan Industri', tanggalMulai: besok, tanggalSelesai: besok, mode: 'online', penyelenggara2: 'Bank Nagari',
+  } });
+  assert.equal(res.status, 201, res.body.message);
+  const k = res.body.data;
+  assert.equal(k.status, 'draft');
+  assert.equal(k.mitraList.length, 2);
+  const [ajak] = await query("SELECT id FROM notifications WHERE judul = 'Ajakan Kolaborasi Kegiatan' AND link = ?", [`/mitra/kegiatan-kerja-sama/${k.id}`]);
+  assert.ok(ajak, 'mitra kedua diberi tahu');
+  assert.equal((await api('PUT', `/workshops/${k.id}`, { session: nagari, body: { deskripsi: 'Ditinjau Bank Nagari' } })).status, 200);
+  const ok = await api('POST', `/workshops/${k.id}/setujui-mitra`, { session: nagari });
+  assert.equal(ok.status, 200, ok.body.message);
+  assert.equal(ok.body.data.status, 'diajukan', 'pembuat sudah setuju otomatis');
+});
+
+test('disetujui Humas → tampil ke peserta; absensi dibuka Humas (mitra hanya melihat), mitra menandai berlangsung', async () => {
   const res = await api('POST', `/workshops/${w.id}/keputusan`, { session: humas, body: { keputusan: 'setujui' } });
   assert.equal(res.status, 200, res.body.message);
   assert.equal(res.body.data.status, 'publik');
   assert.equal((await api('GET', `/workshops/${w.slug}`, { session: peserta })).status, 200);
   assert.equal((await api('PUT', `/workshops/${w.id}`, { session: humas, body: { tema: 'Diubah Humas' } })).status, 403);
   assert.equal((await api('PUT', `/workshops/${w.id}`, { session: nagari, body: { tema: 'Diubah' } })).status, 422, 'detail terkunci setelah terbit');
-  assert.equal((await api('PATCH', `/workshops/${w.id}/status`, { session: nagari, body: { statusPresensi: 'dibuka' } })).status, 200, 'operasional tetap oleh mitra');
+  assert.equal((await api('PATCH', `/workshops/${w.id}/status`, { session: nagari, body: { statusPresensi: 'dibuka' } })).status, 403, 'absensi dibuka Humas');
+  const buka = await api('PATCH', `/workshops/${w.id}/status`, { session: humas, body: { statusPresensi: 'dibuka' } });
+  assert.equal(buka.status, 200, buka.body.message);
+  const notif = await query("SELECT id FROM notifications WHERE judul = 'Absensi Dibuka' AND link = ?", [`/mitra/kegiatan-kerja-sama/${w.id}`]);
+  assert.ok(notif.length >= 1, 'mitra diberi tahu absensi dibuka');
+  assert.equal((await api('PATCH', `/workshops/${w.id}/status`, { session: semen, body: { status: 'berlangsung' } })).status, 200);
 });
 
-test('presensi dikelola kedua mitra; Humas hanya melihat', async () => {
-  assert.equal((await api('POST', '/attendance/generate-qr', { session: nagari, body: { workshopId: w.id } })).status, 201);
-  assert.equal((await api('POST', '/attendance/generate-qr', { session: humas, body: { workshopId: w.id } })).status, 403);
-  assert.equal((await api('GET', `/workshops/${w.id}`, { session: humas })).status, 200);
+test('QR presensi dinamis: Humas & mitra dapat menampilkan; kode berganti dan diterima saat check-in', async () => {
+  const g = await api('POST', '/attendance/generate-qr', { session: humas, body: { workshopId: w.id } });
+  assert.equal(g.status, 201, g.body.message);
+  assert.match(g.body.data.token, /^[0-9A-F]{6}$/);
+  assert.equal(g.body.data.intervalDetik, 30);
+  const cur = await api('GET', `/attendance/qr/${w.id}`, { session: nagari });
+  assert.equal(cur.status, 200, cur.body.message);
+  assert.equal(cur.body.data.token, g.body.data.token);
+  assert.equal((await api('GET', `/attendance/qr/${w.id}`, { session: telkom })).status, 403);
+  assert.equal((await api('GET', `/attendance/qr/${w.id}`, { session: peserta })).status, 403);
+  const { kodeAktif, kodeCocok } = require('../src/utils/qrRotasi.util');
+  const [tok] = await query('SELECT token FROM attendance_tokens WHERE workshop_id = ? ORDER BY id DESC LIMIT 1', [w.id]);
+  const now = Date.now();
+  assert.ok(kodeCocok(w.id, [tok.token], kodeAktif(w.id, tok.token, now - 60000).token, now), 'kode 1 menit lalu masih diterima');
+  assert.ok(!kodeCocok(w.id, [tok.token], kodeAktif(w.id, tok.token, now - 10 * 60000).token, now), 'kode 10 menit lalu ditolak');
+  assert.notEqual(kodeAktif(w.id, tok.token, now).token, kodeAktif(w.id, tok.token, now + 30000).token);
 });
 
 test('template: mitra pertama yang mengunggah memegang template; mitra lain tidak bisa mengunggah', async () => {
@@ -163,4 +210,13 @@ test('mitra tanpa akun aktif tidak dapat dipilih sebagai penyelenggara', async (
   const daftar = await api('GET', '/partners', { session: humas });
   const feb = daftar.body.data.find((p) => p.nama === 'Fakultas Ekonomi dan Bisnis UNAND');
   assert.equal(feb.jumlahAkunAktif, 0);
+});
+
+test('mitra melihat daftar rekan kolaborasi tanpa data kontak', async () => {
+  const res = await api('GET', '/partners?kolaborasi=1', { session: semen });
+  assert.equal(res.status, 200);
+  assert.ok(res.body.data.some((p) => p.nama === 'Bank Nagari'));
+  assert.ok(res.body.data.every((p) => p.email === undefined && p.kontak === undefined));
+  const biasa = await api('GET', '/partners', { session: semen });
+  assert.equal(biasa.body.data.length, 1, 'tanpa parameter tetap hanya instansinya sendiri');
 });

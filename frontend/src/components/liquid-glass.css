@@ -8,7 +8,7 @@
   --glass-bg-soft: rgba(255, 255, 255, .38);
   --glass-border: rgba(255, 255, 255, .78);
   --glass-line: rgba(16, 41, 27, .08);
-  --glass-blur: blur(18px) saturate(1.6);
+  --glass-blur: blur(var(--glass-r, 12px)) saturate(1.6);
   --glass-radius: 18px;
   --glass-shadow:
     0 12px 32px -16px rgba(16, 41, 27, .28),
@@ -82,8 +82,8 @@ html body,
 /* ── Bilah atas & sidebar kaca ── */
 :root :is(.top-header, .mitra-topbar, .peserta-topbar) {
   background: rgba(255, 255, 255, .55) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(1.7);
-  backdrop-filter: blur(20px) saturate(1.7);
+  -webkit-backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.7);
+  backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.7);
   border-bottom: 1px solid rgba(255, 255, 255, .8) !important;
   box-shadow: 0 8px 24px -18px rgba(16, 41, 27, .35), inset 0 -1px 0 rgba(16, 41, 27, .05) !important;
 }
@@ -92,8 +92,8 @@ html body,
     radial-gradient(rgba(255, 255, 255, .05) 1px, transparent 1.2px) 0 0 / 16px 16px,
     radial-gradient(circle at 0% 0%, rgba(229, 195, 92, .2), transparent 42%),
     linear-gradient(180deg, rgba(11, 53, 29, .9) 0%, rgba(16, 71, 42, .86) 55%, rgba(12, 58, 33, .9) 100%);
-  -webkit-backdrop-filter: blur(22px) saturate(1.4);
-  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.4);
+  backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.4);
   border-right: 1px solid rgba(255, 255, 255, .12);
 }
 :root .ui-sb a.ui-sb-link.is-current { background: rgba(255, 255, 255, .92); box-shadow: 0 8px 20px -12px rgba(0, 0, 0, .6), inset 0 1px 0 #fff; }
@@ -106,8 +106,8 @@ html body,
 /* ── Popup & dropdown kaca ── */
 :root :is(.modal-box, .ui-dialog, .peserta-modal, .confirm-modal, .mp-box) {
   background: rgba(255, 255, 255, .82) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(1.8);
-  backdrop-filter: blur(28px) saturate(1.8);
+  -webkit-backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.8);
+  backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.8);
   border: 1px solid rgba(255, 255, 255, .9) !important;
   box-shadow: 0 30px 70px -24px rgba(15, 42, 24, .5), inset 0 1px 0 #fff !important;
 }
@@ -115,13 +115,13 @@ html body,
 :root :is(.modal-overlay, .ui-dialog-overlay, .peserta-modal-backdrop, .cp-overlay) { background: rgba(15, 32, 22, .32) !important; backdrop-filter: blur(6px) saturate(1.2); }
 :root :is(.layout-notif-dropdown, .header-notif-popover, .mitra-notification-popover, .peserta-notification-popover, .ui-select-panel) {
   background: rgba(255, 255, 255, .8) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(1.8);
-  backdrop-filter: blur(24px) saturate(1.8);
+  -webkit-backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.8);
+  backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.8);
   border: 1px solid rgba(255, 255, 255, .9) !important;
   border-radius: 16px !important;
   box-shadow: 0 24px 50px -20px rgba(15, 42, 24, .45), inset 0 1px 0 #fff !important;
 }
-:root .ui-toast { backdrop-filter: blur(16px) saturate(1.6); }
+:root .ui-toast { backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.6); }
 
 /* ── Hero berwarna: kilau kaca di bagian atas ── */
 .role-hero::before {
@@ -134,8 +134,8 @@ html body,
 :root .login-right { background: transparent !important; }
 html:root body .login-root .login-form-container {
   background: rgba(255, 255, 255, .62) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(1.7);
-  backdrop-filter: blur(22px) saturate(1.7);
+  -webkit-backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.7);
+  backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.7);
   border: 1px solid rgba(255, 255, 255, .85) !important;
   box-shadow: 0 30px 60px -30px rgba(16, 41, 27, .45), inset 0 1px 0 #fff !important;
 }
@@ -172,8 +172,8 @@ html body,
 ) {
   background:
     linear-gradient(135deg, rgba(255, 255, 255, .72) 0%, rgba(255, 255, 255, .42) 48%, rgba(255, 255, 255, .56) 100%) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(1.8);
-  backdrop-filter: blur(22px) saturate(1.8);
+  -webkit-backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.8);
+  backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.8);
 }
 html:root body .login-root, html:root body .login-root .login-right {
   background:
@@ -207,7 +207,7 @@ html:root body .login-root, html:root body .login-root .login-right {
 .sk-flow-row > .action-buttons {
   margin: 0; padding: 18px 20px; justify-content: center;
   background: linear-gradient(135deg, rgba(255, 255, 255, .72), rgba(255, 255, 255, .42) 48%, rgba(255, 255, 255, .56));
-  -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8);
+  -webkit-backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.8); backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.8);
   border: 1px solid rgba(255, 255, 255, .78); border-radius: 18px; box-shadow: 0 12px 32px -16px rgba(16, 41, 27, .28);
 }
 .sk-flow-row > .action-buttons .btn-terbitkan-note { text-align: left; }
@@ -219,7 +219,7 @@ html:root body .login-root, html:root body .login-root .login-right {
 /* ── Detail workshop peserta: kartu kaca seragam, judul tegas, poster mengisi ruang kosong ── */
 :root :is(.peserta-detail-hero, .peserta-detail-copy, .peserta-speaker) {
   background: linear-gradient(135deg, rgba(255, 255, 255, .72), rgba(255, 255, 255, .42) 48%, rgba(255, 255, 255, .56)) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8);
+  -webkit-backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.8); backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.8);
   border: 1px solid rgba(255, 255, 255, .78) !important; border-radius: 18px !important;
   box-shadow: 0 12px 32px -16px rgba(16, 41, 27, .28), inset 0 1px 0 rgba(255, 255, 255, .9) !important;
 }

@@ -1,0 +1,38 @@
+/* Pemilih rentang waktu laporan (preset + bulan pilihan sendiri) */
+.rw {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+  margin: 0 0 14px; padding: 12px 16px;
+  border: 1px solid rgba(255, 255, 255, .85); border-radius: 16px;
+  background: rgba(255, 255, 255, .7);
+  box-shadow: 0 8px 22px -18px rgba(16, 41, 27, .35);
+}
+.rw-title { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 700; color: #10291b; }
+.rw-title svg { color: #1a7f45; }
+.rw-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rw-chip {
+  height: 32px; padding: 0 13px;
+  border: 1px solid #d6e2da; border-radius: 999px;
+  background: #fff; color: #33433a;
+  font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.rw-chip:hover { border-color: #1a7f45; color: #0f4a2a; }
+.rw-chip.is-active { background: #14532d; border-color: #14532d; color: #fff; }
+.rw-chip:focus-visible { outline: 2px solid #1a7f45; outline-offset: 2px; }
+.rw-custom { display: flex; align-items: flex-end; gap: 8px; animation: rw-in .2s cubic-bezier(.22, 1, .36, 1); }
+.rw-custom label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; font-weight: 600; color: #6b7a71; }
+.rw-custom input {
+  height: 32px; padding: 0 8px;
+  border: 1px solid #d6e2da; border-radius: 9px; background: #fff;
+  font: inherit; font-size: 13px; color: #10291b;
+}
+.rw-custom input:focus { outline: none; border-color: #1a7f45; box-shadow: 0 0 0 3px rgba(26, 127, 69, .15); }
+.rw-custom > span { padding-bottom: 7px; color: #6b7a71; }
+.rw-info { margin-left: auto; font-size: 12.5px; color: #4a5a51; }
+.rw-info b { color: #10291b; }
+@keyframes rw-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (max-width: 720px) {
+  .rw { padding: 12px; }
+  .rw-info { margin-left: 0; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .rw-custom { animation: none; } }

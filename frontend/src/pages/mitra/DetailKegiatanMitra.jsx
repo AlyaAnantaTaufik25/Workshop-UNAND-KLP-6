@@ -1,12 +1,16 @@
 import { useState } from 'react';
+import BuktiPresensi from '../../components/BuktiPresensi';
 import { useParams, useNavigate } from 'react-router-dom';
-import { CalendarDays, Clock, MapPin, ArrowLeft, Users, UserCheck, UserX, Percent, Download, Inbox, Search, Check, X, FileImage } from 'lucide-react';
+import { CalendarDays, Clock, MapPin, ArrowLeft, Users, UserCheck, UserX, Percent, Download, Inbox, Search, Check, X, QrCode, PlayCircle, Flag } from 'lucide-react';
 import { usePortalData } from '../../context/PortalData';
 import MeetingLinkCard from '../../components/MeetingLinkCard';
 import FeedbackPanel from '../../components/FeedbackPanel';
 import { usePagination } from '../../components/Pagination';
 import { exportExcel } from '../../utils/excel';
-import { attendanceApi } from '../../api';
+import { attendanceApi, workshopsApi } from '../../api';
+import PersetujuanMitra from '../../components/PersetujuanMitra';
+import QrPresensi from '../../components/QrPresensi';
+import TambahKegiatanModal from '../humas/components/TambahKegiatanModal';
 import { dialog, toast } from '../../components/Dialog';
 import Select from '../../components/Select';
 import { bolehPresensiManual, mintaAlasanManual, hariIniWIB, urutanPresensi } from '../../utils/presensiManual';
@@ -30,13 +34,15 @@ function daftarHari(k) {
 const TABS = ['Informasi', 'Rekap', 'Pengumuman', 'Ulasan'];
 
 export default function DetailKegiatanMitra() {
-  const { mitraKegiatan, mitraDetailData, reload } = usePortalData();
+  const { mitraKegiatan, mitraDetailData, reload, currentMitra } = usePortalData();
   const { id } = useParams();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('Informasi');
   const [hariPilih, setHariPilih] = useState('');
   const [cari, setCari] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showEdit, setShowEdit] = useState(false);
+  const [qr, setQr] = useState(null);
 
   const kegiatan = mitraKegiatan.find(k => k.id === Number(id));
   const detail = mitraDetailData[Number(id)] ?? {
@@ -55,7 +61,7 @@ export default function DetailKegiatanMitra() {
   };
   const barisHari = peserta.map(p => {
     const { att, status } = statusHari(p, hari);
-    return { id: p.id, nama: p.nama, jenis: p.jenis || '-', waktu: att && att.status !== 'tidak-hadir' ? att.waktu : null, metode: att?.metode || null, status, attendanceId: att?.id || null, buktiUrl: att?.fileUrl || null, alasan: att?.alasanTolak || '' };
+    return { id: p.id, nama: p.nama, jenis: p.jenis || '-', waktu: att && att.status !== 'tidak-hadir' ? att.waktu : null, metode: att?.metode || null, status, attendanceId: att?.id || null, buktiUrl: att?.fileUrl || null, fileName: att?.fileName || '', alasan: att?.alasanTolak || '' };
   });
   const q = cari.trim().toLowerCase();
   // Yang belum absen paling atas, lalu bukti yang menunggu verifikasi
@@ -75,6 +81,43 @@ export default function DetailKegiatanMitra() {
   }
 
   const manualAktif = bolehPresensiManual(kegiatan, hari);
+  const jalankan = async (fn, pesan) => {
+    setBusy(true);
+    try { await fn(); await reload(); if (pesan) toast(pesan); return true; }
+    catch (err) { toast(err.message, { tone: 'error' }); return false; }
+    finally { setBusy(false); }
+  };
+  // Mitra kolaborasi meninjau lalu "Buat Kegiatan" → diajukan ke Humas
+  const setujui = async () => {
+    const ok = await dialog.confirm({
+      title: 'Buat kegiatan & ajukan ke Humas?',
+      message: kegiatan.mitraList?.length > 1
+        ? 'Setelah seluruh mitra menyetujui, kegiatan dikirim ke Humas untuk diterima atau ditolak. Detail tidak bisa diubah selama ditinjau Humas.'
+        : 'Kegiatan dikirim ke Humas untuk diterima atau ditolak.',
+      confirmText: 'Buat Kegiatan',
+    });
+    if (ok) await jalankan(() => workshopsApi.setujuiMitra(kegiatan.id), 'Berhasil! Persetujuan instansi Anda tersimpan.');
+  };
+  // Absensi dibuka & ditutup oleh Humas; mitra melihat status, menampilkan QR, dan mencatat manual
+  const presensiAktif = ['publik', 'berlangsung', 'selesai'].includes(kegiatan.status);
+  const absensiOpen = kegiatan.statusPresensi === 'dibuka';
+  const buatKode = () => jalankan(async () => {
+    const aktif = await attendanceApi.currentQr(kegiatan.id);
+    setQr(aktif || await attendanceApi.generateQr(kegiatan.id, kegiatan.mode === 'online' ? 120 : 30));
+  });
+  const kodeAktif = qr || (absensiOpen && kegiatan.kodePresensiAktif ? kegiatan.kodePresensiAktif : null);
+  // Mitra penyelenggara menandai kegiatan berlangsung / selesai
+  const ubahPelaksanaan = async status => {
+    const selesai = status === 'selesai';
+    const ok = await dialog.confirm({
+      title: selesai ? 'Nyatakan kegiatan selesai?' : 'Tandai kegiatan sedang berlangsung?',
+      message: selesai
+        ? `${kegiatan.mode === 'online' ? 'Absensi online sudah tertutup pada jam selesai kegiatan; ' : ''}sertifikat bisa disiapkan (pilih template, isi data, tanda tangan). Humas & mitra lain diberi notifikasi.`
+        : 'Status kegiatan berubah menjadi "Berlangsung".',
+      confirmText: selesai ? 'Ya, Selesai' : 'Tandai Berlangsung',
+    });
+    if (ok) await jalankan(() => workshopsApi.setStatus(kegiatan.id, { status }), selesai ? 'Berhasil! Kegiatan dinyatakan selesai.' : 'Kegiatan ditandai berlangsung.');
+  };
   const catatManual = async (p, status) => {
     const alasan = await mintaAlasanManual(dialog, p.nama, hari ? formatHari(hari) : '', status);
     if (alasan === null) return;
@@ -177,7 +220,24 @@ export default function DetailKegiatanMitra() {
               <span><MapPin size={14} color="var(--mitra-accent)" /> {kegiatan.lokasi}</span>
             </div>
           </div>
-          <span className={statusCls}>{statusLbl}</span>
+          <div className="mitra-detail-header-actions">
+            <span className={statusCls}>{statusLbl}</span>
+            {kegiatan.status === 'publik' && (
+              <button type="button" className="mitra-btn mitra-btn--secondary mitra-btn--sm" disabled={busy} onClick={() => ubahPelaksanaan('berlangsung')}>
+                <PlayCircle size={14} /> Tandai Berlangsung
+              </button>
+            )}
+            {['publik', 'berlangsung'].includes(kegiatan.status) && (
+              <button type="button" className="mitra-btn mitra-btn--sm" disabled={busy} onClick={() => ubahPelaksanaan('selesai')}>
+                <Flag size={14} /> Nyatakan Selesai
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div style={{ padding: '0 24px' }}>
+          <PersetujuanMitra kegiatan={kegiatan} role="mitra" myPartnerId={currentMitra?.partnerId} busy={busy}
+            onEdit={() => setShowEdit(true)} onSetujui={setujui} />
         </div>
 
         <div className="mitra-tabs" role="tablist">
@@ -242,6 +302,36 @@ export default function DetailKegiatanMitra() {
         {/* ── Rekap: ringkasan + data peserta & presensi (bisa diunduh) ── */}
         {activeTab === 'Rekap' && (
           <div className="mitra-tab-content mitra-rekap">
+            {/* Presensi: dibuka Humas; mitra melihat status, menampilkan QR dinamis, dan mencatat manual */}
+            {presensiAktif && (
+              <div className="mitra-info-card mitra-presensi-card">
+                <div className="mitra-presensi-head">
+                  <div>
+                    <h3 className="mitra-info-card-title" style={{ marginBottom: 4 }}>Presensi peserta</h3>
+                    <span className={absensiOpen ? 'badge badge-green' : 'badge badge-gray'}>
+                      Absensi {absensiOpen ? 'dibuka Humas' : kegiatan.statusPresensi === 'ditutup' ? 'ditutup' : 'belum dibuka Humas'}
+                    </span>
+                    <p className="mitra-presensi-note" style={{ margin: '6px 0 0' }}>
+                      {absensiOpen
+                        ? (kegiatan.mode === 'online'
+                          ? 'Tampilkan QR/kode di layar pertemuan. Peserta juga dapat mengunggah foto bukti; absensi ditutup otomatis pada jam selesai kegiatan.'
+                          : 'Tampilkan QR — kode berganti setiap 30 detik. Peserta memindai lalu lokasi GPS dicocokkan dengan gedung/ruangan.')
+                        : 'Absensi dibuka oleh Humas. Anda akan menerima notifikasi saat absensi dibuka.'}
+                    </p>
+                  </div>
+                  {absensiOpen && !kodeAktif && (
+                    <button type="button" className="mitra-btn" disabled={busy} onClick={buatKode}>
+                      <QrCode size={15} /> Tampilkan QR Presensi
+                    </button>
+                  )}
+                </div>
+                {absensiOpen && kodeAktif && (
+                  <div style={{ marginTop: 14 }}>
+                    <QrPresensi qr={kodeAktif} workshopId={kegiatan.id} slug={kegiatan.slug} title={kegiatan.nama} online={kegiatan.mode === 'online'} onClose={() => setQr(null)} onRenew={buatKode} />
+                  </div>
+                )}
+              </div>
+            )}
             <div className="mitra-rekap-stats">
               {[
                 { label: 'Total pendaftar', value: totalPendaftar, icon: Users },
@@ -302,7 +392,11 @@ export default function DetailKegiatanMitra() {
                       <td style={{ fontSize: 13 }}>{p.metode ? METODE[p.metode] || p.metode : '—'}</td>
                       <td>
                         <span className={STATUS_BADGE[p.status]}>{STATUS_LABEL[p.status]}</span>
-                        {p.buktiUrl && <a className="mitra-bukti-link" href={p.buktiUrl} target="_blank" rel="noreferrer"><FileImage size={13} />Lihat bukti</a>}
+                        {p.buktiUrl && (
+                          <div><BuktiPresensi url={p.buktiUrl} fileName={p.fileName} nama={p.nama} waktu={p.waktu || ''} label="Lihat foto" busy={busy}
+                            onTerima={bisaVerifikasi(p) && p.status !== 'hadir-valid' ? () => verifikasi(p, 'hadir') : undefined}
+                            onTolak={bisaVerifikasi(p) && p.status !== 'ditolak' ? () => verifikasi(p, 'ditolak') : undefined} /></div>
+                        )}
                         {p.status === 'ditolak' && p.alasan && <small className="mitra-bukti-alasan">{p.alasan}</small>}
                       </td>
                       {kolomAksi && (
@@ -339,6 +433,14 @@ export default function DetailKegiatanMitra() {
           <div className="mitra-tab-content"><FeedbackPanel workshopId={kegiatan.slug || kegiatan.id} show="ulasan" /></div>
         )}
       </div>
+      {showEdit && (
+        <TambahKegiatanModal
+          mitraMode
+          editData={kegiatan}
+          onClose={() => setShowEdit(false)}
+          onSave={async payload => { await workshopsApi.update(kegiatan.id, payload); await reload(); toast('Berhasil! Detail kegiatan disimpan.'); }}
+        />
+      )}
     </div>
   );
 }

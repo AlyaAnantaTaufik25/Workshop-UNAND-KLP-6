@@ -411,11 +411,20 @@ a.mitra-back-btn,
   display: block;
   height: 12px;
   border-radius: 6px;
-  background: linear-gradient(90deg, #e9eeeb 0%, #f4f7f5 40%, #e9eeeb 80%);
-  background-size: 300% 100%;
+  position: relative;
+  overflow: hidden;
+  background: #e9eeeb;
+}
+/* Kilau digeser dengan transform (dikerjakan GPU, tanpa repaint per frame) */
+.ui-skel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, .6) 50%, transparent 100%);
+  transform: translateX(-100%);
   animation: ui-skel-shimmer 1.4s ease-in-out infinite;
 }
-@keyframes ui-skel-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes ui-skel-shimmer { to { transform: translateX(100%); } }
 .ui-skel-head { display: flex; flex-direction: column; gap: 10px; }
 .ui-skel-title { width: 220px; max-width: 60%; height: 22px; }
 .ui-skel-sub { width: 360px; max-width: 80%; }

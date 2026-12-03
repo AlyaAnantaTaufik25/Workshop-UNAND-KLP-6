@@ -31,6 +31,25 @@ function authenticityCode(c) {
 }
 
 /**
+ * Slot tanda tangan dengan URUTAN & JUMLAH TETAP sesuai penandatangan yang dibutuhkan pengajuan
+ * (mitra 1, mitra 2, Rektor). Slot yang belum ditandatangani tetap dipesan (kosong) sehingga posisi
+ * tanda tangan yang sudah ada tidak bergeser ketika penandatangan berikutnya (mis. Rektor) menandatangani.
+ */
+function slotTandaTangan(c, sub) {
+  const slots = [];
+  if (sub) {
+    const butuhMitra = Number(sub.perlu_mitra) === 1 || Boolean(sub.mitra_signed_at);
+    const butuhMitra2 = Boolean(sub.partner2_id || c.partner2_nama || sub.partner2_nama) && (butuhMitra || Boolean(sub.mitra2_signed_at));
+    const butuhRektor = Number(sub.perlu_rektor) === 1 || Boolean(sub.rektor_signed_at);
+    if (butuhMitra) slots.push({ signed: Boolean(sub.mitra_signed_at), jabatan: `Pimpinan ${c.partner_nama || sub.partner_nama || 'Mitra'}`, nama: sub.mitra_signed_at ? sub.mitra_signer || '' : '', ttd: sub.mitra_signed_at ? storage.readBuffer(sub.mitra_signature) : null, stempel: sub.mitra_signed_at ? storage.readBuffer(sub.mitra_stamp) : null });
+    if (butuhMitra2) slots.push({ signed: Boolean(sub.mitra2_signed_at), jabatan: `Pimpinan ${c.partner2_nama || sub.partner2_nama || 'Mitra'}`, nama: sub.mitra2_signed_at ? sub.mitra2_signer || '' : '', ttd: sub.mitra2_signed_at ? storage.readBuffer(sub.mitra2_signature) : null, stempel: sub.mitra2_signed_at ? storage.readBuffer(sub.mitra2_stamp) : null });
+    if (butuhRektor) slots.push({ signed: Boolean(sub.rektor_signed_at), jabatan: 'Rektor Universitas Andalas', nama: sub.rektor_signed_at ? sub.rektor_signer || '' : '', ttd: sub.rektor_signed_at ? storage.readBuffer(sub.rektor_signature) : null, stempel: sub.rektor_signed_at ? storage.readBuffer(sub.rektor_stamp) : null });
+  }
+  if (!slots.length) slots.push({ signed: true, jabatan: 'Universitas Andalas', nama: '', ttd: null });
+  return slots;
+}
+
+/**
  * @param c   baris sertifikat (dengan workshop_nama, sumber, partner_nama, tanggal_mulai/selesai)
  * @param sub baris pengajuan TTE (mitra/rektor signature + nama penandatangan) atau null
  * @returns Promise<Buffer>
@@ -71,11 +90,7 @@ async function buildDefaultPdf(c, sub) {
   if (c.info_tambahan) doc.fontSize(10).text(c.info_tambahan, 100, 382, { align: 'center', width: W - 200 });
 
   // Tanda tangan
-  const slots = [];
-  if (sub?.mitra_signed_at) slots.push({ jabatan: `Pimpinan ${c.partner_nama || 'Mitra'}`, nama: sub.mitra_signer || '', ttd: storage.readBuffer(sub.mitra_signature), stempel: storage.readBuffer(sub.mitra_stamp) });
-  if (sub?.mitra2_signed_at) slots.push({ jabatan: `Pimpinan ${c.partner2_nama || sub.partner2_nama || 'Mitra'}`, nama: sub.mitra2_signer || '', ttd: storage.readBuffer(sub.mitra2_signature), stempel: storage.readBuffer(sub.mitra2_stamp) });
-  if (sub?.rektor_signed_at) slots.push({ jabatan: 'Rektor Universitas Andalas', nama: sub.rektor_signer || '', ttd: storage.readBuffer(sub.rektor_signature), stempel: storage.readBuffer(sub.rektor_stamp) });
-  if (!slots.length) slots.push({ jabatan: 'Universitas Andalas', nama: '', ttd: null });
+  const slots = slotTandaTangan(c, sub);
   const slotW = 200; const gap = 60;
   const totalW = slots.length * slotW + (slots.length - 1) * gap;
   let x = (W - totalW) / 2;
@@ -87,7 +102,7 @@ async function buildDefaultPdf(c, sub) {
     if (s.ttd) { try { doc.image(s.ttd, x + 50, yTtd + 16, { fit: [100, 46], align: 'center' }); } catch { /* gambar tidak valid */ } }
     doc.moveTo(x + 20, yTtd + 68).lineTo(x + slotW - 20, yTtd + 68).lineWidth(0.6).stroke('#8a9a90');
     doc.font('Helvetica-Bold').fontSize(10.5).fillColor('#10291b').text(s.nama || '', x, yTtd + 73, { width: slotW, align: 'center' });
-    doc.font('Helvetica').fontSize(8).fillColor(MUTED).text('Ditandatangani secara elektronik', x, yTtd + 88, { width: slotW, align: 'center' });
+    doc.font('Helvetica').fontSize(8).fillColor(MUTED).text(s.signed ? 'Ditandatangani secara elektronik' : 'Menunggu tanda tangan', x, yTtd + 88, { width: slotW, align: 'center' });
     x += slotW + gap;
   }
 
@@ -201,11 +216,7 @@ async function buildFromTemplate(tplBuf, c, sub, layout = null) {
 
   // ── Tanda tangan elektronik (+ stempel): blok berpusat di (x, y)
   if (L.ttd.show) {
-    const slots = [];
-    if (sub?.mitra_signed_at) slots.push({ jabatan: `Pimpinan ${c.partner_nama || 'Mitra'}`, nama: sub.mitra_signer || '', ttd: storage.readBuffer(sub.mitra_signature), stempel: storage.readBuffer(sub.mitra_stamp) });
-    if (sub?.mitra2_signed_at) slots.push({ jabatan: `Pimpinan ${c.partner2_nama || sub.partner2_nama || 'Mitra'}`, nama: sub.mitra2_signer || '', ttd: storage.readBuffer(sub.mitra2_signature), stempel: storage.readBuffer(sub.mitra2_stamp) });
-    if (sub?.rektor_signed_at) slots.push({ jabatan: 'Rektor Universitas Andalas', nama: sub.rektor_signer || '', ttd: storage.readBuffer(sub.rektor_signature), stempel: storage.readBuffer(sub.rektor_stamp) });
-    if (!slots.length) slots.push({ jabatan: 'Universitas Andalas', nama: '', ttd: null });
+    const slots = slotTandaTangan(c, sub);
     const k = L.ttd.size / 10; // skala blok mengikuti ukuran huruf
     const slotW = 190 * u * k; const gap = 50 * u * k; const blockH = 100 * u * k;
     const totalW = slots.length * slotW + (slots.length - 1) * gap;
@@ -228,7 +239,7 @@ async function buildFromTemplate(tplBuf, c, sub, layout = null) {
       const n = safeText(bold, s.nama);
       const ns = 10.5 * u * k;
       if (n) page.drawText(n, { x: x + (slotW - bold.widthOfTextAtSize(n, ns)) / 2, y: lineY - 4 * u * k - ns, size: ns, font: bold, color: hex('#10291b') });
-      const e = 'Ditandatangani secara elektronik';
+      const e = s.signed ? 'Ditandatangani secara elektronik' : 'Menunggu tanda tangan';
       const es = 7.5 * u * k;
       page.drawText(e, { x: x + (slotW - regular.widthOfTextAtSize(e, es)) / 2, y: lineY - 20 * u * k - es, size: es, font: regular, color: hex(MUTED) });
       x += slotW + gap;
@@ -262,5 +273,5 @@ async function buildCertificatePdf(c, sub, templateBuffer = null, layout = null)
   return buildDefaultPdf(c, sub);
 }
 
-module.exports = { buildCertificatePdf, buildFromTemplate, buildDefaultPdf, fileKind, authenticityCode, verifyUrl };
+module.exports = { buildCertificatePdf, buildFromTemplate, buildDefaultPdf, fileKind, authenticityCode, verifyUrl, slotTandaTangan };
 

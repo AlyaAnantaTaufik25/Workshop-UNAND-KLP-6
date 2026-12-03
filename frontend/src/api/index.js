@@ -44,6 +44,8 @@ export const attendanceApi = {
   checkIn: data => client.post('/attendance/check-in', data),
   upload: data => client.post('/attendance/upload', data),
   generateQr: (workshopId, minutes) => client.post('/attendance/generate-qr', { workshopId, minutes }),
+  /** Kode QR dinamis yang sedang berlaku (berganti setiap 30 detik) */
+  currentQr: workshopId => client.get(`/attendance/qr/${workshopId}`),
   verify: (id, status, reason) => client.patch(`/attendance/${id}/verify`, { status, reason }),
   manual: data => client.post('/attendance/manual', data),
   byWorkshop: workshopId => client.get(`/attendance/workshop/${workshopId}`),
@@ -51,6 +53,8 @@ export const attendanceApi = {
 
 export const partnersApi = {
   list: () => client.get('/partners'),
+  /** Mitra: daftar instansi lain (nama & jenis) yang bisa diajak berkolaborasi */
+  kolaborasi: () => client.get('/partners', { params: { kolaborasi: 1 } }),
   get: id => client.get(`/partners/${id}`),
   create: data => client.post('/partners', data),
   update: (id, data) => client.put(`/partners/${id}`, data),

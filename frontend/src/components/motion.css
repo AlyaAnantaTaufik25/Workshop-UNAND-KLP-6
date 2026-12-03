@@ -9,6 +9,11 @@
   --motion-slow: 360ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  /* Radius blur efek kaca: makin besar makin berat untuk GPU */
+  --glass-r: 12px;
+}
+@media (max-width: 720px), (pointer: coarse) {
+  :root { --glass-r: 8px; }
 }
 
 /* ── Keyframes ── */
@@ -61,13 +66,18 @@
 .peserta-stat-grid > :nth-child(4) { animation-delay: 150ms; }
 
 /* Baris tabel memudar masuk (juga saat ganti halaman paginasi / filter) */
-.role-humas tbody tr,
-.role-sekretariat tbody tr,
-.role-rektor tbody tr,
-.mitra-shell tbody tr,
-.peserta-shell tbody tr {
+.role-humas tbody tr:nth-child(-n+12),
+.role-sekretariat tbody tr:nth-child(-n+12),
+.role-rektor tbody tr:nth-child(-n+12),
+.mitra-shell tbody tr:nth-child(-n+12),
+.peserta-shell tbody tr:nth-child(-n+12) {
   animation: motion-fade var(--motion-base) var(--ease-out) backwards;
 }
+tbody tr:nth-child(2) { animation-delay: 20ms; }
+tbody tr:nth-child(3) { animation-delay: 40ms; }
+tbody tr:nth-child(4) { animation-delay: 60ms; }
+tbody tr:nth-child(5) { animation-delay: 80ms; }
+tbody tr:nth-child(n+6) { animation-delay: 100ms; }
 
 /* Isi tab berganti dengan lembut */
 [class*="tab-content"],
@@ -175,13 +185,17 @@ button:not(:disabled):active,
 .sidebar-group-btn,
 .sidebar-sub-link {
   transition: background-color var(--motion-base) var(--ease-out),
-              color var(--motion-base) var(--ease-out),
-              padding-left var(--motion-base) var(--ease-out);
+              color var(--motion-base) var(--ease-out);
 }
-.sidebar nav a:not(.is-active):hover,
-.mitra-sidebar nav a:not(.active):not(.is-active):hover,
-.peserta-sidebar nav a:not(.is-active):hover {
-  padding-left: 16px;
+.sidebar nav a > *,
+.mitra-sidebar nav a > *,
+.peserta-sidebar nav a > * {
+  transition: transform var(--motion-base) var(--ease-out);
+}
+.sidebar nav a:not(.is-active):hover > *,
+.mitra-sidebar nav a:not(.active):not(.is-active):hover > *,
+.peserta-sidebar nav a:not(.is-active):hover > * {
+  transform: translateX(3px);
 }
 .sidebar-sub-menu {
   animation: motion-drop var(--motion-base) var(--ease-out) backwards;
@@ -211,6 +225,37 @@ textarea {
 .mitra-notification-dot,
 .top-header-notif-dot {
   animation: motion-pop var(--motion-slow) var(--ease-out) backwards;
+}
+
+/* ── 9. Fokus keyboard: cincin muncul lembut ── */
+:focus-visible {
+  transition: outline-offset var(--motion-fast) var(--ease-out);
+}
+
+/* ── 10. Kartu yang bisa diklik: tekan terasa ── */
+.mitra-card:active,
+.peserta-workshop-card:active,
+.ringkasan-terdekat-item:active {
+  transform: translateY(-1px) scale(0.995);
+  transition-duration: 80ms;
+}
+
+/* ── 11. Layar sentuh: tanpa efek hover yang "nyangkut" setelah ketuk ── */
+@media (hover: none) {
+  .ringkasan-stat-card:hover,
+  .humas-stat-card:hover,
+  .rekap-stat-card:hover,
+  .laporan-summary-card:hover,
+  .mitra-card:hover,
+  .peserta-card:hover,
+  .peserta-workshop-card:hover,
+  .btn-primary:not(:disabled):hover,
+  .humas-tambah-btn:hover,
+  .modal-btn-publish:not(:disabled):hover,
+  .ui-icon-action:not(:disabled):hover {
+    transform: none;
+  }
+  .peserta-workshop-card:hover img { transform: none; }
 }
 
 /* ── Aksesibilitas: hormati pengaturan kurangi gerakan ── */

@@ -1,7 +1,11 @@
+import { useState } from 'react';
 import LinkBelumDiisi from '../../components/LinkBelumDiisi';
+import TambahKegiatanModal from '../humas/components/TambahKegiatanModal';
+import { workshopsApi } from '../../api';
+import { toast } from '../../components/Dialog';
 
 import { useNavigate } from 'react-router-dom';
-import { Search, SearchX, CalendarDays, Clock, CheckCircle2 } from 'lucide-react';
+import { Search, SearchX, CalendarDays, Clock, CheckCircle2, Plus } from 'lucide-react';
 import { usePortalData } from '../../context/PortalData';
 import { usePagination } from '../../components/Pagination';
 import Select from '../../components/Select';
@@ -9,7 +13,8 @@ import useUrlState from '../../hooks/useUrlState';
 import { STATUS_PELAKSANAAN } from './statusPelaksanaan';
 
 export default function KegiatanKerjaSama() {
-  const { mitraKegiatan, currentMitra } = usePortalData();
+  const { mitraKegiatan, currentMitra, reload } = usePortalData();
+  const [showTambah, setShowTambah] = useState(false);
   const navigate = useNavigate();
   const [search, setSearch]             = useUrlState('q');
   const [filterJenis, setFilterJenis]   = useUrlState('jenis');
@@ -45,7 +50,25 @@ export default function KegiatanKerjaSama() {
             Daftar kegiatan kolaborasi {currentMitra?.instansi || currentMitra?.nama || 'instansi Anda'} bersama Universitas Andalas.
           </p>
         </div>
+        <button type="button" className="mitra-btn" onClick={() => setShowTambah(true)}>
+          <Plus size={16} /> Tambah Kegiatan
+        </button>
       </div>
+      {showTambah && (
+        <TambahKegiatanModal
+          mitraBaru
+          instansiSaya={currentMitra?.instansi || ''}
+          onClose={() => setShowTambah(false)}
+          onSave={async payload => {
+            const k = await workshopsApi.create(payload);
+            await reload();
+            toast(k?.status === 'diajukan'
+              ? 'Berhasil! Kegiatan dibuat dan diajukan ke Humas UNAND.'
+              : 'Berhasil! Kegiatan dibuat — mitra kolaborasi sudah diberi notifikasi untuk meninjau.');
+            if (k?.id) navigate(`/mitra/kegiatan-kerja-sama/${k.id}`);
+          }}
+        />
+      )}
 
       {/* ── RINGKASAN STATISTIK (CARDS) ── */}
 
@@ -132,6 +155,7 @@ export default function KegiatanKerjaSama() {
           <option value="">Semua status</option>
           <option value="draft">Draf</option>
           <option value="diajukan">Menunggu Humas</option>
+          <option value="ditolak">Ditolak Humas</option>
           <option value="publik">Akan datang</option>
           <option value="berlangsung">Berlangsung</option>
           <option value="selesai">Selesai</option>

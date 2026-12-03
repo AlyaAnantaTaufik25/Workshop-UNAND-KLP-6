@@ -121,26 +121,26 @@ function workshopDays(start, end, tanggalList = null) {
   return days;
 }
 
-/** Lama jendela unggah bukti kehadiran setelah kegiatan online selesai */
-const BATAS_BUKTI_ONLINE_HARI = 3;
+/**
+ * Batas absensi kegiatan ONLINE: jam selesai kegiatan pada hari sesi presensi (WIB).
+ * Lewat dari jam itu absensi otomatis tertutup (tidak ada lagi unggah bukti susulan).
+ */
+function onlineAttendanceDeadline(row) {
+  const tanggal = attendanceSessionDate(row.tanggal_mulai, row.tanggal_selesai, row.tanggal_list);
+  if (!tanggal) return null;
+  return { tanggal, batas: new Date(`${tanggal}T${hhmm(row.waktu_selesai) || '23:59'}:00+07:00`) };
+}
 
 /**
- * Kegiatan ONLINE yang sudah selesai: peserta langsung dapat mengisi absensi dengan
- * mengunggah bukti kehadiran (diverifikasi Humas / Mitra) hingga BATAS_BUKTI_ONLINE_HARI hari.
- * Selesai = jam selesai di hari terakhir sudah lewat (WIB) atau panitia menandai selesai.
- * Hasil: { dibuka, tanggal (hari presensi yang dicatat), mulai, batas } — waktu dalam ISO.
+ * Status absensi ONLINE untuk peserta: terbuka selama Humas membuka absensi DAN jam selesai
+ * kegiatan (hari ini) belum lewat. Hasil: { dibuka, tanggal, mulai, batas } — waktu dalam ISO.
  */
 function onlineProofWindow(row, now = new Date()) {
   const tutup = { dibuka: false, tanggal: null, mulai: null, batas: null };
-  if (!row || row.mode !== 'online' || ['draft', 'diajukan', 'dibatalkan'].includes(row.status)) return tutup;
-  const days = workshopDays(row.tanggal_mulai, row.tanggal_selesai, row.tanggal_list);
-  const last = days[days.length - 1];
-  if (!last) return tutup;
-  const jam = hhmm(row.waktu_selesai) || '23:59';
-  const akhir = new Date(`${last}T${jam}:00+07:00`);
-  const batas = new Date(akhir.getTime() + BATAS_BUKTI_ONLINE_HARI * 86400000);
-  const selesai = row.status === 'selesai' || now >= akhir;
-  return { dibuka: selesai && now <= batas, tanggal: last, mulai: akhir.toISOString(), batas: batas.toISOString() };
+  if (!row || row.mode !== 'online' || ['draft', 'diajukan', 'ditolak', 'dibatalkan'].includes(row.status)) return tutup;
+  const d = onlineAttendanceDeadline(row);
+  if (!d) return tutup;
+  return { dibuka: row.status_presensi === 'dibuka' && now < d.batas, tanggal: d.tanggal, mulai: null, batas: d.batas.toISOString() };
 }
 
 /**
@@ -159,8 +159,8 @@ function cancelDeadline(row) {
 }
 
 module.exports = {
-  BATAS_BUKTI_ONLINE_HARI,
   onlineProofWindow,
+  onlineAttendanceDeadline,
   BULAN,
   workshopDays,
   toISODate,

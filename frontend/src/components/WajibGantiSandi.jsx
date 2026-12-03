@@ -9,8 +9,8 @@ import { toast } from './Dialog';
 import './wajib-ganti-sandi.css';
 
 /**
- * Ditampilkan setelah Humas mereset kata sandi: pengguna masuk dengan kata sandi bawaan,
- * lalu WAJIB membuat kata sandi baru sebelum memakai portal.
+ * Ditampilkan saat pertama kali masuk dengan akun yang dibuat Humas, atau setelah Humas mereset
+ * kata sandi: pengguna masuk dengan kata sandi bawaan lalu WAJIB membuat kata sandi baru.
  */
 export default function WajibGantiSandi() {
   const { user, refresh, logout } = useAuth();
@@ -47,7 +47,7 @@ export default function WajibGantiSandi() {
             <span>{user?.nama} · {user?.email}</span>
           </div>
         </div>
-        <p className="wgs-info"><KeyRound size={16} aria-hidden="true" /> Kata sandi akun Anda baru saja direset oleh Humas UNAND. Demi keamanan, buat kata sandi baru sebelum melanjutkan.</p>
+        <p className="wgs-info"><KeyRound size={16} aria-hidden="true" /> Akun Anda masih memakai kata sandi bawaan dari Humas UNAND (akun baru atau kata sandi baru direset). Demi keamanan, buat kata sandi baru sebelum melanjutkan.</p>
         <label className="wgs-field">
           <span>Kata sandi saat ini (dari Humas)</span>
           <PasswordInput className="form-input" value={form.oldPassword} onChange={e => set('oldPassword', e.target.value)} autoComplete="current-password" required />

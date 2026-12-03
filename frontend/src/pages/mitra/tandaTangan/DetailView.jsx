@@ -8,11 +8,11 @@ import {
   ShieldCheck,
   Send,
   Users,
-  ChevronDown,
-  ChevronUp,
+  ChevronRight,
 } from 'lucide-react';
 import { certificatesApi } from '../../../api';
 import SubmissionPdfPreview from '../../../components/SubmissionPdfPreview';
+import PenerimaModal from '../../../components/PenerimaModal';
 import '../../../components/feedback.css';
 import { statusConfig } from './shared';
 import '../mitra-static.css';
@@ -173,9 +173,9 @@ export default function DetailView({ handlePratinjauPDF, setSignPinError, setSig
                 <button
                   type="button"
                   className="mitra-btn mitra-btn--secondary mitra-btn--sm"
-                  onClick={() => setShowPenerima(v => !v)}
+                  onClick={() => setShowPenerima(true)}
                 >
-                  {showPenerima ? <><ChevronUp size={14} /> Sembunyikan</> : <><ChevronDown size={14} /> Lihat Daftar</>}
+                  Lihat Semua <ChevronRight size={14} />
                 </button>
               )}
             </div>
@@ -186,7 +186,7 @@ export default function DetailView({ handlePratinjauPDF, setSignPinError, setSig
               <p className="mitra-penerima-empty">Belum ada peserta dengan presensi hadir valid.</p>
             ) : (
               <ul className="mitra-penerima-list">
-                {(showPenerima ? penerima : penerima.slice(0, 3)).map((p, i) => (
+                {penerima.slice(0, 3).map((p, i) => (
                   <li key={p.userId || i} className="mitra-penerima-item">
                     <div>
                       <strong>{p.nama}</strong>
@@ -197,7 +197,7 @@ export default function DetailView({ handlePratinjauPDF, setSignPinError, setSig
                     </span>
                   </li>
                 ))}
-                {!showPenerima && penerima.length > 3 && (
+                {penerima.length > 3 && (
                   <li className="mitra-penerima-more">
                     <button type="button" onClick={() => setShowPenerima(true)}>
                       +{penerima.length - 3} peserta lainnya
@@ -372,6 +372,7 @@ export default function DetailView({ handlePratinjauPDF, setSignPinError, setSig
         </div>
       </div>
 
+      {showPenerima && <PenerimaModal penerima={penerima} onClose={() => setShowPenerima(false)} />}
     </div>
   );
 }

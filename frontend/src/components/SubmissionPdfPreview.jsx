@@ -8,7 +8,9 @@ import { certificatesApi } from '../api';
  * Perubahan template / nomor yang belum disimpan ikut ditampilkan (dimuat ulang setelah jeda singkat).
  * refreshKey: ubah nilainya (mis. setelah tanda tangan) untuk memuat ulang pratinjau.
  */
-export default function SubmissionPdfPreview({ submissionId, templateId, nomor, refreshKey, height = 'min(60vh, 520px)' }) {
+export default function SubmissionPdfPreview({ submissionId, templateId, nomor, refreshKey, height = 'min(60vh, 520px)', fit = false }) {
+  // fit: bingkai mengikuti rasio A4 lanskap & PDF diperkecil utuh (tanpa scroll di dalam bingkai)
+  const ukuran = fit ? { aspectRatio: '297 / 214', height: 'auto' } : { height };
   const [url, setUrl] = useState(null);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
@@ -37,13 +39,13 @@ export default function SubmissionPdfPreview({ submissionId, templateId, nomor, 
   return (
     <div style={{ position: 'relative' }}>
       {error && <p className="fb-alert" role="alert" style={{ margin: 8 }}>{error}</p>}
-      {url && <iframe title="Pratinjau sertifikat" src={`${url}#toolbar=0&navpanes=0&view=FitH`} style={{ width: '100%', height, border: 0, borderRadius: 8, background: '#f1f5f3', display: 'block' }} />}
+      {url && <iframe title="Pratinjau sertifikat" src={`${url}#toolbar=0&navpanes=0&scrollbar=0&view=${fit ? 'Fit' : 'FitH'}`} style={{ width: '100%', ...ukuran, border: 0, borderRadius: 8, background: '#f1f5f3', display: 'block' }} />}
       {busy && (
         <span style={{ position: 'absolute', top: 10, right: 12, display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: 'rgba(255,255,255,.9)', fontSize: 12, color: '#3f4b45' }}>
           <LoaderCircle size={13} className="fb-spin" /> Memperbarui pratinjau…
         </span>
       )}
-      {!url && !error && <div style={{ height, display: 'grid', placeItems: 'center', color: '#55625b', fontSize: 13 }}>Membuat pratinjau…</div>}
+      {!url && !error && <div style={{ ...ukuran, display: 'grid', placeItems: 'center', color: '#55625b', fontSize: 13 }}>Membuat pratinjau…</div>}
     </div>
   );
 }

@@ -9,7 +9,7 @@
   position: fixed; z-index: 1200; max-width: calc(100vw - 24px);
   border-radius: 16px; overflow: hidden;
   background: linear-gradient(135deg, rgba(255, 255, 255, .94), rgba(255, 255, 255, .86));
-  backdrop-filter: blur(22px) saturate(1.8); -webkit-backdrop-filter: blur(22px) saturate(1.8);
+  backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.8); -webkit-backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.8);
   border: 1px solid rgba(255, 255, 255, .85);
   box-shadow: 0 24px 48px -20px rgba(16, 41, 27, .45), 0 2px 8px -2px rgba(16, 41, 27, .12), inset 0 1px 0 rgba(255, 255, 255, .9);
   animation: hs-in .16s ease-out;

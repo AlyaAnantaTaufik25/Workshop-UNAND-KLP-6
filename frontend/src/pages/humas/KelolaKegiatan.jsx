@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { STATUS_KEGIATAN } from './statusKegiatan';
 import LinkBelumDiisi from '../../components/LinkBelumDiisi';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Search, Plus, Eye, Pencil, Trash2, ClipboardCheck, EyeOff, Inbox, Copy } from 'lucide-react';
@@ -10,14 +11,7 @@ import { dialog } from '../../components/Dialog';
 import Select from '../../components/Select';
 import useUrlState from '../../hooks/useUrlState';
 
-const statusConfig = {
-  berlangsung: { label: 'Berlangsung', className: 'humas-badge humas-badge-berlangsung' },
-  publik:      { label: 'Publik',      className: 'humas-badge humas-badge-publik'      },
-  selesai:     { label: 'Selesai',     className: 'humas-badge humas-badge-selesai'     },
-  draft:       { label: 'Draft',       className: 'humas-badge humas-badge-draft'       },
-  diajukan:    { label: 'Menunggu Persetujuan', className: 'humas-badge humas-badge-draft' },
-  dibatalkan:  { label: 'Dibatalkan',  className: 'humas-badge humas-badge-selesai'     },
-};
+const statusConfig = STATUS_KEGIATAN;
 
 export default function KelolaKegiatan() {
   const navigate = useNavigate();
@@ -112,6 +106,7 @@ export default function KelolaKegiatan() {
             <option value="draft">Draft</option>
             <option value="diajukan">Menunggu Persetujuan</option>
             <option value="dibatalkan">Dibatalkan</option>
+            <option value="ditolak">Ditolak</option>
           </Select>
         </div>
 

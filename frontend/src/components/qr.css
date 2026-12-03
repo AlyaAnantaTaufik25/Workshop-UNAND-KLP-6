@@ -101,3 +101,8 @@
 .peserta-code-row input { flex: 1; min-width: 0; }
 .peserta-code-row .peserta-button { white-space: nowrap; }
 .peserta-field-note { font-size: 12px; color: #1a7f45; font-weight: 600; }
+
+/* QR dinamis: indikator pergantian kode */
+.qrp-rotate { position: relative; display: block; overflow: hidden; border-radius: 999px; background: rgba(15, 61, 36, .08); padding: 4px 10px; font-size: 12px; color: #0f3d24; }
+.qrp-rotate-bar { position: absolute; inset: 0 auto 0 0; background: rgba(34, 139, 84, .18); transition: width 1s linear; }
+.qrp-rotate-label { position: relative; }

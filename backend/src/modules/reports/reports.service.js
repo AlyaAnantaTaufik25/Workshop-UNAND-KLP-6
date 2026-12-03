@@ -15,7 +15,7 @@ class ReportsService {
   }
 
   async summary(user) {
-    const workshops = (await workshopsService.list(user)).filter((w) => !['draft', 'diajukan'].includes(w.status));
+    const workshops = (await workshopsService.list(user)).filter((w) => !['draft', 'diajukan', 'ditolak'].includes(w.status));
     const counts = await this.repository.counts(this.partnerOf(user));
     const sum = (k) => workshops.reduce((a, w) => a + (w[k] || 0), 0);
     const totalPendaftar = sum('pendaftar');
@@ -50,7 +50,7 @@ class ReportsService {
     // Dimuat saat dipakai agar tidak terjadi dependensi melingkar antar-modul
     const certificatesService = require('../certificates/certificates.service');
     const role = user.role;
-    const workshops = (await workshopsService.list(user)).filter((w) => !['draft', 'diajukan'].includes(w.status));
+    const workshops = (await workshopsService.list(user)).filter((w) => !['draft', 'diajukan', 'ditolak'].includes(w.status));
     const [summary, submissions] = await Promise.all([
       this.summary(user),
       certificatesService.listSubmissions(user),
@@ -120,7 +120,7 @@ class ReportsService {
 
   /** Baris laporan per kegiatan */
   async workshops(user) {
-    const workshops = (await workshopsService.list(user)).filter((w) => !['draft', 'diajukan'].includes(w.status));
+    const workshops = (await workshopsService.list(user)).filter((w) => !['draft', 'diajukan', 'ditolak'].includes(w.status));
     return workshops.map((w) => ({
       id: w.id,
       kegiatan: w.nama,
@@ -200,7 +200,7 @@ ReportsService.prototype.evaluations = async function evaluations(user) {
        FROM workshops w
        LEFT JOIN partners p ON p.id = w.partner_id
        LEFT JOIN workshop_reviews rv ON rv.workshop_id = w.id
-      WHERE w.status NOT IN ('draft', 'diajukan') ${partner ? 'AND (w.partner_id = ? OR w.partner2_id = ?)' : ''}
+      WHERE w.status NOT IN ('draft', 'diajukan', 'ditolak') ${partner ? 'AND (w.partner_id = ? OR w.partner2_id = ?)' : ''}
       GROUP BY w.id
       ORDER BY w.tanggal_mulai DESC`,
     partner ? [partner, partner] : []
@@ -271,7 +271,7 @@ ReportsService.prototype.trend = async function trend(user) {
             (SELECT COUNT(*) FROM workshop_reviews rv WHERE rv.workshop_id = w.id) AS ulasan,
             (SELECT SUM(rv.rating) FROM workshop_reviews rv WHERE rv.workshop_id = w.id) AS total_rating
        FROM workshops w
-      WHERE w.status NOT IN ('draft', 'diajukan', 'dibatalkan') ${partner ? 'AND (w.partner_id = ? OR w.partner2_id = ?)' : ''}`,
+      WHERE w.status NOT IN ('draft', 'diajukan', 'ditolak', 'dibatalkan') ${partner ? 'AND (w.partner_id = ? OR w.partner2_id = ?)' : ''}`,
     partner ? [partner, partner] : []
   );
   const bucket = (map, key, label, r) => {

@@ -64,3 +64,39 @@
 .ix-72b389a { width: 100% !important; justify-content: center !important; padding: 9px 14px !important; border: 1px solid #cbd5e1 !important; border-radius: 6px !important; background: #ffffff !important; color: #334155 !important; font-weight: 600 !important; font-size: 13px !important; cursor: pointer !important; display: flex !important; align-items: center !important; gap: 6px !important; }
 .ix-ec36eb4 { width: 100% !important; background: var(--green-900) !important; color: white !important; cursor: pointer !important; border: none !important; border-radius: 6px !important; padding: 11px 16px !important; font-weight: 700 !important; font-size: 13.5px !important; display: flex !important; align-items: center !important; justify-content: center !important; gap: 8px !important; box-shadow: 0 3px 10px rgba(20, 83, 45, 0.25) !important; }
 .ix-8ed92f5 { background: #DCFCE7 !important; border: 1px solid #86EFAC !important; border-radius: 6px !important; padding: 12px 14px !important; font-size: 12.5px !important; color: #15803d !important; display: flex !important; align-items: center !important; gap: 8px !important; font-weight: 600 !important; }
+
+/* ═════ Detail pengajuan (rapi): pratinjau utuh + alur di kiri, tindakan & info menempel di kanan ═════ */
+.rk-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.rk-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.rk-preview { overflow: hidden; }
+.rk-preview iframe { border-radius: 0 !important; }
+.rk-preview-note { margin: 0; padding: 10px 16px 12px; font-size: 12.5px; color: #66736c; border-top: 1px solid #eef2ef; }
+.rk-preview-note b { color: #10291b; }
+.rk-process { margin: 0; }
+.rk-steps { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.rk-steps li { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid #e6ece8; border-radius: 12px; background: rgba(255, 255, 255, .6); }
+.rk-steps li.is-done { border-color: #cfe6d7; background: #f3faf5; }
+.rk-steps .process-step-num { margin: 0; }
+.rk-step-text { display: flex; flex-direction: column; gap: 2px; }
+.rk-step-text strong { font-size: 13px; color: #10291b; line-height: 1.3; }
+.rk-step-text small { font-size: 11.5px; color: #4d7a5c; line-height: 1.35; }
+.rk-steps li:not(.is-done) .rk-step-text small { color: #8a6a1f; }
+.rk-side { position: sticky; top: 84px; display: flex; flex-direction: column; gap: 16px; }
+.rk-side .info-card { margin: 0; }
+.rk-muted { margin: 4px 0 14px; font-size: 12.5px; color: #66736c; line-height: 1.5; }
+.rk-btn-primary, .rk-btn-secondary { width: 100%; justify-content: center; display: inline-flex; align-items: center; gap: 8px; }
+.rk-btn-secondary { margin-top: 10px; }
+.rk-done { display: flex; align-items: flex-start; gap: 8px; padding: 12px; border: 1px solid #bbe2c8; border-radius: 10px; background: #effaf2; color: #15803d; font-size: 13px; font-weight: 600; line-height: 1.45; }
+.rk-done svg { flex: none; margin-top: 1px; }
+.rk-dl { margin: 10px 0 0; display: flex; flex-direction: column; }
+.rk-dl > div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px; padding: 9px 0; border-top: 1px solid #eef2ef; }
+.rk-dl > div:first-child { border-top: 0; }
+.rk-dl dt { font-size: 12.5px; color: #66736c; }
+.rk-dl dd { margin: 0; font-size: 13px; font-weight: 600; color: #10291b; text-align: right; overflow-wrap: anywhere; }
+.rk-dl dd.rk-strong { color: #15803d; }
+@media (max-width: 1100px) {
+  .rk-layout { grid-template-columns: 1fr; }
+  .rk-side { position: static; order: -1; }
+}
+.rk-btn-secondary { padding: 10px 14px; border: 1px solid #d5ddd8 !important; border-radius: 10px; background: #fff !important; font-weight: 600; }
+.rk-btn-secondary:hover { border-color: #14532d !important; background: #f4f8f5 !important; }

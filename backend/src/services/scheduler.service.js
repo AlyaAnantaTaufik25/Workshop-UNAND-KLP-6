@@ -22,7 +22,7 @@ async function sendReminders() {
      JOIN workshops w ON w.id = r.workshop_id
      LEFT JOIN locations l ON l.id = w.location_id
      WHERE r.status = 'terdaftar' AND r.reminder_sent_at IS NULL
-       AND w.status NOT IN ('dibatalkan', 'draft', 'diajukan')
+       AND w.status NOT IN ('dibatalkan', 'draft', 'diajukan', 'ditolak')
        AND w.tanggal_mulai = CURDATE() + INTERVAL 1 DAY
      LIMIT 500`
   );
@@ -106,6 +106,8 @@ function start() {
   every(30 * 60 * 1000, 'pengingat link pertemuan', sendMeetingLinkReminders);
   // Tanggal pelaksanaan sudah lewat → kegiatan otomatis berstatus selesai (dicek tiap 10 menit & saat server mulai)
   every(10 * 60 * 1000, 'kegiatan selesai otomatis', () => require('../modules/workshops/workshops.service').autoCompleteFinished());
+  // Kegiatan online: absensi otomatis ditutup tepat pada jam selesai kegiatan
+  every(60 * 1000, 'tutup absensi online', () => require('../modules/workshops/workshops.service').closeExpiredOnlineAttendance());
   // Kegiatan yang sudah selesai → permintaan tanda tangan sertifikat otomatis
   every(10 * 60 * 1000, 'permintaan TTE otomatis', () => require('../modules/certificates/certificates.service').ensureSubmissionsForFinished());
   logger.info('[Scheduler] Aktif: antrean email (1 mnt), pengingat H-1 (10 mnt)');

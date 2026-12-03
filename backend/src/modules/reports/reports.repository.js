@@ -17,7 +17,7 @@ class ReportsRepository {
        FROM workshops w
        JOIN registrations r ON r.workshop_id = w.id AND r.status IN ('terdaftar','selesai')
        LEFT JOIN attendances a ON a.registration_id = r.id
-       WHERE w.status NOT IN ('draft', 'diajukan') ${partnerId ? 'AND (w.partner_id = ? OR w.partner2_id = ?)' : ''}
+       WHERE w.status NOT IN ('draft', 'diajukan', 'ditolak') ${partnerId ? 'AND (w.partner_id = ? OR w.partner2_id = ?)' : ''}
        GROUP BY w.id, a.tanggal
        ORDER BY w.tanggal_mulai DESC, a.tanggal`,
       partnerId ? [partnerId, partnerId] : []

@@ -35,5 +35,5 @@ test('pendaftaran workshop mengirim notifikasi konfirmasi', async () => {
   const res = await api('POST', '/registrations', { session: peserta, body: { workshopId: w.id } });
   assert.equal(res.status, 200, res.body.message);
   const notif = await api('GET', '/notifications', { session: peserta });
-  assert.ok(notif.body.data.some((n) => /Pendaftaran dikonfirmasi|waiting list/i.test(n.judul)));
+  assert.ok(notif.body.data.some((n) => /terdaftar|waiting list/i.test(n.judul)));
 });

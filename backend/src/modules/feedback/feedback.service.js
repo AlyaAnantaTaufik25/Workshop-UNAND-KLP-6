@@ -16,7 +16,7 @@ const todayWIB = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0,
 const round1 = (n) => (n == null ? null : Math.round(Number(n) * 10) / 10);
 
 /** Kegiatan sudah berakhir (status selesai atau tanggal terakhir sudah lewat/hari ini) */
-const sudahBerakhir = (w) => w.status === 'selesai' || (!['dibatalkan', 'draft', 'diajukan'].includes(w.status) && toISODate(w.tanggal_selesai) <= todayWIB());
+const sudahBerakhir = (w) => w.status === 'selesai' || (!['dibatalkan', 'draft', 'diajukan', 'ditolak'].includes(w.status) && toISODate(w.tanggal_selesai) <= todayWIB());
 
 function serializeReview(r) {
   return {

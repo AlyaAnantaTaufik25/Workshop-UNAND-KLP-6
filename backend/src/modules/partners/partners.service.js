@@ -34,7 +34,14 @@ class PartnersService {
     this.repository = partnersRepository;
   }
 
-  async list(user) {
+  async list(user, query = {}) {
+    // Mitra memilih rekan kolaborasi saat membuat kegiatan: hanya nama & jenis instansi lain yang punya
+    // akun aktif (tanpa kontak / data penanggung jawab)
+    if (user.role === 'mitra' && (query.kolaborasi === '1' || query.kolaborasi === 'true')) {
+      const semua = await this.repository.findAll(null);
+      return semua.filter((p) => Number(p.akun_aktif || 0) > 0)
+        .map((p) => ({ id: p.id, nama: p.nama, jenis: p.jenis, jumlahAkunAktif: Number(p.akun_aktif || 0) }));
+    }
     const rows = await this.repository.findAll(user.role === 'mitra' ? user.partnerId || -1 : null);
     return rows.map(serialize);
   }

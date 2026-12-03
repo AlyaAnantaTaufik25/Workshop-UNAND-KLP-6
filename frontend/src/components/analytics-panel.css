@@ -29,8 +29,8 @@
 .an-dots { display: flex; gap: 5px; }
 .an-dots span { width: 6px; height: 6px; border-radius: 999px; background: #d5ddd8; transition: width .3s, background-color .3s; }
 .an-dots span.is-active { width: 18px; background: var(--acc); }
-.an-hint { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border: 1px solid #dfe6e1; border-radius: 999px; background: #f6f9f7; color: #33433a; font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; animation: rh-hint-light 1.8s ease-in-out infinite; }
-.an-hint svg:first-child { animation: rh-hand 1.8s ease-in-out infinite; color: var(--acc); }
+.an-hint { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border: 1px solid #dfe6e1; border-radius: 999px; background: #f6f9f7; color: #33433a; font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; animation: rh-hint-light 1.8s ease-in-out 3; }
+.an-hint svg:first-child { animation: rh-hand 1.8s ease-in-out 3; color: var(--acc); }
 @keyframes rh-hint-light { 0%, 100% { box-shadow: 0 0 0 0 rgba(26, 127, 69, .2); } 50% { box-shadow: 0 0 0 5px rgba(26, 127, 69, 0); } }
 .an-count { font-size: 11.5px; font-weight: 700; color: #7a877f; font-variant-numeric: tabular-nums; }
 
@@ -165,3 +165,10 @@
 .rh-actions button.rh-action { font-family: inherit; cursor: pointer; }
 .rh-actions .rh-action.is-primary { background: #fff; color: var(--rh-ink); border-color: #fff; font-weight: 700; }
 .rh-actions button.rh-action:hover { filter: brightness(.97); }
+
+/* Kolom tren lebih hidup: gradasi aksen, kolom terakhir / disorot penuh */
+.an-panel .rh-col-bar i { background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 70%, white), color-mix(in srgb, var(--acc) 40%, white)); }
+.an-panel .rh-col.is-latest .rh-col-bar i, .an-panel .rh-col.is-hover .rh-col-bar i { background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 85%, white), var(--acc)); }
+.an-panel .rh-col.is-hover { background: rgba(16, 41, 27, .04); }
+.an-panel .rh-col.is-hover .rh-col-value { color: #10291b; }
+.an-panel .rh-bars-track i { background: linear-gradient(90deg, color-mix(in srgb, var(--acc) 65%, white), var(--acc)); }

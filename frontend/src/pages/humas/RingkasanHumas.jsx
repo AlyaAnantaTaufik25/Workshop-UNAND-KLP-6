@@ -1,4 +1,5 @@
 import TrendYearly from '../../components/TrendYearly';
+import { STATUS_KEGIATAN } from './statusKegiatan';
 import { Link } from 'react-router-dom';
 import {
   Briefcase,
@@ -18,13 +19,7 @@ import { ClipboardCheck, FileSignature } from 'lucide-react';
 import { Building2, BarChart3 } from 'lucide-react';
 
 // ─── helpers ────────────────────────────────────────────
-const statusConfig = {
-  berlangsung: { label: 'Berlangsung', className: 'humas-badge humas-badge-berlangsung' },
-  publik:      { label: 'Publik',      className: 'humas-badge humas-badge-publik'      },
-  selesai:     { label: 'Selesai',     className: 'humas-badge humas-badge-selesai'     },
-  draft:       { label: 'Draft',       className: 'humas-badge humas-badge-draft'       },
-  dibatalkan:  { label: 'Dibatalkan',  className: 'humas-badge humas-badge-selesai'     },
-};
+const statusConfig = STATUS_KEGIATAN;
 
 // ─── Main Component ──────────────────────────────────────
 export default function RingkasanHumas() {

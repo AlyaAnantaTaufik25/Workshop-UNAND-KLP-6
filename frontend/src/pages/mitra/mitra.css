@@ -137,7 +137,7 @@
   text-align: left;
   font-size: 13px;
   font-weight: 600;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
   text-decoration: none;
 }
 
@@ -237,7 +237,7 @@
   background: transparent;
   color: var(--mitra-muted);
   cursor: pointer;
-  transition: all 0.15s;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
 }
 
 .mitra-icon-button:hover {
@@ -339,7 +339,7 @@
   border-radius: 0;
   cursor: pointer;
   background: transparent;
-  transition: all 0.15s;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
   text-decoration: none;
   color: inherit;
 }
@@ -446,7 +446,7 @@
   font-weight: 600;
   color: var(--mitra-green);
   cursor: pointer;
-  transition: all 0.15s;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
 }
 
 .mitra-notif-btn:hover {
@@ -765,7 +765,7 @@
   cursor: pointer;
   border: none;
   background: none;
-  transition: all 0.12s;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease, transform 0.12s ease, opacity 0.12s ease;
   white-space: nowrap;
 }
 
@@ -818,7 +818,7 @@
   color: #ffffff;
   font-size: 13px;
   font-weight: 600;
-  transition: all 0.15s;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
   box-shadow: 0 3px 9px rgba(20, 83, 45, 0.15);
   text-decoration: none;
 }
@@ -936,7 +936,7 @@
   font-weight: 600;
   color: var(--mitra-muted);
   cursor: pointer;
-  transition: all 0.15s;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
 }
 
 .mitra-tab-btn:hover {
@@ -1122,7 +1122,7 @@
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
 }
 
 .modal-btn-batal {
@@ -1387,7 +1387,7 @@
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
   box-sizing: border-box;
 }
 
@@ -1535,7 +1535,7 @@
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
 }
 
 .mitra-profil-btn-batal:hover {
@@ -1553,7 +1553,7 @@
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
   box-shadow: 0 2px 6px rgba(20, 83, 45, 0.2);
 }
 
@@ -1655,8 +1655,8 @@
 /* ── Alur Tanda Tangan & Informasi Kegiatan (Halaman Tanda Tangan Mitra) ── */
 .mitra-flow-card {
   background: rgba(255, 255, 255, 0.68);
-  -webkit-backdrop-filter: blur(18px) saturate(1.6);
-  backdrop-filter: blur(18px) saturate(1.6);
+  -webkit-backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.6);
+  backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.6);
   border: 1px solid rgba(255, 255, 255, 0.82);
   border-radius: 18px;
   box-shadow: 0 12px 32px -16px rgba(16, 41, 27, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.9);
@@ -1857,3 +1857,9 @@
 @media (max-width: 560px) {
   .mitra-flow-steps { grid-template-columns: 1fr; }
 }
+
+/* Detail kegiatan: aksi header & kartu presensi */
+.mitra-detail-header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
+.mitra-presensi-card { margin-bottom: 16px; }
+.mitra-presensi-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.mitra-presensi-head > div { min-width: 0; flex: 1 1 260px; }

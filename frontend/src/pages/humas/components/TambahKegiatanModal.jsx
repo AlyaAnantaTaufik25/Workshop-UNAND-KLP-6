@@ -7,6 +7,8 @@ import { locationsApi, partnersApi, readFileAsDataUrl } from '../../../api';
 import Select from '../../../components/Select';
 import useUnsavedChanges from '../../../hooks/useUnsavedChanges';
 import PosterDropzone from '../../../components/PosterDropzone';
+// Gaya form ikut dimuat saat modal dibuka dari portal Mitra
+import '../humas.css';
 
 const jenisOptions = ['Workshop', 'Seminar', 'Kuliah Umum', 'Pelatihan', 'Konferensi'];
 const jenisPelaksanaanOptions = ['Offline', 'Online'];
@@ -49,8 +51,10 @@ const defaultForm = {
 /**
  * Form kegiatan. mitraMode: dipakai mitra penyelenggara untuk melengkapi draf — penyelenggara
  * tidak dapat diubah dan tidak ada tombol publikasi (publikasi lewat persetujuan mitra & Humas).
+ * mitraBaru: mitra membuat kegiatan sendiri (`instansiSaya` = nama instansinya) dan memilih
+ * kolaborasi dengan UNAND (langsung diajukan ke Humas) atau mitra lain (ditinjau mitra tersebut dulu).
  */
-export default function TambahKegiatanModal({ onClose, onSave, editData = null, copyFrom = null, mitraMode = false }) {
+export default function TambahKegiatanModal({ onClose, onSave, editData = null, copyFrom = null, mitraMode = false, mitraBaru = false, instansiSaya = '' }) {
   // Duplikat: isi form dari kegiatan sumber, kosongkan tanggal & jadikan kegiatan baru
   const source = editData || copyFrom;
   const initialForm = source
@@ -82,7 +86,7 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
       }
     : defaultForm;
 
-  const [form, setForm] = useState(initialForm);
+  const [form, setForm] = useState(mitraBaru ? { ...initialForm, penyelenggara: instansiSaya, penyelenggara2: '' } : initialForm);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   // Ada isian yang berubah? → konfirmasi sebelum menutup modal / pindah halaman
@@ -91,7 +95,7 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
   const closeSafely = guard(onClose);
 
   // Opsi penyelenggara & gedung/ruangan dari database
-  const { data: partners } = useApi(() => partnersApi.list(), []);
+  const { data: partners } = useApi(() => (mitraBaru ? partnersApi.kolaborasi() : partnersApi.list()), [mitraBaru]);
   const { data: locations } = useApi(() => locationsApi.list(), []);
   const mitraOptions = partners?.length ? ['UNAND', ...partners.map(p => p.nama)] : fallbackMitraOptions;
   // Mitra kedua (opsional): mitra terdaftar selain mitra pertama
@@ -111,6 +115,8 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
   };
   const adaTanpaAkun = mitraOptions.some(m => tanpaAkun(m));
   const bermitra = form.penyelenggara && form.penyelenggara !== 'UNAND';
+  // Mitra pembuat: pilihan kolaborasi = mitra lain yang punya akun aktif (selain instansinya)
+  const opsiKolaborasi = (partners || []).filter(p => p.nama !== instansiSaya && Number(p.jumlahAkunAktif ?? 1) > 0).map(p => p.nama);
   const ruanganMap = locations?.length
     ? locations.reduce((map, l) => ({ ...map, [l.gedung]: [...(map[l.gedung] || []), l.ruangan] }), {})
     : fallbackRuanganMap;
@@ -194,6 +200,8 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
       if (!bermitra) payload.penyelenggara2 = '';
       // Mitra hanya melengkapi detail: penyelenggara & status diatur lewat alur persetujuan
       if (mitraMode) { delete payload.penyelenggara; delete payload.penyelenggara2; delete payload.status; }
+      // Mitra membuat kegiatan: instansi pembuat ditentukan server; kolaborasi '' = UNAND (Humas)
+      if (mitraBaru) { delete payload.penyelenggara; delete payload.status; payload.penyelenggara2 = form.penyelenggara2 || ''; }
       await onSave?.(payload);
       onClose();
     } catch (err) {
@@ -204,14 +212,14 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
   };
 
   return (
-    <div className="modal-overlay" onClick={closeSafely}>
+    <div className={`modal-overlay${mitraMode || mitraBaru ? ' role-humas' : ''}`} onClick={closeSafely}>
       <div className="modal-box humas-tambah-modal" onClick={e => e.stopPropagation()}>
 
         {/* ── Header ── */}
         <div className="modal-header">
           <div>
             <p className="modal-header-crumb">WORKSHOP UNAND</p>
-            <h2 className="modal-header-title">{mitraMode ? 'Lengkapi Detail Kegiatan' : editData ? 'Edit Kegiatan' : copyFrom ? 'Duplikat Kegiatan' : 'Tambah Kegiatan'}</h2>
+            <h2 className="modal-header-title">{mitraBaru ? 'Buat Kegiatan Baru' : mitraMode ? 'Lengkapi Detail Kegiatan' : editData ? 'Edit Kegiatan' : copyFrom ? 'Duplikat Kegiatan' : 'Tambah Kegiatan'}</h2>
           </div>
           <button className="modal-close-btn" onClick={closeSafely} aria-label="Tutup">
             <X size={16} />
@@ -316,7 +324,21 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
             <div className="modal-grid-2">
               <div className="form-group">
                 <label className="form-label">Penyelenggara / Mitra <span className="req">*</span></label>
-                {mitraMode ? (
+                {mitraBaru ? (
+                  <>
+                    <p className="form-input" style={{ display: 'flex', alignItems: 'center', background: '#f8fafc', color: '#334155' }}>{instansiSaya || 'Instansi Anda'}</p>
+                    <label className="form-label" style={{ marginTop: 12 }}>Kolaborasi dengan <span className="req">*</span></label>
+                    <Select className="form-input form-select" value={form.penyelenggara2} onChange={e => set('penyelenggara2', e.target.value)} aria-label="Kolaborasi dengan">
+                      <option value="">UNAND (Humas UNAND)</option>
+                      {opsiKolaborasi.map(m => <option key={m} value={m}>{m}{jenisMitra(m) ? ` (${jenisMitra(m)})` : ''}</option>)}
+                    </Select>
+                    <span className="form-hint" style={{ display: 'block', marginTop: 6, fontSize: 12, color: '#64748b' }}>
+                      {form.penyelenggara2
+                        ? `${form.penyelenggara2} akan meninjau & dapat mengedit, lalu menekan "Buat Kegiatan" agar diajukan ke Humas. Sertifikat ditandatangani kedua pimpinan mitra.`
+                        : 'Kegiatan langsung diajukan ke Humas UNAND untuk diterima atau ditolak. Sertifikat ditandatangani mitra lalu Rektor.'}
+                    </span>
+                  </>
+                ) : mitraMode ? (
                   <p className="form-input" style={{ display: 'flex', alignItems: 'center', background: '#f8fafc', color: '#334155' }}>
                     {[form.penyelenggara, form.penyelenggara2].filter(Boolean).join(' & ')}
                   </p>
@@ -554,7 +576,11 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
           <button className="modal-btn modal-btn-batal" onClick={closeSafely} disabled={saving}>
             Batal
           </button>
-          {mitraMode ? (
+          {mitraBaru ? (
+            <button className="modal-btn modal-btn-publish" onClick={() => handleSubmit(undefined)} disabled={saving}>
+              {saving ? 'Menyimpan…' : form.penyelenggara2 ? 'Buat & Kirim ke Mitra Kolaborasi' : 'Buat & Ajukan ke Humas'}
+            </button>
+          ) : mitraMode ? (
             <button className="modal-btn modal-btn-publish" onClick={() => handleSubmit(undefined)} disabled={saving}>
               {saving ? 'Menyimpan…' : 'Simpan Perubahan'}
             </button>

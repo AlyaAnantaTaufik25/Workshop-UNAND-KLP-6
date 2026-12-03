@@ -1,7 +1,10 @@
 import { useRef, useState } from 'react';
 import { X, Download, FileSpreadsheet, Upload, CheckCircle2, AlertTriangle, LoaderCircle, Info } from 'lucide-react';
 import { partnersApi, usersApi } from '../../../api';
-import { IMPORT_RULES, downloadUserTemplate, parseUserFile } from '../../../utils/userImport';
+import { downloadUserTemplate, parseUserFile } from '../../../utils/userImport';
+
+// Ketentuan inti (lengkapnya ada di sheet Petunjuk pada template)
+const KETENTUAN = ['Email harus unik', 'Mahasiswa wajib isi NIM', 'Mitra wajib isi instansi terdaftar', 'Maks. 500 baris', 'Sandi awal: password123'];
 import './impor-pengguna.css';
 
 /**
@@ -82,7 +85,7 @@ export default function ImporPenggunaModal({ onClose, onDone }) {
         </div>
 
         <ol className="ip-steps" aria-label="Langkah impor">
-          {[['awal', 'Ketentuan & template'], ['periksa', 'Periksa data'], ['selesai', 'Hasil']].map(([k, label], i) => (
+          {[['awal', 'Unggah'], ['periksa', 'Periksa data'], ['selesai', 'Hasil']].map(([k, label], i) => (
             <li key={k} className={step === k ? 'is-current' : (['awal', 'periksa', 'selesai'].indexOf(step) > i ? 'is-done' : '')}>
               <span>{i + 1}</span>{label}
             </li>
@@ -94,26 +97,36 @@ export default function ImporPenggunaModal({ onClose, onDone }) {
 
           {step === 'awal' && (
             <>
-              <section className="ip-card">
-                <h3><Info size={16} />Ketentuan pengisian</h3>
-                <ol className="ip-rules">
-                  {IMPORT_RULES.map(r => <li key={r}>{r}</li>)}
-                </ol>
-              </section>
+              <div className="ip-flow">
+                <section className="ip-flow-card">
+                  <span className="ip-flow-no">1</span>
+                  <span className="ip-template-icon"><FileSpreadsheet size={22} /></span>
+                  <strong>Unduh template</strong>
+                  <p>Isi data di sheet <b>Data Pengguna</b>. Pilihan peran & instansi sudah tersedia.</p>
+                  <button type="button" className="ui-btn ui-btn--secondary" onClick={unduhTemplate} disabled={!!busy}>
+                    {busy === 'template' ? <LoaderCircle size={15} className="ip-spin" /> : <Download size={15} />}Unduh Template
+                  </button>
+                </section>
+                <label
+                  className={`ip-flow-card ip-drop${drag ? ' is-drag' : ''}`}
+                  onDragOver={e => { e.preventDefault(); setDrag(true); }}
+                  onDragLeave={() => setDrag(false)}
+                  onDrop={e => { e.preventDefault(); setDrag(false); pilihBerkas(e.dataTransfer.files?.[0]); }}
+                >
+                  <span className="ip-flow-no">2</span>
+                  <input ref={inputRef} type="file" accept=".xlsx" hidden onChange={e => pilihBerkas(e.target.files?.[0])} disabled={!!busy} />
+                  <span className="ip-template-icon ip-template-icon--soft">{busy === 'baca' ? <LoaderCircle size={22} className="ip-spin" /> : <Upload size={22} />}</span>
+                  <strong>{busy === 'baca' ? 'Memeriksa berkas…' : 'Unggah berkas'}</strong>
+                  <p>Klik atau seret file .xlsx yang sudah diisi ke sini.</p>
+                </label>
+              </div>
 
-              <section className="ip-card ip-template">
-                <span className="ip-template-icon"><FileSpreadsheet size={22} /></span>
-                <div>
-                  <strong>Template impor pengguna (.xlsx)</strong>
-                  <p>Berisi sheet <b>Data Pengguna</b> (dengan pilihan dropdown), <b>Contoh Pengisian</b>, dan <b>Petunjuk</b> beserta daftar instansi mitra.</p>
-                </div>
-                <button type="button" className="ui-btn ui-btn--secondary" onClick={unduhTemplate} disabled={!!busy}>
-                  {busy === 'template' ? <LoaderCircle size={15} className="ip-spin" /> : <Download size={15} />}Unduh Template
-                </button>
-              </section>
+              <ul className="ip-chips" aria-label="Ketentuan singkat">
+                {KETENTUAN.map(k => <li key={k}><Info size={13} />{k}</li>)}
+              </ul>
 
-              <div className="ip-example">
-                <p className="ip-example-title">Contoh pengisian</p>
+              <details className="ip-example">
+                <summary>Lihat contoh pengisian</summary>
                 <div className="ip-table-wrap">
                   <table className="ip-table">
                     <thead><tr><th>Nama Lengkap *</th><th>Email *</th><th>Peran *</th><th>Jenis Peserta</th><th>NIM</th><th>Instansi Mitra</th></tr></thead>
@@ -124,19 +137,7 @@ export default function ImporPenggunaModal({ onClose, onDone }) {
                     </tbody>
                   </table>
                 </div>
-              </div>
-
-              <label
-                className={`ip-drop${drag ? ' is-drag' : ''}`}
-                onDragOver={e => { e.preventDefault(); setDrag(true); }}
-                onDragLeave={() => setDrag(false)}
-                onDrop={e => { e.preventDefault(); setDrag(false); pilihBerkas(e.dataTransfer.files?.[0]); }}
-              >
-                <input ref={inputRef} type="file" accept=".xlsx" hidden onChange={e => pilihBerkas(e.target.files?.[0])} disabled={!!busy} />
-                {busy === 'baca' ? <LoaderCircle size={26} className="ip-spin" /> : <Upload size={26} />}
-                <strong>{busy === 'baca' ? 'Membaca & memeriksa berkas…' : 'Pilih atau seret berkas Excel yang sudah diisi'}</strong>
-                <span>Format .xlsx dari template, maksimal 500 baris</span>
-              </label>
+              </details>
             </>
           )}
 

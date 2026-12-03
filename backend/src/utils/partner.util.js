@@ -22,6 +22,6 @@ const partnerSql = (alias = 'w') => `(${alias}.partner_id = ? OR ${alias}.partne
 const partnerParams = (partnerId) => [partnerId, partnerId];
 
 /** Status kegiatan yang belum boleh terlihat oleh peserta / publik */
-const STATUS_BELUM_PUBLIK = ['draft', 'diajukan'];
+const STATUS_BELUM_PUBLIK = ['draft', 'diajukan', 'ditolak'];
 
 module.exports = { partnersOf, isPartnerOf, partnerSlot, partnerSql, partnerParams, STATUS_BELUM_PUBLIK };

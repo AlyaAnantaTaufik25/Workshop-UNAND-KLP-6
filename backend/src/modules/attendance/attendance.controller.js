@@ -19,6 +19,8 @@ class AttendanceController {
 
   manual = async (req, res) => successResponse(res, 'Presensi manual tersimpan', await this.service.manual(req.user, req.body));
 
+  currentQr = async (req, res) => successResponse(res, 'Kode presensi aktif', await this.service.currentQr(req.user, req.params.workshopId));
+
   byWorkshop = async (req, res) => successResponse(res, 'Rekap presensi', await this.service.byWorkshop(req.user, req.params.workshopId));
 }
 

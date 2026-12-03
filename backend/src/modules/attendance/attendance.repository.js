@@ -1,4 +1,5 @@
 const { pool } = require('../../config/database');
+const { kodeCocok } = require('../../utils/qrRotasi.util');
 
 /**
  * Data Access Layer untuk modul attendance
@@ -52,11 +53,15 @@ class AttendanceRepository {
     await this.db.query('INSERT INTO attendance_tokens SET ?', [{ workshop_id: workshopId, token, expires_at: expiresAt, created_by: userId }]);
   }
 
+  /** Kode presensi dinamis (berganti tiap 30 detik) cocok dengan salah satu sesi absensi aktif */
   async validToken(workshopId, token) {
-    const [rows] = await this.db.query(
-      'SELECT * FROM attendance_tokens WHERE workshop_id = ? AND token = ? AND expires_at > NOW()',
-      [workshopId, String(token).trim().toUpperCase()]
-    );
+    const [rows] = await this.db.query('SELECT token FROM attendance_tokens WHERE workshop_id = ? AND expires_at > NOW()', [workshopId]);
+    return kodeCocok(workshopId, rows.map((r) => r.token), token);
+  }
+
+  /** Sesi absensi aktif terbaru (benih kode dinamis + kapan berakhir) */
+  async activeSession(workshopId) {
+    const [rows] = await this.db.query('SELECT token, expires_at FROM attendance_tokens WHERE workshop_id = ? AND expires_at > NOW() ORDER BY id DESC LIMIT 1', [workshopId]);
     return rows[0] || null;
   }
 

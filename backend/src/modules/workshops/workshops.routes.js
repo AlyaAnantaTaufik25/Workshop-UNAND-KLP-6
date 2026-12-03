@@ -12,7 +12,8 @@ router.get('/', optionalAuth, asyncHandler(c.list));
 router.get('/:id/calendar.ics', optionalAuth, asyncHandler(c.calendar));
 router.get('/:id', optionalAuth, asyncHandler(c.detail));
 
-router.post('/', authenticate, authorizeRoles('humas'), validate(v.create), asyncHandler(c.create));
+// Humas membuat kegiatan UNAND / bermitra; Mitra membuat kegiatan bersama mitra lain atau bersama UNAND
+router.post('/', authenticate, authorizeRoles('humas', 'mitra'), validate(v.create), asyncHandler(c.create));
 // Mitra penyelenggara ikut mengelola kegiatannya (hak dibatasi di service: lihat guardUpdate)
 router.put('/:id', authenticate, authorizeRoles('humas', 'mitra'), asyncHandler(c.update));
 router.patch('/:id/status', authenticate, authorizeRoles('humas', 'mitra'), asyncHandler(c.updateStatus));

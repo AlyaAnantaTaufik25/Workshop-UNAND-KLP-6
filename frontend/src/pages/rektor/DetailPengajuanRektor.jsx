@@ -1,11 +1,11 @@
 import { useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
-  Eye,
   Check,
   ShieldCheck,
   FileText,
   CheckCircle2,
+  Users,
 } from 'lucide-react';
 import BackButton from '../../components/BackButton';
 import { usePortalData } from '../../context/PortalData';
@@ -15,6 +15,7 @@ import { statusClass, statusLabel } from './detailPengajuan/shared';
 import SignView from './detailPengajuan/SignView';
 import SubmissionPdfPreview from '../../components/SubmissionPdfPreview';
 import PdfPreviewModal from '../../components/PdfPreviewModal';
+import PenerimaModal from '../../components/PenerimaModal';
 import '../../components/feedback.css';
 import './rektor-static.css';
 
@@ -25,6 +26,8 @@ export default function DetailPengajuanRektor() {
 
   const sert = sertifikatData.find(s => String(s.id) === id);
   const [pdfOpen, setPdfOpen] = useState(false);
+  const [penerimaOpen, setPenerimaOpen] = useState(false);
+  const [penerima, setPenerima] = useState(null);
   const contohPeserta = sert?.penerimaContoh && sert.penerimaContoh !== '-' ? sert.penerimaContoh : 'Nama Peserta';
 
   // View mode: 'detail' | 'sign'
@@ -120,6 +123,10 @@ export default function DetailPengajuanRektor() {
 
   // Pratinjau PDF resmi: dibuat server dari template & tata letak yang sama dengan sertifikat terbit
   const handlePratinjauPDF = () => setPdfOpen(true);
+  const bukaPenerima = () => {
+    setPenerimaOpen(true);
+    if (!penerima) certificatesApi.submission(sert.id).then(r => setPenerima(r?.penerima || [])).catch(() => setPenerima([]));
+  };
 
   // =========================================================================
   // VIEW MODE: SIGN (Canvas Tanda Tangan + Tools + PIN 6-Digit)
@@ -172,85 +179,44 @@ export default function DetailPengajuanRektor() {
         </p>
       </div>
 
-      {/* Two Columns Layout */}
-      <div className="detail-layout">
-        {/* LEFT: Certificate Preview */}
-        <div className="detail-preview-panel">
-          <div className="detail-preview-header">
-            <span className="detail-preview-label">Pratinjau Sertifikat</span>
-            <button className="btn-perbesar" type="button" onClick={handlePratinjauPDF}>
-              <Eye size={14} /> Pratinjau PDF
-            </button>
+      {/* Dua kolom: pratinjau + alur (kiri) · tindakan & info dokumen (kanan, menempel saat digulir) */}
+      <div className="detail-layout rk-layout">
+        <div className="rk-main">
+          <div className="detail-preview-panel rk-preview">
+            <div className="detail-preview-header">
+              <span className="detail-preview-label">Pratinjau Sertifikat</span>
+            </div>
+            <SubmissionPdfPreview submissionId={sert.id} refreshKey={waktuTtdRektor} fit />
+            <p className="rk-preview-note">Contoh peserta: <b>{contohPeserta}</b>. Nama setiap peserta terisi otomatis saat diterbitkan.</p>
           </div>
 
-          <SubmissionPdfPreview submissionId={sert.id} refreshKey={waktuTtdRektor} />
+          <div className="process-card rk-process">
+            <p className="process-card-title">Urutan proses · Sumber {sert.sumber}</p>
+            <ol className="rk-steps">
+              {steps.map((step, i) => (
+                <li key={i} className={step.done ? 'is-done' : ''}>
+                  <span className={`process-step-num ${step.done ? 'step-done' : 'step-waiting'}`}>
+                    {step.done ? <Check size={12} /> : i + 1}
+                  </span>
+                  <span className="rk-step-text">
+                    <strong>{step.label}</strong>
+                    <small>{step.statusText ?? (step.done ? 'Selesai' : step.note ?? 'Menunggu')}</small>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
 
-        {/* RIGHT: Document Info + Process + Signature Status Card */}
-        <div className="detail-right-panel">
-          {/* Card Info Dokumen */}
-          <div className="info-card">
-            <p className="info-card-title">Informasi dokumen</p>
-            <div className="info-row">
-              <span className="info-row-label">Template</span>
-              <span className="info-row-value ix-739a043">{sert.template}</span>
-            </div>
-            <div className="info-row">
-              <span className="info-row-label">Dokumen</span>
-              <span className="info-row-value ix-f70c68d">
-                {sert.jumlahSertifikat} sertifikat peserta hadir
-              </span>
-            </div>
-            <div className="info-row">
-              <span className="info-row-label">Penyelenggara</span>
-              <span className="info-row-value">{sert.penyelenggara}</span>
-            </div>
-            <button className="btn-daftar-dok">Daftar Dokumen</button>
-            <div className="info-row">
-              <span className="info-row-label">Sumber</span>
-              <span className="info-row-value">{sert.sumber}</span>
-            </div>
-          </div>
-
-          {/* Card Urutan Proses */}
-          <div className="process-card">
-            <p className="process-card-title">Urutan proses - Sumber {sert.sumber}</p>
-            {steps.map((step, i) => (
-              <div className="process-step" key={i}>
-                <div className={`process-step-num ${step.done ? 'step-done' : 'step-waiting'}`}>
-                  {step.done ? <Check size={12} /> : i + 1}
-                </div>
-                <div className="process-step-info">
-                  <p className="process-step-label">{step.label}</p>
-                  <p className={`process-step-status${step.done ? ' done' : ''}`}>
-                    {step.statusText ?? (step.done ? 'Selesai' : step.note ?? 'Menunggu')}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Action Card Rektor (Identik dengan Mitra) */}
-          <div className="info-card ix-b4c4077">
-            <p className="info-card-title ix-75648e1">Tindakan Pengesahan</p>
-            <p className="ix-32e8260">
-              Periksa isi dokumen sebelum membubuhkan tanda tangan elektronik dan PIN resmi.
-            </p>
-
-            {/* Tombol Pratinjau PDF Resmi */}
-            <button
-              type="button"
-              className="btn-perbesar ix-72b389a"
-              onClick={handlePratinjauPDF}
-            >
-              <FileText size={15} /> Pratinjau PDF Resmi
-            </button>
-
-            {/* Tombol Tanda Tangan jika belum ditandatangani */}
+        <aside className="rk-side">
+          {/* Tindakan paling atas */}
+          <div className="info-card rk-action">
+            <p className="info-card-title">Tindakan Pengesahan</p>
+            <p className="rk-muted">Periksa isi dokumen sebelum membubuhkan tanda tangan elektronik dan PIN resmi.</p>
             {!signed && bisaTtd ? (
               <button
                 type="button"
-                className="btn-upload ix-ec36eb4"
+                className="btn-upload rk-btn-primary"
                 onClick={() => {
                   setSignPin('');
                   setSignPinError('');
@@ -263,16 +229,35 @@ export default function DetailPengajuanRektor() {
                 <ShieldCheck size={16} /> Konfirmasi dan Tanda Tangani
               </button>
             ) : (
-              <div className="ix-8ed92f5">
+              <div className="rk-done">
                 <CheckCircle2 size={18} />
                 <span>{signed
                   ? (sert.statusTandaTangan === 'diterbitkan' ? 'Sudah Anda tandatangani dan telah dikirim ke peserta.' : 'Sudah Anda tandatangani. Menunggu Sekretariat Rektor mengirim ke peserta.')
                   : 'Pengajuan belum diteruskan Sekretariat Rektor untuk ditandatangani.'}</span>
               </div>
             )}
+            <button type="button" className="btn-perbesar rk-btn-secondary" onClick={handlePratinjauPDF}>
+              <FileText size={15} /> Pratinjau PDF Resmi
+            </button>
           </div>
-        </div>
+
+          <div className="info-card rk-info">
+            <p className="info-card-title">Informasi dokumen</p>
+            <dl className="rk-dl">
+              <div><dt>Template</dt><dd>{sert.template}</dd></div>
+              <div><dt>Penyelenggara</dt><dd>{sert.penyelenggara}</dd></div>
+              <div><dt>Sumber</dt><dd>{sert.sumber}</dd></div>
+              <div><dt>Dokumen</dt><dd className="rk-strong">{sert.jumlahSertifikat} sertifikat peserta hadir</dd></div>
+            </dl>
+            <button type="button" className="btn-perbesar rk-btn-secondary" onClick={bukaPenerima}>
+              <Users size={15} /> Lihat Daftar Penerima
+            </button>
+          </div>
+        </aside>
       </div>
+      {penerimaOpen && (penerima
+        ? <PenerimaModal penerima={penerima} onClose={() => setPenerimaOpen(false)} />
+        : <PenerimaModal penerima={[]} judul="Memuat penerima…" onClose={() => setPenerimaOpen(false)} />)}
       {pdfOpen && (
         <PdfPreviewModal
           subtitle={`Contoh peserta: ${contohPeserta} — tampilannya sama dengan sertifikat yang nanti diterbitkan.`}

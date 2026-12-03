@@ -258,7 +258,7 @@ class CertificatesService {
     const existing = await repo.submissionByWorkshop(workshopId);
     if (existing) return existing.id;
     const [[w]] = await repo.db.query('SELECT id, nama, partner_id, partner2_id, status FROM workshops WHERE id = ?', [workshopId]);
-    if (!w || ['draft', 'diajukan', 'dibatalkan'].includes(w.status)) return null;
+    if (!w || ['draft', 'diajukan', 'ditolak', 'dibatalkan'].includes(w.status)) return null;
     const tpl = await this.templateForWorkshop(w);
     const perluMitra = !!w.partner_id;
     const status = perluMitra ? 'menunggu-mitra' : 'draf';
@@ -285,7 +285,7 @@ class CertificatesService {
   async ensureSubmissionsForFinished() {
     const [rows] = await repo.db.query(
       `SELECT w.id FROM workshops w LEFT JOIN certificate_submissions s ON s.workshop_id = w.id
-       WHERE s.id IS NULL AND w.status NOT IN ('draft', 'diajukan', 'dibatalkan')
+       WHERE s.id IS NULL AND w.status NOT IN ('draft', 'diajukan', 'ditolak', 'dibatalkan')
          AND (w.status = 'selesai' OR w.tanggal_selesai < CURDATE())`
     );
     for (const r of rows) await this.ensureSubmission(r.id);
@@ -332,7 +332,7 @@ class CertificatesService {
     const [[w]] = await repo.db.query('SELECT id, nama, partner_id, status FROM workshops WHERE id = ?', [t.workshop_id]);
     if (!w) throw notFound('Kegiatan terkait tidak ditemukan');
     if (w.partner_id) throw unprocessable('Kegiatan bersama mitra ditandatangani Mitra terlebih dahulu dan tidak diajukan dari sini');
-    if (['draft', 'diajukan', 'dibatalkan'].includes(w.status)) throw unprocessable('Kegiatan masih draf atau sudah dibatalkan');
+    if (['draft', 'diajukan', 'ditolak', 'dibatalkan'].includes(w.status)) throw unprocessable('Kegiatan masih draf atau sudah dibatalkan');
     const id = await this.ensureSubmission(w.id, { userId: user.id, otomatis: false });
     const sub = await repo.submission(id);
     if (!['draf', 'ditolak-sekretariat'].includes(sub.status)) throw unprocessable('Template kegiatan ini sudah diajukan ke Sekretariat Rektor');
@@ -599,7 +599,7 @@ class CertificatesService {
         nama_penerima: a.nama, jenis: s.jenis, issued_at: today,
       });
       n += 1;
-      await repo.notify({ user_id: a.user_id, judul: 'Sertifikat Terbit', deskripsi: s.workshop_nama, link: '/peserta/sertifikat' });
+      await repo.notify({ user_id: a.user_id, judul: 'Sertifikat sudah bisa diunduh', deskripsi: `Sertifikat ${s.workshop_nama} telah terbit — unduh dari halaman Sertifikat`, link: '/peserta/sertifikat' });
     }
     if (s.template_id) await repo.updateRow('certificate_templates', s.template_id, { status: 'diterbitkan' });
     await audit({ action: 'certificate.issue', entity: 'certificate_submission', entityId: s.id, description: `${n} sertifikat "${s.workshop_nama}" diterbitkan`, meta: { jumlah: n } });

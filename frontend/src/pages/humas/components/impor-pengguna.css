@@ -66,3 +66,23 @@
 .ip-result th:nth-child(2) { width: 20%; }
 .ip-result th:nth-child(3) { width: 32%; }
 .ip-result .ip-tag { display: flex; white-space: normal; }
+
+/* Langkah 1 ringkas: dua kartu (unduh → unggah), ketentuan singkat, contoh dilipat */
+.ip-flow { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ip-flow-card {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 22px 18px 18px; text-align: center;
+  border: 1px solid #e3ebe6; border-radius: 14px; background: rgba(255, 255, 255, .7); min-width: 0;
+}
+.ip-flow-card strong { font-size: 14.5px; color: #10291b; }
+.ip-flow-card p { margin: 0 0 4px; font-size: 12.5px; line-height: 1.5; color: #5d6a63; }
+.ip-flow-card .ui-btn { margin-top: auto; }
+.ip-flow-no { position: absolute; top: 10px; left: 12px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #eef2ef; color: #14532d; font-size: 11.5px; font-weight: 700; }
+.ip-flow-card.ip-drop { border: 2px dashed #b9d4c3; background: rgba(248, 252, 249, .8); padding: 21px 17px 17px; }
+.ip-template-icon--soft { background: #dcefe3; color: #14532d; }
+.ip-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ip-chips li { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; background: #eef6f1; color: #24523a; font-size: 12px; font-weight: 600; }
+.ip-chips svg { color: #1a7f45; }
+.ip-example summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: #14532d; padding: 2px 0; }
+.ip-example[open] summary { margin-bottom: 8px; }
+@media (max-width: 600px) { .ip-flow { grid-template-columns: 1fr; } }
+.ip-flow-card .ip-template-icon { flex: none; width: 44px; height: 44px; }

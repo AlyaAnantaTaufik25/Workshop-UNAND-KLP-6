@@ -50,7 +50,7 @@ class RegistrationsService {
     // Konfirmasi ke peserta (lonceng + email)
     await notify({ userId: user.id }, finalStatus.status === 'waiting'
       ? { judul: `Masuk waiting list: ${w.nama}`, deskripsi: `Kuota penuh. Anda berada di antrean nomor ${finalStatus.queue_no}; kursi diberikan sesuai urutan.`, link: '/peserta/workshop-saya' }
-      : { judul: `Pendaftaran dikonfirmasi: ${w.nama}`, deskripsi: 'Kursi Anda sudah tercatat. Tambahkan ke kalender dari halaman Workshop Saya agar tidak terlewat.', link: '/peserta/workshop-saya' });
+      : { judul: `Selamat, kamu telah terdaftar di ${w.nama}`, deskripsi: 'Kursi kamu sudah tercatat. Tambahkan ke kalender dari halaman Workshop Saya agar tidak terlewat.', link: '/peserta/workshop-saya' });
 
     return workshopsService.detail(w.id, user);
   }

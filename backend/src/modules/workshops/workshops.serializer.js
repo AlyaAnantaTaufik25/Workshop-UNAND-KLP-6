@@ -112,6 +112,7 @@ function serializeWorkshop(row) {
     ].filter(Boolean),
     diajukanHumasAt: row.diajukan_humas_at ? formatTanggalJam(row.diajukan_humas_at, ' WIB') : null,
     catatanRevisi: row.catatan_revisi || '',
+    ditolakAt: row.ditolak_at ? formatTanggalJam(row.ditolak_at, ' WIB') : null,
 
     // Lokasi
     locationId: row.location_id,
@@ -145,7 +146,7 @@ function serializeWorkshop(row) {
 
     // Status
     status: row.status,
-    statusPublish: ['draft', 'diajukan'].includes(row.status) ? row.status : 'publik',
+    statusPublish: ['draft', 'diajukan', 'ditolak'].includes(row.status) ? row.status : 'publik',
     statusPendaftaran: row.status_pendaftaran,
     statusPresensi: row.status_presensi,
     registrationState: REG_STATE[row.status_pendaftaran] || 'open',

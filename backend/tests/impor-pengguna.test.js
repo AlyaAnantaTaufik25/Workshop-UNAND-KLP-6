@@ -61,3 +61,18 @@ test('impor menyimpan baris valid dengan kata sandi bawaan yang wajib diganti', 
   const [log] = await query("SELECT description FROM audit_logs WHERE action = 'user.import' ORDER BY id DESC LIMIT 1");
   assert.match(log.description, /Impor 3 akun/);
 });
+
+test('akun yang ditambahkan Humas lewat form wajib ganti kata sandi saat pertama masuk', async () => {
+  for (const [email, body] of [
+    ['baru.peserta@example.com', { nama: 'Peserta Baru', role: 'peserta', jenis: 'Umum' }],
+    ['baru.mitra@example.com', { nama: 'Mitra Baru', role: 'mitra', instansi: 'PT Semen Padang' }],
+  ]) {
+    const res = await api('POST', '/users', { session: humas, body: { ...body, email } });
+    assert.equal(res.status, 201, res.body.message);
+    const s = await login(email, 'password123');
+    assert.equal((await api('GET', '/auth/me', { session: s })).body.data.wajibGantiSandi, true, email);
+    const ganti = await api('PUT', '/auth/me/password', { session: s, body: { oldPassword: 'password123', newPassword: 'SandiBaru123' } });
+    assert.equal(ganti.status, 200, ganti.body.message);
+    assert.equal((await api('GET', '/auth/me', { session: s })).body.data.wajibGantiSandi, false);
+  }
+});

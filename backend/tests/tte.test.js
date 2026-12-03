@@ -74,6 +74,9 @@ test('Rektor menandatangani → kembali ke Sekretariat (siap dikirim), belum ter
 });
 
 test('Sekretariat mengirim → sertifikat terbit dengan nomor urut sesuai format', async () => {
+  // Kegiatan yang melibatkan UNAND diterbitkan Sekretariat Rektor, bukan mitra
+  const olehMitra = await api('POST', `/certificates/submissions/${submission.id}/send`, { session: mitra });
+  assert.equal(olehMitra.status, 403, 'mitra tidak boleh menerbitkan sertifikat kegiatan bersama UNAND');
   const res = await api('POST', `/certificates/submissions/${submission.id}/send`, { session: sekretariat });
   assert.equal(res.status, 200, res.body.message);
   const [s] = await query('SELECT status, dikirim_at FROM certificate_submissions WHERE id = ?', [submission.id]);

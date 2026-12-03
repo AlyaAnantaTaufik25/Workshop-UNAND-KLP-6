@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Clock3, FileSignature, Table2, BarChart3, ClipboardList } from 'lucide-react';
 import './dashboard.css';
@@ -165,13 +165,59 @@ function niceMax(v) {
   return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
 }
 
-/** Grafik kolom berkelompok: pendaftar vs hadir per bulan (satu sumbu, satuan orang) */
-export function TrendChart({ data = [], title = 'Tren pendaftar & kehadiran', subtitle = 'Per bulan pelaksanaan kegiatan' }) {
+/** true satu frame setelah tampil → batang "tumbuh" dari garis dasar (animasi masuk) */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useGrow() {
+  const [grown, setGrown] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setGrown(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+  return grown;
+}
+
+const fmt = n => Number(n || 0).toLocaleString('id-ID');
+const persen = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+
+/** Legenda yang juga tombol: klik untuk menyembunyikan / menampilkan seri */
+export function SeriesLegend({ series, hidden, onToggle }) {
+  return (
+    <ul className="dash-legend dash-legend--toggle" aria-label="Legenda (klik untuk menyembunyikan seri)">
+      {series.map(s => (
+        <li key={s.key}>
+          <button type="button" aria-pressed={!hidden.includes(s.key)} className={hidden.includes(s.key) ? 'is-off' : ''}
+            onClick={() => onToggle(s.key)} title={hidden.includes(s.key) ? `Tampilkan ${s.label}` : `Sembunyikan ${s.label}`}>
+            <i style={{ background: s.color }} />{s.label}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const TREND_SERIES = [
+  { key: 'pendaftar', label: 'Pendaftar', color: SERIES.pendaftar },
+  { key: 'hadir', label: 'Hadir', color: SERIES.hadir },
+];
+
+/**
+ * Grafik kolom berkelompok: pendaftar vs hadir per bulan (satu sumbu, satuan orang).
+ * Interaktif: sorot & tooltip per bulan, legenda untuk menyembunyikan seri, garis rata-rata,
+ * dan (bila onSelect diisi) klik kolom untuk memfilter data per bulan.
+ * data: [{ bulan: 'YYYY-MM', label, pendaftar, hadir, kegiatan }]
+ */
+export function TrendChart({ data = [], title = 'Tren pendaftar & kehadiran', subtitle = 'Per bulan pelaksanaan kegiatan', selected = '', onSelect }) {
   const [hover, setHover] = useState(null);
   const [asTable, setAsTable] = useState(false);
-  const max = niceMax(Math.max(0, ...data.map(d => d.pendaftar)));
+  const [hidden, setHidden] = useState([]);
+  const grown = useGrow();
+  const visible = TREND_SERIES.filter(s => !hidden.includes(s.key));
+  const max = niceMax(Math.max(0, ...data.flatMap(d => visible.map(s => d[s.key]))));
   const ticks = [0, 0.25, 0.5, 0.75, 1].map(t => Math.round(max * t));
-  const H = 180;
+  const rata = data.length ? data.reduce((n, d) => n + d.pendaftar, 0) / data.length : 0;
+  const H = 200;
+  const toggle = key => setHidden(h => (h.includes(key) ? h.filter(k => k !== key) : h.length + 1 >= TREND_SERIES.length ? h : [...h, key]));
+  const fokus = hover ?? (selected ? data.findIndex(d => d.bulan === selected) : -1);
 
   return (
     <section className="dash-card dash-chart">
@@ -181,10 +227,7 @@ export function TrendChart({ data = [], title = 'Tren pendaftar & kehadiran', su
           <p>{subtitle}</p>
         </div>
         <div className="dash-chart-tools">
-          <ul className="dash-legend" aria-label="Legenda">
-            <li><i style={{ background: SERIES.pendaftar }} />Pendaftar</li>
-            <li><i style={{ background: SERIES.hadir }} />Hadir</li>
-          </ul>
+          <SeriesLegend series={TREND_SERIES} hidden={hidden} onToggle={toggle} />
           <button type="button" className="dash-toggle" onClick={() => setAsTable(v => !v)} aria-pressed={asTable} title={asTable ? 'Tampilkan grafik' : 'Tampilkan tabel'} aria-label={asTable ? 'Tampilkan grafik' : 'Tampilkan tabel'}>
             {asTable ? <BarChart3 size={15} /> : <Table2 size={15} />}
           </button>
@@ -195,46 +238,122 @@ export function TrendChart({ data = [], title = 'Tren pendaftar & kehadiran', su
         <table className="dash-table">
           <thead><tr><th>Bulan</th><th>Kegiatan</th><th>Pendaftar</th><th>Hadir</th><th>Kehadiran</th></tr></thead>
           <tbody>{data.map(d => (
-            <tr key={d.bulan}><td>{d.label}</td><td>{d.kegiatan}</td><td>{d.pendaftar}</td><td>{d.hadir}</td><td>{d.pendaftar ? Math.round((d.hadir / d.pendaftar) * 100) : 0}%</td></tr>
+            <tr key={d.bulan}><td>{d.label}</td><td>{d.kegiatan}</td><td>{fmt(d.pendaftar)}</td><td>{fmt(d.hadir)}</td><td>{persen(d.hadir, d.pendaftar)}%</td></tr>
           ))}</tbody>
         </table>
       ) : (
-        <div className="dash-cols" style={{ '--plot-h': `${H}px` }}>
-          <div className="dash-yaxis" aria-hidden="true">
-            {[...ticks].reverse().map(t => <span key={t}>{t}</span>)}
-          </div>
-          <div className="dash-plot">
-            {ticks.map(t => <div key={t} className="dash-grid" style={{ bottom: `${(t / max) * 100}%` }} />)}
-            <div className="dash-groups">
-              {data.map((d, i) => (
-                <div
-                  key={d.bulan}
-                  className={`dash-group${hover === i ? ' is-hover' : ''}`}
-                  onMouseEnter={() => setHover(i)}
-                  onMouseLeave={() => setHover(null)}
-                  onFocus={() => setHover(i)}
-                  onBlur={() => setHover(null)}
-                  tabIndex={0}
-                  aria-label={`${d.label}: ${d.pendaftar} pendaftar, ${d.hadir} hadir`}
-                >
-                  <div className="dash-bars">
-                    <span className="dash-bar" style={{ height: `${(d.pendaftar / max) * 100}%`, background: SERIES.pendaftar }} />
-                    <span className="dash-bar" style={{ height: `${(d.hadir / max) * 100}%`, background: SERIES.hadir }} />
-                  </div>
-                  <span className="dash-xlabel">{d.label}</span>
-                  {hover === i && (
-                    <div className="dash-tooltip" role="tooltip">
-                      <strong>{d.label}</strong>
-                      <span><i style={{ background: SERIES.pendaftar }} />Pendaftar <b>{d.pendaftar}</b></span>
-                      <span><i style={{ background: SERIES.hadir }} />Hadir <b>{d.hadir}</b></span>
-                      <span className="dash-tooltip-muted">{d.kegiatan} kegiatan · kehadiran {d.pendaftar ? Math.round((d.hadir / d.pendaftar) * 100) : 0}%</span>
-                    </div>
-                  )}
+        <>
+          <div className="dash-cols" style={{ '--plot-h': `${H}px` }}>
+            <div className="dash-yaxis" aria-hidden="true">
+              {[...ticks].reverse().map(t => <span key={t}>{fmt(t)}</span>)}
+            </div>
+            <div className="dash-plot">
+              {ticks.map(t => <div key={t} className="dash-grid" style={{ bottom: `${(t / max) * 100}%` }} />)}
+              {!hidden.includes('pendaftar') && rata > 0 && (
+                <div className="dash-avg" style={{ bottom: `${(rata / max) * 100}%` }} aria-hidden="true">
+                  <span>Rata-rata {fmt(Math.round(rata))}</span>
                 </div>
-              ))}
+              )}
+              <div className={`dash-groups${fokus >= 0 ? ' has-focus' : ''}`}>
+                {data.map((d, i) => {
+                  const pilih = selected === d.bulan;
+                  const Tag = onSelect ? 'button' : 'div';
+                  return (
+                    <Tag
+                      key={d.bulan}
+                      type={onSelect ? 'button' : undefined}
+                      className={`dash-group${hover === i ? ' is-hover' : ''}${pilih ? ' is-selected' : ''}${fokus === i ? ' is-focus' : ''}${onSelect ? ' is-clickable' : ''}`}
+                      onMouseEnter={() => setHover(i)}
+                      onMouseLeave={() => setHover(null)}
+                      onFocus={() => setHover(i)}
+                      onBlur={() => setHover(null)}
+                      onClick={onSelect ? () => onSelect(pilih ? '' : d.bulan) : undefined}
+                      tabIndex={0}
+                      aria-pressed={onSelect ? pilih : undefined}
+                      aria-label={`${d.label}: ${d.pendaftar} pendaftar, ${d.hadir} hadir${onSelect ? (pilih ? '. Klik untuk menghapus filter bulan' : '. Klik untuk memfilter bulan ini') : ''}`}
+                    >
+                      <div className="dash-bars">
+                        {visible.map(s => (
+                          <span key={s.key} className="dash-bar" style={{ height: grown ? `${(d[s.key] / max) * 100}%` : 0, background: s.color }}>
+                            {(hover === i || pilih) && <em className="dash-bar-value">{fmt(d[s.key])}</em>}
+                          </span>
+                        ))}
+                      </div>
+                      <span className="dash-xlabel">{d.label}</span>
+                      {hover === i && (
+                        <div className={`dash-tooltip dash-tooltip--side${i >= data.length / 2 ? ' is-left' : ''}`} role="tooltip">
+                          <strong>{d.label}</strong>
+                          <span><i style={{ background: SERIES.pendaftar }} />Pendaftar <b>{fmt(d.pendaftar)}</b></span>
+                          <span><i style={{ background: SERIES.hadir }} />Hadir <b>{fmt(d.hadir)}</b></span>
+                          <span className="dash-tooltip-meter" aria-hidden="true"><i style={{ width: `${persen(d.hadir, d.pendaftar)}%` }} /></span>
+                          <span className="dash-tooltip-muted">{d.kegiatan} kegiatan · kehadiran {persen(d.hadir, d.pendaftar)}%</span>
+                          {onSelect && <span className="dash-tooltip-hint">{pilih ? 'Klik untuk menghapus filter' : 'Klik untuk memfilter bulan ini'}</span>}
+                        </div>
+                      )}
+                    </Tag>
+                  );
+                })}
+              </div>
             </div>
           </div>
+          {onSelect && <p className="dash-chart-hint">{selected ? <>Menampilkan <b>{data.find(d => d.bulan === selected)?.label || selected}</b> · <button type="button" className="dash-link-btn" onClick={() => onSelect('')}>Tampilkan semua bulan</button></> : 'Klik kolom bulan untuk memfilter tabel & ringkasan.'}</p>}
+        </>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Komposisi satu keseluruhan (tall segmented bar): tiap bagian satu blok, persentase tercetak
+ * bila muat, legenda dengan angka di bawahnya, tooltip saat disorot.
+ * parts: [{ key, label, value, color, ink? }]  ink = warna teks di atas blok
+ */
+const persenLabel = (a, b) => { const v = persen(a, b); return a > 0 && v === 0 ? '<1%' : `${v}%`; };
+
+export function KomposisiBar({ parts = [], title, subtitle, unit = 'peserta' }) {
+  const [hover, setHover] = useState(null);
+  const grown = useGrow();
+  const total = parts.reduce((n, p) => n + p.value, 0);
+  const isi = parts.filter(p => p.value > 0);
+  return (
+    <section className="dash-card dash-chart kb">
+      <header className="dash-card-head">
+        <div>
+          <h3>{title}</h3>
+          <p>{subtitle || `Dari ${fmt(total)} ${unit}`}</p>
         </div>
+      </header>
+      {total === 0 ? <p className="dash-empty">Belum ada data.</p> : (
+        <>
+          <div className="kb-bar" role="img" aria-label={parts.map(p => `${p.label} ${p.value} (${persen(p.value, total)}%)`).join(', ')}>
+            {isi.map(p => {
+              const pct = (p.value / total) * 100;
+              return (
+                <span key={p.key} className={`kb-seg${hover && hover !== p.key ? ' is-dim' : ''}`}
+                  style={{ flexGrow: grown ? p.value : 0.0001, background: p.color, color: p.ink || '#fff' }}
+                  onMouseEnter={() => setHover(p.key)} onMouseLeave={() => setHover(null)}>
+                  {pct >= 9 && <b>{Math.round(pct)}%</b>}
+                  {hover === p.key && (
+                    <span className="dash-tooltip kb-tip" role="tooltip">
+                      <strong>{p.label}</strong>
+                      <span>{fmt(p.value)} {unit} <b>{persenLabel(p.value, total)}</b></span>
+                    </span>
+                  )}
+                </span>
+              );
+            })}
+          </div>
+          <ul className="kb-legend">
+            {parts.map(p => (
+              <li key={p.key} className={hover && hover !== p.key ? 'is-dim' : ''} onMouseEnter={() => p.value && setHover(p.key)} onMouseLeave={() => setHover(null)}>
+                <i style={{ background: p.color }} />
+                <span>{p.label}</span>
+                <b>{fmt(p.value)}</b>
+                <small>{persenLabel(p.value, total)}</small>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   );
