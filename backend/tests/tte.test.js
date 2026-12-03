@@ -45,8 +45,10 @@ test('Mitra menandatangani (+stempel) → Sekretariat; tanda tangan tersimpan di
   assert.ok(log.ip);
 });
 
-test('Rektor belum bisa TTD sebelum diteruskan Sekretariat; mode "sama" wajib berisi nomor', async () => {
+test('Rektor belum bisa TTD sebelum diteruskan Sekretariat; nomor sertifikat wajib diisi', async () => {
   assert.equal((await api('POST', `/certificates/submissions/${submission.id}/sign`, { session: rektor, body: { pin: PIN, signature: SIGNATURE } })).status, 422);
+  const badUrut = await api('POST', `/certificates/submissions/${submission.id}/forward`, { session: sekretariat, body: { nomorMode: 'urut', nomorFormat: '' } });
+  assert.equal(badUrut.status, 400);
   const bad = await api('POST', `/certificates/submissions/${submission.id}/forward`, { session: sekretariat, body: { nomorMode: 'sama', nomorFormat: '' } });
   assert.equal(bad.status, 400);
   assert.equal((await api('POST', `/certificates/submissions/${submission.id}/forward`, { session: mitra, body: {} })).status, 403);

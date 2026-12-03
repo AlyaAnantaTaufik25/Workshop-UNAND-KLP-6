@@ -93,11 +93,17 @@ export default function DetailKegiatan() {
   const status = sert.statusTandaTangan;
   const bolehEditNomor = status === 'menunggu-mitra' || status === 'menunggu-sekretariat';
   const nomorBerubah = !samaNomor(nomor, nomorDari(sert));
+  const nomorTerisi = Boolean(String(nomor.nomorFormat || '').trim());
   const steps = getSteps(sert);
 
   const validNomor = () => {
-    if (nomor.nomorMode === 'sama' && !String(nomor.nomorFormat).trim()) {
-      toast('Isi nomor sertifikat yang dipakai bersama semua peserta.', { tone: 'error' });
+    if (!String(nomor.nomorFormat || '').trim()) {
+      toast(
+        nomor.nomorMode === 'sama'
+          ? 'Isi nomor sertifikat yang dipakai bersama semua peserta.'
+          : 'Isi format nomor sertifikat terlebih dahulu sebelum melanjutkan ke Rektor.',
+        { tone: 'error' },
+      );
       return false;
     }
     return true;
@@ -210,7 +216,13 @@ export default function DetailKegiatan() {
               )}
               {status === 'menunggu-sekretariat' && (
                 <>
-                  <button type="button" className="btn-terbitkan" disabled={saving} onClick={teruskan}>
+                  <button
+                    type="button"
+                    className="btn-terbitkan"
+                    disabled={saving || !nomorTerisi}
+                    title={!nomorTerisi ? 'Isi nomor sertifikat terlebih dahulu sebelum diteruskan ke Rektor' : undefined}
+                    onClick={teruskan}
+                  >
                     <Forward size={15} /> {bisaTolak ? 'Terima & Teruskan ke Rektor' : 'Teruskan ke Rektor'}
                   </button>
                   {bisaTolak && (
@@ -219,9 +231,11 @@ export default function DetailKegiatan() {
                     </button>
                   )}
                   <p className="btn-terbitkan-note">
-                    {bisaTolak
-                      ? 'Periksa template & nomor sertifikat dari Humas. Terima untuk diteruskan ke Rektor, atau tolak dengan catatan agar Humas memperbaiki.'
-                      : 'Periksa template & nomor sertifikat, lalu teruskan ke Rektor untuk ditandatangani.'}
+                    {!nomorTerisi
+                      ? 'Wajib mengisi nomor sertifikat di panel "Nomor Sertifikat" terlebih dahulu sebelum dapat diteruskan ke Rektor.'
+                      : bisaTolak
+                        ? 'Periksa template & nomor sertifikat dari Humas. Terima untuk diteruskan ke Rektor, atau tolak dengan catatan agar Humas memperbaiki.'
+                        : 'Periksa template & nomor sertifikat, lalu teruskan ke Rektor untuk ditandatangani.'}
                   </p>
                 </>
               )}
@@ -309,7 +323,7 @@ export default function DetailKegiatan() {
           {/* Nomor sertifikat: diisi Sekretariat sebelum diteruskan ke Rektor */}
           <div className="info-card sk-nomor-card">
             <p className="info-card-title">Nomor Sertifikat</p>
-            <NomorSertifikatFields bare value={nomor} onChange={setNomor} disabled={saving || !bolehEditNomor} jumlahPeserta={sert.jumlahSertifikat} />
+            <NomorSertifikatFields bare required={bolehEditNomor} value={nomor} onChange={setNomor} disabled={saving || !bolehEditNomor} jumlahPeserta={sert.jumlahSertifikat} />
             {bolehEditNomor && nomorBerubah && (
               <button type="button" className="ui-btn ui-btn--secondary" disabled={saving} onClick={simpanNomor}>
                 <Save size={15} /> Simpan Nomor

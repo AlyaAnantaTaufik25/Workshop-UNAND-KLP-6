@@ -92,7 +92,10 @@ test('Humas mengajukan ulang → Sekretariat menerima → Rektor menandatangani'
   assert.equal(ulang.status, 200, ulang.body.message);
   assert.equal((await statusPengajuan()).status, 'menunggu-sekretariat');
 
-  const terima = await api('POST', `/certificates/submissions/${submissionId}/forward`, { session: sekretariat, body: {} });
+  const tanpaNomor = await api('POST', `/certificates/submissions/${submissionId}/forward`, { session: sekretariat, body: {} });
+  assert.equal(tanpaNomor.status, 400, 'tidak bisa diteruskan tanpa mengisi nomor sertifikat');
+
+  const terima = await api('POST', `/certificates/submissions/${submissionId}/forward`, { session: sekretariat, body: { nomorMode: 'urut', nomorFormat: '{n}/UN16/TEST/2026', nomorAwal: 1 } });
   assert.equal(terima.status, 200, terima.body.message);
   assert.equal((await statusPengajuan()).status, 'menunggu-rektor');
 

@@ -528,7 +528,9 @@ class CertificatesService {
 
   /** Sekretariat Rektor meneruskan pengajuan ke Rektor (setelah memeriksa & mengisi nomor sertifikat) */
   async forwardSubmission(id, body, user) {
-    if (body?.nomorMode === 'sama' && !String(body.nomorFormat || '').trim()) throw badRequest('Isi nomor sertifikat (satu nomor untuk semua peserta) sebelum meneruskan');
+    if (body?.nomorFormat !== undefined && !String(body.nomorFormat || '').trim()) {
+      throw badRequest('Isi nomor sertifikat terlebih dahulu sebelum meneruskan ke Rektor');
+    }
     if (body && Object.keys(body).length) await this.verifySubmission(id, body, user);
     const s = await this.getSubmissionRow(id, user);
     if (s.status !== 'menunggu-sekretariat') {
@@ -538,7 +540,9 @@ class CertificatesService {
         'ditolak-sekretariat': 'Pengajuan ditolak dan menunggu perbaikan Humas',
       }[s.status] || 'Pengajuan ini sudah diteruskan');
     }
-    if (s.nomor_mode === 'sama' && !s.nomor_format) throw badRequest('Isi nomor sertifikat (satu nomor untuk semua peserta) sebelum meneruskan');
+    if (!String(s.nomor_format || '').trim()) {
+      throw badRequest('Isi nomor sertifikat terlebih dahulu sebelum meneruskan ke Rektor');
+    }
     const next = s.perlu_rektor ? 'menunggu-rektor' : 'siap-dikirim';
     await repo.updateRow('certificate_submissions', s.id, { status: next, diteruskan_at: new Date(), diteruskan_by: user.id, verified_at: s.verified_at || new Date(), verified_by: s.verified_by || user.id });
     if (next === 'menunggu-rektor') await repo.notify({ role_code: 'rektor', judul: 'Sertifikat Menunggu Tanda Tangan', deskripsi: s.workshop_nama, link: `/rektor/pengajuan/${s.id}` });
