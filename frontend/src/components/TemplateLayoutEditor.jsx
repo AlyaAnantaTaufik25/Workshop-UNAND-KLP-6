@@ -17,9 +17,6 @@ const SANS = 'Helvetica, Arial, sans-serif';
 const LAYOUT_FIELDS = [
   { key: 'nama', label: 'Nama peserta', min: 12, max: 60, kind: 'text', font: SERIF, weight: 700, required: true, sample: () => '{{Nama Peserta}}' },
   { key: 'nomor', label: 'Nomor sertifikat', min: 6, max: 24, kind: 'text', sample: d => `Nomor: ${d.nomor}` },
-  { key: 'keterangan', label: 'Keterangan peserta', min: 7, max: 24, kind: 'text', optional: true, sample: () => 'atas partisipasinya sebagai peserta workshop' },
-  { key: 'kegiatan', label: 'Nama kegiatan', min: 8, max: 36, kind: 'text', weight: 700, optional: true, sample: d => d.kegiatan },
-  { key: 'tanggal', label: 'Tanggal pelaksanaan', min: 6, max: 24, kind: 'text', optional: true, sample: () => 'Dilaksanakan 2 Desember 2026 - Padang, 2 Desember 2026' },
   { key: 'ttd', label: 'Tanda tangan & stempel', min: 7, max: 16, kind: 'ttd' },
   { key: 'qr', label: 'QR verifikasi', min: 36, max: 120, kind: 'qr' },
   { key: 'kode', label: 'Kode keaslian', min: 5, max: 12, kind: 'text', sample: () => 'Kode keaslian: 7D5838F313D7' },
@@ -28,9 +25,6 @@ const LAYOUT_FIELDS = [
 const DEFAULT_LAYOUT = {
   nomor: { show: true, x: 50, y: 29, size: 10.5 },
   nama: { show: true, x: 50, y: 40, size: 30 },
-  keterangan: { show: true, x: 50, y: 50, size: 12 },
-  kegiatan: { show: true, x: 50, y: 54.5, size: 16 },
-  tanggal: { show: true, x: 50, y: 59.5, size: 10.5 },
   ttd: { show: true, x: 50, y: 75, size: 10 },
   qr: { show: true, x: 90, y: 86, size: 62 },
   kode: { show: true, x: 22, y: 92, size: 7 },
@@ -337,7 +331,7 @@ export default function TemplateLayoutEditor({ source, value, onChange, sample =
         </div>
         <button type="button" className="tle-reset" onClick={rapikan} disabled={disabled || !ink}><Wand2 size={14} />Atur ulang otomatis</button>
         <button type="button" className="tle-reset tle-reset--plain" onClick={() => { onChange(mergeLayout(null)); setNotice(''); }} disabled={disabled}><RotateCcw size={14} />Kembalikan posisi bawaan</button>
-        <p className="tle-note">Isian yang sudah tercetak di desain Anda (mis. kalimat keterangan, nama kegiatan, atau tanggal) sebaiknya disembunyikan agar tidak tercetak dua kali.</p>
+        <p className="tle-note">Template berlaku sama untuk semua peserta: tulis kalimat keterangan, nama kegiatan, dan tanggal langsung di desain Anda. Sistem hanya mengisi data yang berbeda per peserta — nama, nomor, tanda tangan, serta QR &amp; kode keaslian.</p>
       </aside>
     </div>
   );

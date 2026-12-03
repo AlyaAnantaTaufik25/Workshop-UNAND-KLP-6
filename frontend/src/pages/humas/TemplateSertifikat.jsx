@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Search, Plus, Eye, Pencil, Trash2, Inbox, Send } from 'lucide-react';
+import { Search, Plus, Eye, Pencil, Trash2, Inbox, Send, Handshake } from 'lucide-react';
 import useApi from '../../hooks/useApi';
 import { certificatesApi, workshopsApi } from '../../api';
 import { PageLoader, ErrorNotice } from '../../components/RequireRole';
@@ -25,6 +25,11 @@ const BISA_DIAJUKAN = ['draf', 'ditolak-sekretariat'];
 /** Template boleh diajukan: kegiatan UNAND saja, sudah dipilih, dan belum/ditolak diajukan */
 const bisaAjukan = t => Boolean(t.workshopId) && !t.kegiatanMitra
   && (!t.pengajuan || BISA_DIAJUKAN.includes(t.pengajuan.status));
+
+/** Template kegiatan bermitra: dikirim ke mitra terkait (tanda tangan pimpinan mitra), sekali sebelum ditandatangani */
+const bisaKirimMitra = t => Boolean(t.workshopId) && t.kegiatanMitra && !t.sudahDitandatangani
+  && (!t.pengajuan || t.pengajuan.status === 'menunggu-mitra')
+  && !(t.dikirimMitraAt && t.pengajuan?.templateIni);
 
 const statusConfig = {
   'dapat-dipakai': { label: 'Dapat dipakai',  className: 'humas-badge humas-badge-publik' },
@@ -90,6 +95,16 @@ export default function TemplateSertifikat() {
     if (await run(() => certificatesApi.ajukanTemplate(t.id))) toast('Template diajukan ke Sekretariat Rektor.');
   };
 
+  const handleKirimMitra = async (t) => {
+    const ok = await dialog.confirm({
+      title: 'Kirim template ke mitra terkait?',
+      message: `Template "${t.nama}" dipakai untuk sertifikat kegiatan "${t.kegiatanTerkait}". Permintaan tanda tangan akan masuk ke akun mitra penyelenggara kegiatan tersebut. Setelah ditandatangani, template tidak dapat diubah.`,
+      confirmText: 'Kirim ke Mitra',
+    });
+    if (!ok) return;
+    if (await run(() => certificatesApi.kirimTemplateKeMitra(t.id))) toast('Template dikirim. Permintaan tanda tangan masuk ke akun mitra terkait.');
+  };
+
   const handleHapus = async (id) => {
     if (await dialog.confirm({ title: 'Hapus template?', message: 'Template sertifikat ini akan dihapus permanen.', confirmText: 'Hapus Template', tone: 'danger' })) await run(() => certificatesApi.deleteTemplate(id));
   };
@@ -117,7 +132,7 @@ export default function TemplateSertifikat() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
           <div>
             <h2 className="humas-section-title">Template Sertifikat</h2>
-            <p className="humas-section-sub">Kelola template sertifikat sumber UNAND. Untuk kegiatan UNAND saja, pilih kegiatan terkait lalu ajukan ke Sekretariat Rektor untuk ditandatangani Rektor.</p>
+            <p className="humas-section-sub">Kelola template sertifikat sumber UNAND. Kegiatan UNAND saja: ajukan ke Sekretariat Rektor untuk ditandatangani Rektor. Kegiatan bermitra: kirim ke mitra terkait untuk ditandatangani pimpinan mitra.</p>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 10 }}>
             <button className="humas-tambah-btn" onClick={() => setFormTarget({})}>
@@ -194,7 +209,20 @@ export default function TemplateSertifikat() {
                       <td>
                         {(() => {
                           if (!t.workshopId) return <span style={{ fontSize: 12, color: '#64748b' }}>Pilih kegiatan dulu</span>;
-                          if (t.kegiatanMitra) return <span style={{ fontSize: 12, color: '#64748b' }}>Alur TTD Mitra</span>;
+                          if (t.kegiatanMitra) {
+                            const p = t.pengajuan;
+                            // Alur tanda tangan kegiatan ini sudah berjalan (mis. dengan template mitra) → tampilkan statusnya
+                            if (p && p.status !== 'menunggu-mitra' && !t.dikirimMitraAt) {
+                              return <span className="humas-badge humas-badge-selesai">● {p.templateIni ? p.statusLabel : 'Memakai template lain'}</span>;
+                            }
+                            if (!t.dikirimMitraAt || !p?.templateIni) return <span className={pengajuanConfig.draf.className}>● Belum dikirim ke mitra</span>;
+                            return (
+                              <>
+                                <span className={p.status === 'menunggu-mitra' ? 'humas-badge humas-badge-berlangsung' : 'humas-badge humas-badge-publik'}>● {p.status === 'menunggu-mitra' ? 'Menunggu TTD Mitra' : p.statusLabel}</span>
+                                <div className="ui-cell-muted" style={{ fontSize: 11.5, marginTop: 3 }}>Dikirim {t.dikirimMitraAt}</div>
+                              </>
+                            );
+                          }
                           const p = t.pengajuan;
                           if (!p || p.status === 'draf') return <span className={pengajuanConfig.draf.className}>● {pengajuanConfig.draf.label}</span>;
                           // Pengajuan kegiatan ini memakai template lain
@@ -212,6 +240,9 @@ export default function TemplateSertifikat() {
                       </td>
                       <td>
                         <div className="ui-row-actions">
+                          {bisaKirimMitra(t) && (
+                            <IconAction icon={Handshake} label="Kirim ke mitra terkait" onClick={() => handleKirimMitra(t)} />
+                          )}
                           {bisaAjukan(t) && (
                             <IconAction
                               icon={Send}

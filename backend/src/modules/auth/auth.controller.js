@@ -17,6 +17,11 @@ class AuthController {
     return successResponse(res, 'Login berhasil', data);
   };
 
+  requestReactivation = async (req, res) => {
+    const data = await this.service.requestReactivation(req.body || {});
+    return successResponse(res, data.pesan, data);
+  };
+
   register = async (req, res) => {
     const data = await this.service.register(req.body);
     res.cookie(SESSION_COOKIE, data.token, sessionCookieOptions());

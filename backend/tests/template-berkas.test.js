@@ -32,7 +32,7 @@ after(teardown);
 test('template baru menyimpan tata letak isian (dinormalisasi) & berkasnya', async () => {
   const res = await api('POST', '/certificates/templates', { session: humas, body: {
     nama: 'Template Berkas Uji', penerbit: 'UNAND', berkas: berkasPdf, berkasNama: 'uji.pdf',
-    tataLetak: { nama: { show: true, x: 50, y: 42, size: 999 }, kegiatan: { show: false }, qr: { x: -20 } },
+    tataLetak: { nama: { show: true, x: 50, y: 42, size: 999 }, kode: { show: false }, kegiatan: { show: true }, qr: { x: -20 } },
   } });
   assert.equal(res.status, 201, res.body.message);
   tplId = res.body.data.id;
@@ -40,9 +40,13 @@ test('template baru menyimpan tata letak isian (dinormalisasi) & berkasnya', asy
   const t = list.body.data.find((x) => x.id === tplId);
   assert.equal(t.tataLetak.nama.y, 42);
   assert.equal(t.tataLetak.nama.size, 60, 'ukuran dibatasi maksimum');
-  assert.equal(t.tataLetak.kegiatan.show, false);
+  assert.equal(t.tataLetak.kode.show, false);
   assert.equal(t.tataLetak.qr.x, 0, 'posisi dibatasi 0–100');
-  assert.equal(t.tataLetak.tanggal.show, true, 'isian lain memakai bawaan');
+  assert.equal(t.tataLetak.ttd.show, true, 'isian lain memakai bawaan');
+  // Isian yang sama untuk semua peserta (keterangan, kegiatan, tanggal) ditulis di desain, bukan diisi sistem
+  assert.equal(t.tataLetak.kegiatan, undefined);
+  assert.equal(t.tataLetak.tanggal, undefined);
+  assert.equal(t.tataLetak.keterangan, undefined);
 });
 
 test('pratinjau template & draf memakai berkas yang diunggah, ukuran halaman ikut template', async () => {

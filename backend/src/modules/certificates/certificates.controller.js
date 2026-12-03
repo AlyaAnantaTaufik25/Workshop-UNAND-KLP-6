@@ -25,6 +25,8 @@ class CertificatesController {
   createSubmission = async (req, res) => successResponse(res, 'Sertifikat berhasil diajukan', await this.service.createSubmission(req.body, req.user), 201);
   verifySubmission = async (req, res) => successResponse(res, 'Draft sertifikat diverifikasi', await this.service.verifySubmission(req.params.id, req.body, req.user));
   forwardSubmission = async (req, res) => successResponse(res, 'Pengajuan diteruskan', await this.service.forwardSubmission(req.params.id, req.body || {}, req.user));
+  kirimTemplateKeMitra = async (req, res) => successResponse(res, 'Template dikirim ke mitra terkait', await this.service.kirimTemplateKeMitra(req.params.id, req.user));
+
   ajukanTemplate = async (req, res) => successResponse(res, 'Template diajukan ke Sekretariat Rektor', await this.service.ajukanTemplate(req.params.id, req.user));
   tolakSubmission = async (req, res) => successResponse(res, 'Pengajuan ditolak dan dikembalikan ke Humas', await this.service.tolakSubmission(req.params.id, req.body || {}, req.user));
   sendSubmission = async (req, res) => successResponse(res, 'Sertifikat dikirim ke peserta', await this.service.sendSubmission(req.params.id, req.user));

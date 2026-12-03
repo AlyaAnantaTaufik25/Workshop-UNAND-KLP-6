@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import TimeInput from '../../../components/TimeInput';
 import { jamValid } from '../../../utils/formatJam';
-import { X, Calendar, Clock } from 'lucide-react';
+import { X, Clock } from 'lucide-react';
 import useApi from '../../../hooks/useApi';
 import { locationsApi, partnersApi, readFileAsDataUrl } from '../../../api';
 import Select from '../../../components/Select';
+import { dialog } from '../../../components/Dialog';
 import useUnsavedChanges from '../../../hooks/useUnsavedChanges';
 import PosterDropzone from '../../../components/PosterDropzone';
 // Gaya form ikut dimuat saat modal dibuka dari portal Mitra
@@ -154,6 +155,8 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
   };
 
   const durasiHari = hitungDurasiHari();
+  // Pendaftaran ditutup paling lambat saat kegiatan dimulai (tanggal sesi pertama)
+  const tanggalPertama = terpisah ? (form.tanggalList[0] || '') : form.tanggalMulai;
 
   const handleSubmit = async (status) => {
     if (saving) return;
@@ -171,6 +174,9 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
     if (!terpisah && (form.tanggalSelesai || form.tanggalMulai) === form.tanggalMulai && form.waktuSelesai <= form.waktuMulai) { setError('Waktu selesai harus setelah waktu mulai.'); return; }
     if (form.meetingUrl && !/^https?:\/\//i.test(form.meetingUrl.trim())) { setError('Link pertemuan harus diawali https:// (contoh: https://zoom.us/j/123…).'); return; }
     if (form.jenisPelaksanaan !== 'Online' && !form.gedung) { setError('Pilih gedung dan ruangan untuk kegiatan offline.'); return; }
+    if (!form.pembukaan || !form.penutupan) { setError('Isi tanggal pembukaan dan penutupan pendaftaran.'); return; }
+    if (form.penutupan < form.pembukaan) { setError('Penutupan pendaftaran tidak boleh sebelum pembukaan pendaftaran.'); return; }
+    if (tanggalPertama && form.penutupan > tanggalPertama) { setError(`Penutupan pendaftaran paling lambat ${formatTgl(tanggalPertama)} — pendaftaran harus ditutup sebelum kegiatan dilaksanakan (pada hari H otomatis berakhir pukul ${form.waktuMulai} WIB).`); return; }
     const jadwal = terpisah
       ? { tanggalList: form.tanggalList, tanggalMulai: form.tanggalList[0], tanggalSelesai: form.tanggalList[form.tanggalList.length - 1] }
       : { tanggalList: [], tanggalMulai: form.tanggalMulai, tanggalSelesai: form.tanggalSelesai || form.tanggalMulai };
@@ -209,6 +215,21 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
     } finally {
       setSaving(false);
     }
+  };
+
+  // Humas membatalkan kegiatan yang sudah dipublikasikan (peserta & mitra diberi tahu)
+  const bisaBatal = !mitraMode && !mitraBaru && editData && ['publik', 'berlangsung'].includes(editData.status);
+  const batalkanKegiatan = async () => {
+    const ok = await dialog.confirm({
+      title: 'Batalkan kegiatan?',
+      message: `"${editData.nama}" akan dibatalkan: pendaftaran & absensi ditutup, dan seluruh peserta terdaftar serta mitra penyelenggara diberi tahu. Tindakan ini tidak dapat diurungkan.`,
+      confirmText: 'Batalkan Kegiatan', cancelText: 'Kembali', tone: 'danger',
+    });
+    if (!ok) return;
+    setSaving(true); setError('');
+    try { await onSave?.({ id: editData.id, status: 'dibatalkan' }); onClose(); }
+    catch (err) { setError(err.message || 'Kegiatan belum dibatalkan.'); }
+    finally { setSaving(false); }
   };
 
   return (
@@ -406,14 +427,12 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
                   <div className="input-with-icon-wrap">
                     <input className="form-input" type="date" min={minTanggal} value={form.tanggalMulai}
                       onChange={e => { set('tanggalMulai', e.target.value); if (form.tanggalSelesai && form.tanggalSelesai < e.target.value) set('tanggalSelesai', e.target.value); }} />
-                    <Calendar size={15} className="input-field-icon" />
                   </div>
                 </div>
                 <div className="form-group">
                   <label className="form-label">Tanggal Selesai <span className="req">*</span></label>
                   <div className="input-with-icon-wrap">
                     <input className="form-input" type="date" min={form.tanggalMulai || minTanggal} value={form.tanggalSelesai} onChange={e => set('tanggalSelesai', e.target.value)} />
-                    <Calendar size={15} className="input-field-icon" />
                   </div>
                 </div>
               </div>
@@ -521,9 +540,9 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
                     className="form-input"
                     type="date"
                     value={form.pembukaan}
-                    onChange={e => set('pembukaan', e.target.value)}
+                    max={tanggalPertama || undefined}
+                    onChange={e => { set('pembukaan', e.target.value); if (form.penutupan && form.penutupan < e.target.value) set('penutupan', e.target.value); }}
                   />
-                  <Calendar size={15} className="input-field-icon" />
                 </div>
               </div>
               <div className="form-group">
@@ -533,12 +552,15 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
                     className="form-input"
                     type="date"
                     value={form.penutupan}
+                    min={form.pembukaan || undefined}
+                    max={tanggalPertama || undefined}
                     onChange={e => set('penutupan', e.target.value)}
                   />
-                  <Calendar size={15} className="input-field-icon" />
                 </div>
               </div>
             </div>
+
+            <p className="kg-hint" style={{ marginBottom: 12 }}>Pendaftaran harus ditutup sebelum kegiatan dilaksanakan{tanggalPertama ? <> — paling lambat <b>{formatTgl(tanggalPertama)}</b>; pada hari pelaksanaan otomatis berakhir pukul {form.waktuMulai} WIB</> : ''}.</p>
 
             {/* Row 2: Ketentuan kuota & Jumlah kuota */}
             <div className="modal-grid-2">
@@ -573,6 +595,11 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
         {/* ── Footer Buttons ── */}
         {error && <p role="alert" style={{ margin: '0 24px 12px', padding: '8px 12px', borderRadius: 8, background: '#fef2f2', color: '#b91c1c', fontSize: 13 }}>{error}</p>}
         <div className="modal-footer">
+          {bisaBatal && (
+            <button type="button" className="modal-btn modal-btn-danger" style={{ marginRight: 'auto' }} onClick={batalkanKegiatan} disabled={saving}>
+              Batalkan Kegiatan
+            </button>
+          )}
           <button className="modal-btn modal-btn-batal" onClick={closeSafely} disabled={saving}>
             Batal
           </button>

@@ -18,7 +18,11 @@ const mobile = (method, url, { token, body } = {}) =>
 let token;
 let workshop;
 
-before(setup);
+before(async () => {
+  await setup();
+  // Pendaftaran berakhir saat kegiatan dimulai → kegiatan dengan pendaftaran dibuka dijadwalkan ke depan
+  await query("UPDATE workshops SET tanggal_mulai = CURDATE() + INTERVAL 7 DAY, tanggal_selesai = CURDATE() + INTERVAL 7 DAY, tanggal_list = NULL WHERE status = 'publik' AND status_pendaftaran IN ('dibuka', 'segera-ditutup')");
+});
 after(teardown);
 
 test('daftar akun mandiri dinonaktifkan; akun dari Humas login mobile dengan token Bearer', async () => {
@@ -108,7 +112,7 @@ test('mendaftar, membatalkan, lalu mendaftar ulang kegiatan', async () => {
 
 test('presensi online: unggah screenshot tercatat per hari pada attendanceDays', async () => {
   // Absensi online hanya terbuka sebelum jam selesai kegiatan → pastikan kegiatan masih berlangsung
-  await query("UPDATE workshops SET mode = 'online', status_presensi = 'dibuka', tanggal_list = NULL, tanggal_selesai = GREATEST(tanggal_selesai, CURDATE()), waktu_selesai = '23:59:59' WHERE slug = ?", [workshop.slug]);
+  await query("UPDATE workshops SET mode = 'online', status_presensi = 'dibuka', tanggal_list = NULL, tanggal_mulai = LEAST(tanggal_mulai, CURDATE()), tanggal_selesai = GREATEST(tanggal_selesai, CURDATE()), waktu_selesai = '23:59:59' WHERE slug = ?", [workshop.slug]);
   // Kegiatan online: check-in tanpa kode dari panitia ditolak (unggah bukti tetap tersedia)
   const bypass = await mobile('POST', '/attendance/check-in', { token, body: { workshopId: workshop.slug } });
   assert.equal(bypass.status, 422);

@@ -255,7 +255,7 @@ async function seed() {
   // ── Akun demo per role
   const user = (o) => insert(conn, 'users', { password_hash: passwordHash, status: 'Aktif', ...o });
   const pesertaDemo = await user({ role_id: roleId.peserta, nama: 'Nadia Amelia', email: 'peserta@unand.ac.id', telepon: '0812 6789 4321', jenis_peserta: 'Mahasiswa', nim: '2111522017', prodi: 'Sistem Informasi' });
-  const humasDemo = await user({ role_id: roleId.humas, nama: 'Humas UNAND', email: 'humas@unand.ac.id', telepon: '0751 71181', jabatan: 'Hubungan Masyarakat Universitas Andalas', unit_kerja: 'Humas Universitas Andalas', nip: '19900512 201503 2 004' });
+  const humasDemo = await user({ role_id: roleId.humas, nama: 'Humas UNAND', email: 'humas@unand.ac.id', telepon: '0751 71181', jabatan: 'Administrator' });
   await user({ role_id: roleId.sekretariat, nama: 'Rini Marlina', email: 'sekretariat@unand.ac.id', telepon: '0812 5789 4321', jabatan: 'Staf Sekretariat Rektor', unit_kerja: 'Sekretariat Pimpinan UNAND', nip: '19840315 200812 2 001' });
   const mitraDemo = await user({ role_id: roleId.mitra, partner_id: partnerId.semen, nama: 'Ahmad Rizal', email: 'mitra@unand.ac.id', telepon: '0812 6789 4321', jabatan: 'Penanggung jawab instansi', pin_hash: pinHash });
   const rektorDemo = await user({ role_id: roleId.rektor, nama: 'Prof. Andani Eka Putra', email: 'rektor@unand.ac.id', telepon: '0812 6789 4321', jabatan: 'Rektor Universitas Andalas', unit_kerja: 'Pimpinan Universitas Andalas', nip: '19720406 199903 1 002', pin_hash: pinHash });

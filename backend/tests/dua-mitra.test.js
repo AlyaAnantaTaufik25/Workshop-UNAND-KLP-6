@@ -70,7 +70,10 @@ test('mitra kedua mengedit tanpa membatalkan persetujuan pembuat; pembuat menged
   assert.ok(notif, 'Humas diberi tahu');
 
   assert.equal((await api('PUT', `/workshops/${w.id}`, { session: semen, body: { tema: 'Lain' } })).status, 422, 'menunggu Humas → tidak bisa diedit');
-  assert.equal((await api('PUT', `/workshops/${w.id}`, { session: humas, body: { tema: 'Lain' } })).status, 403);
+  // Humas (administrator) tetap dapat merapikan detail; status tetap menunggu keputusan
+  const rapikan = await api('PUT', `/workshops/${w.id}`, { session: humas, body: { tema: 'Lain' } });
+  assert.equal(rapikan.status, 200, rapikan.body.message);
+  assert.equal(rapikan.body.data.status, 'diajukan');
   assert.equal((await api('GET', `/workshops/${w.slug}`, { session: peserta })).status, 404, 'belum tampil ke peserta');
 });
 
@@ -120,7 +123,8 @@ test('disetujui Humas → tampil ke peserta; absensi dibuka Humas (mitra hanya m
   assert.equal(res.status, 200, res.body.message);
   assert.equal(res.body.data.status, 'publik');
   assert.equal((await api('GET', `/workshops/${w.slug}`, { session: peserta })).status, 200);
-  assert.equal((await api('PUT', `/workshops/${w.id}`, { session: humas, body: { tema: 'Diubah Humas' } })).status, 403);
+  // Humas (administrator) dapat mengedit seluruh kegiatan, termasuk kegiatan bermitra yang sudah terbit
+  assert.equal((await api('PUT', `/workshops/${w.id}`, { session: humas, body: { tema: 'Diubah Humas' } })).status, 200);
   assert.equal((await api('PUT', `/workshops/${w.id}`, { session: nagari, body: { tema: 'Diubah' } })).status, 422, 'detail terkunci setelah terbit');
   assert.equal((await api('PATCH', `/workshops/${w.id}/status`, { session: nagari, body: { statusPresensi: 'dibuka' } })).status, 403, 'absensi dibuka Humas');
   const buka = await api('PATCH', `/workshops/${w.id}/status`, { session: humas, body: { statusPresensi: 'dibuka' } });

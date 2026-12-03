@@ -4,6 +4,8 @@ import client, { API_BASE_URL, downloadFile } from './client';
 
 export const authApi = {
   login: (email, password) => client.post('/auth/login', { email, password }),
+  // Akun nonaktif meminta Humas meninjau & mengaktifkan kembali
+  requestReactivation: (email, password, alasan) => client.post('/auth/reactivation-request', { email, password, alasan }),
   me: () => client.get('/auth/me'),
   session: () => client.get('/auth/session'),
   updateMe: data => client.put('/auth/me', data),
@@ -98,6 +100,7 @@ export const certificatesApi = {
   /** Sekretariat: teruskan ke Rektor (opsional sekaligus simpan nomor/template) & kirim ke peserta */
   // Humas mengajukan template kegiatan UNAND ke Sekretariat Rektor; Sekretariat menolak dengan catatan
   ajukanTemplate: id => client.post(`/certificates/templates/${id}/ajukan`),
+  kirimTemplateKeMitra: id => client.post(`/certificates/templates/${id}/kirim-mitra`),
   rejectSubmission: (id, catatan) => client.post(`/certificates/submissions/${id}/reject`, { catatan }),
   forwardSubmission: (id, data) => client.post(`/certificates/submissions/${id}/forward`, data || {}),
   sendSubmission: id => client.post(`/certificates/submissions/${id}/send`),

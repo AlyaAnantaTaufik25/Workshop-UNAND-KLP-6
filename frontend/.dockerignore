@@ -1,7 +1,0 @@
-node_modules
-dist
-e2e
-.env
-.env.*
-!.env.example
-npm-debug.log*

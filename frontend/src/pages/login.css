@@ -347,3 +347,11 @@
 }
 .login-photo-credit { margin: 6px 0 0; font-size: 10.5px; color: rgba(255, 255, 255, .5); }
 .login-photo-credit a { color: inherit; text-decoration: underline; }
+
+/* Akun nonaktif → minta Humas meninjau akun */
+.login-reaktivasi { display: grid; gap: 8px; margin: -4px 0 14px; padding: 12px; border: 1px solid #fde68a; background: #fffbeb; border-radius: 10px; }
+:root .login-form-container .login-reaktivasi-text { height: auto; min-height: 58px; padding: 8px 12px; resize: vertical; font: inherit; font-size: 13px; }
+.login-reaktivasi-btn { justify-self: start; border: 1px solid #b45309; background: #fff; color: #92400e; font-weight: 600; font-size: 13px; padding: 8px 14px; border-radius: 999px; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
+.login-reaktivasi-btn:hover:not(:disabled) { background: #b45309; color: #fff; }
+.login-reaktivasi-btn:disabled { opacity: .6; cursor: progress; }
+.login-reaktivasi-ok { margin: 0; color: #166534; font-size: 13px; }

@@ -2,6 +2,15 @@ const partnersRepository = require('./partners.repository');
 const workshopsService = require('../workshops/workshops.service');
 const { notFound, forbidden, badRequest } = require('../../utils/http.util');
 
+/** "id|status|email|nama" per baris → daftar akun mitra yang terhubung ke instansi */
+function parseAkun(v) {
+  if (!v) return [];
+  return String(v).split('\n').filter(Boolean).map((line) => {
+    const [id, status, email, ...nama] = line.split('|');
+    return { id: Number(id), status, email, nama: nama.join('|') };
+  });
+}
+
 function serialize(p) {
   return {
     id: p.id,
@@ -15,6 +24,8 @@ function serialize(p) {
     kegiatanTerkait: p.kegiatan ? p.kegiatan.split('\n') : [],
     // Mitra hanya dapat dipilih sebagai penyelenggara bila punya akun mitra aktif (yang mengelola & menyetujui)
     jumlahAkunAktif: Number(p.akun_aktif || 0),
+    // Akun pengguna mitra yang terhubung ke instansi ini (dibuat di Kelola Pengguna)
+    akun: parseAkun(p.akun),
   };
 }
 

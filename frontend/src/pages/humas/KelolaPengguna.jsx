@@ -1,20 +1,20 @@
 import { useState } from 'react';
-import { Search, Plus, Eye, Pencil, X, UserX, UserCheck, Inbox, KeyRound, FileSpreadsheet } from 'lucide-react';
+import { Search, Plus, Pencil, X, UserX, UserCheck, Inbox, KeyRound, FileSpreadsheet, Building2 } from 'lucide-react';
 import ImporPenggunaModal from './components/ImporPenggunaModal';
 import { dialog } from '../../components/Dialog';
 import useCrud from '../../hooks/useCrud';
-import { usersApi } from '../../api';
+import { usersApi, partnersApi } from '../../api';
+import useApi from '../../hooks/useApi';
 import { PageLoader, ErrorNotice } from '../../components/RequireRole';
 import Pagination, { IconAction } from '../../components/Pagination';
 import Select from '../../components/Select';
-import BackButton from '../../components/BackButton';
 import useUrlState from '../../hooks/useUrlState';
 import useDebouncedValue from '../../hooks/useDebouncedValue';
 
 const roleOptions = ['Peserta', 'Humas', 'Sekretariat Rektor', 'Mitra', 'Rektor'];
 // Akun Humas hanya satu (akun institusi) — tidak bisa dipilih saat menambah/mengubah akun
 const roleInputOptions = roleOptions.filter(r => r !== 'Humas');
-const defaultForm = { nama: '', email: '', role: 'Peserta', status: 'Aktif' };
+const defaultForm = { nama: '', email: '', role: 'Peserta', status: 'Aktif', partnerId: '' };
 
 export default function KelolaPengguna() {
   const [search, setSearchRaw]          = useUrlState('q');
@@ -32,11 +32,15 @@ export default function KelolaPengguna() {
   const [showImpor, setShowImpor] = useState(false);
   const meta = data?.meta || { page: 1, pages: 1, total: 0, limit: 10 };
   const [showModal, setShowModal]       = useState(false);
-  const [detailPengguna, setDetailPengguna] = useState(null);
   const [editPengguna, setEditPengguna] = useState(null);
   const [form, setForm]                 = useState(defaultForm);
 
   const set = (k, v) => setForm(prev => ({ ...prev, [k]: v }));
+  // Akun mitra wajib terhubung ke satu instansi mitra (hanya bisa mengakses data instansi tersebut)
+  const { data: partners } = useApi(() => partnersApi.list(), []);
+  const isMitra = form.role === 'Mitra';
+  const formValid = form.nama.trim() && form.email.trim() && form.role && form.status && (!isMitra || form.partnerId);
+  const payload = () => ({ ...form, partnerId: isMitra ? Number(form.partnerId) : null });
 
   const filtered = pengguna;
   const pg_filtered = pengguna;
@@ -68,21 +72,22 @@ export default function KelolaPengguna() {
       email: item.email,
       role: item.role,
       status: item.status,
+      partnerId: item.partnerId ? String(item.partnerId) : '',
     });
   };
 
   // Akun baru memakai kata sandi awal "password123"
   const handleSimpanTambah = async () => {
-    if (!form.nama || !form.email || !form.role || !form.status) return;
-    if (await create(form)) {
+    if (!formValid) return;
+    if (await create(payload())) {
       setForm(defaultForm);
       setShowModal(false);
     }
   };
 
   const handleSimpanEdit = async () => {
-    if (!editPengguna) return;
-    if (await update(editPengguna.id, form)) {
+    if (!editPengguna || !formValid) return;
+    if (await update(editPengguna.id, payload())) {
       setEditPengguna(null);
       setForm(defaultForm);
     }
@@ -164,16 +169,17 @@ export default function KelolaPengguna() {
               {pg_filtered.map(p => (
                 <tr key={p.id}>
                   <td>
-                    <span
-                      className="table-name-bold humas-link"
-                      style={{ cursor: 'pointer' }}
-                      onClick={() => setDetailPengguna(p)}
-                    >
-                      {p.nama}
-                    </span>
+                    <span className="table-name-bold">{p.nama}</span>
                   </td>
                   <td style={{ color: 'var(--gray-500)', fontSize: '13px' }}>{p.email}</td>
-                  <td>{p.role}</td>
+                  <td>
+                    {p.role}
+                    {p.roleCode === 'mitra' && (
+                      <div className={`ui-cell-muted pengguna-instansi${p.instansi ? '' : ' is-missing'}`}>
+                        <Building2 size={12} aria-hidden="true" /> {p.instansi || 'Belum terhubung ke instansi'}
+                      </div>
+                    )}
+                  </td>
                   <td>
                     <span className={p.status === 'Aktif'
                       ? 'humas-badge humas-badge-publik'
@@ -183,12 +189,16 @@ export default function KelolaPengguna() {
                     </span>
                   </td>
                   <td>
-                    <div className="ui-row-actions">
-                      <IconAction icon={Eye} label="Lihat detail" onClick={() => setDetailPengguna(p)} />
-                      <IconAction icon={Pencil} label="Edit" onClick={() => handleBukaEdit(p)} />
-                      {p.role !== 'Humas' && <IconAction icon={KeyRound} label="Reset kata sandi" onClick={() => handleResetSandi(p)} />}
-                      {p.role !== 'Humas' && <IconAction icon={p.status === 'Aktif' ? UserX : UserCheck} label={p.status === 'Aktif' ? 'Nonaktifkan akun' : 'Aktifkan akun'} tone={p.status === 'Aktif' ? 'danger' : 'default'} onClick={() => handleToggleStatus(p.id)} />}
-                    </div>
+                    {/* Akun Humas (administrator) tidak dapat diubah dari sini — kelola lewat menu Profil */}
+                    {p.roleCode === 'humas' ? (
+                      <span className="ui-cell-muted" title="Akun administrator dikelola lewat menu Profil">—</span>
+                    ) : (
+                      <div className="ui-row-actions">
+                        <IconAction icon={Pencil} label="Edit" onClick={() => handleBukaEdit(p)} />
+                        <IconAction icon={KeyRound} label="Reset kata sandi" onClick={() => handleResetSandi(p)} />
+                        <IconAction icon={p.status === 'Aktif' ? UserX : UserCheck} label={p.status === 'Aktif' ? 'Nonaktifkan akun' : 'Aktifkan akun'} tone={p.status === 'Aktif' ? 'danger' : 'default'} onClick={() => handleToggleStatus(p.id)} />
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -197,57 +207,6 @@ export default function KelolaPengguna() {
           {pager_filtered}
         </div>
       </div>
-
-      {/* ── Modal Detail Data Pengguna ── */}
-      {detailPengguna && (
-        <div className="modal-overlay" onClick={() => setDetailPengguna(null)}>
-          <div className="modal-box" style={{ maxWidth: 540 }} onClick={e => e.stopPropagation()}>
-            <div className="modal-header">
-              <div>
-                <p className="modal-header-crumb">WORKSHOP UNAND</p>
-                <h2 className="modal-header-title">Detail Data</h2>
-              </div>
-              <button className="modal-close-btn" onClick={() => setDetailPengguna(null)} aria-label="Tutup">
-                <X size={16} />
-              </button>
-            </div>
-
-            <div className="modal-body" style={{ gap: 0, padding: '16px 24px' }}>
-              <div className="pengguna-detail-row">
-                <span className="pengguna-detail-label">Nama pengguna</span>
-                <span className="pengguna-detail-value">{detailPengguna.nama}</span>
-              </div>
-              <div className="pengguna-detail-row">
-                <span className="pengguna-detail-label">Email</span>
-                <span className="pengguna-detail-value">{detailPengguna.email}</span>
-              </div>
-              <div className="pengguna-detail-row">
-                <span className="pengguna-detail-label">Role</span>
-                <span className="pengguna-detail-value">{detailPengguna.role}</span>
-              </div>
-              <div className="pengguna-detail-row" style={{ borderBottom: 'none' }}>
-                <span className="pengguna-detail-label">Status akun</span>
-                <span className="pengguna-detail-value">{detailPengguna.status}</span>
-              </div>
-            </div>
-
-            <div className="modal-footer" style={{ justifyContent: 'flex-end', gap: 10 }}>
-              <BackButton onClick={() => setDetailPengguna(null)} label="Kembali ke Daftar" />
-              <button
-                type="button"
-                className="modal-btn modal-btn-publish"
-                onClick={() => {
-                  const target = detailPengguna;
-                  setDetailPengguna(null);
-                  handleBukaEdit(target);
-                }}
-              >
-                Edit Data
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* ── Modal Edit Akun (Sesuai Gambar 2) ── */}
       {editPengguna && (
@@ -307,6 +266,16 @@ export default function KelolaPengguna() {
                   </Select>
                 </div>
               </div>
+              {isMitra && (
+                <div className="form-group">
+                  <label className="form-label">Instansi mitra <span className="req">*</span></label>
+                  <Select className="form-input form-select" value={form.partnerId} onChange={e => set('partnerId', e.target.value)}>
+                    <option value="">Pilih instansi mitra…</option>
+                    {(partners || []).map(m => <option key={m.id} value={String(m.id)}>{m.nama} ({m.jenis})</option>)}
+                  </Select>
+                  <span className="form-hint">Akun ini hanya dapat mengakses kegiatan, presensi, dan sertifikat milik instansi yang dipilih.</span>
+                </div>
+              )}
             </div>
 
             <div className="modal-footer" style={{ justifyContent: 'flex-end', gap: 10 }}>
@@ -321,6 +290,7 @@ export default function KelolaPengguna() {
                 type="button"
                 className="modal-btn modal-btn-publish"
                 onClick={handleSimpanEdit}
+                disabled={!formValid}
               >
                 Simpan Perubahan
               </button>
@@ -389,6 +359,16 @@ export default function KelolaPengguna() {
                   </Select>
                 </div>
               </div>
+              {isMitra && (
+                <div className="form-group">
+                  <label className="form-label">Instansi mitra <span className="req">*</span></label>
+                  <Select className="form-input form-select" value={form.partnerId} onChange={e => set('partnerId', e.target.value)}>
+                    <option value="">Pilih instansi mitra…</option>
+                    {(partners || []).map(m => <option key={m.id} value={String(m.id)}>{m.nama} ({m.jenis})</option>)}
+                  </Select>
+                  <span className="form-hint">Akun ini hanya dapat mengakses kegiatan, presensi, dan sertifikat milik instansi yang dipilih.</span>
+                </div>
+              )}
             </div>
 
             <div className="modal-footer" style={{ justifyContent: 'flex-end', gap: 10 }}>
@@ -403,8 +383,9 @@ export default function KelolaPengguna() {
                 type="button"
                 className="modal-btn modal-btn-publish"
                 onClick={handleSimpanTambah}
+                disabled={!formValid}
               >
-                Simpan Perubahan
+                Simpan Akun
               </button>
             </div>
           </div>

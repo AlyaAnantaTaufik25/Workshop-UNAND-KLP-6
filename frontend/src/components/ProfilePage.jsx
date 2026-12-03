@@ -30,14 +30,16 @@ const ROLE_CONFIG = {
     ],
   },
   humas: {
-    intro: 'Kelola informasi akun Humas. Identitas resmi (email & NIP) diatur oleh administrator.',
+    intro: 'Kelola informasi akun Humas. Akun Humas berperan sebagai administrator sistem dan selalu aktif.',
+    // Humas = administrator: tanpa NIP / unit kerja / status; jabatan baku & tidak dapat diubah
+    cardTitle: 'Informasi',
+    cardSub: 'Data akun administrator Workshop UNAND.',
+    hideStatus: true,
     personal: [
-      { key: 'nama', label: 'Nama lengkap', required: true, full: true },
+      { key: 'nama', label: 'Nama akun', required: true, full: true },
       { key: 'email', label: 'Email resmi', readOnly: true },
       { key: 'telepon', label: 'Nomor telepon', type: 'tel', required: true },
-      { key: 'nip', label: 'NIP', readOnly: true },
-      { key: 'jabatan', label: 'Jabatan' },
-      { key: 'unitKerja', label: 'Unit kerja', full: true },
+      { key: 'jabatan', label: 'Jabatan', readOnly: true, fixed: 'Administrator' },
     ],
   },
   sekretariat: {
@@ -334,7 +336,7 @@ export default function ProfilePage({ role, stats }) {
   const subtitle = role === 'mitra'
     ? `${user.jabatan || 'Penanggung jawab'} · ${user.instansi}`
     : role === 'peserta' ? `Peserta ${user.jenis || 'Umum'}${user.prodi ? ` · ${user.prodi}` : ''}`
-      : user.jabatan || user.roleLabel;
+      : role === 'humas' ? 'Administrator' : user.jabatan || user.roleLabel;
 
   const saveBar = (
     <footer className={`pf-card-foot${dirty ? ' is-dirty' : ''}`}>
@@ -375,7 +377,7 @@ export default function ProfilePage({ role, stats }) {
               {role === 'mitra' && user.instansi && <li><Building2 size={15} aria-hidden="true" /><span>{user.instansi}</span></li>}
             </ul>
             <dl className="pf-identity-stats">
-              <div><dt>Status</dt><dd><span className="pf-status"><i />{user.status || 'Aktif'}</span></dd></div>
+              {!config.hideStatus && <div><dt>Status</dt><dd><span className="pf-status"><i />{user.status || 'Aktif'}</span></dd></div>}
               <div><dt><CalendarDays size={13} aria-hidden="true" />Bergabung</dt><dd>{formatTanggal(user.createdAt)}</dd></div>
             </dl>
           </div>
@@ -391,10 +393,10 @@ export default function ProfilePage({ role, stats }) {
               <div className="pf-data-col">
               <header className="pf-card-head">
                 <span className="pf-card-icon"><UserRound size={18} /></span>
-                <div><h3>Informasi pribadi</h3><p>Data ini tampil pada akun dan dokumen resmi.</p></div>
+                <div><h3>{config.cardTitle || 'Informasi pribadi'}</h3><p>{config.cardSub || 'Data ini tampil pada akun dan dokumen resmi.'}</p></div>
               </header>
               <div className="pf-grid">
-                {visible(config.personal).map(f => <Field key={f.key} field={f} value={form[f.key] ?? ''} onChange={change} error={errors[f.key]} />)}
+                {visible(config.personal).map(f => <Field key={f.key} field={f} value={f.fixed ?? form[f.key] ?? ''} onChange={change} error={errors[f.key]} />)}
               </div>
 
               </div>

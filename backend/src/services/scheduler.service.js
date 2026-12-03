@@ -2,7 +2,7 @@
  * Tugas latar belakang sederhana (tanpa dependensi cron):
  *  - kirim antrean email setiap menit,
  *  - pengingat H-1 kegiatan untuk peserta terdaftar (sekali per pendaftaran),
- *  - kegiatan yang tanggal pelaksanaannya sudah lewat otomatis berstatus selesai,
+ *  - status kegiatan mengikuti jadwal: berlangsung saat jam mulai, selesai saat jam selesai lewat,
  *  - pengingat harian link pertemuan (H-7 s.d. H-1) untuk kegiatan online yang belum punya link.
  * Dimatikan dengan SCHEDULER_ENABLED=false (mis. saat pengujian).
  */
@@ -104,8 +104,8 @@ function start() {
   every(10 * 60 * 1000, 'pengingat H-1', sendReminders);
   // Link Zoom/Meet belum diisi → pengingat harian H-7 s.d. H-1 (sekali per hari per kegiatan)
   every(30 * 60 * 1000, 'pengingat link pertemuan', sendMeetingLinkReminders);
-  // Tanggal pelaksanaan sudah lewat → kegiatan otomatis berstatus selesai (dicek tiap 10 menit & saat server mulai)
-  every(10 * 60 * 1000, 'kegiatan selesai otomatis', () => require('../modules/workshops/workshops.service').autoCompleteFinished());
+  // Status mengikuti jadwal: jam mulai → berlangsung, jam selesai lewat → selesai (dicek tiap menit & saat server mulai)
+  every(60 * 1000, 'status kegiatan otomatis', () => require('../modules/workshops/workshops.service').autoCompleteFinished());
   // Kegiatan online: absensi otomatis ditutup tepat pada jam selesai kegiatan
   every(60 * 1000, 'tutup absensi online', () => require('../modules/workshops/workshops.service').closeExpiredOnlineAttendance());
   // Kegiatan yang sudah selesai → permintaan tanda tangan sertifikat otomatis

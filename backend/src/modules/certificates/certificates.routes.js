@@ -20,6 +20,8 @@ router.delete('/templates/:id', auth('humas', 'mitra'), asyncHandler(c.deleteTem
 router.post('/templates/preview', auth('humas', 'mitra'), asyncHandler(c.templateDraftPreview));
 // Humas mengajukan template kegiatan UNAND ke Sekretariat Rektor
 router.post('/templates/:id/ajukan', auth('humas'), asyncHandler(c.ajukanTemplate));
+// Humas mengirim template kegiatan bermitra ke mitra terkait (permintaan TTD masuk ke akun mitra)
+router.post('/templates/:id/kirim-mitra', auth('humas'), asyncHandler(c.kirimTemplateKeMitra));
 router.get('/templates/:id/preview', auth('humas', 'mitra', 'sekretariat', 'rektor'), asyncHandler(c.templatePreview));
 router.get('/templates/:id/file', auth('humas', 'mitra', 'sekretariat', 'rektor'), asyncHandler(c.templateFile));
 

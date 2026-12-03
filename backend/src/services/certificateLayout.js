@@ -3,13 +3,14 @@
  * x / y = titik TENGAH isian dalam persen lebar / tinggi halaman (y diukur dari atas).
  * size = ukuran huruf (pt pada halaman A4 lanskap; diskalakan mengikuti ukuran template).
  * Untuk "qr", size = sisi kotak QR; untuk "ttd", size = ukuran huruf jabatan.
+ *
+ * Template berlaku sama untuk semua peserta: keterangan, nama kegiatan, dan tanggal ditulis
+ * langsung di desain. Sistem hanya menimpakan data yang berbeda per peserta (nama, nomor,
+ * tanda tangan) serta QR & kode keaslian untuk verifikasi.
  */
 const FIELDS = {
   nomor:      { label: 'Nomor sertifikat',      show: true,  x: 50, y: 29,   size: 10.5, min: 6,  max: 24 },
   nama:       { label: 'Nama peserta',          show: true,  x: 50, y: 40,   size: 30,   min: 12, max: 60, required: true },
-  keterangan: { label: 'Keterangan peserta',    show: true,  x: 50, y: 50,   size: 12,   min: 7,  max: 24 },
-  kegiatan:   { label: 'Nama kegiatan',         show: true,  x: 50, y: 54.5, size: 16,   min: 8,  max: 36 },
-  tanggal:    { label: 'Tanggal pelaksanaan',   show: true,  x: 50, y: 59.5, size: 10.5, min: 6,  max: 24 },
   ttd:        { label: 'Tanda tangan & stempel', show: true, x: 50, y: 75,   size: 10,   min: 7,  max: 16 },
   qr:         { label: 'QR verifikasi',         show: true,  x: 90, y: 86,   size: 62,   min: 36, max: 120 },
   kode:       { label: 'Kode keaslian',         show: true,  x: 22, y: 92,   size: 7,    min: 5,  max: 12 },

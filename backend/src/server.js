@@ -22,6 +22,9 @@ async function startServer() {
     console.log(`[Server] Berjalan di port : http://localhost:${PORT}`);
     console.log(`[Health] Cek kesehatan API : http://localhost:${PORT}${config.app.apiPrefix}/health`);
     console.log(`[Env]    Environment     : ${config.app.env}`);
+    console.log(app.serveFrontend
+      ? `[Web]    Aplikasi web    : http://localhost:${PORT} (frontend/dist disajikan server ini)`
+      : '[Web]    frontend/dist belum ada — jalankan "npm run build" di folder utama untuk satu server');
     console.log('--------------------------------------------------------');
   });
 

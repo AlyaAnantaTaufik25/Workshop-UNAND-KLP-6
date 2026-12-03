@@ -69,8 +69,13 @@ class UsersService {
       if (role.code === 'humas') throw badRequest('Akun Humas hanya satu (Humas UNAND) dan tidak dapat ditambah');
       data.role_id = role.id;
     }
-    if (body.instansi !== undefined) {
+    if (body.partnerId !== undefined && body.partnerId !== null && body.partnerId !== '') {
+      const p = await this.repository.partnerById(body.partnerId);
+      if (!p) throw badRequest('Instansi mitra tidak ditemukan');
+      data.partner_id = p.id;
+    } else if (body.instansi !== undefined) {
       const p = body.instansi ? await this.repository.partnerByName(body.instansi) : null;
+      if (body.instansi && !p) throw badRequest('Instansi mitra tidak ditemukan');
       data.partner_id = p ? p.id : null;
     }
     if (body.password) {
@@ -157,10 +162,27 @@ class UsersService {
     return { ...(await this.get(id)), kataSandiBawaan: DEFAULT_PASSWORD };
   }
 
+  /**
+   * Akun mitra wajib terhubung ke satu instansi mitra: setelah masuk, akun hanya melihat
+   * kegiatan, sertifikat, dan data instansi tersebut. Peran lain tidak terhubung ke instansi.
+   */
+  async enforcePartnerLink(data, current = null) {
+    const roleId = data.role_id ?? current?.role_id;
+    const role = roleId ? await this.repository.roleById(roleId) : null;
+    if (role?.code === 'mitra') {
+      const pid = data.partner_id !== undefined ? data.partner_id : current?.partner_id;
+      if (!pid) throw badRequest('Pilih instansi mitra yang terhubung dengan akun ini');
+    } else if (role) {
+      data.partner_id = null;
+    }
+    return data;
+  }
+
   /** Humas menambah satu akun. Pemilik akun wajib mengganti kata sandi saat pertama kali masuk */
   async create(body) {
     const data = await this.toColumns({ role: 'peserta', status: 'Aktif', ...body });
     if (!data.nama || !data.email) throw badRequest('Nama dan email wajib diisi');
+    await this.enforcePartnerLink(data);
     if (!data.password_hash) data.password_hash = await bcrypt.hash(DEFAULT_PASSWORD, 10);
     // Akun dibuat Humas (kata sandi bawaan / diketahui Humas) → wajib diganti saat pertama masuk
     data.must_change_password = 1;
@@ -181,8 +203,14 @@ class UsersService {
     const allowed = user.role === 'humas' ? { ...body } : { nama: body.nama, telepon: body.telepon };
     // Peran akun Humas (satu-satunya) tidak diubah lewat form ini
     if (target.role === 'Humas' || target.roleCode === 'humas') delete allowed.role;
+    // Akun Humas (administrator) tidak dikelola lewat Kelola Pengguna — ubah lewat menu Profil
+    if (user.role === 'humas' && target.roleCode === 'humas' && Number(id) !== user.id) throw forbidden('Akun Humas tidak dapat diubah dari Kelola Pengguna');
+    const data = await this.toColumns(allowed);
+    if (user.role === 'humas' && (data.role_id !== undefined || data.partner_id !== undefined)) {
+      await this.enforcePartnerLink(data, await this.repository.rawById(id));
+    }
     try {
-      await this.repository.update(id, await this.toColumns(allowed));
+      await this.repository.update(id, data);
     } catch (err) {
       if (err.code === 'ER_DUP_ENTRY') throw conflict('Email sudah dipakai akun lain');
       throw err;

@@ -82,7 +82,8 @@ async function apiGet(token, path) {
 }
 
 async function contextFor(browser, role, viewport = { width: 1440, height: 900 }) {
-  const ctx = await browser.newContext({ viewport });
+  // bypassCSP: axe disuntikkan sebagai skrip inline (diblokir CSP produksi)
+  const ctx = await browser.newContext({ viewport, bypassCSP: true });
   if (role) {
     // Sesi berupa cookie httpOnly (sama seperti setelah login di browser)
     const { token } = await apiLogin(role);
@@ -240,7 +241,7 @@ async function run() {
       ]);
       record('Tombol Unduh PDF mengunduh berkas', Boolean(download) && /\.pdf$/.test(download?.suggestedFilename() || ''), download?.suggestedFilename() || 'tidak ada unduhan');
       // Halaman verifikasi publik (tanpa login)
-      const pub = await browser.newContext();
+      const pub = await browser.newContext({ bypassCSP: true });
       const pp = await pub.newPage();
       const pubErrors = watch(pp);
       await visit(pp, pubErrors, `/verifikasi/${encodeURIComponent(cert.number)}`);

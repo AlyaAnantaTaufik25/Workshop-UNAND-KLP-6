@@ -1,4 +1,4 @@
-# SIM Workshop UNAND — jalankan semuanya dengan satu perintah:
+# SIM Workshop UNAND — jalankan semuanya dengan satu perintah (2 container: aplikasi + MySQL):
 #
 #   docker compose up -d --build
 #
@@ -27,12 +27,15 @@ services:
       timeout: 5s
       retries: 30
 
-  backend:
-    build: ./backend
+  # Satu layanan aplikasi: API + frontend dalam satu server Node (lihat Dockerfile di folder utama)
+  app:
+    build: .
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
+    ports:
+      - "${APP_PORT:-8080}:5000"
     environment:
       NODE_ENV: production
       PORT: 5000
@@ -58,18 +61,7 @@ services:
       SMTP_PASS: ${SMTP_PASS:-}
       MAIL_FROM: ${MAIL_FROM:-Workshop UNAND <no-reply@unand.ac.id>}
     volumes:
-      - uploads:/app/uploads
-
-  frontend:
-    build:
-      context: ./frontend
-      args:
-        VITE_API_BASE_URL: /api/v1
-    restart: unless-stopped
-    depends_on:
-      - backend
-    ports:
-      - "${APP_PORT:-8080}:80"
+      - uploads:/app/backend/uploads
 
 volumes:
   db_data:

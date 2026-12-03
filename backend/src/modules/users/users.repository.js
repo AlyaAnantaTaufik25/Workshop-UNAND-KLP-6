@@ -47,6 +47,21 @@ class UsersRepository {
     return rows[0] || null;
   }
 
+  async partnerById(id) {
+    const [rows] = await this.db.query('SELECT id, nama FROM partners WHERE id = ?', [Number(id) || 0]);
+    return rows[0] || null;
+  }
+
+  async roleById(id) {
+    const [rows] = await this.db.query('SELECT * FROM roles WHERE id = ?', [id]);
+    return rows[0] || null;
+  }
+
+  async rawById(id) {
+    const [rows] = await this.db.query('SELECT id, role_id, partner_id FROM users WHERE id = ?', [id]);
+    return rows[0] || null;
+  }
+
   async create(data) {
     const [res] = await this.db.query('INSERT INTO users SET ?', [data]);
     return res.insertId;

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { STATUS_KEGIATAN } from './statusKegiatan';
 import BuktiPresensi from '../../components/BuktiPresensi';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { Pencil, CalendarDays, Clock, MapPin, Check, Download, QrCode, X, FileText, Search, Inbox, UserCheck, Video } from 'lucide-react';
+import { Pencil, CalendarDays, Clock, MapPin, Check, Download, QrCode, X, FileText, Search, Inbox, UserCheck, Video, Lock } from 'lucide-react';
 import { usePagination } from '../../components/Pagination';
 import TambahKegiatanModal from './components/TambahKegiatanModal';
 import useApi from '../../hooks/useApi';
@@ -58,8 +58,6 @@ export default function DetailKegiatanHumas() {
   const [qr, setQr] = useState(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
-  const [rejectTarget, setRejectTarget] = useState(null);
-  const [rejectReason, setRejectReason] = useState('');
   const [lihatSertifikat, setLihatSertifikat] = useState(false);
 
   const [cari, setCari] = useState('');
@@ -130,7 +128,8 @@ export default function DetailKegiatanHumas() {
   const statsHari = (iso) => {
     const rows = kehadiranHari(iso);
     const count = s => rows.filter(r => r.status === s).length;
-    return { rows, belum: count('belum-hadir') + count('tidak-hadir'), pending: count('menunggu-verifikasi'), hadir: count('hadir-valid'), ditolak: count('ditolak') };
+    // Tidak ada fitur tolak absen: data lama berstatus ditolak dihitung belum absen
+    return { rows, belum: count('belum-hadir') + count('tidak-hadir') + count('ditolak'), pending: count('menunggu-verifikasi'), hadir: count('hadir-valid') };
   };
   const current = statsHari(day);
   const barisHalaman = kehadiranHari(day, presensiPage);
@@ -153,9 +152,8 @@ export default function DetailKegiatanHumas() {
   const manualAktif = bolehPresensiManual(kegiatan, day);
   // Sertifikat sudah terbit → peserta yang hadir sudah menerima sertifikat; kehadirannya tidak bisa ditolak / dibatalkan lagi
   const kehadiranTerkunci = p => kegiatan.statusSertifikat === 'diterbitkan' && p.status === 'hadir-valid';
-  // Humas bisa menolak presensi online maupun offline bila bukti kehadiran mencurigakan / tidak sesuai.
-  const bisaVerifikasi = p => Boolean(p.attendanceId)
-    && ['menunggu-verifikasi', 'ditolak', 'hadir-valid'].includes(p.status);
+  // Bukti kehadiran yang menunggu verifikasi diterima Humas (tidak ada fitur tolak absen)
+  const bisaVerifikasi = p => Boolean(p.attendanceId) && p.status === 'menunggu-verifikasi';
   const catatManual = async (p, status) => {
     const alasan = await mintaAlasanManual(dialog, p.nama, day ? formatDay(day) : '', status);
     if (alasan === null) return;
@@ -179,7 +177,8 @@ export default function DetailKegiatanHumas() {
   const unandBelumDiajukan = !kegiatan.partnerId && ['draf', 'ditolak-sekretariat'].includes(kegiatan.statusSertifikat);
   // Kegiatan bermitra: dikelola mitra; Humas memantau & memutuskan persetujuan publikasi
   const kelolaMitra = Boolean(kegiatan.dikelolaMitra);
-  const bisaEdit = !kelolaMitra || kegiatan.status === 'draft';
+  // Humas (administrator) dapat mengedit seluruh kegiatan, termasuk kegiatan bermitra
+  const bisaEdit = true;
   const publikasikan = async () => {
     const ok = await dialog.confirm({
       title: 'Terima & publikasikan kegiatan?',
@@ -266,7 +265,7 @@ export default function DetailKegiatanHumas() {
           {bisaEdit && (
             <button className="humas-edit-btn" onClick={() => setShowEdit(true)}>
               <Pencil size={14} />
-              {kelolaMitra ? 'Edit Draf' : 'Edit Kegiatan'}
+              {kegiatan.status === 'draft' ? 'Edit Draf' : 'Edit Kegiatan'}
             </button>
           )}
         </div>
@@ -503,7 +502,6 @@ export default function DetailKegiatanHumas() {
                   <div className="kelola-absensi-stat-card"><span className="kelola-absensi-stat-num">{current.belum}</span><span className="kelola-absensi-stat-label">Belum Absen</span></div>
                   <div className="kelola-absensi-stat-card"><span className="kelola-absensi-stat-num">{current.pending}</span><span className="kelola-absensi-stat-label">Menunggu Verifikasi</span></div>
                   <div className="kelola-absensi-stat-card"><span className="kelola-absensi-stat-num">{current.hadir}</span><span className="kelola-absensi-stat-label">Hadir</span></div>
-                  <div className="kelola-absensi-stat-card"><span className="kelola-absensi-stat-num">{current.ditolak}</span><span className="kelola-absensi-stat-label">Ditolak</span></div>
                 </div>
   
                 <div className="ui-table-toolbar" style={{ marginTop: 16 }}>
@@ -535,8 +533,7 @@ export default function DetailKegiatanHumas() {
                             {p.bukti}
                             {p.buktiUrl && (
                               <div><BuktiPresensi url={p.buktiUrl} fileName={p.fileName} nama={p.nama} waktu={p.waktu} label="Lihat foto" busy={busy}
-                                onTerima={bisaVerifikasi(p) && p.status !== 'hadir-valid' ? () => verifikasi(p.attendanceId, 'hadir') : undefined}
-                                onTolak={bisaVerifikasi(p) && p.status !== 'ditolak' ? () => { setRejectTarget(p); setRejectReason(''); } : undefined} /></div>
+                                onTerima={bisaVerifikasi(p) && p.status !== 'hadir-valid' ? () => verifikasi(p.attendanceId, 'hadir') : undefined} /></div>
                             )}
                             {p.alasan && <div style={{ fontSize: 12, color: '#b91c1c' }}>{p.alasan}</div>}
                           </td>
@@ -550,11 +547,6 @@ export default function DetailKegiatanHumas() {
                                   {p.status !== 'hadir-valid' && (
                                     <button className="btn-table-action" disabled={busy} onClick={() => verifikasi(p.attendanceId, 'hadir')}>
                                       <Check size={13} /> Terima
-                                    </button>
-                                  )}
-                                  {p.status !== 'ditolak' && (
-                                    <button className="btn-table-action" style={{ color: '#dc2626' }} disabled={busy} onClick={() => { setRejectTarget(p); setRejectReason(''); }}>
-                                      <X size={13} /> Tolak
                                     </button>
                                   )}
                                 </div>
@@ -595,9 +587,15 @@ export default function DetailKegiatanHumas() {
                     : 'Peserta memindai QR dinamis dan mengirim lokasi GPS; hadir otomatis bila berada dalam radius gedung/ruangan.'}
                   {kelolaMitra && ' Mitra penyelenggara ikut memantau, mencatat presensi manual, dan memverifikasi bukti.'}
                 </p>
-                <button type="button" className={absensiOpen ? 'btn-tutup-absensi' : 'btn-buka-absensi'} onClick={toggleAbsensi} disabled={busy}>
-                  {absensiOpen ? 'Tutup Absensi' : 'Buka Absensi'}
-                </button>
+                {!absensiOpen && kegiatan.jadwalBerakhir ? (
+                  <p className="ka-side-lock" role="status">
+                    <Lock size={14} aria-hidden="true" /> Jadwal pelaksanaan kegiatan sudah lewat, sehingga absensi tidak berlaku lagi dan tidak dapat dibuka kembali.
+                  </p>
+                ) : (
+                  <button type="button" className={absensiOpen ? 'btn-tutup-absensi' : 'btn-buka-absensi'} onClick={toggleAbsensi} disabled={busy}>
+                    {absensiOpen ? 'Tutup Absensi' : 'Buka Absensi'}
+                  </button>
+                )}
               </div>
               {kodeAktif ? (
                 <QrPresensi qr={kodeAktif} workshopId={kegiatan.id} slug={kegiatan.slug} title={kegiatan.nama} online={kegiatan.mode === 'online'} onClose={() => setQr(null)} onRenew={buatKode} />
@@ -605,7 +603,7 @@ export default function DetailKegiatanHumas() {
                 <div className="ka-side-card ka-qr-empty">
                   <QrCode size={34} />
                   <strong>Belum ada kode presensi aktif</strong>
-                  <span>{absensiOpen ? 'Buat kode untuk ditampilkan kepada peserta.' : 'Buka absensi terlebih dahulu; kode dibuat otomatis.'}</span>
+                  <span>{absensiOpen ? 'Buat kode untuk ditampilkan kepada peserta.' : kegiatan.jadwalBerakhir ? 'Kegiatan sudah lewat — kode presensi tidak dapat dibuat.' : 'Buka absensi terlebih dahulu; kode dibuat otomatis.'}</span>
                   {absensiOpen && (
                     <button type="button" className="btn-lihat-kehadiran" onClick={buatKode} disabled={busy}>
                       <QrCode size={14} style={{ verticalAlign: -2 }} /> Buat Kode Presensi
@@ -638,32 +636,6 @@ export default function DetailKegiatanHumas() {
         onSave={async payload => { await workshopsApi.update(kegiatan.id, payload); await reload(); }}
         editData={kegiatan}
       />
-    )}
-
-    {/* ── Modal Tolak Presensi ── */}
-    {rejectTarget && (
-      <div className="modal-overlay" onClick={() => setRejectTarget(null)}>
-        <div className="confirm-modal" onClick={e => e.stopPropagation()}>
-          <div className="confirm-modal-header">
-            <div>
-              <p className="modal-header-crumb">WORKSHOP UNAND</p>
-              <h2 className="confirm-modal-title">Tolak Presensi {rejectTarget.nama}</h2>
-            </div>
-            <button className="modal-close-btn" onClick={() => setRejectTarget(null)} aria-label="Tutup"><X size={16} /></button>
-          </div>
-          <div className="confirm-modal-body">
-            <label className="form-label">Alasan penolakan</label>
-            <textarea className="form-input" rows={3} value={rejectReason} onChange={e => setRejectReason(e.target.value)} placeholder="Contoh: Nama peserta tidak terlihat pada bukti." />
-          </div>
-          <div className="confirm-modal-footer">
-            <button className="modal-btn modal-btn-batal" onClick={() => setRejectTarget(null)}>Batal</button>
-            <button className="modal-btn" style={{ background: '#dc2626', color: 'white', border: 'none' }} disabled={!rejectReason.trim() || busy}
-              onClick={async () => { await verifikasi(rejectTarget.attendanceId, 'ditolak', rejectReason.trim()); setRejectTarget(null); }}>
-              Tolak Presensi
-            </button>
-          </div>
-        </div>
-      </div>
     )}
 
     </>

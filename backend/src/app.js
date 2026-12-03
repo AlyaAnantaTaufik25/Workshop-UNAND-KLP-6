@@ -1,5 +1,7 @@
+const fs = require('fs');
 const path = require('path');
 const express = require('express');
+const compression = require('compression');
 const cors = require('cors');
 const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
@@ -21,21 +23,59 @@ if (process.env.TRUST_PROXY) app.set('trust proxy', process.env.TRUST_PROXY === 
 const isAllowedOrigin = (origin) =>
   config.cors.origin.includes(origin) || (isDev && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin));
 
-// Header keamanan (berkas unggahan boleh dimuat dari origin frontend)
-app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+/** Origin = server ini sendiri (frontend disajikan backend yang sama) → selalu diizinkan */
+const isSameOrigin = (origin, req) => {
+  try {
+    const host = (req.get('x-forwarded-host') || req.get('host') || '').split(',')[0].trim();
+    return Boolean(host) && new URL(origin).host === host;
+  } catch { return false; }
+};
+const originOk = (origin, req) => !origin || isAllowedOrigin(origin) || isSameOrigin(origin, req);
+
+/**
+ * SATU SERVER: backend juga menyajikan hasil build frontend (frontend/dist) bila ada,
+ * jadi hosting cukup satu proses Node + MySQL (tanpa nginx / server frontend terpisah).
+ * FRONTEND_DIST mengganti lokasi build; SERVE_FRONTEND=false mematikannya.
+ */
+const FRONTEND_DIST = path.resolve(process.env.FRONTEND_DIST || path.join(__dirname, '../../frontend/dist'));
+const serveFrontend = process.env.SERVE_FRONTEND !== 'false' && fs.existsSync(path.join(FRONTEND_DIST, 'index.html'));
+
+// Header keamanan (berkas unggahan boleh dimuat dari origin frontend).
+// CSP disesuaikan untuk aplikasi React: font Google, gambar/peta dari https, PDF.js (worker blob).
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+  crossOriginEmbedderPolicy: false,
+  contentSecurityPolicy: {
+    useDefaults: true,
+    directives: {
+      'script-src': ["'self'"],
+      'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+      'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
+      'img-src': ["'self'", 'data:', 'blob:', 'https:'],
+      'connect-src': ["'self'", 'data:', 'blob:'],
+      'worker-src': ["'self'", 'blob:'],
+      'frame-src': ["'self'", 'blob:', 'data:'],
+      'media-src': ["'self'", 'blob:', 'data:'],
+      'upgrade-insecure-requests': null,
+    },
+  },
+}));
+
+// Kompres respons teks (JSON, JS, CSS); notifikasi real-time (SSE) tidak boleh di-buffer
+app.use(compression({
+  filter: (req, res) => !/\/notifications\/stream/.test(req.path) && compression.filter(req, res),
+}));
 
 // CORS dengan kredensial (cookie sesi)
 app.use(
-  cors({
-    origin: (origin, callback) => {
-      // Tanpa origin (Postman, curl, server-ke-server) atau origin terdaftar → izinkan.
-      // Origin lain tidak diberi header CORS (browser memblokir); perubahan data ditolak 403 di bawah.
-      callback(null, !origin || isAllowedOrigin(origin));
-    },
+  cors((req, callback) => callback(null, {
+    // Tanpa origin (Postman, curl, server-ke-server), origin terdaftar, atau origin yang sama → izinkan.
+    // Origin lain tidak diberi header CORS (browser memblokir); perubahan data ditolak 403 di bawah.
+    origin: originOk(req.get('origin'), req),
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
-  })
+  }))
 );
 
 app.use(cookieParser());
@@ -52,7 +92,7 @@ app.use(requestContext);
 app.use((req, res, next) => {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
   const origin = req.headers.origin;
-  if (origin && !isAllowedOrigin(origin)) {
+  if (!originOk(origin, req)) {
     return res.status(403).json({ success: false, message: 'Permintaan lintas situs ditolak', errors: ['CSRF'] });
   }
   return next();
@@ -65,19 +105,22 @@ const limiter = (max, windowMs, message) => rateLimit({
 });
 const prefix = config.app.apiPrefix;
 app.use(`${prefix}/auth/login`, limiter(parseInt(process.env.RATE_LIMIT_LOGIN, 10) || (isDev ? 300 : 30), 15 * 60 * 1000, 'Terlalu banyak percobaan masuk dari jaringan ini. Coba lagi dalam 15 menit.'));
+app.use(`${prefix}/auth/reactivation-request`, limiter(isDev ? 100 : 10, 60 * 60 * 1000, 'Terlalu banyak permintaan aktivasi dari jaringan ini. Coba lagi nanti.'));
 app.use(`${prefix}/auth/register`, limiter(isDev ? 100 : 10, 60 * 60 * 1000, 'Terlalu banyak pendaftaran akun dari jaringan ini. Coba lagi nanti.'));
 app.use(prefix, limiter(parseInt(process.env.RATE_LIMIT_API, 10) || 1200, 60 * 1000, 'Terlalu banyak permintaan. Coba lagi sebentar lagi.'));
 
 // Berkas unggahan (poster, bukti presensi, tanda tangan, PDF) — disimpan di disk, bukan database
 app.use('/uploads', express.static(UPLOAD_ROOT, { maxAge: '7d', fallthrough: false, index: false }));
 
-app.get('/', (req, res) => {
-  res.json({
-    name: 'SIM Workshop Universitas Andalas (UNAND) API',
-    version: '1.1.0',
-    healthCheck: `${prefix}/health`,
+if (!serveFrontend) {
+  app.get('/', (req, res) => {
+    res.json({
+      name: 'SIM Workshop Universitas Andalas (UNAND) API',
+      version: '1.1.0',
+      healthCheck: `${prefix}/health`,
+    });
   });
-});
+}
 
 // Real-time: setiap perubahan data yang berhasil disiarkan ke klien (SSE event "change")
 const realtime = require('./services/realtime.service');
@@ -93,7 +136,21 @@ app.use(prefix, (req, res, next) => {
 });
 
 app.use(prefix, apiRoutes);
+
+if (serveFrontend) {
+  // Aset ber-hash dari Vite: cache lama; berkas lain (logo, favicon) cache singkat
+  app.use('/assets', express.static(path.join(FRONTEND_DIST, 'assets'), { maxAge: '1y', immutable: true, index: false, fallthrough: false }));
+  app.use(express.static(FRONTEND_DIST, { index: false, maxAge: '1h' }));
+  // Aplikasi satu halaman: rute selain API & unggahan → index.html
+  const indexHtml = path.join(FRONTEND_DIST, 'index.html');
+  app.get(/^(?!\/(api|uploads)(\/|$)).*/, (req, res) => {
+    res.set('Cache-Control', 'no-cache');
+    res.sendFile(indexHtml);
+  });
+}
+
 app.use(notFoundHandler);
 app.use(errorHandler);
 
+app.serveFrontend = serveFrontend;
 module.exports = app;

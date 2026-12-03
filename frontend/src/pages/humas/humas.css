@@ -2316,3 +2316,28 @@
 .role-humas .humas-status--selesai     { background: #dcf5e6 !important; color: #166534 !important; }
 .role-humas .humas-status--dibatalkan  { background: #ffedd5 !important; color: #c2410c !important; }
 .role-humas .humas-status--ditolak     { background: #fee2e2 !important; color: #b91c1c !important; }
+
+/* ── Revisi Humas ─────────────────────────────────────────── */
+/* Kelola Mitra: akun pengguna mitra yang terhubung ke instansi */
+.mitra-akun-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.mitra-akun-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; line-height: 1.35; }
+.mitra-akun-nama { font-weight: 600; color: #1f2d25; font-size: 13px; }
+.mitra-akun-email { flex-basis: 100%; font-size: 11.5px; }
+.mitra-akun-off { font-size: 10.5px !important; padding: 1px 7px !important; }
+
+/* Kelola Pengguna: instansi akun mitra */
+.pengguna-instansi { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 11.5px; }
+.pengguna-instansi.is-missing { color: #b45309; }
+.form-hint { display: block; margin-top: 6px; font-size: 12px; color: #5d6a63; line-height: 1.4; }
+
+/* Kelola Kegiatan: keterangan status otomatis */
+.kg-status-legend { margin: -4px 0 14px; font-size: 12.5px; color: #5d6a63; line-height: 1.55; }
+.kg-status-legend b { color: #1f2d25; font-weight: 600; }
+
+/* Kelola Absensi: jadwal kegiatan sudah lewat */
+.ka-side-lock { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; font-size: 12.5px; line-height: 1.45; }
+.ka-side-lock svg { flex: none; margin-top: 2px; }
+
+/* Tombol bahaya pada modal (mis. Batalkan Kegiatan) */
+.humas-tambah-modal .modal-btn-danger { background: #fff; color: #b91c1c; border: 1px solid #fecaca; transition: background-color .15s ease, color .15s ease, border-color .15s ease; }
+.humas-tambah-modal .modal-btn-danger:hover:not(:disabled) { background: #dc2626; color: #fff; border-color: #dc2626; }

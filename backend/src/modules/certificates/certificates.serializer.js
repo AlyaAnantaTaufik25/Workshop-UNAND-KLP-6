@@ -35,6 +35,8 @@ function serializeTemplate(t) {
     // Kegiatan terkait diselenggarakan bersama mitra (tidak diajukan dari template Humas)
     kegiatanMitra: !!t.workshop_partner_id,
     workshopPartnerIds: [t.workshop_partner_id, t.workshop_partner2_id].filter(Boolean),
+    // Template Humas untuk kegiatan bermitra sudah dikirim ke mitra terkait untuk ditandatangani
+    dikirimMitraAt: t.dikirim_mitra_at ? formatTanggalJam(t.dikirim_mitra_at, ' WIB') : null,
     // Pengajuan sertifikat kegiatan terkait (alur UNAND: ajukan → Sekretariat → Rektor)
     pengajuan: t.sub_id ? {
       id: t.sub_id,

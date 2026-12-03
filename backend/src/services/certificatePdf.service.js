@@ -120,7 +120,7 @@ async function buildDefaultPdf(c, sub) {
 /* ════════════════ SERTIFIKAT DARI TEMPLATE YANG DIUNGGAH ════════════════
  * Halaman pertama berkas template (PDF / PNG / JPG) yang diunggah Humas atau Mitra
  * dipakai sebagai LATAR sertifikat, lalu data peserta ditimpakan di atasnya:
- * nomor, nama penerima, nama kegiatan, tanggal, tanda tangan + stempel, QR verifikasi.
+ * nomor, nama penerima, tanda tangan + stempel, QR verifikasi & kode keaslian.
  * Posisi teks relatif terhadap ukuran halaman template (bekerja untuk A4 lanskap maupun ukuran lain).
  */
 const { PDFDocument: LibPDF, StandardFonts, rgb } = require('pdf-lib');
@@ -209,10 +209,7 @@ async function buildFromTemplate(tplBuf, c, sub, layout = null) {
 
   text(L.nomor, `Nomor: ${c.nomor}`, regular, hex('#3f4b45'));
   text(L.nama, [c.nama_penerima, c.gelar].filter(Boolean).join(', '), serifBold, hex('#10291b'));
-  text(L.keterangan, `atas partisipasinya sebagai peserta ${String(c.jenis || 'kegiatan').toLowerCase()}`, regular, hex('#33433a'));
-  text(L.kegiatan, c.workshop_nama, bold, hex(GREEN));
-  const periode = c.tanggal_selesai && c.tanggal_selesai !== c.tanggal_mulai ? `${tanggal(c.tanggal_mulai)} - ${tanggal(c.tanggal_selesai)}` : tanggal(c.tanggal_mulai);
-  text(L.tanggal, `Dilaksanakan ${periode} - Padang, ${tanggal(c.issued_at)}`, regular, hex(MUTED));
+  // Keterangan, nama kegiatan & tanggal sudah tertulis di desain template (sama untuk semua peserta)
 
   // ── Tanda tangan elektronik (+ stempel): blok berpusat di (x, y)
   if (L.ttd.show) {

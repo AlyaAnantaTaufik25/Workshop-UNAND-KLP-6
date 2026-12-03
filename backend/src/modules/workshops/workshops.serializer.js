@@ -5,7 +5,7 @@ const storage = require('../../services/storage.service');
  * seluruh portal frontend (humas, sekretariat, rektor, mitra, peserta).
  */
 const {
-  attendanceSessionDate, cancelDeadline, onlineProofWindow, formatRentang, formatTanggal, formatTanggalJam, formatWaktuPresensi, hhmm, initials, toISODate, toISOStringWIB,
+  attendanceSessionDate, workshopDays, cancelDeadline, onlineProofWindow, formatRentang, formatTanggal, formatTanggalJam, formatWaktuPresensi, hhmm, initials, toISODate, toISOStringWIB,
 } = require('../../utils/format.util');
 
 const REG_STATE = { 'belum-dibuka': 'not-open', dibuka: 'open', 'segera-ditutup': 'open', ditutup: 'closed' };
@@ -27,6 +27,19 @@ function formatDaftarTanggal(list) {
     if (g) g.days.push(day); else groups.push({ key, days: [day] });
   });
   return groups.map((g) => `${g.days.length > 1 ? `${g.days.slice(0, -1).join(', ')} & ${g.days[g.days.length - 1]}` : g.days[0]} ${g.key}`).join('; ');
+}
+
+function sudahDimulai(row, mulai, selesai, waktuMulai) {
+  if (['berlangsung', 'selesai', 'dibatalkan'].includes(row.status)) return true;
+  const days = workshopDays(mulai, selesai, row.tanggal_list);
+  return days.length > 0 && Date.now() >= Date.parse(`${days[0]}T${waktuMulai || '00:00'}:00+07:00`);
+}
+
+function jadwalBerakhir(row, mulai, selesai, waktuSelesai) {
+  if (['selesai', 'dibatalkan'].includes(row.status)) return true;
+  const days = workshopDays(mulai, selesai, row.tanggal_list);
+  if (!days.length) return false;
+  return Date.now() >= Date.parse(`${days[days.length - 1]}T${waktuSelesai || '23:59'}:00+07:00`);
 }
 
 function locationLabel(row, sep = ' · ') {
@@ -149,13 +162,16 @@ function serializeWorkshop(row) {
     statusPublish: ['draft', 'diajukan', 'ditolak'].includes(row.status) ? row.status : 'publik',
     statusPendaftaran: row.status_pendaftaran,
     statusPresensi: row.status_presensi,
-    registrationState: REG_STATE[row.status_pendaftaran] || 'open',
+    // Pendaftaran berakhir otomatis saat kegiatan dimulai (jam mulai sesi pertama)
+    registrationState: sudahDimulai(row, mulai, selesai, waktuMulai) ? 'closed' : (REG_STATE[row.status_pendaftaran] || 'open'),
     attendanceState: ATT_STATE[row.status_presensi] || 'not-open',
     // Tanggal sesi presensi yang dicatat server bila peserta presensi sekarang
     // (sama dengan AttendanceService.sessionDate): hari ini bila dalam rentang kegiatan, selain itu tanggal mulai
     attendanceDate: attendanceSessionDate(mulai, selesai, row.tanggal_list),
     // Kegiatan online selesai → peserta dapat mengunggah bukti kehadiran (lihat onlineProofWindow)
     buktiOnline: onlineProofWindow(row),
+    // Jam selesai sesi terakhir sudah lewat → absensi tidak dapat dibuka lagi
+    jadwalBerakhir: jadwalBerakhir(row, mulai, selesai, waktuSelesai),
     closing: row.status_pendaftaran === 'segera-ditutup',
     completed: row.status === 'selesai',
     cancelled: row.status === 'dibatalkan',

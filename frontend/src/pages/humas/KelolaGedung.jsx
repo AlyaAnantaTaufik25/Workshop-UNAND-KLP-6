@@ -148,8 +148,6 @@ export default function KelolaGedung() {
                 <th>NAMA GEDUNG</th>
                 <th>NAMA RUANGAN</th>
                 <th>LOKASI</th>
-                <th>LATITUDE</th>
-                <th>LONGITUDE</th>
                 <th>RADIUS GEOFENCING (METER)</th>
                 <th>TINDAKAN</th>
               </tr>
@@ -157,7 +155,7 @@ export default function KelolaGedung() {
             <tbody>
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="ui-empty-cell"><div className="ui-empty"><Inbox size={30} aria-hidden="true" /><div className="ui-empty-text">Belum ada data gedung & ruangan.</div></div></td>
+                  <td colSpan={5} className="ui-empty-cell"><div className="ui-empty"><Inbox size={30} aria-hidden="true" /><div className="ui-empty-text">Belum ada data gedung & ruangan.</div></div></td>
                 </tr>
               ) : (
                 pg_filtered.map(g => (
@@ -165,8 +163,6 @@ export default function KelolaGedung() {
                     <td>{g.gedung}</td>
                     <td>{g.ruangan}</td>
                     <td>{g.lokasi}</td>
-                    <td style={{ fontFamily: 'monospace', fontSize: '12px' }}>{g.lat}</td>
-                    <td style={{ fontFamily: 'monospace', fontSize: '12px' }}>{g.lng}</td>
                     <td style={{ textAlign: 'center' }}>{g.radius}</td>
                     <td>
                       <div className="ui-row-actions">

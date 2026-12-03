@@ -105,11 +105,50 @@ class AuthService {
       if (locked) throw tooMany(lockMessage('Akun', LOCK_MINUTES * 60));
       throw unauthorized(remaining <= 2 ? `Email atau kata sandi salah. Sisa ${remaining} percobaan sebelum akun dikunci ${LOCK_MINUTES} menit.` : 'Email atau kata sandi salah');
     }
-    if (user.status !== 'Aktif') throw forbidden('Akun Anda dinonaktifkan. Hubungi Humas UNAND.');
+    if (user.status !== 'Aktif') {
+      const err = forbidden('Akun Anda sedang dinonaktifkan. Kirim permintaan peninjauan agar Humas UNAND dapat mengaktifkannya kembali.');
+      err.errors = ['ACCOUNT_INACTIVE'];
+      throw err;
+    }
     await pool.query('UPDATE users SET login_failed_count = 0, login_locked_until = NULL, last_login_at = NOW() WHERE id = ?', [user.id]);
     await audit({ action: 'auth.login', entity: 'user', entityId: user.id, description: 'Login berhasil', user: actor });
     const profile = await this.repository.findById(user.id);
     return { token: signToken(user), user: serializeUser(profile) };
+  }
+
+  /**
+   * Pemilik akun nonaktif meminta Humas meninjau & mengaktifkan kembali akunnya.
+   * Wajib email + kata sandi yang benar (bukan sembarang orang), maksimal sekali per 24 jam.
+   */
+  async requestReactivation({ email, password, alasan } = {}) {
+    const normalized = String(email || '').trim().toLowerCase();
+    const user = normalized ? await this.repository.findByEmail(normalized) : null;
+    if (!user) throw unauthorized('Email atau kata sandi salah');
+    // Ikut penguncian login: endpoint ini tidak boleh jadi jalan pintas menebak kata sandi
+    const locked = await lockSeconds(user.id, 'login_locked_until');
+    if (locked > 0) throw tooMany(lockMessage('Akun', locked));
+    if (!password || !(await bcrypt.compare(String(password), user.password_hash))) {
+      const { locked: kunci } = await registerFailure(user.id, 'login');
+      if (kunci) throw tooMany(lockMessage('Akun', LOCK_MINUTES * 60));
+      throw unauthorized('Email atau kata sandi salah');
+    }
+    if (user.status === 'Aktif') throw badRequest('Akun Anda sudah aktif. Silakan masuk.');
+    const [[baru]] = await pool.query(
+      "SELECT COUNT(*) AS n FROM audit_logs WHERE action = 'auth.reactivation_request' AND entity_id = ? AND created_at > NOW() - INTERVAL 1 DAY",
+      [user.id]
+    );
+    if (Number(baru.n) > 0) return { terkirim: false, pesan: 'Permintaan Anda sudah dikirim dan sedang ditinjau Humas. Mohon tunggu.' };
+    const catatan = String(alasan || '').trim().slice(0, 300);
+    const { notify } = require('../../services/notifier.service');
+    await notify({ roleCode: 'humas' }, {
+      judul: 'Permintaan Aktivasi Akun',
+      deskripsi: `${user.nama} (${user.email}) meminta akunnya diaktifkan kembali${catatan ? ` · Alasan: ${catatan}` : ''}`.slice(0, 500),
+      link: `/humas/kelola-pengguna?q=${encodeURIComponent(user.email)}`,
+    });
+    await audit({ action: 'auth.reactivation_request', entity: 'user', entityId: user.id,
+      description: `Permintaan aktivasi akun ${user.email}${catatan ? ` — ${catatan}` : ''}`.slice(0, 500),
+      user: { id: user.id, nama: user.nama, role: user.role } });
+    return { terkirim: true, pesan: 'Permintaan terkirim. Humas UNAND akan meninjau akun Anda; Anda dapat masuk kembali setelah akun diaktifkan.' };
   }
 
   async register(body) {
@@ -148,6 +187,8 @@ class AuthService {
       if (body[key] !== undefined) data[col] = body[key] === '' ? null : String(body[key]).trim();
     }
     if (data.nama === null) throw badRequest('Nama tidak boleh kosong');
+    // Humas = administrator: jabatan baku "Administrator", tanpa NIP / unit kerja
+    if (profile.role === 'humas') { delete data.jabatan; delete data.unit_kerja; delete data.nip; }
     if (body.email !== undefined && String(body.email).trim().toLowerCase() !== profile.email) {
       const email = String(body.email).trim().toLowerCase();
       if (await this.repository.findByEmail(email)) throw conflict('Email sudah dipakai akun lain');

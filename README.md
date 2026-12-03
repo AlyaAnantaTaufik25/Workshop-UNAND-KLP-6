@@ -179,9 +179,22 @@ workshop-unand/
 
 ---
 
-## 🐳 Menjalankan dengan Docker (satu perintah)
+## 🌐 Hosting: SATU server (backend + frontend jadi satu)
 
-Tidak perlu memasang MySQL/Node manual. Di folder root:
+Backend Express sekaligus menyajikan hasil build frontend (`frontend/dist`). Jadi hosting cukup **satu proses
+Node.js + MySQL** — tanpa nginx atau server frontend terpisah, dan tanpa pengaturan CORS (satu domain).
+
+```bash
+# di folder utama repositori
+npm run setup        # pasang dependensi backend & frontend, build frontend, migrasi database
+npm start            # http://localhost:5000 → aplikasi web + API (/api/v1) dari server yang sama
+```
+
+Isi `backend/.env` (salin dari `.env.example`): `NODE_ENV=production`, `DB_*`, `JWT_SECRET` (≥ 32 karakter acak),
+`APP_URL`/`PUBLIC_URL` = alamat publik situs. Di belakang HTTPS/reverse proxy tambahkan `TRUST_PROXY=1` & `COOKIE_SECURE=true`.
+Aplikasi mobile cukup diarahkan ke `https://domain-anda/api/v1`.
+
+### Dengan Docker (2 container: aplikasi + MySQL)
 
 ```bash
 cp .env.docker.example .env      # ganti JWT_SECRET & sandi database untuk server sungguhan
@@ -189,7 +202,9 @@ docker compose up -d --build
 ```
 
 Buka **http://localhost:8080**. Database terisi data demo otomatis saat pertama kali dijalankan; migrasi baru
-diterapkan otomatis setiap container backend start. Data MySQL & berkas unggahan disimpan di volume Docker.
+diterapkan otomatis setiap container start. Data MySQL & berkas unggahan disimpan di volume Docker.
+
+Saat pengembangan tetap bisa memakai Vite (`npm run dev:frontend`, port 5173) + `npm run dev:backend`.
 
 ## ✅ CI (GitHub Actions)
 

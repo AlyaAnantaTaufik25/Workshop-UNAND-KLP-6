@@ -45,7 +45,7 @@ class CertificatesRepository {
     const [rows] = await this.db.query(
       `SELECT t.id, t.nama, t.desain_key, t.kategori, t.penerbit, t.partner_id, t.workshop_id, t.status, t.orientasi,
               t.warna_utama, t.deskripsi, t.berkas_nama, t.ukuran, t.is_library, t.created_at, t.berkas_data IS NOT NULL AS has_berkas,
-              t.nomor_mode, t.nomor_format, t.nomor_awal, t.tata_letak,
+              t.nomor_mode, t.nomor_format, t.nomor_awal, t.tata_letak, t.dikirim_mitra_at,
               w.nama AS workshop_nama, w.tanggal_mulai AS workshop_tanggal_mulai, w.tanggal_selesai AS workshop_tanggal_selesai,
               w.partner_id AS workshop_partner_id, w.partner2_id AS workshop_partner2_id,
               s.id AS sub_id, s.status AS sub_status, s.template_id AS sub_template_id,

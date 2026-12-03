@@ -20,6 +20,12 @@ class RegistrationsService {
     const w = await workshopsService.getRow(workshopIdOrSlug, user);
     if (w.status === 'dibatalkan') throw unprocessable('Kegiatan ini dibatalkan oleh panitia');
     if (w.status === 'selesai') throw unprocessable('Kegiatan sudah selesai');
+    // Pendaftaran berakhir paling lambat saat kegiatan dimulai (jam mulai sesi pertama, WIB)
+    const { workshopDays, hhmm } = require('../../utils/format.util');
+    const hari = workshopDays(w.tanggal_mulai, w.tanggal_selesai, w.tanggal_list);
+    if (w.status === 'berlangsung' || (hari.length && Date.now() >= Date.parse(`${hari[0]}T${hhmm(w.waktu_mulai) || '00:00'}:00+07:00`))) {
+      throw unprocessable('Pendaftaran sudah ditutup karena kegiatan sudah dimulai');
+    }
     if (!['dibuka', 'segera-ditutup'].includes(w.status_pendaftaran)) {
       throw unprocessable(w.status_pendaftaran === 'belum-dibuka' ? 'Pendaftaran belum dibuka' : 'Pendaftaran sudah ditutup');
     }

@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { STATUS_KEGIATAN } from './statusKegiatan';
+import { STATUS_KEGIATAN, STATUS_INFO } from './statusKegiatan';
 import LinkBelumDiisi from '../../components/LinkBelumDiisi';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Search, Plus, Eye, Pencil, Trash2, ClipboardCheck, EyeOff, Inbox, Copy } from 'lucide-react';
+import { Search, Plus, Eye, Pencil, Trash2, ClipboardCheck, Inbox } from 'lucide-react';
 import { usePagination, IconAction } from '../../components/Pagination';
 import TambahKegiatanModal from './components/TambahKegiatanModal';
 import useKegiatan from './useKegiatan';
@@ -18,14 +18,13 @@ export default function KelolaKegiatan() {
   const [searchParams] = useSearchParams();
   const initialMitra = searchParams.get('mitra') || searchParams.get('q') || '';
 
-  const { kegiatan, loading, error, reload, save, remove, setStatus } = useKegiatan();
+  const { kegiatan, loading, error, reload, save, remove } = useKegiatan();
   const [actionError, setActionError]   = useState('');
   const [search, setSearch]             = useState(initialMitra);
   const [filterJenis, setFilterJenis]   = useUrlState('jenis');
   const [filterStatus, setFilterStatus] = useUrlState('status');
   const [showTambah, setShowTambah]     = useState(false);
   const [editTarget, setEditTarget]     = useState(null);
-  const [copyTarget, setCopyTarget]     = useState(null);
 
 
   const filtered = kegiatan.filter(k => {
@@ -38,18 +37,6 @@ export default function KelolaKegiatan() {
 
   // Simpan ke database; error ditampilkan di dalam modal
   const handleSave = (payload) => save(payload);
-
-  const handleJadikanDraft = async (id) => {
-    const ok = await dialog.confirm({
-      title: 'Jadikan kegiatan draft?',
-      message: 'Kegiatan disembunyikan dari pencarian peserta. Data pendaftaran tetap tersimpan dan dapat dipublikasikan kembali.',
-      confirmText: 'Jadikan Draft',
-      tone: 'warning',
-    });
-    if (!ok) return;
-    try { await setStatus(id, 'draft'); setActionError(''); }
-    catch (err) { setActionError(err.message); }
-  };
 
   const handleHapus = async (id) => {
     if (!(await dialog.confirm({ title: 'Hapus kegiatan?', message: 'Kegiatan beserta seluruh data pendaftaran, presensi, dan sertifikatnya akan dihapus permanen.', confirmText: 'Hapus Kegiatan', tone: 'danger' }))) return;
@@ -100,15 +87,14 @@ export default function KelolaKegiatan() {
           </Select>
           <Select className="filter-select" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
             <option value="">Semua status</option>
-            <option value="berlangsung">Berlangsung</option>
-            <option value="publik">Publik</option>
-            <option value="selesai">Selesai</option>
-            <option value="draft">Draft</option>
-            <option value="diajukan">Menunggu Persetujuan</option>
-            <option value="dibatalkan">Dibatalkan</option>
-            <option value="ditolak">Ditolak</option>
+            {Object.entries(STATUS_KEGIATAN).map(([key, cfg]) => <option key={key} value={key}>{cfg.label}</option>)}
           </Select>
         </div>
+
+        <p className="kg-status-legend">
+          Status otomatis: <b>Publik</b> saat dipublikasikan · <b>Berlangsung</b> saat jam kegiatan dimulai · <b>Selesai</b> saat jam selesai lewat.
+          <b> Menunggu Persetujuan</b> = kegiatan yang diajukan mitra dan menunggu keputusan Humas · <b>Dibatalkan</b> = dibatalkan lewat tombol "Batalkan Kegiatan" di form edit.
+        </p>
 
         {/* Table */}
         <div className="table-container">
@@ -152,15 +138,12 @@ export default function KelolaKegiatan() {
                       <strong style={{ color: k.pendaftar > 0 ? 'var(--green-700)' : 'inherit' }}>{k.pendaftar}</strong>
                       <span className="ui-cell-muted"> / {k.kuota ?? '∞'}</span>
                     </td>
-                    <td className="ui-nowrap"><span className={cfg.className}>● {cfg.label}</span></td>
+                    <td className="ui-nowrap"><span className={cfg.className} title={STATUS_INFO[k.status]}>● {cfg.label}</span></td>
                     <td>
                       <div className="ui-row-actions">
                         <IconAction icon={Eye} label="Lihat detail" onClick={() => navigate(`/humas/kelola-kegiatan/${k.id}`)} />
-                        {/* Kegiatan bermitra hanya dapat diedit Humas selama masih draf; selebihnya dikelola mitra */}
-                        {(!k.dikelolaMitra || k.status === 'draft') && <IconAction icon={Pencil} label="Edit kegiatan" onClick={() => { setEditTarget(k); setShowTambah(true); }} />}
-                        <IconAction icon={Copy} label="Duplikat kegiatan" onClick={() => { setEditTarget(null); setCopyTarget(k); setShowTambah(true); }} />
-                        <IconAction icon={ClipboardCheck} label={k.dikelolaMitra ? 'Lihat presensi' : 'Kelola absensi'} onClick={() => navigate(`/humas/kelola-kegiatan/${k.id}?tab=presensi`)} />
-                        {k.status !== 'draft' && !k.dikelolaMitra && <IconAction icon={EyeOff} label="Jadikan draft" tone="warning" onClick={() => handleJadikanDraft(k.id)} />}
+                        <IconAction icon={Pencil} label="Edit kegiatan" onClick={() => { setEditTarget(k); setShowTambah(true); }} />
+                        <IconAction icon={ClipboardCheck} label="Lihat presensi" onClick={() => navigate(`/humas/kelola-kegiatan/${k.id}?tab=presensi`)} />
                         <IconAction icon={Trash2} label="Hapus kegiatan" tone="danger" onClick={() => handleHapus(k.id)} />
                       </div>
                     </td>
@@ -176,10 +159,9 @@ export default function KelolaKegiatan() {
       {/* Tambah / Edit Kegiatan Modal */}
       {showTambah && (
         <TambahKegiatanModal
-          onClose={() => { setShowTambah(false); setEditTarget(null); setCopyTarget(null); }}
+          onClose={() => { setShowTambah(false); setEditTarget(null); }}
           onSave={handleSave}
           editData={editTarget}
-          copyFrom={copyTarget}
         />
       )}
 

@@ -11,3 +11,14 @@ export const STATUS_KEGIATAN = {
   dibatalkan:  { label: 'Dibatalkan',           className: kelas('dibatalkan') },
   ditolak:     { label: 'Ditolak',              className: kelas('ditolak') },
 };
+
+/** Penjelasan singkat tiap status (tooltip) */
+export const STATUS_INFO = {
+  draft: 'Belum dipublikasikan — belum tampil untuk peserta',
+  diajukan: 'Diajukan mitra — menunggu persetujuan Humas',
+  publik: 'Sudah dipublikasikan dan tampil untuk peserta',
+  berlangsung: 'Otomatis saat jam mulai kegiatan tiba',
+  selesai: 'Otomatis saat jam selesai kegiatan sudah lewat',
+  dibatalkan: 'Dibatalkan lewat tombol "Batalkan Kegiatan" di form edit',
+  ditolak: 'Pengajuan mitra ditolak Humas — tidak dipublikasikan',
+};

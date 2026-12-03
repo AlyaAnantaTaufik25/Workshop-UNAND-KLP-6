@@ -66,6 +66,12 @@ class CertificatesService {
   async getTemplate(id, user, { ubah = false } = {}) {
     const t = await repo.template(id);
     if (!t) throw notFound('Template tidak ditemukan');
+    // Template Humas yang dikirim ke mitra penyelenggara: mitra boleh melihat (tidak mengubah)
+    const dariHumas = !t.partner_id && t.workshop_id && isPartnerOf({ partner_id: t.workshop_partner_id, partner2_id: t.workshop_partner2_id }, user.partnerId);
+    if (user.role === 'mitra' && dariHumas) {
+      if (ubah) throw forbidden('Template ini dibuat Humas; instansi Anda cukup menandatangani');
+      return t;
+    }
     if (user.role === 'mitra' && t.partner_id !== user.partnerId) {
       // Mitra pendamping boleh melihat template yang diunggah mitra lain untuk kegiatan bersama, tidak mengubahnya
       const pendamping = t.partner_id && isPartnerOf({ partner_id: t.workshop_partner_id, partner2_id: t.workshop_partner2_id }, user.partnerId);
@@ -272,7 +278,7 @@ class CertificatesService {
     if (tpl && !tpl.is_library && status !== 'draf') await repo.updateRow('certificate_templates', tpl.id, { status: 'dipakai' });
     if (perluMitra) {
       for (const pid of partnersOf(w)) {
-        await repo.notify({ role_code: 'mitra', partner_id: pid, judul: 'Permintaan Tanda Tangan Sertifikat', deskripsi: `${w.nama} telah selesai — bubuhkan tanda tangan pimpinan Anda`, link: `/mitra/tanda-tangan/${id}` });
+        await repo.notify({ role_code: 'mitra', partner_id: pid, judul: 'Permintaan Tanda Tangan Sertifikat', deskripsi: `${w.nama}${w.status === 'selesai' ? ' telah selesai' : ''} — bubuhkan tanda tangan pimpinan Anda`, link: `/mitra/tanda-tangan/${id}` });
       }
     } else if (otomatis) {
       await repo.notify({ role_code: 'humas', judul: 'Ajukan Template Sertifikat', deskripsi: `${w.nama} telah selesai — pilih template lalu ajukan ke Sekretariat Rektor`, link: '/humas/template-sertifikat' });
@@ -338,6 +344,52 @@ class CertificatesService {
     if (!['draf', 'ditolak-sekretariat'].includes(sub.status)) throw unprocessable('Template kegiatan ini sudah diajukan ke Sekretariat Rektor');
     await this.ajukanSubmission(sub, user, t);
     return this.getSubmission(id, user);
+  }
+
+  /**
+   * Humas mengirim template sertifikat kegiatan BERMITRA ke mitra penyelenggara terkait.
+   * Tanda tangan pada sertifikat milik pimpinan mitra, jadi template dikaitkan ke pengajuan
+   * kegiatan itu dan permintaan tanda tangan masuk ke akun mitra yang terhubung ke instansinya.
+   */
+  async kirimTemplateKeMitra(templateId, user) {
+    const t = await this.getTemplate(templateId, user);
+    if (t.partner_id || t.is_library) throw unprocessable('Hanya template milik UNAND yang dapat dikirim ke mitra');
+    if (!t.workshop_id) throw unprocessable('Pilih kegiatan terkait pada template sebelum mengirim ke mitra');
+    const [[w]] = await repo.db.query('SELECT id, nama, partner_id, partner2_id, status FROM workshops WHERE id = ?', [t.workshop_id]);
+    if (!w) throw notFound('Kegiatan terkait tidak ditemukan');
+    if (!w.partner_id) throw unprocessable('Kegiatan UNAND diajukan ke Sekretariat Rektor, bukan dikirim ke mitra');
+    if (['draft', 'diajukan', 'ditolak', 'dibatalkan'].includes(w.status)) throw unprocessable('Kegiatan belum dipublikasikan atau sudah dibatalkan');
+    const [[akun]] = await repo.db.query(
+      `SELECT COUNT(*) AS n FROM users u JOIN roles r ON r.id = u.role_id
+        WHERE r.code = 'mitra' AND u.status = 'Aktif' AND u.partner_id IN (?)`, [partnersOf(w)]
+    );
+    if (!Number(akun.n)) throw unprocessable('Mitra terkait belum memiliki akun aktif. Tambahkan akun mitra di Kelola Pengguna terlebih dahulu.');
+    let sub = await repo.submissionByWorkshop(w.id);
+    const baru = !sub;
+    if (baru) sub = await repo.submission(await this.ensureSubmission(w.id, { userId: user.id, otomatis: false }));
+    if (!sub) throw unprocessable('Permintaan tanda tangan belum dapat dibuat untuk kegiatan ini');
+    if (sub.status !== 'menunggu-mitra' || sub.mitra_signed_at || sub.mitra2_signed_at) {
+      throw unprocessable('Sertifikat kegiatan ini sudah ditandatangani mitra; template tidak dapat dikirim ulang');
+    }
+    if (sub.template_id && sub.template_id !== t.id) {
+      await repo.db.query(
+        `UPDATE certificate_templates SET status = 'dapat-dipakai', dikirim_mitra_at = NULL
+         WHERE id = ? AND status = 'dipakai' AND NOT EXISTS (SELECT 1 FROM certificate_submissions WHERE template_id = ? AND id <> ?)`,
+        [sub.template_id, sub.template_id, sub.id]
+      );
+    }
+    await repo.updateRow('certificate_submissions', sub.id, { template_id: t.id, nomor_mode: t.nomor_mode, nomor_format: t.nomor_format, nomor_awal: t.nomor_awal });
+    await repo.updateRow('certificate_templates', t.id, { status: 'dipakai', dikirim_mitra_at: new Date() });
+    // Pengajuan baru sudah memberi tahu mitra (ensureSubmission); yang sudah ada diberi tahu template barunya
+    if (!baru) {
+      for (const pid of partnersOf(w)) {
+        await repo.notify({ role_code: 'mitra', partner_id: pid, judul: 'Template Sertifikat dari Humas',
+          deskripsi: `${w.nama} — periksa template lalu bubuhkan tanda tangan pimpinan Anda`, link: `/mitra/tanda-tangan/${sub.id}` });
+      }
+    }
+    await audit({ action: 'certificate.template_send_partner', entity: 'certificate_template', entityId: t.id,
+      description: `Humas mengirim template "${t.nama}" ke mitra penyelenggara "${w.nama}" untuk ditandatangani`, meta: { submissionId: sub.id } });
+    return this.getSubmission(sub.id, user);
   }
 
   /** Pindahkan pengajuan UNAND (draf / ditolak) ke Sekretariat Rektor, opsional dengan template baru */

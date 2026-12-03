@@ -7,6 +7,7 @@ import {
   User, Building2, FileText, Landmark, Users
 } from 'lucide-react';
 import { dialog } from '../components/Dialog';
+import { authApi } from '../api';
 
 const HUMAS_EMAIL = 'humas@unand.ac.id';
 import PasswordInput from '../components/PasswordInput';
@@ -28,6 +29,10 @@ export default function Login() {
   const [selectedRole, setSelectedRole] = useState('peserta');
   const [error, setError]       = useState('');
   const [loading, setLoading]   = useState(false);
+  // Akun nonaktif: tawarkan pengiriman permintaan peninjauan ke Humas
+  const [nonaktif, setNonaktif] = useState(false);
+  const [alasan, setAlasan]     = useState('');
+  const [kirim, setKirim]       = useState({ busy: false, info: '' });
   const navigate = useNavigate();
   const location = useLocation();
   const { user, login } = useAuth();
@@ -61,14 +66,30 @@ export default function Login() {
     e.preventDefault();
     if (loading) return;
     setError('');
+    setNonaktif(false);
+    setKirim({ busy: false, info: '' });
     setLoading(true);
     try {
       const me = await login(email.trim(), password);
       navigate(targetFor(me.role), { replace: true });
     } catch (err) {
       setError(err.message || 'Gagal masuk. Silakan coba lagi.');
+      setNonaktif(Boolean(err.errors?.includes?.('ACCOUNT_INACTIVE')));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const mintaPeninjauan = async () => {
+    if (kirim.busy) return;
+    setKirim({ busy: true, info: '' });
+    try {
+      const res = await authApi.requestReactivation(email.trim(), password, alasan.trim());
+      setKirim({ busy: false, info: res?.pesan || 'Permintaan terkirim ke Humas UNAND.' });
+      setError('');
+    } catch (err) {
+      setKirim({ busy: false, info: '' });
+      setError(err.message || 'Permintaan belum terkirim. Coba lagi.');
     }
   };
 
@@ -133,6 +154,22 @@ export default function Login() {
               />
             </div>
             {error && <p role="alert" style={{ color: '#b91c1c', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, padding: '8px 12px', fontSize: 13, margin: '0 0 12px' }}>{error}</p>}
+            {nonaktif && (
+              <div className="login-reaktivasi">
+                {kirim.info ? (
+                  <p role="status" className="login-reaktivasi-ok">{kirim.info}</p>
+                ) : (
+                  <>
+                    <label className="form-label" htmlFor="alasan-aktivasi">Pesan untuk Humas (opsional)</label>
+                    <textarea id="alasan-aktivasi" className="form-input login-reaktivasi-text" rows={2} maxLength={300}
+                      placeholder="Contoh: saya akan mengikuti workshop bulan depan" value={alasan} onChange={e => setAlasan(e.target.value)} />
+                    <button type="button" className="login-reaktivasi-btn" onClick={mintaPeninjauan} disabled={kirim.busy}>
+                      {kirim.busy ? 'Mengirim…' : 'Minta Humas meninjau akun saya'}
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
             <button type="submit" className="btn-primary" disabled={loading}>
               {loading ? 'Memproses…' : 'Masuk'}
             </button>
