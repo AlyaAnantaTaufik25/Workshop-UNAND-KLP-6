@@ -6,7 +6,7 @@
  */
 const FIELDS = {
   nomor:      { label: 'Nomor sertifikat',      show: true,  x: 50, y: 29,   size: 10.5, min: 6,  max: 24 },
-  nama:       { label: 'Nama peserta',          show: true,  x: 50, y: 40,   size: 30,   min: 12, max: 60 },
+  nama:       { label: 'Nama peserta',          show: true,  x: 50, y: 40,   size: 30,   min: 12, max: 60, required: true },
   keterangan: { label: 'Keterangan peserta',    show: true,  x: 50, y: 50,   size: 12,   min: 7,  max: 24 },
   kegiatan:   { label: 'Nama kegiatan',         show: true,  x: 50, y: 54.5, size: 16,   min: 8,  max: 36 },
   tanggal:    { label: 'Tanggal pelaksanaan',   show: true,  x: 50, y: 59.5, size: 10.5, min: 6,  max: 24 },
@@ -30,7 +30,7 @@ function normalizeLayout(raw) {
   for (const [k, f] of Object.entries(FIELDS)) {
     const v = (obj && typeof obj === 'object' && obj[k]) || {};
     out[k] = {
-      show: v.show === undefined ? f.show : Boolean(v.show),
+      show: f.required ? true : (v.show === undefined ? f.show : Boolean(v.show)),
       x: clamp(v.x, 0, 100, f.x),
       y: clamp(v.y, 0, 100, f.y),
       size: clamp(v.size, f.min, f.max, f.size),

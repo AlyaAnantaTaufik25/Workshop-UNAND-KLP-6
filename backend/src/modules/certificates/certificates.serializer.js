@@ -1,7 +1,7 @@
 const storage = require('../../services/storage.service');
 const { normalizeLayout } = require('../../services/certificateLayout');
 const {
-  formatTanggal, formatTanggalJam, toISODate,
+  formatRentang, formatTanggal, formatTanggalJam, toISODate,
 } = require('../../utils/format.util');
 
 const issuerOf = (row) => (row.sumber === 'Mitra' ? (row.partner_nama || row.penyelenggara) : 'UNAND');
@@ -16,7 +16,9 @@ function serializeTemplate(t) {
     partnerId: t.partner_id,
     workshopId: t.workshop_id,
     kegiatanTerkait: t.workshop_nama || '',
+    tanggalKegiatan: t.workshop_tanggal_mulai ? formatRentang(t.workshop_tanggal_mulai, t.workshop_tanggal_selesai) : '',
     status: t.status,
+    sudahDitandatangani: !!t.sudah_ditandatangani,
     orientasi: t.orientasi || 'Lanskap (A4)',
     warnaUtama: t.warna_utama || '#14532d',
     deskripsi: t.deskripsi || '',
@@ -128,6 +130,7 @@ function serializeCertificate(c) {
     workshopId: c.slug,
     number: c.nomor,
     issued: formatTanggal(c.issued_at),
+    issuedIso: c.issued_at ? toISODate(c.issued_at) : '',
     recipient: c.nama_penerima,
     issuer: c.sumber === 'Mitra' && c.partner2_nama ? `${issuerOf(c)} & ${c.partner2_nama}` : issuerOf(c),
     issuerType: c.sumber === 'Mitra' ? 'mitra' : 'unand',

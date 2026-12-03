@@ -32,6 +32,7 @@ export default function TemplateForm({ initial = {}, penerbit, kegiatanOptions =
   const [drag, setDrag] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [autoNama, setAutoNama] = useState(false);
   const [layout, setLayout] = useState(initial.tataLetak || null);
   const [savedUrl, setSavedUrl] = useState(null); // berkas template yang sudah tersimpan (mode edit)
   const [preview, setPreview] = useState(false);
@@ -45,7 +46,22 @@ export default function TemplateForm({ initial = {}, penerbit, kegiatanOptions =
     return () => { off = true; };
   }, [initial.id]);
   const source = file || savedUrl;
-  const set = (k, v) => { setForm(f => ({ ...f, [k]: v })); setError(''); };
+  const set = (k, v) => {
+    if (k === 'nama') setAutoNama(false);
+    setForm(f => ({ ...f, [k]: v }));
+    setError('');
+  };
+  const pilihKegiatan = (val) => {
+    setForm(f => {
+      const next = { ...f, kegiatanTerkait: val };
+      if (!isEdit && (!f.nama.trim() || autoNama)) {
+        next.nama = val ? `Template Sertifikat — ${val}` : '';
+        setAutoNama(Boolean(val));
+      }
+      return next;
+    });
+    setError('');
+  };
 
   const pilih = f => {
     if (!f) return;
@@ -89,7 +105,7 @@ export default function TemplateForm({ initial = {}, penerbit, kegiatanOptions =
           <div className="tf-grid">
             <label className="tf-field">
               <span>Nama template <i>*</i></span>
-              <input className="form-input" value={form.nama} maxLength={150} onChange={e => set('nama', e.target.value)} placeholder="Contoh: Template Resmi Workshop Data Science 2026" disabled={busy} />
+              <input className="form-input" value={form.nama} maxLength={150} onChange={e => set('nama', e.target.value)} placeholder="Contoh: Template Sertifikat — Workshop Data Science 2026" disabled={busy} />
             </label>
             <label className="tf-field">
               <span>Instansi penerbit</span>
@@ -97,11 +113,15 @@ export default function TemplateForm({ initial = {}, penerbit, kegiatanOptions =
             </label>
             <label className="tf-field tf-field--full">
               <span>{kegiatanLabel} <small>(opsional)</small></span>
-              <Select className="form-input" value={form.kegiatanTerkait} onChange={e => set('kegiatanTerkait', e.target.value)} disabled={busy}>
+              <Select className="form-input" value={form.kegiatanTerkait} onChange={e => pilihKegiatan(e.target.value)} disabled={busy}>
                 <option value="">Belum dikaitkan ke kegiatan</option>
-                {kegiatanOptions.map(k => <option key={k} value={k}>{k}</option>)}
+                {kegiatanOptions.map(k => {
+                  const val = typeof k === 'string' ? k : k.value;
+                  const lbl = typeof k === 'string' ? k : k.label;
+                  return <option key={val} value={val}>{lbl}</option>;
+                })}
               </Select>
-              <small className="tf-hint">Template otomatis dipakai saat sertifikat kegiatan tersebut diajukan.</small>
+              <small className="tf-hint">1 kegiatan hanya memakai 1 template. Saat sertifikat kegiatan diajukan, template ini otomatis dipakai.</small>
             </label>
           </div>
         </section>
@@ -130,7 +150,7 @@ export default function TemplateForm({ initial = {}, penerbit, kegiatanOptions =
         <section className="tf-section">
           <div className="tf-section-head">
             <span className="tf-step">4</span>
-            <div><h3>Tata letak isian</h3><p>Atur di mana nama peserta, nomor, tanda tangan, dan QR dicetak di atas desain Anda.</p></div>
+            <div><h3>Tata letak isian</h3><p>Atur posisi isian dinamis (nama otomatis dari akun peserta, nomor, tanda tangan, dan QR). Pastikan area tersebut kosong pada berkas desain Anda.</p></div>
             {source && (
               <button type="button" className="tf-btn tf-btn--ghost tf-preview-btn" onClick={() => setPreview(true)} disabled={busy}>
                 <Eye size={15} />Pratinjau PDF

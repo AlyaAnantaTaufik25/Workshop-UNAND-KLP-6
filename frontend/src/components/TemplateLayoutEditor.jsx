@@ -15,7 +15,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
 const SERIF = 'Times New Roman, serif';
 const SANS = 'Helvetica, Arial, sans-serif';
 const LAYOUT_FIELDS = [
-  { key: 'nama', label: 'Nama peserta', min: 12, max: 60, kind: 'text', font: SERIF, weight: 700, sample: () => 'Nama Peserta' },
+  { key: 'nama', label: 'Nama peserta', min: 12, max: 60, kind: 'text', font: SERIF, weight: 700, required: true, sample: () => '{{Nama Peserta}}' },
   { key: 'nomor', label: 'Nomor sertifikat', min: 6, max: 24, kind: 'text', sample: d => `Nomor: ${d.nomor}` },
   { key: 'keterangan', label: 'Keterangan peserta', min: 7, max: 24, kind: 'text', optional: true, sample: () => 'atas partisipasinya sebagai peserta workshop' },
   { key: 'kegiatan', label: 'Nama kegiatan', min: 8, max: 36, kind: 'text', weight: 700, optional: true, sample: d => d.kegiatan },
@@ -36,7 +36,8 @@ const DEFAULT_LAYOUT = {
   kode: { show: true, x: 22, y: 92, size: 7 },
 };
 
-const mergeLayout = l => Object.fromEntries(Object.entries(DEFAULT_LAYOUT).map(([k, v]) => [k, { ...v, ...(l?.[k] || {}) }]));
+const REQUIRED_KEYS = new Set(LAYOUT_FIELDS.filter(f => f.required).map(f => f.key));
+const mergeLayout = l => Object.fromEntries(Object.entries(DEFAULT_LAYOUT).map(([k, v]) => [k, { ...v, ...(l?.[k] || {}), ...(REQUIRED_KEYS.has(k) ? { show: true } : {}) }]));
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const SNAP = 1.5; // jarak (persen) untuk menempel ke garis tengah
@@ -296,7 +297,7 @@ export default function TemplateLayoutEditor({ source, value, onChange, sample =
             );
           })}
         </div>
-        <p className="tle-help"><Move size={13} aria-hidden="true" /> Geser kotak isian ke area kosong pada desain. Kotak menempel ke garis tengah saat didekatkan; panah keyboard menggeser sedikit demi sedikit (Shift = lebih jauh).</p>
+        <p className="tle-help"><Move size={13} aria-hidden="true" /> Geser kotak isian ke area kosong pada desain. <strong>{'{{Nama Peserta}}'}</strong>, nomor, TTD, dan QR otomatis diisi sistem dari akun setiap peserta yang hadir.</p>
       </div>
 
       <aside className="tle-panel" aria-label="Pengaturan isian">
@@ -317,7 +318,8 @@ export default function TemplateLayoutEditor({ source, value, onChange, sample =
               <button type="button" className="tle-list-name" onClick={() => setActive(f.key)}>
                 {f.label}{issues[f.key] && <AlertTriangle size={12} aria-label="perlu dirapikan" />}
               </button>
-              <button type="button" className="tle-eye" onClick={() => set(f.key, { show: !layout[f.key].show })} disabled={disabled}
+              <button type="button" className="tle-eye" onClick={() => !f.required && set(f.key, { show: !layout[f.key].show })} disabled={disabled || f.required}
+                title={f.required ? `${f.label} wajib tampil karena diisi otomatis dari akun peserta` : undefined}
                 aria-label={`${layout[f.key].show ? 'Sembunyikan' : 'Tampilkan'} ${f.label}`} aria-pressed={layout[f.key].show}>
                 {layout[f.key].show ? <Eye size={15} /> : <EyeOff size={15} />}
               </button>

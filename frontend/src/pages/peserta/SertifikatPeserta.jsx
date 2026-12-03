@@ -14,7 +14,7 @@ export default function SertifikatPeserta() {
   const filtered = certificates.filter(certificate => {
     const text = `${certificate.recipient} ${certificate.workshop.title} ${certificate.number} ${certificate.issuer}`.toLocaleLowerCase('id-ID');
     return text.includes(query.trim().toLocaleLowerCase('id-ID')) && (!issuer || certificate.issuerType === issuer);
-  }).sort((a, b) => (b.workshop.isoDate || '').localeCompare(a.workshop.isoDate || ''));
+  }).sort((a, b) => (b.issuedIso || b.workshop.isoDate || '').localeCompare(a.issuedIso || a.workshop.isoDate || '') || (b.dbId || 0) - (a.dbId || 0));
   if (!certificates.length) return <CertificateEmpty />;
   return <div className="peserta-stack">
     <CertificateHeading title="Sertifikat Anda" description="Lihat dan unduh sertifikat dari kegiatan yang telah Anda ikuti." />

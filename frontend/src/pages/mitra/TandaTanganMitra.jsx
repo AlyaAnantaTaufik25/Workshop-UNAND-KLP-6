@@ -86,6 +86,7 @@ export default function TandaTanganMitra() {
     const q = search.toLowerCase();
     const matchSearch =
       d.namaKegiatan.toLowerCase().includes(q) ||
+      (d.template || '').toLowerCase().includes(q) ||
       d.mitra.toLowerCase().includes(q) ||
       (d.nomorSK || '').toLowerCase().includes(q);
     const matchJenis    = filterJenis    ? d.jenis === filterJenis : true;
@@ -356,6 +357,9 @@ export default function TandaTanganMitra() {
                       >
                         {item.namaKegiatan}
                       </strong>
+                      <div style={{ fontSize: 12, color: 'var(--mitra-muted)', marginTop: 2 }}>
+                        Template: {item.template || 'Belum dipilih'}
+                      </div>
                     </td>
 
                     {/* 3. Jenis */}

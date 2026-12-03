@@ -75,20 +75,31 @@ class CertificatesService {
   }
 
   /**
-   * Satu kegiatan bermitra hanya memakai satu template mitra: mitra yang pertama mengunggah
-   * memegang template; mitra lainnya tidak dapat mengunggah dan cukup menandatangani.
+   * Satu kegiatan bermitra hanya memakai satu template mitra (mencegah duplikasi dan
+   * menjaga mitra kedua cukup menandatangani). Kegiatan yang sertifikatnya sudah terbit
+   * juga tidak dapat dikaitkan ke template baru.
    */
   async pastikanTemplateMitraBebas(workshopId, user, kecualiTemplateId = null) {
     if (user.role !== 'mitra' || !workshopId) return;
     const [[w]] = await repo.db.query('SELECT id, partner_id, partner2_id FROM workshops WHERE id = ?', [workshopId]);
     if (!w) throw notFound('Kegiatan terkait tidak ditemukan');
     if (!isPartnerOf(w, user.partnerId)) throw forbidden('Kegiatan terkait bukan milik instansi Anda');
+    const [[sub]] = await repo.db.query('SELECT status FROM certificate_submissions WHERE workshop_id = ? LIMIT 1', [workshopId]);
+    if (sub && sub.status === 'diterbitkan') {
+      throw unprocessable('Sertifikat kegiatan ini sudah diterbitkan dan tidak dapat dikaitkan dengan template baru.');
+    }
     const [[lain]] = await repo.db.query(
-      `SELECT t.id, p.nama FROM certificate_templates t LEFT JOIN partners p ON p.id = t.partner_id
-       WHERE t.workshop_id = ? AND t.partner_id IS NOT NULL AND t.partner_id <> ? AND t.id <> ? LIMIT 1`,
-      [workshopId, user.partnerId, kecualiTemplateId || 0]
+      `SELECT t.id, t.nama AS template_nama, t.partner_id, p.nama AS partner_nama
+       FROM certificate_templates t LEFT JOIN partners p ON p.id = t.partner_id
+       WHERE t.workshop_id = ? AND t.partner_id IS NOT NULL AND t.id <> ? LIMIT 1`,
+      [workshopId, kecualiTemplateId || 0]
     );
-    if (lain) throw unprocessable(`Template sertifikat kegiatan ini sudah diunggah oleh ${lain.nama || 'mitra lain'}. Instansi Anda cukup menandatangani sertifikatnya.`);
+    if (lain) {
+      if (lain.partner_id === user.partnerId) {
+        throw unprocessable(`Kegiatan ini sudah memiliki template sertifikat ("${lain.template_nama}"). Edit atau hapus template yang ada agar tidak duplikat.`);
+      }
+      throw unprocessable(`Template sertifikat kegiatan ini sudah diunggah oleh ${lain.partner_nama || 'mitra lain'}. Instansi Anda cukup menandatangani sertifikatnya.`);
+    }
   }
 
   async templateColumns(body, user) {
@@ -132,9 +143,21 @@ class CertificatesService {
 
   async updateTemplate(id, body, user) {
     const t = await this.getTemplate(id, user, { ubah: true });
-    if (t.status === 'diterbitkan') throw unprocessable('Template yang sudah dipakai untuk sertifikat terbit tidak dapat diubah');
+    if (t.status === 'diterbitkan' || t.sudah_ditandatangani) {
+      throw unprocessable('Template yang sudah ditandatangani atau diterbitkan tidak dapat diubah');
+    }
     const cols = await this.templateColumns(body, user);
     if (cols.workshop_id) await this.pastikanTemplateMitraBebas(cols.workshop_id, user, t.id);
+    if (cols.workshop_id !== undefined && cols.workshop_id !== t.workshop_id) {
+      const [lib] = await repo.db.query('SELECT id FROM certificate_templates WHERE is_library = 1 ORDER BY id LIMIT 1');
+      await repo.db.query(
+        `UPDATE certificate_submissions SET template_id = ?
+         WHERE template_id = ? AND status IN (${STATUS_BELUM_DITERUSKAN.map(() => '?').join(', ')})
+           AND mitra_signed_at IS NULL AND mitra2_signed_at IS NULL AND rektor_signed_at IS NULL`,
+        [lib[0]?.id || null, id, ...STATUS_BELUM_DITERUSKAN]
+      );
+      if (cols.status === undefined) cols.status = 'dapat-dipakai';
+    }
     await repo.updateRow('certificate_templates', id, cols);
     // Penomoran template ikut berlaku untuk pengajuan yang belum diteruskan ke Rektor
     const numbering = pick(cols, ['nomor_mode', 'nomor_format', 'nomor_awal']);
@@ -240,8 +263,9 @@ class CertificatesService {
     const perluMitra = !!w.partner_id;
     const status = perluMitra ? 'menunggu-mitra' : 'draf';
     const id = await repo.insert('certificate_submissions', {
-      // Kegiatan bermitra: pimpinan seluruh mitra menandatangani lalu mitra menerbitkan (tanpa Rektor)
-      workshop_id: w.id, template_id: tpl ? tpl.id : null, perlu_mitra: perluMitra ? 1 : 0, perlu_rektor: perluMitra ? 0 : 1, status,
+      // Alur standar (1 mitra / UNAND): Mitra → Sekretariat Rektor → Rektor → Sekretariat terbitkan
+      // Khusus kolaborasi 2 mitra: ditandatangani kedua pimpinan mitra lalu diterbitkan mitra
+      workshop_id: w.id, template_id: tpl ? tpl.id : null, perlu_mitra: perluMitra ? 1 : 0, perlu_rektor: w.partner2_id ? 0 : 1, status,
       tanggal_pengajuan: new Date(), diajukan_oleh: userId, otomatis: otomatis ? 1 : 0,
       nomor_mode: tpl?.nomor_mode || 'urut', nomor_format: tpl?.nomor_format || null, nomor_awal: tpl?.nomor_awal || 1,
     });

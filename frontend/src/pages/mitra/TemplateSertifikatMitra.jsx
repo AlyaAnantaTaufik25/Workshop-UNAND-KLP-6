@@ -23,7 +23,7 @@ import '../../components/template-form.css';
 
 const statusConfig = {
   'dapat-dipakai': { label: 'Dapat dipakai', className: 'mitra-badge-status mitra-badge-status--berlangsung' },
-  'dipakai':       { label: 'Dipakai',       className: 'mitra-badge-status mitra-badge-status--berlangsung' },
+  'dipakai':       { label: 'Dipakai',       className: 'mitra-badge-status mitra-badge-status--dipakai' },
   'diterbitkan':   { label: 'Diterbitkan',   className: 'mitra-badge-status mitra-badge-status--gray' },
 };
 
@@ -34,13 +34,27 @@ export default function TemplateSertifikatMitra() {
   const [templates, setTemplates]       = useState(mitraTemplates);
   useOnChange(mitraTemplates, next => setTemplates(next));
   const [search, setSearch]             = useUrlState('q');
-  const kegiatanOptions = mitraKegiatan.map(k => k.nama);
   const [filterStatus, setFilterStatus] = useUrlState('status');
 
   // View mode: 'list' atau 'form' (halaman form baru)
   const [viewMode, setViewMode]         = useState('list');
   const [isEdit, setIsEdit]             = useState(false);
   const [form, setForm]                 = useState(defaultForm);
+
+  // 1 kegiatan hanya boleh punya 1 template, dan kegiatan yang sertifikatnya sudah terbit tidak bisa dipilih
+  const kegiatanOptions = mitraKegiatan
+    .filter(k => {
+      if (form.kegiatanTerkait && k.nama === form.kegiatanTerkait) return true;
+      if (k.statusSertifikat === 'diterbitkan') return false;
+      const sudahPunyaTemplate = templates.some(
+        t => t.id !== form.id && (t.workshopId === k.id || (t.kegiatanTerkait && t.kegiatanTerkait === k.nama))
+      );
+      return !sudahPunyaTemplate;
+    })
+    .map(k => ({
+      value: k.nama,
+      label: k.tanggal ? `${k.nama} (${k.tanggal})` : k.nama,
+    }));
 
   // Modal pratinjau & modal hapus kustom formal
   const [previewItem, setPreviewItem]   = useState(null);
@@ -52,7 +66,10 @@ export default function TemplateSertifikatMitra() {
 
   const filtered = templates.filter(t => {
     const q = search.toLowerCase();
-    const matchSearch = t.nama.toLowerCase().includes(q) || t.kegiatanTerkait?.toLowerCase().includes(q);
+    const matchSearch =
+      t.nama.toLowerCase().includes(q) ||
+      t.kegiatanTerkait?.toLowerCase().includes(q) ||
+      t.tanggalKegiatan?.toLowerCase().includes(q);
     const matchStatus = filterStatus ? t.status === filterStatus : true;
     return matchSearch && matchStatus;
   });
@@ -161,6 +178,7 @@ export default function TemplateSertifikatMitra() {
             <tr>
               <th>Nama Template</th>
               <th>Kegiatan Terkait</th>
+              <th>Tanggal Kegiatan</th>
               <th>Penerbit</th>
               <th>Status Penggunaan</th>
               <th>Tindakan</th>
@@ -169,7 +187,7 @@ export default function TemplateSertifikatMitra() {
           <tbody>
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={5}>
+                <td colSpan={6}>
                   <div className="mitra-empty">
                     <SearchX size={36} />
                     <p>Belum ada template sertifikat yang cocok.</p>
@@ -179,10 +197,13 @@ export default function TemplateSertifikatMitra() {
             ) : (
               pg_filtered.map(t => {
                 const cfg = statusConfig[t.status] ?? statusConfig['dapat-dipakai'];
-                // Template yang sudah dipakai/diterbitkan tidak dapat diubah maupun dihapus (sama dengan Humas)
-                // Template milik mitra lain pada kegiatan bersama: hanya dilihat (instansi ini cukup menandatangani)
+                // Masih boleh diedit selama belum ada tanda tangan atau belum diterbitkan;
+                // namun tetap tidak dapat dihapus saat dipakai di pengajuan aktif.
+                // Template milik mitra lain pada kegiatan bersama: hanya dilihat (instansi ini cukup menandatangani).
                 const milikLain = Boolean(t.partnerId && currentMitra?.partnerId && t.partnerId !== currentMitra.partnerId);
-                const locked = milikLain || t.status === 'dipakai' || t.status === 'diterbitkan';
+                const sudahDitandatangani = Boolean(t.sudahDitandatangani) || t.status === 'diterbitkan';
+                const lockedEdit = milikLain || sudahDitandatangani;
+                const lockedDelete = milikLain || t.status === 'dipakai' || t.status === 'diterbitkan';
                 return (
                   <tr key={t.id}>
                     <td>
@@ -193,7 +214,8 @@ export default function TemplateSertifikatMitra() {
                         {t.nama}
                       </span>
                     </td>
-                    <td>{t.kegiatanTerkait}</td>
+                    <td>{t.kegiatanTerkait || '—'}</td>
+                    <td style={{ whiteSpace: 'nowrap' }}>{t.tanggalKegiatan || '—'}</td>
                     <td>{t.penerbit}{milikLain && <div style={{ fontSize: 12, color: 'var(--mitra-muted)' }}>Diunggah mitra lain · Anda cukup menandatangani</div>}</td>
                     <td>
                       <span className={cfg.className}>
@@ -203,8 +225,19 @@ export default function TemplateSertifikatMitra() {
                     <td>
                       <div className="ui-row-actions">
                         <IconAction icon={Eye} label="Lihat detail" onClick={() => setPreviewItem(t)} />
-                        {!locked && <IconAction icon={Pencil} label="Edit" onClick={() => handleBukaEdit(t)} />}
-                        {!locked && <IconAction icon={Trash2} label="Hapus" tone="danger" onClick={() => setDeleteTarget(t)} />}
+                        <IconAction
+                          icon={Pencil}
+                          label={milikLain ? 'Template milik mitra lain' : sudahDitandatangani ? 'Template sudah ditandatangani / diterbitkan' : 'Edit'}
+                          disabled={lockedEdit}
+                          onClick={() => handleBukaEdit(t)}
+                        />
+                        <IconAction
+                          icon={Trash2}
+                          label={milikLain ? 'Template milik mitra lain' : lockedDelete ? 'Template yang sedang dipakai atau diterbitkan tidak dapat dihapus' : 'Hapus'}
+                          tone="danger"
+                          disabled={lockedDelete}
+                          onClick={() => setDeleteTarget(t)}
+                        />
                       </div>
                     </td>
                   </tr>
@@ -215,7 +248,7 @@ export default function TemplateSertifikatMitra() {
         </table>
           {pager_filtered}
       </div>
-      <p className="tf-footnote">Template yang sudah dipakai pada sertifikat bertanda tangan atau diterbitkan tidak dapat diedit maupun dihapus. Buat template baru untuk kebutuhan berikutnya.</p>
+      <p className="tf-footnote">Template masih dapat diedit selama belum ada tanda tangan atau belum diterbitkan. Template yang sedang dipakai di pengajuan aktif atau sudah diterbitkan tidak dapat dihapus.</p>
 
       {/* ── MODAL KONFIRMASI HAPUS FORMAL & ELEGAN ── */}
       {deleteTarget && (

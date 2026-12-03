@@ -8,11 +8,12 @@ import {
   Upload,
 } from 'lucide-react';
 import { SignatureCanvas } from './shared';
+import SubmissionPdfPreview from '../../../components/SubmissionPdfPreview';
 import '../mitra-static.css';
 import PasswordInput from '../../../components/PasswordInput';
 
 /** Tampilan dipisah dari TandaTanganMitra.jsx */
-export default function SignView({ color, setSignPin, setLineWidth, signPinError, setTool, selectedItem, tool, canvasRef, handleProsesTTE, signPin, lineWidth, setColor, stampImg, signPage, setSignPage, setViewMode, setStampImg }) {
+export default function SignView({ color, setSignPin, setLineWidth, signPinError, setTool, selectedItem, tool, canvasRef, handleProsesTTE, signPin, lineWidth, setColor, stampImg, setViewMode, setStampImg }) {
   const isSignedMitra =
     selectedItem.statusTandaTangan === 'diterbitkan' ||
     selectedItem.statusTandaTangan === 'sudah-ditandatangani' ||
@@ -25,9 +26,9 @@ export default function SignView({ color, setSignPin, setLineWidth, signPinError
       {/* Header */}
       <div className="ix-ef3e5cd">
         <div>
-          <h2 className="ix-2736f7e">Tanda Tangan Template</h2>
+          <h2 className="ix-2736f7e">Tanda Tangan Sertifikat</h2>
           <p className="ix-9f4e9eb">
-            Tandatangani template sertifikat: <strong>{selectedItem.namaKegiatan}</strong>
+            Tandatangani template sertifikat: <strong>{selectedItem.namaKegiatan}</strong> ({selectedItem.jumlahSertifikat} peserta hadir)
           </p>
         </div>
         <span style={{
@@ -45,43 +46,35 @@ export default function SignView({ color, setSignPin, setLineWidth, signPinError
       {/* Two-column layout */}
       <div className="ix-342022f">
 
-        {/* LEFT: Template Preview + tools */}
+        {/* LEFT: Real PDF Preview + Signature Canvas + tools */}
         <div className="ix-6479258">
-          {/* Panel title */}
           <div className="ix-f2053a4">
-            Template Preview
+            Pratinjau Dokumen Sertifikat
+          </div>
+          <div style={{ padding: 16, background: '#f8faf9', borderBottom: '1px solid #E5E7EB' }}>
+            <SubmissionPdfPreview
+              submissionId={selectedItem.id}
+              refreshKey={selectedItem.statusTandaTangan}
+              height="320px"
+            />
+            <p style={{ margin: '8px 0 0', fontSize: 12, color: '#4b5563', textAlign: 'center' }}>
+              Tanda tangan di bawah akan diterapkan ke seluruh sertifikat peserta dengan nama otomatis dari akun masing-masing.
+            </p>
+          </div>
+
+          <div className="ix-f2053a4">
+            Area Tanda Tangan &amp; Stempel Mitra
           </div>
 
           {/* Canvas area */}
-          <div className="ix-220ed9d">
-            <div className="ix-5ff193d">
-              {/* Dummy doc text */}
-              <div className="ix-5824171">
-                <p><strong>Instruksi Pengerjaan:</strong></p>
-                <p>A. Ketentuan Umum</p>
-                <ol>
-                  <li>Sol ini harus diselesaikan secara berkelompok.</li>
-                  <li>Anggota kelompok ditentukan oleh Dosen Pengampu.</li>
-                  <li>Jawaban harus menunjukkan analisis dan argumentasi kelompok.</li>
-                  <li>Setiap kelompok harus menghasilkan output: laporan analisis (pdf) + presentasi (ppt/pdf).</li>
-                </ol>
-                <p>B. Panduan Analisis Kasus</p>
-                <ol>
-                  <li>Mengidentifikasi persoalan etis, termasuk pihak yang berkepentingan.</li>
-                  <li>Menerapkan prinsip etika dan kode etik profesi yang relevan.</li>
-                  <li>Menganalisis alternatif tindakan, manfaat, risiko, dan konsekuensi.</li>
-                </ol>
-              </div>
-              {/* Canvas overlay */}
-              <div className="ix-d28f6d1">
-                <SignatureCanvas ref={canvasRef} tool={tool} lineWidth={lineWidth} color={color} />
-              </div>
-              {/* Stamp overlay */}
+          <div style={{ padding: 16, background: '#f9fafb', position: 'relative' }}>
+            <div style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', background: '#fff' }}>
+              <SignatureCanvas ref={canvasRef} tool={tool} lineWidth={lineWidth} color={color} />
               {stampImg && (
                 <img
                   src={stampImg}
-                  alt="Stamp"
-                  className="ix-15766ae"
+                  alt="Stempel mitra"
+                  style={{ position: 'absolute', left: 24, bottom: 20, width: 84, opacity: 0.85, pointerEvents: 'none' }}
                 />
               )}
             </div>
@@ -98,11 +91,6 @@ export default function SignView({ color, setSignPin, setLineWidth, signPinError
             <button type="button" onClick={() => setTool('eraser')}
               style={{ padding: '5px 10px', borderRadius: 6, border: '1px solid #d1d5db', background: tool === 'eraser' ? '#111827' : '#fff', color: tool === 'eraser' ? '#fff' : '#374151', display: 'flex', alignItems: 'center', gap: 5, fontSize: 13, cursor: 'pointer' }}>
               <Eraser size={14} /> Eraser
-            </button>
-            {/* TTD Tersimpan */}
-            <button type="button" disabled
-              className="ix-e8236a2">
-              <Check size={14} /> TTD Tersimpan
             </button>
             {/* Stempel */}
             <label className="ix-e55b073">
@@ -171,42 +159,30 @@ export default function SignView({ color, setSignPin, setLineWidth, signPinError
               </button>
             </div>
           </div>
-
-          {/* Pagination */}
-          <div className="ix-af84281">
-            <span>Halaman {signPage} dari 3</span>
-            <div className="ix-fb60eee">
-              <button type="button" onClick={() => setSignPage((p) => Math.max(1, p - 1))} disabled={signPage === 1}
-                style={{ padding: '5px 12px', borderRadius: 6, border: '1px solid #d1d5db', background: signPage === 1 ? '#f3f4f6' : '#fff', color: signPage === 1 ? '#9CA3AF' : '#374151', cursor: signPage === 1 ? 'default' : 'pointer', fontSize: 13 }}>
-                Previous
-              </button>
-              <button type="button" onClick={() => setSignPage((p) => Math.min(3, p + 1))} disabled={signPage === 3}
-                style={{ padding: '5px 12px', borderRadius: 6, border: '1px solid #d1d5db', background: signPage === 3 ? '#f3f4f6' : '#fff', color: signPage === 3 ? '#9CA3AF' : '#374151', cursor: signPage === 3 ? 'default' : 'pointer', fontSize: 13 }}>
-                Next
-              </button>
-            </div>
-          </div>
         </div>
 
-        {/* RIGHT: Template Info */}
+        {/* RIGHT: Informasi Sertifikat */}
         <div className="ix-814058e">
-          {/* Info card */}
           <div className="ix-dccecf0">
-            <h3 className="ix-46d82ea">Template Info</h3>
+            <h3 className="ix-46d82ea">Informasi Sertifikat</h3>
             <div className="ix-a022263">
               <div>
-                <span className="ix-1a8e419">Title</span>
+                <span className="ix-1a8e419">Nama Kegiatan</span>
                 <div className="ix-b52bed0">{selectedItem.namaKegiatan}</div>
               </div>
               <div>
-                <span className="ix-1a8e419">Status</span>
+                <span className="ix-1a8e419">Template Sertifikat</span>
+                <div className="ix-d057d00">{selectedItem.template || '-'}</div>
+              </div>
+              <div>
+                <span className="ix-1a8e419">Penerima</span>
+                <div className="ix-d057d00">{selectedItem.jumlahSertifikat} peserta hadir (nama otomatis dari akun)</div>
+              </div>
+              <div>
+                <span className="ix-1a8e419">Status Tanda Tangan</span>
                 <div style={{ fontWeight: 600, color: isSignedMitra ? '#15803d' : '#B45309', marginTop: 2 }}>
                   {isSignedMitra ? 'Sudah Ditandatangani' : 'Belum Ditandatangani'}
                 </div>
-              </div>
-              <div>
-                <span className="ix-1a8e419">Description</span>
-                <div className="ix-d057d00">{selectedItem.nomorSK}</div>
               </div>
             </div>
           </div>

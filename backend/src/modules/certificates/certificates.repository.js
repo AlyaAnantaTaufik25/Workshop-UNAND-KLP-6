@@ -46,9 +46,20 @@ class CertificatesRepository {
       `SELECT t.id, t.nama, t.desain_key, t.kategori, t.penerbit, t.partner_id, t.workshop_id, t.status, t.orientasi,
               t.warna_utama, t.deskripsi, t.berkas_nama, t.ukuran, t.is_library, t.created_at, t.berkas_data IS NOT NULL AS has_berkas,
               t.nomor_mode, t.nomor_format, t.nomor_awal, t.tata_letak,
-              w.nama AS workshop_nama, w.partner_id AS workshop_partner_id, w.partner2_id AS workshop_partner2_id,
+              w.nama AS workshop_nama, w.tanggal_mulai AS workshop_tanggal_mulai, w.tanggal_selesai AS workshop_tanggal_selesai,
+              w.partner_id AS workshop_partner_id, w.partner2_id AS workshop_partner2_id,
               s.id AS sub_id, s.status AS sub_status, s.template_id AS sub_template_id,
-              s.catatan_tolak AS sub_catatan_tolak, s.ditolak_at AS sub_ditolak_at
+              s.catatan_tolak AS sub_catatan_tolak, s.ditolak_at AS sub_ditolak_at,
+              EXISTS (
+                SELECT 1 FROM certificate_submissions cs
+                WHERE cs.template_id = t.id
+                  AND (
+                    cs.mitra_signed_at IS NOT NULL
+                    OR cs.mitra2_signed_at IS NOT NULL
+                    OR cs.rektor_signed_at IS NOT NULL
+                    OR cs.status IN ('menunggu-rektor', 'siap-dikirim', 'diterbitkan')
+                  )
+              ) AS sudah_ditandatangani
        FROM certificate_templates t LEFT JOIN workshops w ON w.id = t.workshop_id
        LEFT JOIN certificate_submissions s ON s.workshop_id = t.workshop_id
        ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY t.is_library DESC, t.created_at DESC, t.id DESC`,
@@ -59,9 +70,20 @@ class CertificatesRepository {
 
   async template(id) {
     const [rows] = await this.db.query(
-      `SELECT t.*, w.nama AS workshop_nama, w.partner_id AS workshop_partner_id, w.partner2_id AS workshop_partner2_id, t.berkas_data IS NOT NULL AS has_berkas,
+      `SELECT t.*, w.nama AS workshop_nama, w.tanggal_mulai AS workshop_tanggal_mulai, w.tanggal_selesai AS workshop_tanggal_selesai,
+              w.partner_id AS workshop_partner_id, w.partner2_id AS workshop_partner2_id, t.berkas_data IS NOT NULL AS has_berkas,
               s.id AS sub_id, s.status AS sub_status, s.template_id AS sub_template_id,
-              s.catatan_tolak AS sub_catatan_tolak, s.ditolak_at AS sub_ditolak_at
+              s.catatan_tolak AS sub_catatan_tolak, s.ditolak_at AS sub_ditolak_at,
+              EXISTS (
+                SELECT 1 FROM certificate_submissions cs
+                WHERE cs.template_id = t.id
+                  AND (
+                    cs.mitra_signed_at IS NOT NULL
+                    OR cs.mitra2_signed_at IS NOT NULL
+                    OR cs.rektor_signed_at IS NOT NULL
+                    OR cs.status IN ('menunggu-rektor', 'siap-dikirim', 'diterbitkan')
+                  )
+              ) AS sudah_ditandatangani
        FROM certificate_templates t LEFT JOIN workshops w ON w.id = t.workshop_id
        LEFT JOIN certificate_submissions s ON s.workshop_id = t.workshop_id WHERE t.id = ?`,
       [id]
