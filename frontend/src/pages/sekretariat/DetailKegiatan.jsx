@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Check, Send, Forward, Save, X } from 'lucide-react';
 import BackButton from '../../components/BackButton';
@@ -43,6 +43,7 @@ const samaNomor = (a, b) => a.nomorMode === b.nomorMode && String(a.nomorFormat)
 export default function DetailKegiatan() {
   const { sertifikatData, humasTemplates, reload } = usePortalData();
   const [saving, setSaving] = useState(false);
+  const nomorCardRef = useRef(null);
   const { id } = useParams();
   const navigate = useNavigate();
 
@@ -115,7 +116,17 @@ export default function DetailKegiatan() {
   );
 
   const teruskan = async () => {
-    if (!validNomor()) return;
+    if (!String(nomor.nomorFormat || '').trim()) {
+      await dialog.alert({
+        title: 'Nomor Sertifikat Belum Diisi',
+        message: 'Harap isi nomor sertifikat terlebih dahulu pada panel "Nomor Sertifikat" sebelum pengajuan dapat diteruskan ke Rektor.',
+        tone: 'warning',
+        confirmText: 'Isi Nomor Sekarang',
+      });
+      nomorCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      nomorCardRef.current?.querySelector('input.form-input')?.focus({ preventScroll: true });
+      return;
+    }
     const ok = await dialog.confirm({
       title: sert.perluMitra ? 'Teruskan ke Rektor?' : 'Terima & teruskan ke Rektor?',
       message: `Pengajuan "${sert.namaKegiatan}" akan diteruskan ke Rektor untuk ditandatangani. Contoh nomor: ${contohNomor(nomor, 1, sert.jumlahSertifikat)}.`,
@@ -219,8 +230,7 @@ export default function DetailKegiatan() {
                   <button
                     type="button"
                     className="btn-terbitkan"
-                    disabled={saving || !nomorTerisi}
-                    title={!nomorTerisi ? 'Isi nomor sertifikat terlebih dahulu sebelum diteruskan ke Rektor' : undefined}
+                    disabled={saving}
                     onClick={teruskan}
                   >
                     <Forward size={15} /> {bisaTolak ? 'Terima & Teruskan ke Rektor' : 'Teruskan ke Rektor'}
@@ -321,7 +331,7 @@ export default function DetailKegiatan() {
           </div>
 
           {/* Nomor sertifikat: diisi Sekretariat sebelum diteruskan ke Rektor */}
-          <div className="info-card sk-nomor-card">
+          <div className="info-card sk-nomor-card" ref={nomorCardRef}>
             <p className="info-card-title">Nomor Sertifikat</p>
             <NomorSertifikatFields bare required={bolehEditNomor} value={nomor} onChange={setNomor} disabled={saving || !bolehEditNomor} jumlahPeserta={sert.jumlahSertifikat} />
             {bolehEditNomor && nomorBerubah && (
