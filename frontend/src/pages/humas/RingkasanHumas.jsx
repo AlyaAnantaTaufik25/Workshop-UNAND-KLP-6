@@ -16,7 +16,7 @@ import RoleHero, { HeroBars, HeroTrend, HeroRing, HeroList } from '../../compone
 import AnalyticsPanel from '../../components/AnalyticsPanel';
 import { TaskPanel, ListCard } from '../../components/Dashboard';
 import { ClipboardCheck, FileSignature } from 'lucide-react';
-import { Building2, BarChart3 } from 'lucide-react';
+import { Building2, BarChart3, Inbox, Video, Handshake, Send, UserCog } from 'lucide-react';
 
 // ─── helpers ────────────────────────────────────────────
 const statusConfig = STATUS_KEGIATAN;
@@ -59,6 +59,55 @@ export default function RingkasanHumas() {
       renderItem: item => (
         <Link to={`/humas/kelola-kegiatan/${item.id}`} className="dash-item-link">
           <span className="dash-item-main"><strong>{item.nama}</strong><small>{item.hadir} peserta hadir · {item.tanggal}</small></span>
+        </Link>
+      ),
+    },
+    // Antrean tambahan: hanya tampil bila ada yang perlu ditindaklanjuti (tidak memenuhi daftar "beres")
+    {
+      key: 'persetujuan', icon: Inbox, tone: 'danger', optional: true, title: 'Pengajuan kegiatan menunggu persetujuan', unit: 'kegiatan diajukan mitra',
+      total: dash?.tasks?.menungguPersetujuan?.total || 0, items: dash?.tasks?.menungguPersetujuan?.items || [],
+      renderItem: item => (
+        <Link to={`/humas/kelola-kegiatan/${item.id}`} className="dash-item-link">
+          <span className="dash-item-main"><strong>{item.nama}</strong><small>{item.penyelenggara} · {item.tanggal}</small></span>
+        </Link>
+      ),
+    },
+    {
+      key: 'link', icon: Video, tone: 'danger', optional: true, title: 'Kegiatan online belum ada link', unit: 'kegiatan ≤ 7 hari lagi',
+      total: dash?.tasks?.linkBelumAda?.total || 0, items: dash?.tasks?.linkBelumAda?.items || [],
+      renderItem: item => (
+        <Link to={`/humas/kelola-kegiatan/${item.id}`} className="dash-item-link">
+          <span className="dash-item-main"><strong>{item.nama}</strong><small>{item.tanggal}</small></span>
+          <span className="dash-item-num">{item.sisaHari === 0 ? 'Hari ini' : `H-${item.sisaHari}`}</span>
+        </Link>
+      ),
+    },
+    {
+      key: 'aktivasi', icon: UserCog, optional: true, title: 'Permintaan aktivasi akun', unit: 'akun nonaktif',
+      total: dash?.tasks?.permintaanAktivasi?.total || 0, items: dash?.tasks?.permintaanAktivasi?.items || [],
+      renderItem: item => (
+        <Link to={`/humas/kelola-pengguna?q=${encodeURIComponent(item.email)}`} className="dash-item-link">
+          <span className="dash-item-main"><strong>{item.nama}</strong><small>{item.email} · {item.tanggal}</small></span>
+        </Link>
+      ),
+    },
+    {
+      key: 'template', icon: Send, optional: true, title: 'Template belum dikirim ke mitra', unit: 'template kegiatan bermitra',
+      to: '/humas/template-sertifikat', actionLabel: 'Kirim',
+      total: dash?.tasks?.templateBelumDikirim?.total || 0, items: dash?.tasks?.templateBelumDikirim?.items || [],
+      renderItem: item => (
+        <Link to="/humas/template-sertifikat" className="dash-item-link">
+          <span className="dash-item-main"><strong>{item.nama}</strong><small>{item.kegiatan}</small></span>
+        </Link>
+      ),
+    },
+    {
+      key: 'mitra', icon: Handshake, optional: true, title: 'Mitra belum punya akun aktif', unit: 'instansi',
+      to: '/humas/kelola-pengguna?role=Mitra', actionLabel: 'Buat akun',
+      total: dash?.tasks?.mitraTanpaAkun?.total || 0, items: dash?.tasks?.mitraTanpaAkun?.items || [],
+      renderItem: item => (
+        <Link to="/humas/kelola-pengguna?role=Mitra" className="dash-item-link">
+          <span className="dash-item-main"><strong>{item.nama}</strong><small>{item.jenis} · {item.jumlahAkun ? `${item.jumlahAkun} akun nonaktif` : 'belum ada akun'}</small></span>
         </Link>
       ),
     },

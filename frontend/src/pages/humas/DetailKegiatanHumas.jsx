@@ -12,13 +12,14 @@ import QrPresensi from '../../components/QrPresensi';
 import MeetingLinkCard from '../../components/MeetingLinkCard';
 import BackButton from '../../components/BackButton';
 import FeedbackPanel from '../../components/FeedbackPanel';
+import RiwayatKegiatan from '../../components/RiwayatKegiatan';
 import PersetujuanMitra from '../../components/PersetujuanMitra';
 import PdfPreviewModal from '../../components/PdfPreviewModal';
 import { exportExcel } from '../../utils/excel';
 import { toast, dialog } from '../../components/Dialog';
 import { bolehPresensiManual, mintaAlasanManual, hariIniWIB, urutanPresensi } from '../../utils/presensiManual';
 
-const TABS = ['Informasi', 'Peserta', 'Presensi', 'Pengumuman & Ulasan'];
+const TABS = ['Informasi', 'Peserta', 'Presensi', 'Pengumuman & Ulasan', 'Riwayat'];
 
 const statusConfig = STATUS_KEGIATAN;
 
@@ -284,6 +285,9 @@ export default function DetailKegiatanHumas() {
         </div>
 
         {/* ── Tab: Pengumuman & Ulasan ── */}
+        {activeTab === 'Riwayat' && (
+          <div className="humas-tab-content"><RiwayatKegiatan workshopId={kegiatan.id} /></div>
+        )}
         {activeTab === 'Pengumuman & Ulasan' && (
           <div className="humas-tab-content"><FeedbackPanel workshopId={kegiatan.id} /></div>
         )}
@@ -584,7 +588,7 @@ export default function DetailKegiatanHumas() {
                 <p className="ka-side-desc">
                   {kegiatan.mode === 'online'
                     ? `Tampilkan QR / kode di layar Zoom. Peserta memasukkan kode dan langsung tercatat hadir; yang terkendala dapat mengunggah foto bukti. Absensi ditutup otomatis pada jam selesai kegiatan${kegiatan.waktuSelesai ? ` (${kegiatan.waktuSelesai} WIB)` : ''}.`
-                    : 'Peserta memindai QR dinamis dan mengirim lokasi GPS; hadir otomatis bila berada dalam radius gedung/ruangan.'}
+                    : `Peserta memindai QR dinamis dan mengirim lokasi GPS; hadir otomatis bila berada dalam radius gedung/ruangan. Absensi ditutup otomatis pada jam selesai kegiatan${kegiatan.waktuSelesai ? ` (${kegiatan.waktuSelesai} WIB)` : ''}.`}
                   {kelolaMitra && ' Mitra penyelenggara ikut memantau, mencatat presensi manual, dan memverifikasi bukti.'}
                 </p>
                 {!absensiOpen && kegiatan.jadwalBerakhir ? (

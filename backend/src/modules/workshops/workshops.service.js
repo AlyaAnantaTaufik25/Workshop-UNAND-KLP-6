@@ -30,6 +30,70 @@ function akhirJadwal(row) {
   return new Date(`${days[days.length - 1]}T${hhmm(row.waktu_selesai) || '23:59'}:00+07:00`);
 }
 
+/**
+ * Status pendaftaran menurut periode pendaftaran (WIB). null = tidak ditentukan otomatis
+ * (periode belum diisi / kegiatan belum dipublikasikan).
+ *  - sebelum tanggal pembukaan        → belum-dibuka
+ *  - dalam periode                    → dibuka (≤ 2 hari menjelang penutupan: segera-ditutup)
+ *  - lewat tanggal penutupan / kegiatan sudah dimulai → ditutup
+ */
+function targetStatusPendaftaran(row, now = new Date()) {
+  if (['selesai', 'dibatalkan', 'berlangsung'].includes(row.status)) return 'ditutup';
+  if (row.status !== 'publik') return null;
+  const { workshopDays, hhmm } = require('../../utils/format.util');
+  const days = workshopDays(row.tanggal_mulai, row.tanggal_selesai, row.tanggal_list);
+  if (days.length && now >= new Date(`${days[0]}T${hhmm(row.waktu_mulai) || '00:00'}:00+07:00`)) return 'ditutup';
+  const buka = row.pembukaan ? toISODate(row.pembukaan) : null;
+  const tutup = row.penutupan ? toISODate(row.penutupan) : null;
+  if (!buka && !tutup) return null;
+  const hari = new Date(now.getTime() + 7 * 3600000).toISOString().slice(0, 10);
+  if (buka && hari < buka) return 'belum-dibuka';
+  if (tutup && hari > tutup) return 'ditutup';
+  if (tutup && (Date.parse(`${tutup}T00:00:00Z`) - Date.parse(`${hari}T00:00:00Z`)) / 86400000 <= 2) return 'segera-ditutup';
+  return 'dibuka';
+}
+
+/** Label kolom untuk riwayat perubahan kegiatan */
+const LABEL_KOLOM = {
+  nama: 'Judul', jenis: 'Jenis kegiatan', tema: 'Tema', deskripsi: 'Deskripsi', manfaat: 'Manfaat', target_peserta: 'Target peserta',
+  ringkasan: 'Ringkasan', pemateri: 'Pemateri', pemateri_peran: 'Peran pemateri', meeting_url: 'Link pertemuan',
+  tanggal_mulai: 'Tanggal mulai', tanggal_selesai: 'Tanggal selesai', tanggal_list: 'Tanggal pelaksanaan',
+  waktu_mulai: 'Jam mulai', waktu_selesai: 'Jam selesai', pembukaan: 'Pembukaan pendaftaran', penutupan: 'Penutupan pendaftaran',
+  mode: 'Jenis pelaksanaan', kuota: 'Kuota', waiting_list: 'Waiting list', status: 'Status kegiatan',
+  status_pendaftaran: 'Status pendaftaran', status_presensi: 'Status absensi', location_id: 'Lokasi', tempat: 'Tempat',
+  partner_id: 'Mitra 1', partner2_id: 'Mitra 2', penyelenggara: 'Penyelenggara', poster: 'Poster', image_url: 'Gambar',
+};
+const KOLOM_TANGGAL = ['tanggal_mulai', 'tanggal_selesai', 'pembukaan', 'penutupan'];
+const KOLOM_JAM = ['waktu_mulai', 'waktu_selesai'];
+
+/** Nilai kolom yang dapat dibandingkan & ditampilkan (tanggal ISO, jam HH:MM, teks dipangkas) */
+function nilaiRiwayat(col, v) {
+  if (v === undefined || v === null || v === '') return null;
+  if (KOLOM_TANGGAL.includes(col)) return toISODate(v);
+  if (KOLOM_JAM.includes(col)) return String(v).slice(0, 5);
+  if (col === 'tanggal_list') {
+    try { const l = typeof v === 'string' ? JSON.parse(v) : v; return Array.isArray(l) ? l.map(String).sort().join(', ') : String(v); } catch { return String(v); }
+  }
+  if (col === 'waiting_list') return Number(v) ? 'Aktif' : 'Nonaktif';
+  return String(v).trim();
+}
+
+/** Daftar perubahan { field, label, dari, ke } antara baris lama & kolom baru */
+function bandingkanKolom(row, data) {
+  const out = [];
+  for (const [col, baru] of Object.entries(data)) {
+    if (!LABEL_KOLOM[col]) continue;
+    const dari = nilaiRiwayat(col, row[col]);
+    const ke = nilaiRiwayat(col, baru);
+    if (dari === ke) continue;
+    const pendek = (x) => (x && x.length > 160 ? `${x.slice(0, 157)}…` : x);
+    out.push(col === 'poster' || col === 'image_url'
+      ? { field: col, label: LABEL_KOLOM[col], dari: dari ? 'ada' : null, ke: ke ? 'diganti' : 'dihapus' }
+      : { field: col, label: LABEL_KOLOM[col], dari: pendek(dari), ke: pendek(ke) });
+  }
+  return out;
+}
+
 /** Tanggal (YYYY-MM-DD) tautan rapat mulai dibagikan ke peserta: H-1 sesi pertama */
 function meetingAvailableFrom(row) {
   let list = [];
@@ -280,6 +344,10 @@ class WorkshopsService {
     data.slug = slug;
     data.status = data.status || 'publik';
     data.created_by = user.id;
+    if (data.status_pendaftaran === undefined) {
+      const target = targetStatusPendaftaran(data);
+      if (target) data.status_pendaftaran = target;
+    }
     if (!data.penyelenggara) data.penyelenggara = 'Universitas Andalas';
     if (data.partner_id) {
       // Kegiatan bermitra: draf dari Humas → dilengkapi & disetujui mitra → disetujui Humas → tampil ke peserta
@@ -287,6 +355,7 @@ class WorkshopsService {
       if (body.sumber === undefined) data.sumber = 'Mitra';
     }
     const id = await this.repository.create(data);
+    await require('../../services/audit.service').audit({ action: 'workshop.create', entity: 'workshop', entityId: id, user, description: `Membuat kegiatan "${data.nama}" (status ${data.status})` });
     if (data.partner_id) {
       await this.notifyPartners({ partner_id: data.partner_id, partner2_id: data.partner2_id }, {
         judul: 'Draf Kegiatan Baru dari Humas',
@@ -542,10 +611,25 @@ class WorkshopsService {
       if (slot) Object.assign(data, { [`setuju_mitra${slot}_at`]: null, [`setuju_mitra${slot}_by`]: null });
       else Object.assign(data, { setuju_mitra1_at: null, setuju_mitra1_by: null, setuju_mitra2_at: null, setuju_mitra2_by: null });
     }
+    // Periode/jadwal diubah tanpa memilih status pendaftaran → status pendaftaran dihitung ulang dari periode
+    const ubahPeriode = ['pembukaan', 'penutupan', 'tanggal_mulai', 'tanggal_list', 'waktu_mulai', 'status'].some((k) => data[k] !== undefined);
+    if (ubahPeriode && data.status_pendaftaran === undefined && data.status !== 'dibatalkan') {
+      const target = targetStatusPendaftaran({ ...row, ...data });
+      if (target && target !== row.status_pendaftaran) data.status_pendaftaran = target;
+    }
     // Humas menambahkan mitra pada draf UNAND → tetap draf (tidak langsung terbit) & mitra diberi tahu
     const mitraBaru = !row.partner_id && data.partner_id;
     if (mitraBaru && row.status === 'draft' && data.status && data.status !== 'dibatalkan') data.status = 'draft';
     await this.repository.update(row.id, data);
+    const perubahan = bandingkanKolom(row, data);
+    if (perubahan.length) {
+      const { audit } = require('../../services/audit.service');
+      await audit({
+        action: 'workshop.update', entity: 'workshop', entityId: row.id, user,
+        description: `Mengubah ${perubahan.map((p) => p.label.toLowerCase()).join(', ')} pada "${data.nama || row.nama}"`,
+        meta: { perubahan },
+      });
+    }
     if (mitraBaru) {
       await this.notifyPartners({ partner_id: data.partner_id, partner2_id: data.partner2_id }, {
         judul: 'Draf Kegiatan Baru dari Humas', deskripsi: `${data.nama || row.nama} — lengkapi detail kegiatan lalu setujui`, link: `/mitra/kegiatan-kerja-sama/${row.id}`,
@@ -572,6 +656,33 @@ class WorkshopsService {
       await notifyPromoted(seats);
     }
     return this.detail(row.id, user);
+  }
+
+  /**
+   * Status pendaftaran otomatis mengikuti periode pendaftaran (dicek scheduler tiap menit).
+   * Pendaftaran yang sudah DITUTUP (otomatis atau manual oleh Humas/mitra) tidak dibuka kembali;
+   * untuk membukanya lagi ubah periode pendaftaran di form kegiatan. Mengembalikan jumlah yang berubah.
+   */
+  async syncRegistrationStatus(now = new Date()) {
+    const [rows] = await this.repository.db.query(
+      `SELECT id, nama, status, status_pendaftaran, pembukaan, penutupan, tanggal_mulai, tanggal_selesai, tanggal_list, waktu_mulai
+         FROM workshops WHERE status IN ('publik', 'berlangsung') AND status_pendaftaran <> 'ditutup'`
+    );
+    const berubah = [];
+    const ids = [];
+    for (const r of rows) {
+      const target = targetStatusPendaftaran(r, now);
+      if (!target || target === r.status_pendaftaran) continue;
+      await this.repository.update(r.id, { status_pendaftaran: target });
+      berubah.push(`${r.nama} (${r.status_pendaftaran} → ${target})`);
+      ids.push(r.id);
+    }
+    if (berubah.length) {
+      const { audit } = require('../../services/audit.service');
+      await audit({ action: 'workshop.auto_registration', entity: 'workshop', meta: { ids }, description: `Status pendaftaran otomatis mengikuti periode: ${berubah.join(', ').slice(0, 450)}` });
+      require('../../services/realtime.service').broadcast('change', { resource: 'workshops', method: 'AUTO', by: null, at: Date.now() });
+    }
+    return berubah.length;
   }
 
   /**
@@ -607,10 +718,10 @@ class WorkshopsService {
     }
     const { audit } = require('../../services/audit.service');
     if (mulai.length) {
-      await audit({ action: 'workshop.auto_start', entity: 'workshop', description: `${mulai.length} kegiatan otomatis berstatus berlangsung (jam mulai tiba): ${mulai.map((r) => r.nama).join(', ').slice(0, 400)}` });
+      await audit({ action: 'workshop.auto_start', entity: 'workshop', meta: { ids: mulai.map((r) => r.id) }, description: `${mulai.length} kegiatan otomatis berstatus berlangsung (jam mulai tiba): ${mulai.map((r) => r.nama).join(', ').slice(0, 400)}` });
     }
     if (selesai.length) {
-      await audit({ action: 'workshop.auto_complete', entity: 'workshop', description: `${selesai.length} kegiatan otomatis ditandai selesai karena jadwal pelaksanaan sudah lewat: ${selesai.map((r) => r.nama).join(', ').slice(0, 400)}` });
+      await audit({ action: 'workshop.auto_complete', entity: 'workshop', meta: { ids: selesai.map((r) => r.id) }, description: `${selesai.length} kegiatan otomatis ditandai selesai karena jadwal pelaksanaan sudah lewat: ${selesai.map((r) => r.nama).join(', ').slice(0, 400)}` });
     }
     if (mulai.length || selesai.length) {
       require('../../services/realtime.service').broadcast('change', { resource: 'workshops', method: 'AUTO', by: null, at: Date.now() });
@@ -619,14 +730,14 @@ class WorkshopsService {
   }
 
   /**
-   * Absensi kegiatan ONLINE ditutup otomatis tepat pada jam selesai kegiatan (WIB).
+   * Absensi kegiatan (online & offline) ditutup otomatis tepat pada jam selesai sesi hari itu (WIB).
    * Dipanggil scheduler tiap menit; peserta juga ditolak langsung saat jam lewat (attendance.service).
    */
-  async closeExpiredOnlineAttendance(now = new Date()) {
+  async closeExpiredAttendance(now = new Date()) {
     const { onlineAttendanceDeadline } = require('../../utils/format.util');
     const [rows] = await this.repository.db.query(
       `SELECT id, nama, slug, mode, status, status_presensi, tanggal_mulai, tanggal_selesai, tanggal_list, waktu_selesai, partner_id, partner2_id
-         FROM workshops WHERE mode = 'online' AND status_presensi = 'dibuka' AND status NOT IN ('dibatalkan', 'draft', 'diajukan', 'ditolak')`
+         FROM workshops WHERE status_presensi = 'dibuka' AND status NOT IN ('dibatalkan', 'draft', 'diajukan', 'ditolak')`
     );
     const ditutup = rows.filter((r) => { const d = onlineAttendanceDeadline(r); return d && now >= d.batas; });
     const notifier = require('../../services/notifier.service');
@@ -634,12 +745,12 @@ class WorkshopsService {
       await this.repository.update(r.id, { status_presensi: 'ditutup' });
       await this.notifyPresensi(r, 'ditutup');
       await notifier.notify({ roleCode: 'humas' }, {
-        judul: 'Absensi Ditutup Otomatis', deskripsi: `${r.nama} — jam selesai kegiatan sudah lewat, absensi online ditutup`, link: `/humas/kelola-kegiatan/${r.id}`,
+        judul: 'Absensi Ditutup Otomatis', deskripsi: `${r.nama} — jam selesai kegiatan sudah lewat, absensi ${r.mode === 'online' ? 'online' : 'kegiatan'} ditutup`, link: `/humas/kelola-kegiatan/${r.id}`,
       });
     }
     if (ditutup.length) {
       const { audit } = require('../../services/audit.service');
-      await audit({ action: 'attendance.auto_close', entity: 'workshop', description: `Absensi online ditutup otomatis (jam selesai lewat): ${ditutup.map((r) => r.nama).join(', ').slice(0, 400)}` });
+      await audit({ action: 'attendance.auto_close', entity: 'workshop', meta: { ids: ditutup.map((r) => r.id) }, description: `Absensi ditutup otomatis (jam selesai lewat): ${ditutup.map((r) => r.nama).join(', ').slice(0, 400)}` });
       require('../../services/realtime.service').broadcast('change', { resource: 'workshops', method: 'AUTO', by: null, at: Date.now() });
     }
     return ditutup.length;
@@ -654,6 +765,33 @@ class WorkshopsService {
     await this.repository.db.query('INSERT INTO attendance_tokens SET ?', [{ workshop_id: workshopId, token, expires_at: new Date(Date.now() + 180 * 60000), created_by: user ? user.id : null }]);
   }
 
+  /**
+   * Riwayat perubahan kegiatan dari audit log: perubahan isi (dengan selisih per kolom),
+   * persetujuan, pembatalan, dan perubahan status otomatis oleh sistem.
+   * Humas: semua kegiatan; mitra: kegiatan instansinya (dibatasi getRow).
+   */
+  async riwayat(id, user) {
+    const row = await this.getRow(id, user);
+    const [rows] = await this.repository.db.query(
+      `SELECT id, action, description, user_nama, user_role, meta, created_at FROM audit_logs
+        WHERE entity = 'workshop' AND (entity_id = ? OR (entity_id IS NULL AND JSON_CONTAINS(JSON_EXTRACT(meta, '$.ids'), CAST(? AS JSON))))
+        ORDER BY created_at DESC, id DESC LIMIT 200`,
+      [row.id, String(row.id)]
+    );
+    return rows.map((r) => {
+      const meta = typeof r.meta === 'string' ? JSON.parse(r.meta) : (r.meta || {});
+      return {
+        id: r.id,
+        waktu: r.created_at,
+        aksi: r.action,
+        deskripsi: r.description,
+        oleh: r.user_nama || 'Sistem',
+        peran: r.user_role || 'sistem',
+        perubahan: Array.isArray(meta?.perubahan) ? meta.perubahan : [],
+      };
+    });
+  }
+
   /** Humas atau Mitra penyelenggara mengubah link pertemuan online (Zoom/Meet) */
   async updateMeetingLink(id, meetingUrl, user) {
     const row = await this.getRow(id, user);
@@ -661,6 +799,11 @@ class WorkshopsService {
     const url = String(meetingUrl || '').trim();
     if (url && !/^https?:\/\//i.test(url)) throw badRequest('Link pertemuan harus diawali http:// atau https://');
     await this.repository.update(row.id, { meeting_url: url || null });
+    const perubahanLink = bandingkanKolom(row, { meeting_url: url || null });
+    if (perubahanLink.length) {
+      const { audit } = require('../../services/audit.service');
+      await audit({ action: 'workshop.update', entity: 'workshop', entityId: row.id, user, description: `Mengubah link pertemuan pada "${row.nama}"`, meta: { perubahan: perubahanLink } });
+    }
     return this.detail(row.id, user);
   }
 

@@ -81,13 +81,13 @@ test('jam selesai kegiatan sudah lewat → absensi online ditolak (tutup otomati
 test('scheduler menutup absensi online yang jam selesainya sudah lewat', async () => {
   await aturOnline(hariWIB(-1), '12:00:00');
   const svc = require('../src/modules/workshops/workshops.service');
-  assert.ok((await svc.closeExpiredOnlineAttendance()) >= 1);
+  assert.ok((await svc.closeExpiredAttendance()) >= 1);
   const [row] = await query('SELECT status_presensi FROM workshops WHERE id = ?', [w.id]);
   assert.equal(row.status_presensi, 'ditutup');
 
   // Kegiatan yang masih berlangsung tidak ikut ditutup
   await aturOnline(hariWIB(0), '23:59:59');
-  await svc.closeExpiredOnlineAttendance();
+  await svc.closeExpiredAttendance();
   const [masih] = await query('SELECT status_presensi FROM workshops WHERE id = ?', [w.id]);
   assert.equal(masih.status_presensi, 'dibuka');
 });

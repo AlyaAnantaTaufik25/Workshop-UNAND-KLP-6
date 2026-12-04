@@ -5,6 +5,7 @@ import { CalendarDays, Clock, MapPin, ArrowLeft, Users, UserCheck, UserX, Percen
 import { usePortalData } from '../../context/PortalData';
 import MeetingLinkCard from '../../components/MeetingLinkCard';
 import FeedbackPanel from '../../components/FeedbackPanel';
+import RiwayatKegiatan from '../../components/RiwayatKegiatan';
 import { usePagination } from '../../components/Pagination';
 import { exportExcel } from '../../utils/excel';
 import { attendanceApi, workshopsApi } from '../../api';
@@ -31,7 +32,7 @@ function daftarHari(k) {
   return out;
 }
 
-const TABS = ['Informasi', 'Rekap', 'Pengumuman', 'Ulasan'];
+const TABS = ['Informasi', 'Rekap', 'Pengumuman', 'Ulasan', 'Riwayat'];
 
 export default function DetailKegiatanMitra() {
   const { mitraKegiatan, mitraDetailData, reload, currentMitra } = usePortalData();
@@ -195,8 +196,34 @@ export default function DetailKegiatanMitra() {
             return STATUS_LABEL[status] + (att?.waktu && status === 'hadir-valid' ? ` · ${att.waktu}` : '');
           },
         })),
+        ...(hariList.length > 1 ? [{ header: 'Jumlah Hari Hadir', key: 'jumlahHadir', type: 'number', value: p => hariList.filter(d => statusHari(p, d).status === 'hadir-valid').length }] : []),
+        { header: 'Metode Presensi', key: 'metode', value: p => [...new Set((p.presensiHarian || []).filter(a => a.metode && DAY_STATUS[a.status] === 'hadir-valid').map(a => METODE[a.metode] || a.metode))].join(', ') || '-' },
       ],
       rows: peserta,
+    }, {
+      // Ringkasan kehadiran per hari pelaksanaan
+      name: 'Ringkasan per Hari',
+      numbered: true,
+      totals: hariList.length > 1,
+      columns: [
+        { header: 'Hari', key: 'hari', width: 34 },
+        { header: 'Hadir', key: 'hadir', type: 'number' },
+        { header: 'Menunggu Verifikasi', key: 'menunggu', type: 'number' },
+        { header: 'Ditolak', key: 'ditolak', type: 'number' },
+        { header: 'Tidak / Belum Hadir', key: 'absen', type: 'number' },
+        { header: 'Kehadiran', key: 'persen', type: 'percent' },
+      ],
+      rows: hariList.map((d, i) => {
+        const st = peserta.map(p => statusHari(p, d).status);
+        const n = k => st.filter(x => x === k).length;
+        return {
+          hari: `${hariList.length > 1 ? `Hari ${i + 1} · ` : ''}${formatHari(d)}`,
+          hadir: n('hadir-valid'), menunggu: n('menunggu-verifikasi'), ditolak: n('ditolak'),
+          absen: n('tidak-hadir') + n('belum-hadir'),
+          persen: peserta.length ? n('hadir-valid') / peserta.length : 0,
+        };
+      }),
+      emptyText: 'Jadwal kegiatan belum diatur',
     }],
   });
 
@@ -315,7 +342,7 @@ export default function DetailKegiatanMitra() {
                       {absensiOpen
                         ? (kegiatan.mode === 'online'
                           ? 'Tampilkan QR/kode di layar pertemuan. Peserta juga dapat mengunggah foto bukti; absensi ditutup otomatis pada jam selesai kegiatan.'
-                          : 'Tampilkan QR — kode berganti setiap 30 detik. Peserta memindai lalu lokasi GPS dicocokkan dengan gedung/ruangan.')
+                          : 'Tampilkan QR — kode berganti setiap 30 detik. Peserta memindai lalu lokasi GPS dicocokkan dengan gedung/ruangan; absensi ditutup otomatis pada jam selesai kegiatan.')
                         : 'Absensi dibuka oleh Humas. Anda akan menerima notifikasi saat absensi dibuka.'}
                     </p>
                   </div>
@@ -360,7 +387,7 @@ export default function DetailKegiatanMitra() {
                 </Select>
               )}
               <button type="button" className="mitra-btn" onClick={unduhRekap} disabled={!peserta.length}>
-                <Download size={15} /> Unduh Rekap (Excel)
+                <Download size={15} /> Unduh Rekap Kehadiran (Excel)
               </button>
             </div>
             <p className="mitra-presensi-note">
@@ -426,6 +453,9 @@ export default function DetailKegiatanMitra() {
           </div>
         )}
 
+        {activeTab === 'Riwayat' && (
+          <div className="mitra-tab-content"><RiwayatKegiatan workshopId={kegiatan.id} /></div>
+        )}
         {activeTab === 'Pengumuman' && (
           <div className="mitra-tab-content"><FeedbackPanel workshopId={kegiatan.slug || kegiatan.id} show="pengumuman" /></div>
         )}

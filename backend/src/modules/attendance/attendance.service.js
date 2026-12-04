@@ -48,8 +48,8 @@ class AttendanceService {
     if (w.status_presensi !== 'dibuka') {
       throw attendanceError(w.status_presensi === 'ditutup' ? 'closed' : 'not-open', 'Sesi presensi tidak sedang dibuka');
     }
-    // Kegiatan online: absensi otomatis tutup tepat pada jam selesai kegiatan (WIB)
-    if (w.mode === 'online') {
+    // Absensi (online maupun offline) otomatis tutup tepat pada jam selesai kegiatan (WIB)
+    {
       const d = onlineAttendanceDeadline(w);
       if (d && new Date() >= d.batas) {
         throw attendanceError('closed', `Absensi sudah ditutup pada jam selesai kegiatan (${hhmm(w.waktu_selesai) || '23:59'} WIB)`);

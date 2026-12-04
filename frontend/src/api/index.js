@@ -30,6 +30,8 @@ export const workshopsApi = {
   setujuiMitra: id => client.post(`/workshops/${id}/setujui-mitra`),
   keputusan: (id, keputusan, catatan) => client.post(`/workshops/${id}/keputusan`, { keputusan, catatan }),
   remove: id => client.delete(`/workshops/${id}`),
+  /** Humas / Mitra penyelenggara: riwayat perubahan kegiatan (log audit) */
+  riwayat: id => client.get(`/workshops/${id}/riwayat`),
   /** Tautan berkas kalender (.ics) kegiatan */
   calendarUrl: idOrSlug => `${API_BASE_URL}/workshops/${encodeURIComponent(idOrSlug)}/calendar.ics`,
 };

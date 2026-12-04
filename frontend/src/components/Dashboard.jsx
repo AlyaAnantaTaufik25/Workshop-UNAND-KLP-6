@@ -62,7 +62,8 @@ export function TaskCard({ icon: Icon = Clock3, title, total, unit = 'item', ite
  */
 export function TaskPanel({ title = 'Perlu tindakan', subtitle, tasks = [], maxItems = 3, columns = 1 }) {
   const pending = tasks.filter(t => t.total > 0);
-  const done = tasks.filter(t => !t.total);
+  // optional: antrean yang hanya ditampilkan bila ada isinya (tidak masuk daftar "sudah beres")
+  const done = tasks.filter(t => !t.total && !t.optional);
   const totalAll = pending.reduce((a, t) => a + t.total, 0);
   return (
     <section className="dash-card dash-taskpanel">

@@ -43,6 +43,63 @@ class ReportsService {
   }
 
   /**
+   * Hal yang perlu ditindaklanjuti Humas di luar presensi & sertifikat:
+   *  - menungguPersetujuan : kegiatan bermitra yang diajukan & menunggu persetujuan Humas
+   *  - linkBelumAda        : kegiatan online ≤ 7 hari lagi yang belum punya link pertemuan
+   *  - mitraTanpaAkun      : instansi mitra tanpa akun mitra aktif (tidak bisa jadi penyelenggara)
+   *  - templateBelumDikirim: template Humas untuk kegiatan bermitra yang belum dikirim ke mitra
+   *  - permintaanAktivasi  : akun nonaktif yang meminta diaktifkan kembali (7 hari terakhir)
+   */
+  async tugasHumas(user) {
+    const { pool } = require('../../config/database');
+    const semua = await workshopsService.list(user);
+    const hari = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+    const selisih = (tgl) => Math.round((Date.parse(`${tgl}T00:00:00Z`) - Date.parse(`${hari}T00:00:00Z`)) / 86400000);
+
+    const menungguPersetujuan = semua
+      .filter((w) => w.status === 'diajukan')
+      .map((w) => ({ id: w.id, nama: w.nama, tanggal: w.tanggal, penyelenggara: w.penyelenggara }));
+    const linkBelumAda = semua
+      .filter((w) => w.mode === 'online' && !w.meetingUrl && ['draft', 'diajukan', 'publik', 'berlangsung'].includes(w.status)
+        && w.tanggalMulai && selisih(w.tanggalMulai) >= 0 && selisih(w.tanggalMulai) <= 7)
+      .sort((a, b) => a.tanggalMulai.localeCompare(b.tanggalMulai))
+      .map((w) => ({ id: w.id, nama: w.nama, tanggal: w.tanggal, sisaHari: selisih(w.tanggalMulai) }));
+
+    const [mitra] = await pool.query(
+      `SELECT p.id, p.nama, p.jenis,
+              (SELECT COUNT(*) FROM users u JOIN roles r ON r.id = u.role_id WHERE u.partner_id = p.id AND r.code = 'mitra') AS akun
+         FROM partners p
+        WHERE NOT EXISTS (SELECT 1 FROM users u JOIN roles r ON r.id = u.role_id
+                           WHERE u.partner_id = p.id AND r.code = 'mitra' AND u.status = 'Aktif')
+        ORDER BY p.nama`
+    );
+    const [template] = await pool.query(
+      `SELECT t.id, t.nama, w.id AS workshop_id, w.nama AS kegiatan
+         FROM certificate_templates t
+         JOIN workshops w ON w.id = t.workshop_id
+         LEFT JOIN certificate_submissions s ON s.workshop_id = w.id
+        WHERE t.is_library = 0 AND t.partner_id IS NULL AND t.dikirim_mitra_at IS NULL
+          AND w.partner_id IS NOT NULL AND w.status IN ('publik', 'berlangsung', 'selesai')
+          AND (s.id IS NULL OR (s.status = 'menunggu-mitra' AND s.mitra_signed_at IS NULL))
+          AND NOT EXISTS (SELECT 1 FROM certificate_templates t2 WHERE t2.workshop_id = w.id AND t2.dikirim_mitra_at IS NOT NULL)
+        ORDER BY t.updated_at DESC`
+    );
+    const [aktivasi] = await pool.query(
+      `SELECT u.id, u.nama, u.email, MAX(a.created_at) AS diminta
+         FROM audit_logs a JOIN users u ON u.id = a.entity_id
+        WHERE a.action = 'auth.reactivation_request' AND a.created_at > NOW() - INTERVAL 7 DAY AND u.status <> 'Aktif'
+        GROUP BY u.id, u.nama, u.email ORDER BY diminta DESC`
+    );
+    return {
+      menungguPersetujuan,
+      linkBelumAda,
+      mitraTanpaAkun: mitra.map((p) => ({ id: p.id, nama: p.nama, jenis: p.jenis, jumlahAkun: Number(p.akun) })),
+      templateBelumDikirim: template.map((t) => ({ id: t.id, nama: t.nama, kegiatan: t.kegiatan, workshopId: t.workshop_id })),
+      permintaanAktivasi: aktivasi.map((u) => ({ id: u.id, nama: u.nama, email: u.email, tanggal: formatTanggal(toISODate(u.diminta)) })),
+    };
+  }
+
+  /**
    * Data dashboard per role: antrean tugas ("apa yang perlu dikerjakan sekarang"),
    * alur sertifikat, tren bulanan pendaftar vs hadir, dan tingkat kehadiran per kegiatan.
    */
@@ -81,6 +138,9 @@ class ReportsService {
         || (role === 'sekretariat' && ['menunggu-sekretariat', 'siap-dikirim'].includes(s.status)))
       .map((s) => ({ id: s.id, nama: s.namaKegiatan, jumlah: s.jumlahSertifikat, tanggal: s.tanggalPengajuan }));
 
+    // Antrean khusus Humas (pengelola sistem)
+    const tugasHumas = role === 'humas' ? await this.tugasHumas(user) : {};
+
     // Tren bulanan berdasarkan tanggal kegiatan (6 bulan terakhir yang memiliki kegiatan)
     const perBulan = {};
     workshops.forEach((w) => {
@@ -110,6 +170,7 @@ class ReportsService {
         presensiMenunggu: { total: presensiMenunggu.reduce((a, x) => a + x.jumlah, 0), items: top(presensiMenunggu) },
         belumDiajukan: { total: belumDiajukan.length, items: top(belumDiajukan) },
         menungguTtdSaya: { total: menungguTtdSaya.length, items: top(menungguTtdSaya) },
+        ...Object.fromEntries(Object.entries(tugasHumas).map(([k, list]) => [k, { total: list.length, items: top(list) }])),
       },
       trend,
       kehadiran,

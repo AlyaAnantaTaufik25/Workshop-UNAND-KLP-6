@@ -106,8 +106,10 @@ function start() {
   every(30 * 60 * 1000, 'pengingat link pertemuan', sendMeetingLinkReminders);
   // Status mengikuti jadwal: jam mulai → berlangsung, jam selesai lewat → selesai (dicek tiap menit & saat server mulai)
   every(60 * 1000, 'status kegiatan otomatis', () => require('../modules/workshops/workshops.service').autoCompleteFinished());
-  // Kegiatan online: absensi otomatis ditutup tepat pada jam selesai kegiatan
-  every(60 * 1000, 'tutup absensi online', () => require('../modules/workshops/workshops.service').closeExpiredOnlineAttendance());
+  // Status pendaftaran mengikuti periode pendaftaran (belum dibuka → dibuka → segera ditutup → ditutup)
+  every(60 * 1000, 'status pendaftaran otomatis', () => require('../modules/workshops/workshops.service').syncRegistrationStatus());
+  // Absensi (online & offline) otomatis ditutup tepat pada jam selesai kegiatan
+  every(60 * 1000, 'tutup absensi', () => require('../modules/workshops/workshops.service').closeExpiredAttendance());
   // Kegiatan yang sudah selesai → permintaan tanda tangan sertifikat otomatis
   every(10 * 60 * 1000, 'permintaan TTE otomatis', () => require('../modules/certificates/certificates.service').ensureSubmissionsForFinished());
   logger.info('[Scheduler] Aktif: antrean email (1 mnt), pengingat H-1 (10 mnt)');

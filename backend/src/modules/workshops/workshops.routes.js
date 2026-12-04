@@ -10,6 +10,8 @@ const { asyncHandler } = require('../../utils/http.util');
 // Katalog publik; bila login, data disesuaikan dengan role (mitra hanya kegiatannya, peserta + status pendaftaran)
 router.get('/', optionalAuth, asyncHandler(c.list));
 router.get('/:id/calendar.ics', optionalAuth, asyncHandler(c.calendar));
+// Riwayat perubahan (audit log) — Humas & mitra penyelenggara
+router.get('/:id/riwayat', authenticate, authorizeRoles('humas', 'mitra'), asyncHandler(c.riwayat));
 router.get('/:id', optionalAuth, asyncHandler(c.detail));
 
 // Humas membuat kegiatan UNAND / bermitra; Mitra membuat kegiatan bersama mitra lain atau bersama UNAND

@@ -20,7 +20,8 @@ before(async () => {
   );
   assert.ok(w, 'seed harus memiliki kegiatan offline yang diikuti peserta demo');
   workshop = w;
-  await query("UPDATE workshops SET status_presensi = 'dibuka' WHERE id = ?", [w.id]);
+  // Absensi tutup otomatis pada jam selesai sesi hari ini → sesi hari ini dengan jam selesai 23.59 agar tes tidak bergantung jam
+  await query("UPDATE workshops SET status_presensi = 'dibuka', tanggal_list = NULL, tanggal_mulai = LEAST(tanggal_mulai, CURDATE()), tanggal_selesai = GREATEST(tanggal_selesai, CURDATE()), waktu_selesai = '23:59:59' WHERE id = ?", [w.id]);
   await query('UPDATE locations l JOIN workshops w ON w.location_id = l.id SET l.latitude = ?, l.longitude = ?, l.radius = 100 WHERE w.id = ?', [LOKASI.lat, LOKASI.lng, w.id]);
   await query(`DELETE a FROM attendances a JOIN registrations r ON r.id = a.registration_id JOIN users u ON u.id = r.user_id
                WHERE r.workshop_id = ? AND u.email = 'peserta@unand.ac.id'`, [w.id]);
