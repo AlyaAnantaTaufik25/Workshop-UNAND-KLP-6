@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Check, Send, Forward, Save, X } from 'lucide-react';
+import { Check, Send, Forward, Save, X, PenLine } from 'lucide-react';
 import BackButton from '../../components/BackButton';
 import SubmissionPdfPreview from '../../components/SubmissionPdfPreview';
 import '../../components/feedback.css';
 import NomorSertifikatFields from '../../components/NomorSertifikatFields';
-import { contohNomor } from '../../utils/nomorSertifikat';
+import { contohNomor, galatNomor } from '../../utils/nomorSertifikat';
 import { usePortalData } from '../../context/PortalData';
 import { dialog, toast } from '../../components/Dialog';
 import { certificatesApi } from '../../api';
-import Select from '../../components/Select';
 import { sertStatusClass, sertStatusLabel } from './utils/sertifikatStatus';
+import TtdWakilRektorModal from './TtdWakilRektorModal';
 
 /* ─── Alur: (Mitra) → Sekretariat → Rektor → Sekretariat kirim ─── */
 const URUTAN = ['menunggu-mitra', 'menunggu-sekretariat', 'menunggu-rektor', 'siap-dikirim', 'diterbitkan'];
@@ -43,6 +43,7 @@ const samaNomor = (a, b) => a.nomorMode === b.nomorMode && String(a.nomorFormat)
 export default function DetailKegiatan() {
   const { sertifikatData, humasTemplates, reload } = usePortalData();
   const [saving, setSaving] = useState(false);
+  const [wakilOpen, setWakilOpen] = useState(false);
   const nomorCardRef = useRef(null);
   const { id } = useParams();
   const navigate = useNavigate();
@@ -53,7 +54,7 @@ export default function DetailKegiatan() {
   const templateOptions = sert && sert.templateId && !humasTemplates.some(t => t.id === sert.templateId)
     ? [{ id: sert.templateId, nama: sert.template, desainKey: sert.desainKey }, ...humasTemplates]
     : humasTemplates;
-  const [selectedTemplate, setSelectedTemplate] = useState(() => {
+  const [selectedTemplate] = useState(() => {
     if (!sert) return templateOptions[0];
     return templateOptions.find(t => t.id === sert.templateId) || { id: '', nama: 'Belum dipilih', desainKey: sert.desainKey || 'klasik' };
   });
@@ -107,6 +108,7 @@ export default function DetailKegiatan() {
       );
       return false;
     }
+    if (galatNomor(nomor)) { toast(galatNomor(nomor), { tone: 'error' }); return false; }
     return true;
   };
 
@@ -123,6 +125,12 @@ export default function DetailKegiatan() {
         tone: 'warning',
         confirmText: 'Isi Nomor Sekarang',
       });
+      nomorCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      nomorCardRef.current?.querySelector('input.form-input')?.focus({ preventScroll: true });
+      return;
+    }
+    if (galatNomor(nomor)) {
+      await dialog.alert({ title: 'Format Nomor Belum Benar', message: galatNomor(nomor), tone: 'warning', confirmText: 'Perbaiki Nomor' });
       nomorCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       nomorCardRef.current?.querySelector('input.form-input')?.focus({ preventScroll: true });
       return;
@@ -257,7 +265,14 @@ export default function DetailKegiatan() {
                 </div>
               )}
               {status === 'menunggu-rektor' && (
-                <p className="btn-terbitkan-note">Menunggu tanda tangan Rektor{sert.waktuDiteruskan ? ` (diteruskan ${sert.waktuDiteruskan})` : ''}.</p>
+                <>
+                  <p className="btn-terbitkan-note">Menunggu tanda tangan Rektor{sert.waktuDiteruskan ? ` (diteruskan ${sert.waktuDiteruskan})` : ''}.</p>
+                  <button type="button" className="ui-btn ui-btn--secondary" style={{ width: '100%' }} disabled={saving} onClick={() => setWakilOpen(true)}>
+                    <PenLine size={15} /> Tanda tangani a.n. Rektor
+                  </button>
+                  <p className="btn-terbitkan-note">Bila Rektor berhalangan dan memberi mandat, Sekretariat dapat mengunggah tanda tangan (+ stempel) Rektor. Tercatat di riwayat & Rektor diberi tahu.</p>
+                  {wakilOpen && <TtdWakilRektorModal sert={sert} onClose={() => setWakilOpen(false)} onDone={reload} />}
+                </>
               )}
               {status === 'siap-dikirim' && (
                 <>
@@ -280,23 +295,7 @@ export default function DetailKegiatan() {
 
             <div className="info-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '6px' }}>
               <span className="info-row-label">Template Sertifikat</span>
-              <Select
-                className="filter-select"
-                style={{ width: '100%', height: '38px', fontSize: '13px', background: '#ffffff', borderColor: 'var(--gray-300)', color: 'var(--gray-900)' }}
-                value={selectedTemplate?.id ?? ''}
-                disabled={saving || !bolehEditNomor}
-                onChange={async (e) => {
-                  const chosen = templateOptions.find(t => t.id === Number(e.target.value));
-                  if (!chosen || chosen.id === selectedTemplate?.id) return;
-                  const prev = selectedTemplate;
-                  setSelectedTemplate(chosen);
-                  const ok = await jalan(() => certificatesApi.verifySubmission(sert.id, { templateId: chosen.id }), `Template "${chosen.nama}" diterapkan.`);
-                  if (!ok) setSelectedTemplate(prev);
-                }}
-              >
-                {!selectedTemplate?.id && <option value="">Belum dipilih</option>}
-                {templateOptions.map(t => <option key={t.id} value={t.id}>{t.nama}</option>)}
-              </Select>
+              <span className="info-row-value">{selectedTemplate?.nama || 'Belum dipilih'}</span>
             </div>
 
             <div className="info-row">
@@ -317,6 +316,14 @@ export default function DetailKegiatan() {
               <span className="info-row-label">TTD Rektor</span>
               <span className="info-row-value">{sert.waktuTtdRektor ? `${sert.penandatanganRektor || 'Rektor'} · ${sert.waktuTtdRektor}` : 'Belum'}</span>
             </div>
+            {sert.ttdRektorDiwakilkan && (
+              <div className="info-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
+                <span className="info-row-label">Diwakilkan</span>
+                <span className="info-row-value" style={{ textAlign: 'left', fontWeight: 500 }}>
+                  Dibubuhkan a.n. Rektor oleh {sert.pewakilRektor || 'Sekretariat'}{sert.mandatRektor ? ` · Mandat: ${sert.mandatRektor}` : ''}
+                </span>
+              </div>
+            )}
             {sert.catatan && (
               <div className="info-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
                 <span className="info-row-label">Catatan</span>

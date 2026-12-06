@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { KeyRound, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import PasswordInput from './PasswordInput';
-import UnandLogo from './UnandLogo';
+import SertaLogo from './SertaLogo';
 import { authApi } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { toast } from './Dialog';
@@ -41,7 +41,7 @@ export default function WajibGantiSandi() {
     <div className="wgs-page">
       <form className="wgs-card" onSubmit={submit}>
         <div className="wgs-head">
-          <UnandLogo className="wgs-logo" />
+          <SertaLogo className="wgs-logo" />
           <div>
             <strong>Buat kata sandi baru</strong>
             <span>{user?.nama} · {user?.email}</span>

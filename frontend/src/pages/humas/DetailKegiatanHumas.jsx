@@ -12,14 +12,17 @@ import QrPresensi from '../../components/QrPresensi';
 import MeetingLinkCard from '../../components/MeetingLinkCard';
 import BackButton from '../../components/BackButton';
 import FeedbackPanel from '../../components/FeedbackPanel';
-import RiwayatKegiatan from '../../components/RiwayatKegiatan';
+import SertifikatKegiatanPanel from '../../components/SertifikatKegiatanPanel';
 import PersetujuanMitra from '../../components/PersetujuanMitra';
 import PdfPreviewModal from '../../components/PdfPreviewModal';
 import { exportExcel } from '../../utils/excel';
 import { toast, dialog } from '../../components/Dialog';
+import SyaratKehadiran from '../../components/SyaratKehadiran';
+import { LabelPendaftaran, TombolJawaban } from '../../components/JawabanPeserta';
+import DokumentasiPanel from '../../components/DokumentasiPanel';
 import { bolehPresensiManual, mintaAlasanManual, hariIniWIB, urutanPresensi } from '../../utils/presensiManual';
 
-const TABS = ['Informasi', 'Peserta', 'Presensi', 'Pengumuman & Ulasan', 'Riwayat'];
+const TABS = ['Informasi', 'Peserta', 'Presensi', 'Pengumuman & Ulasan', 'Dokumentasi & LPJ'];
 
 const statusConfig = STATUS_KEGIATAN;
 
@@ -58,6 +61,7 @@ export default function DetailKegiatanHumas() {
   const [selectedDay, setSelectedDay] = useState(null);
   const [qr, setQr] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [busyLaporan, setBusyLaporan] = useState(false);
   const [actionError, setActionError] = useState('');
   const [lihatSertifikat, setLihatSertifikat] = useState(false);
 
@@ -108,6 +112,7 @@ export default function DetailKegiatanHumas() {
   const day = hariTerpilih;
   const absensiOpen = kegiatan.statusPresensi === 'dibuka';
   const pesertaAktif = (kegiatan.peserta || []).filter(p => ['terdaftar', 'selesai'].includes(p.registrationStatus));
+  const adaForm = (kegiatan.formPendaftaran || []).length > 0;
 
   // Status presensi per peserta untuk hari terpilih
   const toRow = (iso) => (p) => {
@@ -179,7 +184,16 @@ export default function DetailKegiatanHumas() {
   // Kegiatan bermitra: dikelola mitra; Humas memantau & memutuskan persetujuan publikasi
   const kelolaMitra = Boolean(kegiatan.dikelolaMitra);
   // Humas (administrator) dapat mengedit seluruh kegiatan, termasuk kegiatan bermitra
-  const bisaEdit = true;
+  // Kegiatan selesai dikunci (arsip resmi): tidak dapat diedit maupun dihapus
+  const bisaEdit = kegiatan.status !== 'selesai';
+  // Laporan pertanggungjawaban tersedia setelah kegiatan dipublikasikan
+  const bisaLaporan = !['draft', 'diajukan', 'ditolak'].includes(kegiatan.status);
+  const unduhLaporan = async () => {
+    setBusyLaporan(true);
+    try { await workshopsApi.laporanPdf(kegiatan.id, kegiatan.nama); toast('LPJ kegiatan (PDF) berhasil diunduh.'); }
+    catch (err) { toast(err.message, { tone: 'error' }); }
+    finally { setBusyLaporan(false); }
+  };
   const publikasikan = async () => {
     const ok = await dialog.confirm({
       title: 'Terima & publikasikan kegiatan?',
@@ -211,7 +225,7 @@ export default function DetailKegiatanHumas() {
       await exportExcel({
         fileName: `Daftar_Peserta_${kegiatan.nama}`,
         title: 'Daftar Peserta Kegiatan',
-        subtitle: 'Hubungan Masyarakat · Sistem Informasi Workshop UNAND',
+        subtitle: 'Hubungan Masyarakat · SERTA UNAND',
         info: [
           ['Kegiatan', kegiatan.nama],
           ['Jadwal', [kegiatan.tanggal, kegiatan.waktu].filter(Boolean).join(' · ') || '-'],
@@ -226,6 +240,13 @@ export default function DetailKegiatanHumas() {
             { header: 'Jenis Peserta', key: 'jenis' },
             { header: 'Status Pendaftaran', key: 'statusPendaftaran' },
             { header: 'Status Kehadiran', key: 'statusHadir', value: p => hadirConfig[p.statusHadir]?.label || p.statusHadir },
+            { header: 'Rombongan', key: 'rombongan', value: p => p.rombongan ? `${p.rombongan.nama}${p.rombongan.ketua ? ` (ketua: ${p.rombongan.ketua})` : ''}` : '-' },
+            // Satu kolom per pertanyaan form pendaftaran kustom (berkas: nama berkas, diunduh lewat aplikasi)
+            ...(kegiatan.formPendaftaran || []).map(q => ({
+              header: q.label, key: `q_${q.id}`,
+              value: p => { const j = (p.jawaban || []).find(x => x.questionId === q.id); return j ? (j.berkas ? `[Berkas] ${j.berkas.nama}` : j.jawaban || '-') : '-'; },
+            })),
+            ...((kegiatan.formPendaftaran || []).length ? [{ header: 'Form Lengkap', key: 'formLengkap', value: p => (p.formBelumLengkap ? 'Belum' : 'Ya') }] : []),
           ],
           rows: list,
         }],
@@ -253,6 +274,7 @@ export default function DetailKegiatanHumas() {
             <div className="humas-detail-header-badges">
               <span className="humas-jenis-badge">{kegiatan.jenis.toUpperCase()}</span>
               <span className="humas-pelaksanaan-badge">{kegiatan.jenisPelaksanaan}</span>
+              {kegiatan.abaikanLokasi && kegiatan.mode !== 'online' && <span className="humas-mode-uji-badge" title="Presensi tidak memeriksa radius lokasi">MODE UJI · LOKASI DIABAIKAN</span>}
             </div>
             <h2 className="humas-detail-title">{kegiatan.nama}</h2>
             <div className="humas-detail-meta">
@@ -263,12 +285,20 @@ export default function DetailKegiatanHumas() {
                 : <span><MapPin size={13} /> {kegiatan.lokasi}</span>}
             </div>
           </div>
-          {bisaEdit && (
-            <button className="humas-edit-btn" onClick={() => setShowEdit(true)}>
-              <Pencil size={14} />
-              {kegiatan.status === 'draft' ? 'Edit Draf' : 'Edit Kegiatan'}
-            </button>
-          )}
+          <div className="humas-detail-actions">
+            {bisaLaporan && (
+              <button type="button" className="humas-edit-btn humas-laporan-btn" onClick={unduhLaporan} disabled={busyLaporan}
+                title="Laporan pertanggungjawaban: informasi kegiatan, peserta, kehadiran per hari, evaluasi, sertifikat">
+                <FileText size={14} /> {busyLaporan ? 'Menyiapkan…' : 'Unduh LPJ (PDF)'}
+              </button>
+            )}
+            {bisaEdit && (
+              <button className="humas-edit-btn" onClick={() => setShowEdit(true)}>
+                <Pencil size={14} />
+                {kegiatan.status === 'draft' ? 'Edit Draf' : 'Edit Kegiatan'}
+              </button>
+            )}
+          </div>
         </div>
 
         <div style={{ padding: '0 24px' }}>
@@ -285,8 +315,8 @@ export default function DetailKegiatanHumas() {
         </div>
 
         {/* ── Tab: Pengumuman & Ulasan ── */}
-        {activeTab === 'Riwayat' && (
-          <div className="humas-tab-content"><RiwayatKegiatan workshopId={kegiatan.id} /></div>
+        {activeTab === 'Dokumentasi & LPJ' && (
+          <div className="humas-tab-content"><DokumentasiPanel workshopId={kegiatan.id} nama={kegiatan.nama} bolehUnggah={!['draft', 'diajukan', 'ditolak', 'dibatalkan'].includes(kegiatan.status)} /></div>
         )}
         {activeTab === 'Pengumuman & Ulasan' && (
           <div className="humas-tab-content"><FeedbackPanel workshopId={kegiatan.id} /></div>
@@ -364,7 +394,6 @@ export default function DetailKegiatanHumas() {
                     <span className="humas-info-value">
                       {kegiatan.pendaftar} / {kegiatan.kuota ?? '∞'}{' '}
                       <span style={{ color: 'var(--gray-500, #6b7280)', fontSize: '12px' }}>terisi</span>
-                      {kegiatan.waitingCount > 0 && <span style={{ color: 'var(--gray-500, #6b7280)', fontSize: '12px' }}> · {kegiatan.waitingCount} antre</span>}
                     </span>
                   </div>
                   <div className="humas-info-row">
@@ -414,6 +443,7 @@ export default function DetailKegiatanHumas() {
         {/* ── Tab: Peserta ── */}
         {activeTab === 'Peserta' && (
           <div className="humas-tab-content">
+            <SertifikatKegiatanPanel workshopId={kegiatan.id} namaKegiatan={kegiatan.nama} />
             <div className="ui-table-toolbar">
               <div className="ui-table-search">
                 <Search size={15} />
@@ -433,25 +463,29 @@ export default function DetailKegiatanHumas() {
                     <th>Email</th>
                     <th>Status Pendaftaran</th>
                     <th>Status Kehadiran</th>
+                    <th>Syarat Sertifikat</th>
+                    {adaForm && <th>Formulir</th>}
                   </tr>
                 </thead>
                 <tbody>
                   {pesertaFiltered.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="ui-empty-cell"><div className="ui-empty"><Inbox size={30} aria-hidden="true" /><div className="ui-empty-text">Belum ada data peserta.</div></div></td>
+                      <td colSpan={adaForm ? 7 : 6} className="ui-empty-cell"><div className="ui-empty"><Inbox size={30} aria-hidden="true" /><div className="ui-empty-text">Belum ada data peserta.</div></div></td>
                     </tr>
                   ) : (
                     pesertaPage.map(p => (
                       <tr key={p.id}>
-                        <td><span className="table-name-bold">{p.nama}</span></td>
+                        <td><span className="table-name-bold">{p.nama}</span><div><LabelPendaftaran peserta={p} adaForm={adaForm} /></div></td>
                         <td>{p.jenis}</td>
                         <td className="ui-cell-muted">{p.email}</td>
                         <td>
-                          <span className={p.registrationStatus === 'waiting' ? 'humas-badge humas-badge-berlangsung' : p.registrationStatus === 'dibatalkan' ? 'humas-badge humas-badge-selesai' : 'humas-badge humas-badge-publik'}>
-                            ● {p.statusPendaftaran}{p.queue ? ` #${p.queue}` : ''}
+                          <span className={p.registrationStatus === 'dibatalkan' ? 'humas-badge humas-badge-selesai' : 'humas-badge humas-badge-publik'}>
+                            ● {p.statusPendaftaran}
                           </span>
                         </td>
-                        <td><StatusHadirBadge status={p.registrationStatus === 'waiting' || p.registrationStatus === 'dibatalkan' ? 'belum-hadir' : p.statusHadir} /></td>
+                        <td><StatusHadirBadge status={p.registrationStatus === 'dibatalkan' ? 'belum-hadir' : p.statusHadir} /></td>
+                        <td>{['terdaftar', 'selesai'].includes(p.registrationStatus) ? <SyaratKehadiran kehadiran={p.kehadiran} /> : <span className="ui-cell-muted">—</span>}</td>
+                        {adaForm && <td><TombolJawaban peserta={p} /></td>}
                       </tr>
                     ))
                   )}
@@ -591,9 +625,11 @@ export default function DetailKegiatanHumas() {
                     : `Peserta memindai QR dinamis dan mengirim lokasi GPS; hadir otomatis bila berada dalam radius gedung/ruangan. Absensi ditutup otomatis pada jam selesai kegiatan${kegiatan.waktuSelesai ? ` (${kegiatan.waktuSelesai} WIB)` : ''}.`}
                   {kelolaMitra && ' Mitra penyelenggara ikut memantau, mencatat presensi manual, dan memverifikasi bukti.'}
                 </p>
-                {!absensiOpen && kegiatan.jadwalBerakhir ? (
+                {!absensiOpen && (kegiatan.jadwalBerakhir || kegiatan.absensiBisaDibuka === false) ? (
                   <p className="ka-side-lock" role="status">
-                    <Lock size={14} aria-hidden="true" /> Jadwal pelaksanaan kegiatan sudah lewat, sehingga absensi tidak berlaku lagi dan tidak dapat dibuka kembali.
+                    <Lock size={14} aria-hidden="true" /> {kegiatan.jadwalBerakhir
+                      ? 'Jadwal pelaksanaan kegiatan sudah lewat, sehingga absensi tidak berlaku lagi dan tidak dapat dibuka kembali.'
+                      : kegiatan.absensiInfoBuka || 'Absensi hanya dapat dibuka saat jadwal kegiatan sedang berlangsung.'}
                   </p>
                 ) : (
                   <button type="button" className={absensiOpen ? 'btn-tutup-absensi' : 'btn-buka-absensi'} onClick={toggleAbsensi} disabled={busy}>
@@ -607,7 +643,7 @@ export default function DetailKegiatanHumas() {
                 <div className="ka-side-card ka-qr-empty">
                   <QrCode size={34} />
                   <strong>Belum ada kode presensi aktif</strong>
-                  <span>{absensiOpen ? 'Buat kode untuk ditampilkan kepada peserta.' : kegiatan.jadwalBerakhir ? 'Kegiatan sudah lewat — kode presensi tidak dapat dibuat.' : 'Buka absensi terlebih dahulu; kode dibuat otomatis.'}</span>
+                  <span>{absensiOpen ? 'Buat kode untuk ditampilkan kepada peserta.' : kegiatan.jadwalBerakhir ? 'Kegiatan sudah lewat — kode presensi tidak dapat dibuat.' : kegiatan.absensiBisaDibuka === false ? 'Kode presensi dibuat otomatis saat absensi dibuka pada jadwal kegiatan.' : 'Buka absensi terlebih dahulu; kode dibuat otomatis.'}</span>
                   {absensiOpen && (
                     <button type="button" className="btn-lihat-kehadiran" onClick={buatKode} disabled={busy}>
                       <QrCode size={14} style={{ verticalAlign: -2 }} /> Buat Kode Presensi

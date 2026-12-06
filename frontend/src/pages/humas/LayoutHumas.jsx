@@ -1,16 +1,15 @@
 import AvatarFace from '../../components/Avatar';
-import { useState, useRef, useEffect, Suspense } from 'react';
+import { Suspense } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { Home, Briefcase, Handshake, MapPin, Users, FileText, BarChart3, ChevronDown, Bell, X } from 'lucide-react';
+import { Home, Briefcase, Handshake, MapPin, Users, FileText, BarChart3, ChevronDown } from 'lucide-react';
 import { useCurrentUser } from '../../context/AuthContext';
 import useNotifications from '../../hooks/useNotifications';
 import './humas.css';
 import { useMobileNav } from '../../components/MobileNav';
 import Sidebar from '../../components/Sidebar';
 import { PageLoader } from '../../components/RequireRole';
-import { ShieldCheck } from 'lucide-react';
 import useTopbar from '../../hooks/useTopbar';
-import NotifSoundToggle from '../../components/NotifSoundToggle';
+import NotifikasiMenu from '../../components/NotifikasiMenu';
 import TopbarClock from '../../components/TopbarClock';
 
 const SECTIONS = [
@@ -22,11 +21,10 @@ const SECTIONS = [
     { to: '/humas/kelola-pengguna', label: 'Pengguna', icon: Users },
   ] },
   { title: 'Sertifikat', items: [
-    { to: '/humas/template-sertifikat', label: 'Template', icon: FileText },
+    { to: '/humas/template-sertifikat', label: 'Kelola Template', icon: FileText },
   ] },
   { title: 'Analitik', items: [
     { to: '/humas/laporan', label: 'Laporan', icon: BarChart3 },
-    { to: '/humas/log-audit', label: 'Log Audit', icon: ShieldCheck },
   ] },
 ];
 
@@ -38,9 +36,8 @@ const pageTitles = {
   '/humas/kelola-mitra':         'Kelola Mitra',
   '/humas/kelola-gedung':        'Kelola Gedung & Ruangan',
   '/humas/kelola-pengguna':      'Kelola Pengguna',
-  '/humas/template-sertifikat':  'Template Sertifikat',
+  '/humas/template-sertifikat':  'Kelola Template',
   '/humas/laporan':              'Laporan',
-  '/humas/log-audit':            'Log Audit',
   '/humas/profil':               'Profil',
 };
 
@@ -49,21 +46,9 @@ export default function LayoutHumas() {
   const { navClass, toggle: navToggle, overlay: navOverlay } = useMobileNav();
   const navigate = useNavigate();
   const location = useLocation();
-  const [showNotif, setShowNotif] = useState(false);
-  const notifRef = useRef(null);
   const currentHumas = useCurrentUser();
   const { items: notifikasiData, unread: unreadCount, markRead } = useNotifications();
 
-  // Tutup dropdown saat klik luar
-  useEffect(() => {
-    function handleClickOutside(e) {
-      if (notifRef.current && !notifRef.current.contains(e.target)) {
-        setShowNotif(false);
-      }
-    }
-    if (showNotif) document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [showNotif]);
 
   const pageTitle =
     pageTitles[location.pathname] ??
@@ -91,48 +76,8 @@ export default function LayoutHumas() {
           </div>
 
           <div className="top-header-right">
-            {/* Notification Bell – dropdown, bukan modal-overlay */}
-            <div className="layout-notif-wrapper" ref={notifRef}>
-              <button
-                className="layout-notif-bell"
-                onClick={() => setShowNotif(o => !o)}
-                title="Notifikasi"
-              >
-                <Bell size={18} />
-                {unreadCount > 0 && (
-                  <span className="layout-notif-badge">{unreadCount}</span>
-                )}
-              </button>
-
-              {showNotif && (
-                <div className="layout-notif-dropdown">
-                  <div className="layout-notif-dropdown-header">
-                    <span className="layout-notif-dropdown-title">Notifikasi</span>
-                    <NotifSoundToggle />
-                    <button className="modal-close-btn" onClick={() => setShowNotif(false)} aria-label="Tutup"><X size={15} /></button>
-                  </div>
-                  <div className="layout-notif-dropdown-body">
-                    {notifikasiData.length === 0 && <p className="notif-item-desc" style={{ padding: 16 }}>Belum ada notifikasi.</p>}
-                    {notifikasiData.map(n => (
-                      <div key={n.id} className="notif-item">
-                        <div className="notif-item-icon"><Bell size={15} /></div>
-                        <div className="notif-item-content">
-                          <p className="notif-item-title">{n.judul}</p>
-                          <p className="notif-item-desc">{n.deskripsi}</p>
-                          <p className="notif-item-time">{n.waktu}</p>
-                          <button
-                            className="notif-item-link"
-                            onClick={() => { setShowNotif(false); markRead(n.id); if (n.link) navigate(n.link); }}
-                          >
-                            Lihat Detail
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+            {/* Notifikasi (komponen seragam semua peran) */}
+            <NotifikasiMenu items={notifikasiData} unread={unreadCount} markRead={markRead} />
 
             <button
               className="user-profile-btn"

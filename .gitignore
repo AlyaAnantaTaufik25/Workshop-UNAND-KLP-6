@@ -49,6 +49,12 @@ temp/
 
 # Berkas unggahan pengguna (poster, bukti presensi, tanda tangan, PDF)
 backend/uploads/
+# Backup database otomatis (mysqldump) — berisi data pribadi, jangan di-commit
+backend/backups/
 
 # Dump database untuk dibagikan (berisi data pengguna — jangan di-commit)
 database-export/
+
+# Kredensial Firebase (push notification) — jangan di-commit
+backend/firebase-service-account.json
+*firebase-adminsdk*.json

@@ -20,6 +20,7 @@ function DaftarAkun({ akun = [], ringkas = false }) {
       {akun.map(a => (
         <li key={a.id}>
           <span className="mitra-akun-nama">{a.nama}</span>
+          {a.utama && <span className="humas-badge humas-badge-publik mitra-akun-off" title="Akun login email instansi">Akun instansi</span>}
           {a.status !== 'Aktif' && <span className="humas-badge humas-badge-selesai mitra-akun-off">Nonaktif</span>}
           {!ringkas && <span className="ui-cell-muted mitra-akun-email">{a.email}</span>}
         </li>
@@ -47,7 +48,7 @@ function FormMitra({ form, set }) {
       </div>
       <div className="modal-grid-2">
         <div className="form-group">
-          <label className="form-label">Email instansi</label>
+          <label className="form-label">Email instansi <span className="req">*</span></label>
           <input className="form-input" type="email" value={form.email} onChange={e => set('email', e.target.value)} placeholder="humas@instansi.com" />
         </div>
         <div className="form-group">
@@ -56,8 +57,9 @@ function FormMitra({ form, set }) {
         </div>
       </div>
       <p className="mitra-detail-note" style={{ margin: 0 }}>
-        Penanggung jawab adalah akun pengguna mitra yang terhubung ke instansi ini. Tambahkan lewat
-        <b> Kelola Pengguna → Tambah Akun</b> dengan role Mitra lalu pilih instansinya.
+        Email instansi otomatis menjadi <b>akun login mitra</b> (kata sandi awal <code>password123</code>, wajib diganti
+        saat pertama masuk). Akun ini melekat pada instansi, jadi tetap bisa dipakai walau penanggung jawab atau
+        jabatan berganti. Mengubah email instansi ikut mengubah email akun tersebut.
       </p>
     </>
   );
@@ -90,7 +92,13 @@ export default function KelolaMitra() {
 
   const handleSimpanTambah = async () => {
     if (!form.nama.trim() || !form.jenis) return;
-    if (await create(form)) { setForm(defaultForm); setShowModal(false); }
+    const hasil = await create(form);
+    if (!hasil) return;
+    setForm(defaultForm); setShowModal(false);
+    await dialog.alert({
+      title: 'Mitra & akun instansi dibuat',
+      message: `Akun login mitra: ${form.email.trim().toLowerCase()} · kata sandi awal: ${hasil.kataSandiBawaan || 'password123'}. Sampaikan ke instansi; kata sandi wajib diganti saat pertama masuk.`,
+    });
   };
 
   const handleSimpanEdit = async () => {
@@ -121,7 +129,7 @@ export default function KelolaMitra() {
         <div className="modal-body" style={{ gap: 16 }}><FormMitra form={form} set={set} /></div>
         <div className="modal-footer" style={{ justifyContent: 'flex-end', gap: 10 }}>
           <button type="button" className="modal-btn modal-btn-batal" onClick={onClose}>Batal</button>
-          <button type="button" className="modal-btn modal-btn-publish" onClick={onSave} disabled={!form.nama.trim()}>Simpan</button>
+          <button type="button" className="modal-btn modal-btn-publish" onClick={onSave} disabled={!form.nama.trim() || !form.email.trim()}>Simpan</button>
         </div>
       </div>
     </div>

@@ -16,7 +16,7 @@ const timers = [];
 /** Peserta terdaftar pada kegiatan yang dimulai BESOK dan belum diingatkan */
 async function sendReminders() {
   const [rows] = await pool.query(
-    `SELECT r.id AS registration_id, r.user_id, w.nama, w.slug, w.tanggal_mulai, w.waktu_mulai, w.mode,
+    `SELECT r.id AS registration_id, r.user_id, w.nama, w.slug, w.tanggal_mulai, w.waktu_mulai, w.mode, w.meeting_url,
             COALESCE(w.tempat, CONCAT_WS(' · ', l.gedung, l.ruangan)) AS tempat
      FROM registrations r
      JOIN workshops w ON w.id = r.workshop_id
@@ -28,11 +28,13 @@ async function sendReminders() {
   );
   for (const r of rows) {
     const jam = r.waktu_mulai ? ` pukul ${String(r.waktu_mulai).slice(0, 5)} WIB` : '';
-    const tempat = r.mode === 'online' ? 'secara online (tautan di halaman Workshop Saya)' : `di ${r.tempat || 'lokasi kegiatan'}`;
+    const tempat = r.mode === 'online'
+      ? (r.meeting_url ? 'secara online — link pertemuan sudah bisa dibuka di halaman Workshop Saya' : 'secara online (link pertemuan menyusul di halaman Workshop Saya)')
+      : `di ${r.tempat || 'lokasi kegiatan'}`;
     await notify({ userId: r.user_id }, {
       judul: `Pengingat: ${r.nama} besok`,
       deskripsi: `Kegiatan dimulai besok${jam} ${tempat}. Jangan lupa isi presensi saat kegiatan berlangsung.`,
-      link: '/peserta/workshop-saya',
+      link: `/peserta/workshop/${r.slug}`,
     });
     await pool.query('UPDATE registrations SET reminder_sent_at = NOW() WHERE id = ?', [r.registration_id]);
   }
@@ -112,6 +114,8 @@ function start() {
   every(60 * 1000, 'tutup absensi', () => require('../modules/workshops/workshops.service').closeExpiredAttendance());
   // Kegiatan yang sudah selesai → permintaan tanda tangan sertifikat otomatis
   every(10 * 60 * 1000, 'permintaan TTE otomatis', () => require('../modules/certificates/certificates.service').ensureSubmissionsForFinished());
+  // Backup database harian (mysqldump) setelah BACKUP_JAM WIB + hapus backup lewat masa retensi
+  every(10 * 60 * 1000, 'backup database', () => require('./backup.service').backupTerjadwal());
   logger.info('[Scheduler] Aktif: antrean email (1 mnt), pengingat H-1 (10 mnt)');
 }
 

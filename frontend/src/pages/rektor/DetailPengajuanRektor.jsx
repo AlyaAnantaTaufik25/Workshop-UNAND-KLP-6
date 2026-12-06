@@ -13,6 +13,7 @@ import { certificatesApi } from '../../api';
 import { toast } from '../../components/Dialog';
 import { statusClass, statusLabel } from './detailPengajuan/shared';
 import SignView from './detailPengajuan/SignView';
+import { potongTtd, POSISI_TTD_DEFAULT } from '../../utils/potongTtd';
 import SubmissionPdfPreview from '../../components/SubmissionPdfPreview';
 import PdfPreviewModal from '../../components/PdfPreviewModal';
 import PenerimaModal from '../../components/PenerimaModal';
@@ -26,6 +27,7 @@ export default function DetailPengajuanRektor() {
 
   const sert = sertifikatData.find(s => String(s.id) === id);
   const [pdfOpen, setPdfOpen] = useState(false);
+  const [posisiTtd, setPosisiTtd] = useState(POSISI_TTD_DEFAULT);
   const [penerimaOpen, setPenerimaOpen] = useState(false);
   const [penerima, setPenerima] = useState(null);
   const contohPeserta = sert?.penerimaContoh && sert.penerimaContoh !== '-' ? sert.penerimaContoh : 'Nama Peserta';
@@ -99,7 +101,8 @@ export default function DetailPengajuanRektor() {
     }
     // PIN diverifikasi server; sertifikat peserta terbit otomatis setelah TTE terakhir
     try {
-      await certificatesApi.sign(sert.id, signPin, canvasRef.current?.getDataURL(), stampImg);
+      const raw = canvasRef.current?.getDataURL();
+      await certificatesApi.sign(sert.id, signPin, (await potongTtd(raw).catch(() => null)) || raw, stampImg, posisiTtd);
     } catch (err) {
       setSignPinError(err.message);
       return;
@@ -134,6 +137,8 @@ export default function DetailPengajuanRektor() {
   if (viewMode === 'sign') {
     return (
       <SignView
+        posisiTtd={posisiTtd}
+        setPosisiTtd={setPosisiTtd}
         color={color}
         setSignPin={setSignPin}
         currentRektor={currentRektor}

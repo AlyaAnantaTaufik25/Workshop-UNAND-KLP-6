@@ -33,10 +33,22 @@ test('Rektor tidak bisa menandatangani sebelum Mitra', async () => {
   assert.equal(res.status, 422);
 });
 
+test('stempel bukan PNG/JPG ditolak dengan pesan jelas (tidak diabaikan diam-diam)', async () => {
+  const gif = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+  const res = await api('POST', `/certificates/submissions/${submission.id}/sign`, { session: mitra, body: { pin: PIN, signature: SIGNATURE, stamp: gif } });
+  assert.equal(res.status, 400);
+  assert.match(res.body.message, /PNG atau JPG/);
+  const [s] = await query('SELECT status FROM certificate_submissions WHERE id = ?', [submission.id]);
+  assert.equal(s.status, 'menunggu-mitra', 'belum ditandatangani');
+});
+
 test('Mitra menandatangani (+stempel) → Sekretariat; tanda tangan tersimpan di disk; audit dengan hash dokumen', async () => {
-  const res = await api('POST', `/certificates/submissions/${submission.id}/sign`, { session: mitra, body: { pin: PIN, signature: SIGNATURE, stamp: STAMP } });
+  const posisi = { ttd: { x: 120, y: 30, s: 1.4 }, stempel: { x: 999, y: -5, s: 9 } };
+  const res = await api('POST', `/certificates/submissions/${submission.id}/sign`, { session: mitra, body: { pin: PIN, signature: SIGNATURE, stamp: STAMP, posisi } });
   assert.equal(res.status, 200, res.body.message);
-  const [s] = await query('SELECT status, mitra_signature, mitra_stamp FROM certificate_submissions WHERE id = ?', [submission.id]);
+  const [s] = await query('SELECT status, mitra_signature, mitra_stamp, mitra_ttd_posisi FROM certificate_submissions WHERE id = ?', [submission.id]);
+  // Posisi TTD & stempel tersimpan (dibatasi ke area slot)
+  assert.deepEqual(JSON.parse(s.mitra_ttd_posisi), { ttd: { x: 120, y: 30, s: 1.4 }, stempel: { x: 190, y: 0, s: 2 } });
   assert.equal(s.status, 'menunggu-sekretariat');
   assert.match(s.mitra_signature, /^\/uploads\/signatures\//);
   assert.match(s.mitra_stamp, /^\/uploads\/stamps\//);
@@ -123,4 +135,44 @@ test('PIN dikunci setelah 5 kali salah, PIN benar pun ditolak selama terkunci', 
   const actions = (await query("SELECT action FROM audit_logs WHERE action LIKE 'tte.pin_%'")).map((r) => r.action);
   assert.ok(actions.includes('tte.pin_locked'));
   assert.ok(actions.includes('tte.pin_blocked'));
+});
+
+test('Sekretariat membubuhkan TTD a.n. Rektor (diwakilkan): validasi mandat, kata sandi, tercatat & diverifikasi', async () => {
+  const [w] = await query(
+    `SELECT s.id, s.workshop_id FROM certificate_submissions s WHERE s.perlu_rektor = 1 AND s.id <> ? ORDER BY s.id LIMIT 1`, [submission.id]
+  );
+  assert.ok(w, 'butuh pengajuan lain');
+  await query("UPDATE certificate_submissions SET status = 'menunggu-rektor', rektor_signed_at = NULL, rektor_signed_by = NULL, nomor_mode = 'sama', nomor_format = 'WAKIL/2026' WHERE id = ?", [w.id]);
+  const url = `/certificates/submissions/${w.id}/sign-wakil`;
+  const base = { password: 'password123', signature: SIGNATURE, stamp: STAMP, mandat: 'Surat Kuasa Rektor No. 12/UN16/2026', setuju: true };
+  assert.equal((await api('POST', url, { session: rektor, body: base })).status, 403, 'hanya Sekretariat');
+  assert.equal((await api('POST', url, { session: sekretariat, body: { ...base, setuju: false } })).status, 400);
+  assert.equal((await api('POST', url, { session: sekretariat, body: { ...base, mandat: '' } })).status, 400);
+  assert.equal((await api('POST', url, { session: sekretariat, body: { ...base, signature: '' } })).status, 400);
+  const salah = await api('POST', url, { session: sekretariat, body: { ...base, password: 'salah-sekali' } });
+  assert.equal(salah.status, 400);
+  assert.match(salah.body.message, /Kata sandi salah/);
+  const ok = await api('POST', url, { session: sekretariat, body: base });
+  assert.equal(ok.status, 200, ok.body.message);
+  assert.equal(ok.body.data.ttdRektorDiwakilkan, true);
+  const [s] = await query(
+    `SELECT s.status, s.rektor_mandat, s.rektor_stamp, r.code AS penandatangan, w.code AS pewakil FROM certificate_submissions s
+     JOIN users u ON u.id = s.rektor_signed_by JOIN roles r ON r.id = u.role_id
+     JOIN users uw ON uw.id = s.rektor_diwakilkan_by JOIN roles w ON w.id = uw.role_id WHERE s.id = ?`, [w.id]);
+  assert.equal(s.status, 'siap-dikirim');
+  assert.equal(s.penandatangan, 'rektor', 'penandatangan tetap Rektor');
+  assert.equal(s.pewakil, 'sekretariat');
+  assert.match(s.rektor_stamp, /^\/uploads\/stamps\//);
+  const [log] = await query("SELECT doc_hash FROM audit_logs WHERE action = 'certificate.sign_wakil' AND entity_id = ?", [w.id]);
+  assert.match(log.doc_hash, /^[0-9a-f]{64}$/);
+  const [notif] = await query("SELECT n.id FROM notifications n JOIN users u ON u.id = n.user_id JOIN roles r ON r.id = u.role_id WHERE r.code = 'rektor' AND n.judul = 'TTD Anda Dibubuhkan Sekretariat'");
+  assert.ok(notif, 'Rektor diberi tahu');
+  assert.equal((await api('POST', url, { session: sekretariat, body: base })).status, 422, 'tidak bisa dua kali');
+  assert.equal((await api('POST', `/certificates/submissions/${w.id}/send`, { session: sekretariat })).status, 200);
+  const [cert] = await query('SELECT nomor FROM certificates WHERE workshop_id = ? LIMIT 1', [w.workshop_id]);
+  if (cert) {
+    const v = await api('GET', `/certificates/verify/${encodeURIComponent(cert.nomor)}`);
+    const r = v.body.data.penandatangan.find((x) => /Rektor/.test(x.peran));
+    assert.match(r.diwakilkan, /a\.n\. Rektor/);
+  }
 });

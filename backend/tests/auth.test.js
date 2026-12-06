@@ -63,14 +63,9 @@ test('login, kegagalan, dan penguncian tercatat di audit log', async () => {
   const rows = await query("SELECT action FROM audit_logs WHERE action LIKE 'auth.%'");
   const actions = new Set(rows.map((r) => r.action));
   for (const a of ['auth.login', 'auth.login_failed', 'auth.login_locked', 'auth.login_blocked']) assert.ok(actions.has(a), `audit ${a}`);
+  // Log audit hanya dicatat internal — tidak ada lagi endpoint untuk membacanya
   const humas = await login('humas@unand.ac.id');
-  const res = await api('GET', '/audit-logs?action=auth&limit=5&page=1', { session: humas });
-  assert.equal(res.status, 200);
-  assert.ok(res.body.data.meta.total >= 4);
-  assert.ok(res.body.data.items[0].ip);
-  // Peserta tidak boleh membaca audit log
-  const peserta = await login('peserta@unand.ac.id');
-  assert.equal((await api('GET', '/audit-logs', { session: peserta })).status, 403);
+  assert.equal((await api('GET', '/audit-logs', { session: humas })).status, 404);
 });
 
 test('logout menghapus cookie sesi', async () => {

@@ -144,7 +144,7 @@ class FeedbackService {
     if (pesan.length < 5) throw badRequest('Isi pengumuman minimal 5 karakter');
     if (pesan.length > 500) throw badRequest('Isi pengumuman maksimal 500 karakter');
 
-    const statuses = target === 'semua' ? ['terdaftar', 'selesai', 'waiting'] : ['terdaftar', 'selesai'];
+    const statuses = ['terdaftar', 'selesai'];
     const [penerima] = await pool.query(
       `SELECT DISTINCT r.user_id FROM registrations r JOIN users u ON u.id = r.user_id
         WHERE r.workshop_id = ? AND r.status IN (?) AND u.status = 'Aktif'`,

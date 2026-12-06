@@ -9,9 +9,18 @@ const { asyncHandler } = require('../../utils/http.util');
 
 // Katalog publik; bila login, data disesuaikan dengan role (mitra hanya kegiatannya, peserta + status pendaftaran)
 router.get('/', optionalAuth, asyncHandler(c.list));
+// Pilihan filter (kategori/tema, jenis, mode) & rekomendasi untuk peserta — sebelum '/:id'
+router.get('/kategori', asyncHandler(c.kategori));
+router.get('/rekomendasi', authenticate, authorizeRoles('peserta'), asyncHandler(c.rekomendasi));
+// Kalender kegiatan (semua mode, maks 62 hari) untuk menjadwalkan tanpa bentrok — sebelum '/:id'
+router.get('/kalender', authenticate, authorizeRoles('humas', 'mitra', 'sekretariat'), asyncHandler(c.kalender));
 router.get('/:id/calendar.ics', optionalAuth, asyncHandler(c.calendar));
 // Riwayat perubahan (audit log) — Humas & mitra penyelenggara
-router.get('/:id/riwayat', authenticate, authorizeRoles('humas', 'mitra'), asyncHandler(c.riwayat));
+// Laporan pertanggungjawaban kegiatan (PDF) — Humas & mitra penyelenggara
+router.get('/:id/laporan.pdf', authenticate, authorizeRoles('humas', 'mitra'), asyncHandler(c.laporanPdf));
+router.get('/:id/dokumentasi', authenticate, authorizeRoles('humas', 'mitra'), asyncHandler(c.dokumentasi));
+router.post('/:id/dokumentasi', authenticate, authorizeRoles('humas', 'mitra'), asyncHandler(c.tambahDokumentasi));
+router.delete('/:id/dokumentasi/:fotoId', authenticate, authorizeRoles('humas', 'mitra'), asyncHandler(c.hapusDokumentasi));
 router.get('/:id', optionalAuth, asyncHandler(c.detail));
 
 // Humas membuat kegiatan UNAND / bermitra; Mitra membuat kegiatan bersama mitra lain atau bersama UNAND

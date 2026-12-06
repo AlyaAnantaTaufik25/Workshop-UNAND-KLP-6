@@ -243,6 +243,24 @@ class AuthService {
     return this.me(userId);
   }
 
+  /**
+   * Konfirmasi tindakan sensitif dengan kata sandi akun sendiri (mis. Sekretariat membubuhkan
+   * TTD a.n. Rektor). Ikut penguncian login agar tidak jadi jalan pintas menebak kata sandi.
+   */
+  async verifyPassword(userId, password) {
+    const [[u]] = await pool.query('SELECT id, password_hash FROM users WHERE id = ?', [userId]);
+    if (!u) throw unauthorized();
+    const locked = await lockSeconds(userId, 'login_locked_until');
+    if (locked > 0) throw tooMany(lockMessage('Akun', locked));
+    if (!password || !(await bcrypt.compare(String(password), u.password_hash))) {
+      const { locked: kunci, remaining } = await registerFailure(userId, 'login');
+      if (kunci) throw tooMany(lockMessage('Akun', LOCK_MINUTES * 60));
+      throw badRequest(`Kata sandi salah. Sisa ${remaining} percobaan.`);
+    }
+    await pool.query('UPDATE users SET login_failed_count = 0, login_locked_until = NULL WHERE id = ?', [userId]);
+    return true;
+  }
+
   async verifyPin(userId, pin) {
     const profile = await this.repository.findById(userId);
     if (!['rektor', 'mitra'].includes(profile.role)) throw forbidden('PIN TTE hanya untuk Rektor dan Mitra');

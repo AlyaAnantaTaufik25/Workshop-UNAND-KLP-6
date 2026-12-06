@@ -7,11 +7,11 @@
 export const IMPORT_COLUMNS = [
   { key: 'nama', header: 'Nama Lengkap *', width: 30, note: 'Wajib. Nama sesuai identitas, dipakai di sertifikat.' },
   { key: 'email', header: 'Email *', width: 32, note: 'Wajib & unik. Dipakai untuk masuk.' },
-  { key: 'peran', header: 'Peran *', width: 20, note: 'Peserta, Mitra, Sekretariat Rektor, atau Rektor.' },
+  { key: 'peran', header: 'Peran *', width: 20, note: 'Peserta, Sekretariat Rektor, atau Rektor. Akun mitra dibuat dari menu Mitra.' },
   { key: 'jenis', header: 'Jenis Peserta', width: 16, note: 'Khusus Peserta: Mahasiswa, Umum, Dosen, atau Profesional.' },
   { key: 'nim', header: 'NIM', width: 16, note: 'Wajib bila Jenis Peserta = Mahasiswa.' },
   { key: 'prodi', header: 'Program Studi', width: 24, note: 'Opsional (mahasiswa/dosen).' },
-  { key: 'instansi', header: 'Instansi Mitra', width: 32, note: 'Wajib untuk peran Mitra; harus sama persis dengan nama di Kelola Mitra.' },
+  { key: 'instansi', header: 'Instansi Mitra', width: 32, note: 'Tidak dipakai — akun mitra dibuat dari menu Mitra. Biarkan kosong.' },
   { key: 'jabatan', header: 'Jabatan', width: 24, note: 'Opsional (mitra / pimpinan).' },
   { key: 'telepon', header: 'Telepon', width: 18, note: 'Opsional. Tulis sebagai teks, mis. 081234567890.' },
   { key: 'status', header: 'Status', width: 12, note: 'Aktif (bawaan) atau Nonaktif.' },
@@ -22,7 +22,7 @@ export const IMPORT_RULES = [
   'Isi data mulai baris ke-2 pada sheet "Data Pengguna". Kolom bertanda * wajib diisi.',
   'Email harus unik — email yang sudah terdaftar atau ganda di berkas akan dilewati.',
   'Peran Humas tidak dapat diimpor (akun Humas hanya satu).',
-  'Peran Mitra wajib mengisi Instansi yang sudah terdaftar di menu Mitra.',
+  'Akun mitra tidak diimpor — dibuat otomatis saat menambah instansi di menu Mitra (memakai email instansi).',
   'Peserta Mahasiswa wajib mengisi NIM.',
   'Maksimal 500 pengguna per berkas, format .xlsx.',
   'Semua akun baru memakai kata sandi bawaan "password123" dan wajib menggantinya saat pertama masuk.',
@@ -32,7 +32,6 @@ const CONTOH = [
   { nama: 'Rahmat Hidayat', email: 'rahmat.hidayat@student.unand.ac.id', peran: 'Peserta', jenis: 'Mahasiswa', nim: '2211522001', prodi: 'Sistem Informasi', instansi: '', jabatan: '', telepon: '081234567801', status: 'Aktif' },
   { nama: 'Siti Aminah', email: 'siti.aminah@gmail.com', peran: 'Peserta', jenis: 'Umum', nim: '', prodi: '', instansi: '', jabatan: '', telepon: '081234567802', status: 'Aktif' },
   { nama: 'Dr. Budi Santoso', email: 'budi.santoso@unand.ac.id', peran: 'Peserta', jenis: 'Dosen', nim: '', prodi: 'Teknik Informatika', instansi: '', jabatan: '', telepon: '', status: 'Aktif' },
-  { nama: 'Andi Pratama', email: 'andi.pratama@semenpadang.co.id', peran: 'Mitra', jenis: '', nim: '', prodi: '', instansi: 'PT Semen Padang', jabatan: 'Manajer Humas', telepon: '081234567803', status: 'Aktif' },
 ];
 
 const GREEN = 'FF14532D';
@@ -66,7 +65,7 @@ async function saveWorkbook(wb, fileName) {
 export async function downloadUserTemplate(instansiList = []) {
   const { default: ExcelJS } = await import('exceljs');
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'Workshop UNAND';
+  wb.creator = 'SERTA UNAND';
 
   // 1. Data Pengguna (diisi Humas)
   const data = wb.addWorksheet('Data Pengguna', { views: [{ state: 'frozen', ySplit: 1 }] });
@@ -78,7 +77,7 @@ export async function downloadUserTemplate(instansiList = []) {
   const list = (ref, values) => {
     data.dataValidations.add(`${ref}2:${ref}501`, { type: 'list', allowBlank: true, formulae: [values], showErrorMessage: true, errorTitle: 'Pilihan tidak valid', error: 'Pilih dari daftar yang tersedia.' });
   };
-  list(col('peran'), '"Peserta,Mitra,Sekretariat Rektor,Rektor"');
+  list(col('peran'), '"Peserta,Sekretariat Rektor,Rektor"');
   list(col('jenis'), '"Mahasiswa,Umum,Dosen,Profesional"');
   list(col('status'), '"Aktif,Nonaktif"');
   if (instansiList.length) list(col('instansi'), `Petunjuk!$B$${15}:$B$${14 + instansiList.length}`);
@@ -100,7 +99,7 @@ export async function downloadUserTemplate(instansiList = []) {
   const p = wb.addWorksheet('Petunjuk');
   p.getColumn(1).width = 4;
   p.getColumn(2).width = 110;
-  p.getCell('B1').value = 'Petunjuk Impor Akun Pengguna — Workshop UNAND';
+  p.getCell('B1').value = 'Petunjuk Impor Akun Pengguna — SERTA UNAND';
   p.getCell('B1').font = { bold: true, size: 14, color: { argb: GREEN } };
   p.getCell('B3').value = 'Ketentuan';
   p.getCell('B3').font = { bold: true };
@@ -116,7 +115,7 @@ export async function downloadUserTemplate(instansiList = []) {
 
   // Buka sheet data saat berkas dibuka
   wb.views = [{ activeTab: 0 }];
-  await saveWorkbook(wb, 'Template_Impor_Pengguna_Workshop_UNAND.xlsx');
+  await saveWorkbook(wb, 'Template_Impor_Pengguna_SERTA_UNAND.xlsx');
 }
 
 const cellText = v => {

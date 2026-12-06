@@ -13,7 +13,8 @@ import useDebouncedValue from '../../hooks/useDebouncedValue';
 
 const roleOptions = ['Peserta', 'Humas', 'Sekretariat Rektor', 'Mitra', 'Rektor'];
 // Akun Humas hanya satu (akun institusi) — tidak bisa dipilih saat menambah/mengubah akun
-const roleInputOptions = roleOptions.filter(r => r !== 'Humas');
+// Akun mitra dibuat otomatis dari menu Mitra (email instansi) — tidak dibuat dari sini
+const roleInputOptions = roleOptions.filter(r => r !== 'Humas' && r !== 'Mitra');
 const defaultForm = { nama: '', email: '', role: 'Peserta', status: 'Aktif', partnerId: '' };
 
 export default function KelolaPengguna() {
@@ -253,6 +254,7 @@ export default function KelolaPengguna() {
                     <option value="">Pilih role</option>
                     {roleInputOptions.map(r => <option key={r} value={r}>{r}</option>)}
                   </Select>
+                  <small className="ui-cell-muted" style={{ fontSize: 11.5, marginTop: 4, display: 'block' }}>Akun mitra dibuat dari menu <b>Mitra</b> (memakai email instansi).</small>
                 </div>
                 <div className="form-group">
                   <label className="form-label">Status akun <span className="req">*</span></label>
@@ -344,7 +346,7 @@ export default function KelolaPengguna() {
                     onChange={e => set('role', e.target.value)}
                     disabled={form.role === 'Humas'}
                   >
-                    {(form.role === 'Humas' ? ['Humas'] : roleInputOptions).map(r => <option key={r} value={r}>{r}</option>)}
+                    {(form.role === 'Humas' ? ['Humas'] : form.role === 'Mitra' ? ['Mitra', ...roleInputOptions] : roleInputOptions).map(r => <option key={r} value={r}>{r}</option>)}
                   </Select>
                 </div>
                 <div className="form-group">

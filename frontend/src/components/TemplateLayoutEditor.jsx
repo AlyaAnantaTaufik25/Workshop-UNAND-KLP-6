@@ -16,14 +16,14 @@ const SERIF = 'Times New Roman, serif';
 const SANS = 'Helvetica, Arial, sans-serif';
 const LAYOUT_FIELDS = [
   { key: 'nama', label: 'Nama peserta', min: 12, max: 60, kind: 'text', font: SERIF, weight: 700, required: true, sample: () => '{{Nama Peserta}}' },
-  { key: 'nomor', label: 'Nomor sertifikat', min: 6, max: 24, kind: 'text', sample: d => `Nomor: ${d.nomor}` },
+  { key: 'nomor', label: 'Nomor sertifikat', min: 6, max: 24, kind: 'text', sample: (d, l) => (l?.label === false ? d.nomor : `Nomor: ${d.nomor}`) },
   { key: 'ttd', label: 'Tanda tangan & stempel', min: 7, max: 16, kind: 'ttd' },
   { key: 'qr', label: 'QR verifikasi', min: 36, max: 120, kind: 'qr' },
   { key: 'kode', label: 'Kode keaslian', min: 5, max: 12, kind: 'text', sample: () => 'Kode keaslian: 7D5838F313D7' },
 ];
 
 const DEFAULT_LAYOUT = {
-  nomor: { show: true, x: 50, y: 29, size: 10.5 },
+  nomor: { show: true, x: 50, y: 29, size: 10.5, label: true },
   nama: { show: true, x: 50, y: 40, size: 30 },
   ttd: { show: true, x: 50, y: 75, size: 10 },
   qr: { show: true, x: 90, y: 86, size: 62 },
@@ -112,7 +112,7 @@ function fieldBox(f, l, doc, data) {
   let w; let h;
   if (f.kind === 'qr') { w = h = l.size * u; }
   else if (f.kind === 'ttd') { const kk = l.size / 10; w = 190 * kk * u; h = 100 * kk * u; }
-  else { const size = l.size * u; w = textWidth(f.sample(data), size, f.font, f.weight) + 4; h = size * 1.25; }
+  else { const size = l.size * u; w = textWidth(f.sample(data, l), size, f.font, f.weight) + 4; h = size * 1.25; }
   const cx = (l.x / 100) * doc.pageW; const cy = (l.y / 100) * doc.pageH;
   return { x0: cx - w / 2, x1: cx + w / 2, y0: cy - h / 2, y1: cy + h / 2, w, h };
 }
@@ -271,7 +271,7 @@ export default function TemplateLayoutEditor({ source, value, onChange, sample =
               const kk = l.size / 10;
               body = <span className="tle-ttd" style={{ width: px(190 * kk), height: px(100 * kk), fontSize: Math.max(9, px(10 * kk)) }}><PenLine size={Math.max(12, px(16 * kk))} />Tanda tangan · stempel</span>;
             } else {
-              body = <span className="tle-text" style={{ fontSize: px(l.size), fontFamily: f.font || SANS, fontWeight: f.weight || 400 }}>{f.sample(data)}</span>;
+              body = <span className="tle-text" style={{ fontSize: px(l.size), fontFamily: f.font || SANS, fontWeight: f.weight || 400 }}>{f.sample(data, l)}</span>;
             }
             return (
               <button
@@ -320,6 +320,12 @@ export default function TemplateLayoutEditor({ source, value, onChange, sample =
             </li>
           ))}
         </ul>
+        {act.key === 'nomor' && layout.nomor.show && (
+          <label className="tle-opsi">
+            <input type="checkbox" checked={layout.nomor.label !== false} onChange={e => set('nomor', { label: e.target.checked })} disabled={disabled} />
+            Tulis awalan “Nomor:” <small>(matikan bila desain sudah memuat label nomor)</small>
+          </label>
+        )}
         <div className="tle-size">
           <label htmlFor="tle-size">{act.kind === 'qr' ? 'Ukuran QR' : act.kind === 'ttd' ? 'Ukuran blok tanda tangan' : 'Ukuran huruf'} — {act.label}</label>
           <input id="tle-size" type="range" min={act.min} max={act.max} step={0.5} value={layout[act.key].size}

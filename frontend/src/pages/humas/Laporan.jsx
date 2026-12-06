@@ -68,7 +68,7 @@ function buildPrintHTML({ data, filterPeriode, filterJenis, penandatangan = '' }
 <html lang="id">
 <head>
   <meta charset="UTF-8"/>
-  <title>Laporan Rekap Kegiatan Workshop UNAND</title>
+  <title>Laporan Rekap Kegiatan SERTA UNAND</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: 'Times New Roman', Times, serif; font-size: 11pt; color: #000; padding: 16mm 20mm; }
@@ -134,22 +134,22 @@ function buildPrintHTML({ data, filterPeriode, filterJenis, penandatangan = '' }
 
   <!-- CATATAN -->
   <p style="font-size:9.5pt;font-style:italic;color:#555;margin-top:16px">
-    Catatan: Data berdasarkan rekap sistem informasi Workshop UNAND.
+    Catatan: Data berdasarkan rekap sistem informasi SERTA UNAND.
   </p>
 
   <!-- TANDA TANGAN -->
   <div style="display:flex;justify-content:flex-end;margin-top:30px;font-size:11pt">
     <div style="text-align:center;min-width:200px">
       <div>Padang, ${now.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
-      <div style="margin-bottom:60px">Humas Workshop UNAND</div>
+      <div style="margin-bottom:60px">Humas SERTA UNAND</div>
       <div style="font-weight:bold;border-top:1px solid #000;padding-top:4px">${penandatangan || '(..........................)'}</div>
     </div>
   </div>
 
   <!-- FOOTER -->
   <div style="border-top:1px solid #ccc;margin-top:24px;padding-top:6px;display:flex;justify-content:space-between;font-size:9pt;color:#666">
-    <span>Dicetak dari Sistem Informasi Workshop UNAND · ${tanggalCetak}</span>
-    <span>Workshop UNAND</span>
+    <span>Dicetak dari SERTA UNAND · ${tanggalCetak}</span>
+    <span>SERTA UNAND</span>
   </div>
 
   <script>
@@ -231,7 +231,7 @@ export default function Laporan() {
       await exportExcel({
         fileName: 'Laporan_Kegiatan_UNAND',
         title: 'Laporan Rekapitulasi Kegiatan',
-        subtitle: 'Hubungan Masyarakat · Sistem Informasi Workshop UNAND',
+        subtitle: 'Hubungan Masyarakat · SERTA UNAND',
         info: [
           ['Periode', periodeMap[filterPeriode] || 'Semua periode'],
           ...(filterRentang ? [['Rentang', `${labelBulan(resolveRentang(filterRentang)?.dari)} – ${labelBulan(resolveRentang(filterRentang)?.sampai)}`]] : []),

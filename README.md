@@ -116,7 +116,8 @@ workshop-unand/
      ```bash
      npm run db:fresh     # HAPUS database, buat ulang dari semua migrasi, lalu isi data demo
      ```
-   - Setelah `git pull` yang membawa perubahan skema — **data tidak hilang**:
+   - Ingin melihat data yang sama persis dengan laptop utama tim? Baca [docs/BERBAGI-DATABASE.md](docs/BERBAGI-DATABASE.md).
+   - Setelah `git pull` yang membawa perubahan skema — **data tidak hilang** (server juga menerapkannya otomatis saat start):
      ```bash
      npm run db:migrate          # hanya menerapkan migrasi baru
      npm run db:migrate:status   # lihat migrasi yang sudah / belum diterapkan

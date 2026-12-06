@@ -2331,8 +2331,6 @@
 .form-hint { display: block; margin-top: 6px; font-size: 12px; color: #5d6a63; line-height: 1.4; }
 
 /* Kelola Kegiatan: keterangan status otomatis */
-.kg-status-legend { margin: -4px 0 14px; font-size: 12.5px; color: #5d6a63; line-height: 1.55; }
-.kg-status-legend b { color: #1f2d25; font-weight: 600; }
 
 /* Kelola Absensi: jadwal kegiatan sudah lewat */
 .ka-side-lock { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; font-size: 12.5px; line-height: 1.45; }
@@ -2341,3 +2339,24 @@
 /* Tombol bahaya pada modal (mis. Batalkan Kegiatan) */
 .humas-tambah-modal .modal-btn-danger { background: #fff; color: #b91c1c; border: 1px solid #fecaca; transition: background-color .15s ease, color .15s ease, border-color .15s ease; }
 .humas-tambah-modal .modal-btn-danger:hover:not(:disabled) { background: #dc2626; color: #fff; border-color: #dc2626; }
+
+/* Detail kegiatan: tombol laporan & edit berdampingan */
+.humas-detail-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-start; justify-content: flex-end; }
+:where(.role-humas) .humas-edit-btn.humas-laporan-btn { background: #fff; }
+:where(.role-humas) .humas-edit-btn:disabled { opacity: .6; cursor: progress; }
+
+/* Editor sesi, minimal kehadiran, & peringatan bentrok ruangan (form kegiatan) */
+.kg-sesi { margin: 4px 0 12px; }
+.kg-sesi-toggle { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #1f2937; cursor: pointer; }
+.kg-sesi-toggle input { width: 16px; height: 16px; accent-color: #15803d; }
+.kg-sesi-tabel { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12.5px; }
+.kg-sesi-tabel th { text-align: left; font-weight: 600; color: #4b5563; padding: 6px; border-bottom: 1px solid #e5e7eb; }
+.kg-sesi-tabel td { padding: 5px 6px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+.kg-sesi-tabel td:first-child { width: 40px; font-weight: 700; color: #14532d; }
+.kg-sesi-tabel td:nth-child(3), .kg-sesi-tabel td:nth-child(4) { width: 92px; }
+.kg-sesi-tabel .form-input { padding: 6px 8px; font-size: 12.5px; }
+.kg-bentrok { margin-top: 10px; border: 1px solid #fecaca; background: #fef2f2; color: #7f1d1d; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; }
+.kg-bentrok strong { display: block; color: #b91c1c; margin-bottom: 4px; }
+.kg-bentrok p { margin: 0 0 4px; }
+.kg-bentrok ul { margin: 0; padding-left: 18px; }
+:where(.role-humas) .humas-mode-uji-badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 700; letter-spacing: .03em; }

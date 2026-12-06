@@ -66,27 +66,17 @@ test('absensi offline ditutup otomatis pada jam selesai kegiatan', async () => {
   assert.equal(w.status_presensi, 'ditutup');
 });
 
-test('riwayat perubahan kegiatan menampilkan siapa mengubah apa (sebelum → sesudah)', async () => {
+test('perubahan kegiatan tetap tersimpan; endpoint riwayat sudah dihapus', async () => {
   const id = ids[1];
   const [awal] = await query('SELECT nama, kuota FROM workshops WHERE id = ?', [id]);
   const res = await api('PUT', `/workshops/${id}`, { session: humas, body: { nama: `${awal.nama} (Revisi)`, kuota: 77 } });
   assert.equal(res.status, 200, res.body.message);
 
-  const riwayat = await api('GET', `/workshops/${id}/riwayat`, { session: humas });
-  assert.equal(riwayat.status, 200);
-  const ubah = riwayat.body.data.find((r) => r.aksi === 'workshop.update');
-  assert.ok(ubah, 'perubahan tercatat');
-  const judul = ubah.perubahan.find((p) => p.field === 'nama');
-  assert.equal(judul.dari, awal.nama);
-  assert.equal(judul.ke, `${awal.nama} (Revisi)`);
-  assert.equal(ubah.perubahan.find((p) => p.field === 'kuota').ke, '77');
-  assert.ok(riwayat.body.data.some((r) => r.aksi === 'workshop.auto_registration'), 'perubahan otomatis sistem ikut tampil');
-
-  // Peserta tidak dapat melihat riwayat; mitra hanya kegiatan instansinya
-  const peserta = await loginAs('peserta');
-  assert.equal((await api('GET', `/workshops/${id}/riwayat`, { session: peserta })).status, 403);
-  const mitra = await loginAs('mitra');
-  assert.equal((await api('GET', `/workshops/${id}/riwayat`, { session: mitra })).status, 403);
+  // Tab/endpoint riwayat perubahan sudah dihapus
+  assert.equal((await api('GET', `/workshops/${id}/riwayat`, { session: humas })).status, 404);
+  const [baru] = await query('SELECT nama, kuota FROM workshops WHERE id = ?', [id]);
+  assert.equal(baru.nama, `${awal.nama} (Revisi)`);
+  assert.equal(Number(baru.kuota), 77);
 });
 
 test('dashboard Humas: antrean perlu tindakan', async () => {
@@ -96,8 +86,10 @@ test('dashboard Humas: antrean perlu tindakan', async () => {
        tanggal_mulai = ?, tanggal_selesai = ? WHERE id = ?`, [hari(3), hari(3), id]
   );
   const [baru] = await query("SELECT id FROM partners WHERE nama = 'PT Semen Padang'");
-  const p = await api('POST', '/partners', { session: humas, body: { nama: 'CV Tanpa Akun', jenis: 'Eksternal' } });
+  const p = await api('POST', '/partners', { session: humas, body: { nama: 'CV Tanpa Akun', jenis: 'Eksternal', email: 'cv.tanpa.akun@example.com' } });
   assert.equal(p.status, 201, p.body.message);
+  // Akun instansi dibuat otomatis — nonaktifkan agar mitra tercatat "tanpa akun aktif"
+  await query("UPDATE users SET status = 'Nonaktif' WHERE email = 'cv.tanpa.akun@example.com'");
 
   const res = await api('GET', '/reports/dashboard', { session: humas });
   assert.equal(res.status, 200, res.body.message);
@@ -112,4 +104,40 @@ test('dashboard Humas: antrean perlu tindakan', async () => {
   const mitra = await loginAs('mitra');
   const dm = await api('GET', '/reports/dashboard', { session: mitra });
   assert.equal(dm.body.data.tasks.mitraTanpaAkun, undefined, 'antrean Humas tidak bocor ke mitra');
+});
+
+test('absensi hanya dapat dibuka saat jadwal kegiatan sedang berlangsung', async () => {
+  const id = ids[3];
+  const atur = (tanggal, mulai, selesai) => query(
+    `UPDATE workshops SET status = 'publik', status_presensi = 'belum-dibuka', tanggal_list = NULL,
+       tanggal_mulai = ?, tanggal_selesai = ?, waktu_mulai = ?, waktu_selesai = ? WHERE id = ?`,
+    [tanggal, tanggal, mulai, selesai, id]
+  );
+  const buka = () => api('PATCH', `/workshops/${id}/status`, { session: humas, body: { statusPresensi: 'dibuka' } });
+
+  await atur(hari(5), '09:00:00', '12:00:00');
+  const sebelum = await buka();
+  assert.equal(sebelum.status, 422);
+  assert.match(sebelum.body.message, /baru dapat dibuka/);
+  const detail = await api('GET', `/workshops/${id}`, { session: humas });
+  assert.equal(detail.body.data.absensiBisaDibuka, false);
+
+  await atur(hari(-5), '09:00:00', '12:00:00');
+  assert.equal((await buka()).status, 422, 'jadwal sudah lewat');
+
+  await atur(hari(0), '00:00:00', '23:59:00');
+  const saatIni = await buka();
+  assert.equal(saatIni.status, 200, saatIni.body.message);
+
+  // Absensi terbuka tetapi jam selesai sudah lewat → ditutup saat detail dibuka (tanpa menunggu scheduler)
+  await query("UPDATE workshops SET status_presensi = 'dibuka', tanggal_mulai = ?, tanggal_selesai = ? WHERE id = ?", [hari(-2), hari(-2), id]);
+  await api('GET', `/workshops/${id}`, { session: humas });
+  const [w] = await query('SELECT status_presensi FROM workshops WHERE id = ?', [id]);
+  assert.equal(w.status_presensi, 'ditutup');
+});
+
+test('Kelola Mitra menampilkan nama akun penanggung jawab yang terhubung', async () => {
+  const res = await api('GET', '/partners', { session: humas });
+  const semen = res.body.data.find((p) => p.nama === 'PT Semen Padang');
+  assert.ok(semen.akun.some((a) => a.nama === 'Ahmad Rizal' && a.status === 'Aktif'));
 });

@@ -36,8 +36,28 @@ function normalizeLayout(raw) {
       y: clamp(v.y, 0, 100, f.y),
       size: clamp(v.size, f.min, f.max, f.size),
     };
+    // Nomor: awalan "Nomor:" bisa dimatikan bila desain sudah memuat label nomor
+    if (k === 'nomor') out[k].label = v.label === undefined ? true : Boolean(v.label);
   }
   return out;
 }
 
-module.exports = { FIELDS, DEFAULT_LAYOUT, normalizeLayout };
+/**
+ * Posisi gambar tanda tangan & stempel di dalam satu slot penandatangan.
+ * Koordinat slot: lebar 190 × tinggi 100 (y dari atas; garis nama di y = 70).
+ * x / y = titik tengah gambar, s = skala (1 = ukuran bawaan: TTD 110×48, stempel 62×62).
+ */
+const POSISI_TTD_DEFAULT = { ttd: { x: 95, y: 40, s: 1 }, stempel: { x: 55, y: 45, s: 1 } };
+
+function normalizePosisiTtd(raw) {
+  let obj = raw;
+  if (typeof raw === 'string') { try { obj = JSON.parse(raw); } catch { obj = null; } }
+  const out = {};
+  for (const [k, d] of Object.entries(POSISI_TTD_DEFAULT)) {
+    const v = (obj && typeof obj === 'object' && obj[k]) || {};
+    out[k] = { x: clamp(v.x, 0, 190, d.x), y: clamp(v.y, 0, 100, d.y), s: clamp(v.s, 0.4, 2, d.s) };
+  }
+  return out;
+}
+
+module.exports = { FIELDS, DEFAULT_LAYOUT, normalizeLayout, POSISI_TTD_DEFAULT, normalizePosisiTtd };

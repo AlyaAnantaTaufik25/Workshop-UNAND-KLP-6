@@ -33,7 +33,7 @@ function buildIcs(w) {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Universitas Andalas//Sistem Informasi Workshop//ID',
+    'PRODID:-//Universitas Andalas//SERTA//ID',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VTIMEZONE',
@@ -54,7 +54,7 @@ function buildIcs(w) {
     `DESCRIPTION:${escape(desc)}`,
     `LOCATION:${escape(lokasi)}`,
     `URL:${url}`,
-    'ORGANIZER;CN=Workshop UNAND:mailto:no-reply@unand.ac.id',
+    'ORGANIZER;CN=SERTA UNAND:mailto:no-reply@unand.ac.id',
     'BEGIN:VALARM',
     'ACTION:DISPLAY',
     `DESCRIPTION:${escape(`Besok: ${w.nama}`)}`,

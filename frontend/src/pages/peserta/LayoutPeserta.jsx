@@ -1,7 +1,7 @@
 import AvatarFace from '../../components/Avatar';
 import { useCallback, useEffect, useRef, useState, Suspense } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Award, Bell, CalendarDays, House, Menu, Search, User } from 'lucide-react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Award, CalendarDays, House, Menu, Search, User } from 'lucide-react';
 import { initials } from './data';
 import { PageLoader, ErrorNotice } from '../../components/RequireRole';
 import { useAuth } from '../../context/AuthContext';
@@ -16,7 +16,7 @@ import Sidebar from '../../components/Sidebar';
 import useOnChange from '../../hooks/useOnChange';
 import useTopbar from '../../hooks/useTopbar';
 import { subscribeChanges } from '../../api/realtime';
-import NotifSoundToggle from '../../components/NotifSoundToggle';
+import NotifikasiMenu from '../../components/NotifikasiMenu';
 import TopbarClock from '../../components/TopbarClock';
 
 const SECTIONS = [
@@ -43,10 +43,7 @@ const toParticipantWorkshop = workshop => ({ ...workshop, id: workshop.slug, dbI
 
 export default function LayoutPeserta() {
   const location = useLocation();
-  const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const notificationRef = useRef();
   const menuButtonRef = useRef();
   const sidebarRef = useRef();
   const { user, updateProfile } = useAuth();
@@ -90,15 +87,7 @@ export default function LayoutPeserta() {
   const notify = useCallback(text => {
     toast(text, { tone: /belum|gagal|tidak|salah|ditolak/i.test(text) ? 'error' : 'success', duration: 5000 });
   }, []);
-  useOnChange(location.pathname, () => { setMenuOpen(false); setNotificationsOpen(false); });
-  useEffect(() => {
-    const handleOutside = event => { if (!notificationRef.current?.contains(event.target)) setNotificationsOpen(false); };
-    const handleEscape = event => { if (event.key === 'Escape') setNotificationsOpen(false); };
-    if (!notificationsOpen) return;
-    document.addEventListener('pointerdown', handleOutside);
-    document.addEventListener('keydown', handleEscape);
-    return () => { document.removeEventListener('pointerdown', handleOutside); document.removeEventListener('keydown', handleEscape); };
-  }, [notificationsOpen]);
+  useOnChange(location.pathname, () => setMenuOpen(false));
   useEffect(() => {
     const menuButton = menuButtonRef.current;
     if (!menuOpen) return;
@@ -130,8 +119,8 @@ export default function LayoutPeserta() {
     }
   };
   // Melempar error agar dialog dapat menampilkan pesan dari server
-  const register = async workshopId => {
-    await registrationsApi.register(workshopId);
+  const register = async (workshopId, jawaban) => {
+    await registrationsApi.register(workshopId, jawaban);
     await reload();
     return true;
   };
@@ -163,14 +152,7 @@ export default function LayoutPeserta() {
       <header className="peserta-topbar">
         <div className="peserta-title-wrap"><button ref={menuButtonRef} className="peserta-menu-button peserta-icon-button" aria-label="Buka navigasi" title="Buka navigasi" aria-expanded={menuOpen} aria-controls="peserta-navigation" onClick={() => setMenuOpen(true)}><Menu size={22} /></button><div><TopbarClock /></div></div>
         <div className="peserta-top-actions">
-          <div className="peserta-notifications" ref={notificationRef}><button className="peserta-icon-button" aria-label={totalUnread ? `Notifikasi, ${totalUnread} belum dibaca` : 'Notifikasi'} title="Notifikasi" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(value => !value)}><Bell size={20} />{totalUnread > 0 && <span className="peserta-notification-count" aria-hidden="true">{totalUnread > 9 ? '9+' : totalUnread}</span>}</button>
-            {notificationsOpen && <div className="peserta-notification-popover"><div className="peserta-notif-head"><h2>Notifikasi</h2><NotifSoundToggle />{serverUnread > 0 && <button type="button" className="peserta-notif-readall" onClick={() => markRead()}>Tandai semua dibaca</button>}</div>
-              <div className="peserta-notif-list">
-                {serverNotifications.slice(0, 6).map(n => <button type="button" key={n.id} className={`peserta-notif-item${n.belumDibaca ? ' is-unread' : ''}`} onClick={() => { markRead(n.id); setNotificationsOpen(false); if (n.link) navigate(n.link); }}><Bell size={18} /><div><strong>{n.judul}</strong>{n.deskripsi && <p>{n.deskripsi}</p>}<small>{n.waktu.replace(' · belum dibaca', '')}</small></div></button>)}
-                {!serverNotifications.length && <p className="peserta-notif-empty">Belum ada notifikasi.</p>}
-              </div>
-            </div>}
-          </div>
+          <NotifikasiMenu className="peserta-notifications" items={serverNotifications} unread={totalUnread} markRead={markRead} />
           <NavLink to="/peserta/profil" className="peserta-profile-link" aria-label={`Profil ${profile.nama}`}><span className="peserta-avatar"><AvatarFace user={user} inisial={initials(profile.nama)} /></span><div><strong>{profile.nama}</strong><span>Peserta</span></div></NavLink>
         </div>
       </header>

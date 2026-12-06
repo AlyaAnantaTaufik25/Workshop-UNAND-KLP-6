@@ -355,3 +355,13 @@
 .login-reaktivasi-btn:hover:not(:disabled) { background: #b45309; color: #fff; }
 .login-reaktivasi-btn:disabled { opacity: .6; cursor: progress; }
 .login-reaktivasi-ok { margin: 0; color: #166534; font-size: 13px; }
+
+/* ── Brand SERTA ── */
+.login-logo-icon.login-logo-serta { width: 48px; height: 48px; padding: 0; background: transparent; border: 0; border-radius: 12px; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .28), 0 10px 24px -12px rgba(0, 0, 0, .6); }
+.login-logo-name { letter-spacing: .08em; }
+.login-logo-unand { width: 34px; height: auto; margin-left: 6px; padding-left: 14px; border-left: 1px solid rgba(255, 255, 255, .3); box-sizing: content-box; }
+.login-mobile-logo { border-radius: 10px; }
+.login-mobile-brand small { font-weight: 600; color: #4b6355; font-size: 12.5px; letter-spacing: 0; }
+.login-panduan { margin: 14px 0 0; text-align: center; font-size: 13px; color: #55625b; }
+.login-panduan a { color: #15803d; font-weight: 700; text-decoration: none; }
+.login-panduan a:hover { text-decoration: underline; }

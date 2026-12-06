@@ -2,7 +2,8 @@ const crypto = require('crypto');
 const attendanceRepository = require('./attendance.repository');
 const workshopsService = require('../workshops/workshops.service');
 const { notFound, forbidden, unprocessable, badRequest, HttpError } = require('../../utils/http.util');
-const { attendanceSessionDate, distanceMeters, workshopDays, toISODate, onlineAttendanceDeadline, hhmm } = require('../../utils/format.util');
+const { modeUjiLokasi } = require('../workshops/workshops.serializer');
+const { attendanceSessionDate, distanceMeters, workshopDays, toISODate, onlineAttendanceDeadline } = require('../../utils/format.util');
 const { audit } = require('../../services/audit.service');
 const storage = require('../../services/storage.service');
 const { isPartnerOf, partnersOf } = require('../../utils/partner.util');
@@ -52,7 +53,7 @@ class AttendanceService {
     {
       const d = onlineAttendanceDeadline(w);
       if (d && new Date() >= d.batas) {
-        throw attendanceError('closed', `Absensi sudah ditutup pada jam selesai kegiatan (${hhmm(w.waktu_selesai) || '23:59'} WIB)`);
+        throw attendanceError('closed', `Absensi sudah ditutup pada jam selesai kegiatan (${d.batas.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).replace(':', '.')} WIB)`);
       }
     }
     const tanggal = this.sessionDate(w);
@@ -79,7 +80,7 @@ class AttendanceService {
       } else if (await this.repository.hasActiveTokens(w.id)) {
         throw attendanceError('invalid-code', 'Masukkan kode presensi dari panitia');
       }
-      if (w.latitude !== null && w.longitude !== null) {
+      if (w.latitude !== null && w.longitude !== null && !modeUjiLokasi(w)) {
         if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw attendanceError('location-denied', 'Lokasi perangkat belum tersedia');
         const dist = distanceMeters(lat, lng, Number(w.latitude), Number(w.longitude));
         if (dist > Number(w.radius || 100)) {

@@ -22,9 +22,6 @@ test('the meeting URL is hidden until H-1 and available exactly at release time'
 
 test('only confirmed participants can access a released link', () => {
   assert.equal(getMeetingAccess(workshop, undefined, releaseTime).url, null);
-  const waiting = getMeetingAccess(workshop, { status: 'waiting' }, releaseTime);
-  assert.equal(waiting.status, 'waiting-list');
-  assert.equal(waiting.url, null);
   const completed = getMeetingAccess(workshop, { status: 'completed' }, releaseTime);
   assert.equal(completed.status, 'completed');
   assert.equal(completed.url, null);

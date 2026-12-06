@@ -188,7 +188,6 @@
   padding: 14px 34px;
   border-bottom: 1px solid var(--mitra-line);
   background: #fffffff5;
-  backdrop-filter: blur(8px);
 }
 
 .mitra-title-wrap {

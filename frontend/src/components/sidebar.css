@@ -365,3 +365,7 @@ html.sb-collapsed .ui-sb-toggle:active .ui-sb-toggle-icon { transform: rotate(18
 @media (prefers-reduced-motion: reduce) {
   aside.ui-sb.ui-sb, .ui-sb .ui-sb-icon-wrap, .ui-sb-tip, .ui-sb-toggle, .ui-sb-toggle-icon { transition: none; animation: none; }
 }
+
+/* Logo SERTA (sudah berlatar hijau): tanpa kotak putih, cukup cincin tipis agar terpisah dari sidebar */
+.ui-sb .ui-sb-logo.serta-logo { width: 40px; height: 40px; padding: 0; background: transparent; border-radius: 11px; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .22), 0 6px 14px -8px rgba(0, 0, 0, .55); }
+.ui-sb .ui-sb-brand-text strong { letter-spacing: .08em; }

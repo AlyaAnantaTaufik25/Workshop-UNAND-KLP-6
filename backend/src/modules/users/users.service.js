@@ -2,7 +2,7 @@ const bcrypt = require('bcryptjs');
 const { audit } = require('../../services/audit.service');
 const { parsePage, pageResult } = require('../../utils/pagination.util');
 const usersRepository = require('./users.repository');
-const { notFound, badRequest, conflict, forbidden } = require('../../utils/http.util');
+const { notFound, badRequest, conflict, forbidden, unprocessable } = require('../../utils/http.util');
 
 const { publicUrl } = require('../../services/storage.service');
 
@@ -98,6 +98,7 @@ class UsersService {
     const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
     const seen = new Set();
     const hasil = [];
+    let rektorBaru = false;
     for (let i = 0; i < rows.length; i += 1) {
       const r = rows[i] || {};
       const baris = Number(r.baris) || i + 2;
@@ -110,7 +111,8 @@ class UsersService {
       else if (seen.has(email)) errors.push('Email ganda di dalam berkas');
       const roleCode = ROLE[roleKey];
       if (roleKey === 'humas') errors.push('Peran Humas tidak dapat diimpor (akun Humas hanya satu)');
-      else if (!roleCode) errors.push('Peran harus Peserta, Mitra, Sekretariat Rektor, atau Rektor');
+      else if (roleCode === 'mitra') errors.push('Akun mitra dibuat dari menu Kelola Mitra, tidak lewat impor');
+      else if (!roleCode) errors.push('Peran harus Peserta, Sekretariat Rektor, atau Rektor');
       const status = String(r.status || 'Aktif').trim();
       const statusOk = { aktif: 'Aktif', nonaktif: 'Nonaktif' }[status.toLowerCase()];
       if (!statusOk) errors.push('Status harus Aktif atau Nonaktif');
@@ -126,6 +128,11 @@ class UsersService {
         const p = instansi ? await this.repository.partnerByName(instansi) : null;
         if (!p) errors.push(instansi ? `Instansi "${instansi}" belum terdaftar di Kelola Mitra` : 'Instansi wajib untuk peran Mitra');
         else partnerId = p.id;
+      }
+      if (!errors.length && roleCode === 'rektor' && statusOk === 'Aktif') {
+        const rektorRole = await this.repository.roleByCodeOrName('rektor');
+        try { await this.cekRektorTunggal({ role_id: rektorRole.id, status: 'Aktif' }); } catch (e) { errors.push(e.message); }
+        if (!errors.length && rektorBaru) errors.push('Hanya satu akun Rektor aktif yang boleh diimpor');
       }
       if (!errors.length) {
         const [[dup]] = await this.repository.db.query('SELECT id FROM users WHERE email = ?', [email]);
@@ -143,6 +150,7 @@ class UsersService {
           password_hash: await bcrypt.hash(DEFAULT_PASSWORD, 10), must_change_password: 1,
         });
       }
+      if (roleCode === 'rektor' && statusOk === 'Aktif') rektorBaru = true;
       hasil.push({ baris, nama, email, ok: true, peran: roleCode });
     }
     const berhasil = hasil.filter((h) => h.ok).length;
@@ -178,11 +186,30 @@ class UsersService {
     return data;
   }
 
+  /**
+   * Rektor aktif hanya boleh satu: akun Rektor baru (atau pengaktifan / pemindahan peran ke Rektor)
+   * ditolak selama masih ada akun Rektor lain yang berstatus Aktif.
+   */
+  async cekRektorTunggal(data, current = null) {
+    const roleId = data.role_id ?? current?.role_id;
+    const status = data.status ?? current?.status ?? 'Aktif';
+    if (!roleId || status !== 'Aktif') return;
+    const role = await this.repository.roleById(roleId);
+    if (role?.code !== 'rektor') return;
+    const [[lain]] = await this.repository.db.query(
+      "SELECT u.nama FROM users u JOIN roles r ON r.id = u.role_id WHERE r.code = 'rektor' AND u.status = 'Aktif' AND u.id <> ? LIMIT 1",
+      [current?.id || 0],
+    );
+    if (lain) throw conflict(`Masih ada akun Rektor yang aktif (${lain.nama}). Nonaktifkan akun tersebut terlebih dahulu sebelum menambah/mengaktifkan Rektor baru.`);
+  }
+
   /** Humas menambah satu akun. Pemilik akun wajib mengganti kata sandi saat pertama kali masuk */
   async create(body) {
     const data = await this.toColumns({ role: 'peserta', status: 'Aktif', ...body });
     if (!data.nama || !data.email) throw badRequest('Nama dan email wajib diisi');
+    if ((await this.repository.roleById(data.role_id))?.code === 'mitra') throw unprocessable('Akun mitra dibuat otomatis dari menu Kelola Mitra (memakai email instansi), bukan dari Kelola Pengguna');
     await this.enforcePartnerLink(data);
+    await this.cekRektorTunggal(data);
     if (!data.password_hash) data.password_hash = await bcrypt.hash(DEFAULT_PASSWORD, 10);
     // Akun dibuat Humas (kata sandi bawaan / diketahui Humas) → wajib diganti saat pertama masuk
     data.must_change_password = 1;
@@ -206,8 +233,16 @@ class UsersService {
     // Akun Humas (administrator) tidak dikelola lewat Kelola Pengguna — ubah lewat menu Profil
     if (user.role === 'humas' && target.roleCode === 'humas' && Number(id) !== user.id) throw forbidden('Akun Humas tidak dapat diubah dari Kelola Pengguna');
     const data = await this.toColumns(allowed);
+    if (user.role === 'humas' && data.role_id !== undefined && target.roleCode !== 'mitra'
+      && (await this.repository.roleById(data.role_id))?.code === 'mitra') {
+      throw unprocessable('Akun mitra dibuat otomatis dari menu Kelola Mitra (memakai email instansi), bukan dari Kelola Pengguna');
+    }
     if (user.role === 'humas' && (data.role_id !== undefined || data.partner_id !== undefined)) {
       await this.enforcePartnerLink(data, await this.repository.rawById(id));
+    }
+    if (user.role === 'humas' && (data.role_id !== undefined || data.status !== undefined)) {
+      const [[cur]] = await this.repository.db.query('SELECT id, role_id, status FROM users WHERE id = ?', [id]);
+      await this.cekRektorTunggal(data, cur);
     }
     try {
       await this.repository.update(id, data);

@@ -13,6 +13,7 @@ export default function MeetingLinkCard({ workshop, onSaved }) {
   const [editing, setEditing] = useState(!workshop.meetingUrl);
   const [saving, setSaving] = useState(false);
   if (workshop.mode !== 'online') return null;
+  const terkunci = workshop.status === 'selesai';
 
   const save = async e => {
     e.preventDefault();
@@ -38,7 +39,10 @@ export default function MeetingLinkCard({ workshop, onSaved }) {
   return (
     <section className="ml-card" aria-label="Link pertemuan online">
       <div className="ml-head"><Video size={17} aria-hidden="true" /><strong>Link pertemuan (online)</strong></div>
-      {!editing && workshop.meetingUrl ? (
+      {terkunci ? (
+        workshop.meetingUrl ? <a className="ml-link" href={workshop.meetingUrl} target="_blank" rel="noreferrer">{workshop.meetingUrl}</a>
+          : <p className="ml-hint">Kegiatan sudah selesai — link tidak dapat diubah.</p>
+      ) : !editing && workshop.meetingUrl ? (
         <>
           <a className="ml-link" href={workshop.meetingUrl} target="_blank" rel="noreferrer">{workshop.meetingUrl}</a>
           <div className="ml-actions">

@@ -122,13 +122,70 @@ function workshopDays(start, end, tanggalList = null) {
 }
 
 /**
+ * Jadwal per sesi kegiatan (satu sesi per hari pelaksanaan):
+ *   [{ tanggal: 'YYYY-MM-DD', mulai: 'HH:MM'|null, selesai: 'HH:MM'|null, judul: '' }]
+ * Jam & judul per sesi diambil dari kolom jadwal_sesi (JSON); hari tanpa entri memakai
+ * waktu_mulai / waktu_selesai kegiatan. Dipakai jendela absensi, deteksi bentrok ruangan,
+ * syarat kehadiran sertifikat, dan tampilan jadwal.
+ */
+function parseJadwalSesi(raw) {
+  let list = [];
+  try { list = raw ? (typeof raw === 'string' ? JSON.parse(raw) : raw) : []; } catch { list = []; }
+  return Array.isArray(list) ? list : [];
+}
+function jadwalSesi(row) {
+  const days = workshopDays(row.tanggal_mulai, row.tanggal_selesai, row.tanggal_list);
+  const ov = new Map(parseJadwalSesi(row.jadwal_sesi).map((x) => [String(x?.tanggal || '').slice(0, 10), x]));
+  return days.map((tanggal, i) => {
+    const o = ov.get(tanggal) || {};
+    return {
+      ke: i + 1,
+      tanggal,
+      mulai: hhmm(o.mulai) || hhmm(row.waktu_mulai) || null,
+      selesai: hhmm(o.selesai) || hhmm(row.waktu_selesai) || null,
+      judul: String(o.judul || '').slice(0, 120),
+    };
+  });
+}
+const sesiPada = (row, tanggal) => jadwalSesi(row).find((x) => x.tanggal === tanggal) || null;
+
+/**
  * Batas absensi kegiatan ONLINE: jam selesai kegiatan pada hari sesi presensi (WIB).
  * Lewat dari jam itu absensi otomatis tertutup (tidak ada lagi unggah bukti susulan).
  */
 function onlineAttendanceDeadline(row) {
   const tanggal = attendanceSessionDate(row.tanggal_mulai, row.tanggal_selesai, row.tanggal_list);
   if (!tanggal) return null;
-  return { tanggal, batas: new Date(`${tanggal}T${hhmm(row.waktu_selesai) || '23:59'}:00+07:00`) };
+  const sesi = sesiPada(row, tanggal);
+  return { tanggal, batas: new Date(`${tanggal}T${sesi?.selesai || hhmm(row.waktu_selesai) || '23:59'}:00+07:00`) };
+}
+
+/** Absensi boleh dibuka mulai sekian menit sebelum jam mulai sesi (peserta datang lebih awal) */
+const BUKA_ABSENSI_SEBELUM_MENIT = 30;
+
+/**
+ * Jendela absensi: Humas hanya dapat MEMBUKA absensi saat jadwal kegiatan sedang berlangsung,
+ * yaitu pada hari pelaksanaan dari 30 menit sebelum jam mulai sampai jam selesai (WIB).
+ * Hasil: { boleh, alasan, mulai, batas } — mulai/batas berupa Date untuk sesi terkait (atau null).
+ */
+function attendanceOpenWindow(row, now = new Date()) {
+  const daftar = jadwalSesi(row);
+  if (!daftar.length) return { boleh: false, alasan: 'Jadwal pelaksanaan kegiatan belum diatur.', mulai: null, batas: null };
+  // Jam per sesi (multi-sesi dapat berbeda tiap hari)
+  const sesi = (x) => ({
+    mulai: new Date(new Date(`${x.tanggal}T${x.mulai || '00:00'}:00+07:00`).getTime() - BUKA_ABSENSI_SEBELUM_MENIT * 60000),
+    batas: new Date(`${x.tanggal}T${x.selesai || '23:59'}:00+07:00`),
+  });
+  for (const x of daftar) {
+    const d = x.tanggal;
+    const { mulai, batas } = sesi(x);
+    if (now < batas) {
+      if (now >= mulai) return { boleh: true, alasan: null, mulai, batas };
+      const jam = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).format(mulai);
+      return { boleh: false, alasan: `Absensi baru dapat dibuka saat kegiatan berlangsung, mulai ${formatTanggal(d)} pukul ${jam} WIB.`, mulai, batas };
+    }
+  }
+  return { boleh: false, alasan: 'Jadwal pelaksanaan kegiatan sudah lewat, sehingga absensi tidak dapat dibuka lagi.', mulai: null, batas: null };
 }
 
 /**
@@ -159,6 +216,11 @@ function cancelDeadline(row) {
 }
 
 module.exports = {
+  jadwalSesi,
+  parseJadwalSesi,
+  sesiPada,
+  attendanceOpenWindow,
+  BUKA_ABSENSI_SEBELUM_MENIT,
   onlineProofWindow,
   onlineAttendanceDeadline,
   BULAN,

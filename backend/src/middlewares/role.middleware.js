@@ -7,7 +7,7 @@ const { errorResponse } = require('../utils/response.util');
  * @param {...string} allowedRoles
  */
 function authorizeRoles(...allowedRoles) {
-  return (req, res, next) => {
+  const middleware = (req, res, next) => {
     const userRole = req.user ? req.user.role : null;
 
     if (!userRole || !allowedRoles.includes(userRole)) {
@@ -21,6 +21,9 @@ function authorizeRoles(...allowedRoles) {
 
     return next();
   };
+  // Dibaca generator dokumentasi API (src/docs/openapi.js)
+  middleware.roles = allowedRoles;
+  return middleware;
 }
 
 module.exports = {

@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
-import { CalendarDays, Clock3, MapPin, Search, SearchX, Users } from 'lucide-react';
+import { CalendarDays, Clock3, MapPin, Search, SearchX, Sparkles, Users } from 'lucide-react';
+import { workshopsApi } from '../../api';
 import { getWorkshopImage, getWorkshopLocation, handleWorkshopImageError } from './data';
 import { EmptyState, Status } from './components';
 import { getRegistrationState, registrationStates } from './workshopStates';
@@ -25,10 +26,22 @@ function urgencyBadges(workshop, canRegister) {
 export default function CariWorkshop() {
   const { workshops, registrations } = useOutletContext();
   const [search, setSearch] = useUrlState('q');
-  const [theme, setTheme] = useState('');
-  const [date, setDate] = useState('');
+  const [theme, setTheme] = useUrlState('tema');
+  const [kind, setKind] = useUrlState('jenis');
+  const [date, setDate] = useUrlState('tanggal');
   const [mode, setMode] = useUrlState('mode');
   const [status, setStatus] = useUrlState('status');
+  const [adaKuota, setAdaKuota] = useUrlState('kuota');
+  const [rekomendasi, setRekomendasi] = useState([]);
+
+  // Rekomendasi dari server: kategori yang pernah diikuti & jenis peserta
+  useEffect(() => {
+    let aktif = true;
+    workshopsApi.rekomendasi({ limit: 3 })
+      .then(res => { if (aktif) setRekomendasi(res?.items || []); })
+      .catch(() => { /* rekomendasi opsional */ });
+    return () => { aktif = false; };
+  }, []);
 
   const available = workshops.filter(workshop => !workshop.completed);
 
@@ -40,12 +53,23 @@ export default function CariWorkshop() {
     const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     const end = new Date(start);
     end.setDate(end.getDate() + (7 - (start.getDay() + 6) % 7));
-    const matchDate = !date || (date === 'week' ? day >= start && day < end : day.getMonth() === today.getMonth() && day.getFullYear() === today.getFullYear());
+    const nextMonth = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+    const matchDate = !date
+      || (date === 'week' ? day >= start && day < end
+        : date === 'next-month' ? day.getMonth() === nextMonth.getMonth() && day.getFullYear() === nextMonth.getFullYear()
+          : date === 'upcoming' ? day >= start
+            : day.getMonth() === today.getMonth() && day.getFullYear() === today.getFullYear());
+    const matchKuota = !adaKuota || (workshop.status !== 'dibatalkan' && (workshop.capacity == null || workshop.remaining > 0));
     const registrationState = getRegistrationState(workshop, registrations.find(item => item.workshopId === workshop.id));
-    return matchSearch && (!theme || workshop.theme === theme) && matchDate && (!mode || workshop.mode === mode) && (!status || registrationState === status);
-  }), [available, registrations, search, theme, date, mode, status, today]);
+    return matchSearch && (!theme || workshop.theme === theme) && (!kind || workshop.kind === kind) && matchDate && matchKuota
+      && (!mode || workshop.mode === mode) && (!status || registrationState === status);
+  }), [available, registrations, search, theme, kind, date, mode, status, adaKuota, today]);
 
-  const reset = () => { setSearch(''); setTheme(''); setDate(''); setMode(''); setStatus(''); };
+  const adaFilter = Boolean(search || theme || kind || date || mode || status || adaKuota);
+  const reset = () => { setSearch(''); setTheme(''); setKind(''); setDate(''); setMode(''); setStatus(''); setAdaKuota(''); };
+  const kartuRekomendasi = rekomendasi
+    .map(r => ({ w: workshops.find(w => w.slug === r.slug || String(w.id) === String(r.id)), alasan: r.alasanRekomendasi }))
+    .filter(x => x.w);
 
   const renderCard = (workshop) => {
     const state = registrationStates[getRegistrationState(workshop, registrations.find(item => item.workshopId === workshop.id))];
@@ -68,7 +92,7 @@ export default function CariWorkshop() {
         <div className="peserta-facts">
           <p><CalendarDays size={17} /><span>{workshop.date} &middot; {workshop.time}</span></p>
           <p><MapPin size={17} /><span>{getWorkshopLocation(workshop)}</span></p>
-          <p><Users size={17} /><span>{workshop.capacity == null ? 'Kuota tidak terbatas' : workshop.remaining > 0 ? `${workshop.remaining} kursi tersisa` : workshop.waitingListEnabled === false ? 'Kuota penuh' : 'Kuota penuh · Waiting list tersedia'}</span></p>
+          <p><Users size={17} /><span>{workshop.capacity == null ? 'Kuota tidak terbatas' : workshop.remaining > 0 ? `${workshop.remaining} kursi tersisa` : 'Kuota penuh'}</span></p>
           {workshop.capacity > 0 && (
             <div className="peserta-quota" role="img" aria-label={`Terisi ${Math.min(100, Math.round(((workshop.capacity - workshop.remaining) / workshop.capacity) * 100))}%`}>
               <span style={{ width: `${Math.min(100, Math.round(((workshop.capacity - workshop.remaining) / workshop.capacity) * 100))}%` }} className={workshop.remaining <= 10 ? 'is-hot' : ''} />
@@ -101,9 +125,13 @@ export default function CariWorkshop() {
             onChange={event => setSearch(event.target.value)}
           />
         </label>
-        <Select aria-label="Tema workshop" value={theme} onChange={event => setTheme(event.target.value)}>
-          <option value="">Semua tema</option>
-          {[...new Set(available.map(workshop => workshop.theme))].map(value => <option key={value}>{value}</option>)}
+        <Select aria-label="Kategori workshop" value={theme} onChange={event => setTheme(event.target.value)}>
+          <option value="">Semua kategori</option>
+          {[...new Set(available.map(workshop => workshop.theme).filter(Boolean))].sort().map(value => <option key={value}>{value}</option>)}
+        </Select>
+        <Select aria-label="Jenis kegiatan" value={kind} onChange={event => setKind(event.target.value)}>
+          <option value="">Semua jenis</option>
+          {[...new Set(available.map(workshop => workshop.kind).filter(Boolean))].sort().map(value => <option key={value}>{value}</option>)}
         </Select>
         <Select aria-label="Kategori mode pelaksanaan" value={mode} onChange={event => setMode(event.target.value)}>
           <option value="">Semua mode</option>
@@ -114,12 +142,35 @@ export default function CariWorkshop() {
           <option value="">Semua tanggal</option>
           <option value="week">Minggu ini</option>
           <option value="month">Bulan ini</option>
+          <option value="next-month">Bulan depan</option>
+          <option value="upcoming">Mulai hari ini dst.</option>
         </Select>
         <Select aria-label="Status pendaftaran" value={status} onChange={event => setStatus(event.target.value)}>
           <option value="">Semua status</option>
           {Object.entries(registrationStates).map(([key, value]) => <option key={key} value={key}>{value.label}</option>)}
         </Select>
+        <label className="peserta-filter-check">
+          <input type="checkbox" checked={Boolean(adaKuota)} onChange={event => setAdaKuota(event.target.checked ? '1' : '')} />
+          Masih ada kuota
+        </label>
+        {adaFilter && <button type="button" className="peserta-filter-reset" onClick={reset}>Reset</button>}
       </section>
+
+      {!adaFilter && kartuRekomendasi.length > 0 && (
+        <section className="peserta-rekomendasi" aria-label="Rekomendasi untuk Anda">
+          <div className="peserta-section-line">
+            <h2><Sparkles size={18} /> Rekomendasi untuk Anda</h2>
+          </div>
+          <div className="peserta-workshop-grid">
+            {kartuRekomendasi.map(({ w, alasan }) => (
+              <div key={`rek-${w.id}`} className="peserta-rekomendasi-item">
+                <p className="peserta-rekomendasi-alasan">{alasan}</p>
+                {renderCard(w)}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="peserta-section-line">
         <h2>{mode === 'online' ? 'Workshop Online' : mode === 'offline' ? 'Workshop Offline' : 'Workshop tersedia'}</h2>

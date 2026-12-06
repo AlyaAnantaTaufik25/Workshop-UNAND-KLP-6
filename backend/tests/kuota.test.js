@@ -1,4 +1,4 @@
-/** Kuota & waiting list: promosi berurutan, nomor antrean dirapikan, peserta diberi tahu */
+/** Kuota: bila penuh pendaftaran ditolak (fitur waiting list sudah dihapus) */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, api, loginAs, query, createPeserta } = require('./helpers');
@@ -17,8 +17,8 @@ before(async () => {
   const created = await api('POST', '/workshops', {
     session: humas,
     body: {
-      nama: 'Uji Waiting List', jenis: 'Workshop', mode: 'online', tanggalMulai: '2030-01-10', tanggalSelesai: '2030-01-10',
-      kuotaJenis: 'Terbatas', kuota: 1, waitingListEnabled: true, status: 'publik', statusPendaftaran: 'dibuka',
+      nama: 'Uji Kuota', jenis: 'Workshop', mode: 'online', tanggalMulai: '2030-01-10', tanggalSelesai: '2030-01-10',
+      kuotaJenis: 'Terbatas', kuota: 1, status: 'publik', statusPendaftaran: 'dibuka',
     },
   });
   assert.equal(created.status, 201, created.body.message);
@@ -29,24 +29,24 @@ before(async () => {
 });
 after(teardown);
 
-test('kuota 1: pendaftar pertama terdaftar, berikutnya masuk antrean 1 dan 2', async () => {
+test('kuota 1: pendaftar pertama terdaftar, berikutnya ditolak karena kuota penuh (tanpa waiting list)', async () => {
   assert.equal((await call('POST', '/registrations', 'ani', { workshopId: slug })).status, 201);
-  assert.equal((await call('POST', '/registrations', 'budi', { workshopId: slug })).status, 201);
-  assert.equal((await call('POST', '/registrations', 'citra', { workshopId: slug })).status, 201);
+  const penuh = await call('POST', '/registrations', 'budi', { workshopId: slug });
+  assert.equal(penuh.status, 422);
+  assert.match(penuh.body.message, /penuh/i);
   assert.equal((await mine('ani')).status, 'registered');
-  assert.deepEqual([(await mine('budi')).status, (await mine('budi')).queue], ['waiting', 1]);
-  assert.deepEqual([(await mine('citra')).status, (await mine('citra')).queue], ['waiting', 2]);
+  assert.ok(!(await mine('budi')), 'budi tidak tercatat sebagai pendaftar');
+  const w = (await call('GET', `/workshops/${slug}`, 'budi')).body.data;
+  assert.equal(w.quota, 'Kuota penuh');
+  assert.ok(!('waitingListEnabled' in w));
 });
 
-test('pembatalan menaikkan antrean pertama, merapikan nomor antrean, dan memberi tahu peserta', async () => {
+test('pembatalan membuka kursi: peserta lain dapat mendaftar', async () => {
   const ani = await mine('ani');
   const res = await call('PATCH', `/registrations/${ani.registrationId}/cancel`, 'ani');
   assert.equal(res.status, 200, res.body.message);
+  assert.equal((await call('POST', '/registrations', 'budi', { workshopId: slug })).status, 201);
   assert.equal((await mine('budi')).status, 'registered');
-  const citra = await mine('citra');
-  assert.deepEqual([citra.status, citra.queue], ['waiting', 1]);
-  const notif = (await call('GET', '/notifications', 'budi')).body.data;
-  assert.ok(notif.some((n) => n.judul.startsWith('Kursi tersedia')), 'budi harus diberi tahu');
 });
 
 test('pembatalan ganda ditolak (bukan 500)', async () => {
@@ -55,12 +55,10 @@ test('pembatalan ganda ditolak (bukan 500)', async () => {
   assert.equal(res.status, 422);
 });
 
-test('kuota dinaikkan humas → waiting list otomatis terdaftar', async () => {
+test('kuota dinaikkan humas → peserta berikutnya dapat mendaftar', async () => {
   const res = await api('PUT', `/workshops/${slug}`, { session: humas, body: { kuotaJenis: 'Terbatas', kuota: 3 } });
   assert.equal(res.status, 200, res.body.message);
-  assert.equal((await mine('citra')).status, 'registered');
-  const notif = (await call('GET', '/notifications', 'citra')).body.data;
-  assert.ok(notif.some((n) => n.judul.startsWith('Kursi tersedia')));
+  assert.equal((await call('POST', '/registrations', 'citra', { workshopId: slug })).status, 201);
   const [{ n }] = await query("SELECT COUNT(*) n FROM registrations r JOIN workshops w ON w.id = r.workshop_id WHERE w.slug = ? AND r.status = 'waiting'", [slug]);
   assert.equal(Number(n), 0);
 });

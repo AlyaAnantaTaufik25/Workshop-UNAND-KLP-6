@@ -1,6 +1,7 @@
 
 import { useNavigate } from 'react-router-dom';
-import { Search, Inbox } from 'lucide-react';
+import { Search, Inbox, List, CalendarDays } from 'lucide-react';
+import KalenderKegiatan from '../../components/KalenderKegiatan';
 import { usePortalData } from '../../context/PortalData';
 import { usePagination } from '../../components/Pagination';
 import Select from '../../components/Select';
@@ -22,6 +23,7 @@ export default function Kegiatan() {
   const { workshops } = usePortalData();
   const navigate = useNavigate();
   const [search,     setSearch]     = useUrlState('q');
+  const [tampilan,   setTampilan]   = useUrlState('tampilan');
   const [filterJenis, setFilterJenis] = useUrlState('jenis');
   const [filterMode,  setFilterMode]  = useUrlState('mode');
   const [filterStatus, setFilterStatus] = useUrlState('status');
@@ -44,6 +46,14 @@ export default function Kegiatan() {
         Akses kegiatan dengan data presensi atau sertifikat untuk diproses.
       </p>
 
+      <div className="kk-tampilan" role="tablist" aria-label="Tampilan kegiatan">
+        <button type="button" role="tab" aria-selected={!tampilan} onClick={() => setTampilan('')}><List size={15} /> Daftar</button>
+        <button type="button" role="tab" aria-selected={tampilan === 'kalender'} onClick={() => setTampilan('kalender')}><CalendarDays size={15} /> Kalender Kegiatan</button>
+      </div>
+
+      {tampilan === 'kalender' ? (
+        <KalenderKegiatan basePath="/sekretariat/kegiatan" />
+      ) : (<>
       {/* Filter bar */}
       <div className="filter-bar">
         <div className="search-wrap">
@@ -149,6 +159,7 @@ export default function Kegiatan() {
         </table>
           {pager_filtered}
       </div>
+      </>)}
     </div>
   );
 }

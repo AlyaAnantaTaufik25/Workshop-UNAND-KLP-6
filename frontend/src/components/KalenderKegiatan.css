@@ -1,0 +1,146 @@
+.kk { display: flex; flex-direction: column; gap: 14px; }
+
+/* ── Toolbar ── */
+.kk-toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.kk-nav { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.kk-seg { display: inline-flex; background: #fff; border: 1px solid #dfe6e1; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgba(20, 39, 28, .05); }
+.kk-seg button { border: 0; background: transparent; padding: 8px 11px; color: #1f2a24; cursor: pointer; display: grid; place-items: center; font: inherit; font-size: 13.5px; font-weight: 600; }
+.kk-seg button + button { border-left: 1px solid #e8eeea; }
+.kk-seg button:hover { background: #f3faf5; color: #14532d; }
+.kk-seg .kk-seg-teks { padding: 8px 16px; }
+.kk-judul { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 18px; font-weight: 700; color: #14271c; letter-spacing: -.2px; }
+.kk-judul svg { color: #14532d; }
+.kk-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.kk-select { width: 150px; }
+.kk-select--gedung { width: 210px; }
+.kk-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid #dfe6e1; border-radius: 10px; background: #fff; font-size: 13px; font-weight: 600; color: #4b5563; cursor: pointer; user-select: none; }
+.kk-toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.kk-toggle:focus-within { outline: 2px solid #15803d; outline-offset: 2px; }
+.kk-toggle.is-on { border-color: #fca5a5; background: #fef2f2; color: #b42318; }
+
+/* ── Ringkasan ── */
+.kk-stat { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 1.6fr; gap: 10px; }
+.kk-stat > div { display: flex; flex-direction: column; justify-content: center; padding: 11px 14px; background: #fff; border: 1px solid #e5ebe7; border-radius: 12px; }
+.kk-stat strong { font-size: 22px; line-height: 1.15; color: #14271c; font-variant-numeric: tabular-nums; }
+.kk-stat span { font-size: 12px; color: #66736c; font-weight: 600; }
+.kk-stat .is-bentrok { border-color: #fecaca; background: #fffafa; }
+.kk-stat .is-bentrok strong { color: #b42318; }
+.kk-stat .kk-legend { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+.kk-legend span { display: inline-flex; align-items: center; gap: 7px; font-weight: 500; color: #4b5563; }
+.kk-sw { width: 14px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
+.kk-sw.is-offline { background: #e7f7ec; box-shadow: inset 3px 0 0 #15803d; }
+.kk-sw.is-online { background: #e6f0fb; box-shadow: inset 3px 0 0 #1d5fa8; }
+.kk-sw.is-bentrok { background: #fde8e8; box-shadow: inset 3px 0 0 #b91c1c; }
+.kk-sw.is-rencana { background: #fff; border: 2px dashed #b45309; height: 12px; }
+
+/* ── Grid bulan + panel ── */
+.kk-body { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; align-items: start; }
+.kk-bulan { background: #fff; border: 1px solid #e5ebe7; border-radius: 14px; overflow: hidden; transition: opacity .15s; box-shadow: 0 1px 3px rgba(20, 39, 28, .04); }
+.kk-bulan.is-loading { opacity: .55; }
+.kk-kepala { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: #f8faf9; border-bottom: 1px solid #e3e9e5; }
+.kk-kepala span { padding: 9px 10px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #66736c; }
+.kk-kepala span.is-libur { color: #9a6b1a; }
+.kk-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: minmax(108px, auto); }
+.kk-hari { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 6px 6px 8px; border-right: 1px solid #eef2ef; border-bottom: 1px solid #eef2ef; cursor: pointer; min-width: 0; transition: background .12s; }
+.kk-hari:nth-child(7n) { border-right: 0; }
+.kk-hari:nth-last-child(-n + 7) { border-bottom: 0; }
+.kk-hari:hover { background: #f7fbf8; }
+.kk-hari:focus-visible { outline: 2px solid #15803d; outline-offset: -2px; }
+.kk-hari.is-libur { background: #fcfcfa; }
+.kk-hari.is-luar { background: #fafbfa; }
+.kk-hari.is-luar .kk-tgl { color: #b4bdb8; }
+.kk-hari.is-luar .kk-chips { opacity: .55; }
+.kk-hari.is-bentrok { background: #fffafa; }
+.kk-hari.is-rencana { box-shadow: inset 0 0 0 2px #d97706; background: #fffbeb; }
+.kk-hari.is-pilih { box-shadow: inset 0 0 0 2px #14532d; background: #f3faf5; }
+.kk-hari.is-pilih.is-rencana { box-shadow: inset 0 0 0 2px #14532d, inset 0 0 0 4px #fde68a; }
+.kk-hari-atas { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; }
+.kk-tgl { display: inline-grid; place-items: center; min-width: 24px; height: 24px; border-radius: 50%; font-size: 12.5px; font-weight: 700; color: #1f2a24; font-variant-numeric: tabular-nums; }
+.kk-hari.is-hari-ini .kk-tgl { background: #14532d; color: #fff; }
+.kk-ikon-bentrok { color: #b91c1c; }
+.kk-chips { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.kk-chip { display: flex; flex-direction: column; padding: 3px 6px 3px 8px; border-radius: 6px; font-size: 11px; line-height: 1.35; color: #1f2a24; min-width: 0; }
+.kk-chip-nama, .kk-chip-info { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kk-chip-nama { font-weight: 600; }
+.kk-chip-info { font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.kk-chip.is-offline { background: #e7f7ec; box-shadow: inset 2px 0 0 #15803d; }
+.kk-chip.is-offline .kk-chip-info { color: #14532d; }
+.kk-chip.is-online { background: #e6f0fb; box-shadow: inset 2px 0 0 #1d5fa8; }
+.kk-chip.is-online .kk-chip-info { color: #174a85; }
+.kk-chip.is-bentrok { background: #fde8e8; box-shadow: inset 2px 0 0 #b91c1c; }
+.kk-chip.is-bentrok .kk-chip-info { color: #991b1b; }
+.kk-chip.is-samar { font-style: italic; color: #66736c; }
+.kk-lagi { padding: 0 6px; font-size: 11px; font-weight: 700; color: #14532d; }
+
+.kk-panel { position: sticky; top: 90px; display: flex; flex-direction: column; gap: 12px; padding: 16px; background: #fff; border: 1px solid #e5ebe7; border-radius: 14px; max-height: calc(100vh - 120px); overflow: auto; box-shadow: 0 1px 3px rgba(20, 39, 28, .04); }
+.kk-panel header small { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #15803d; }
+.kk-panel header h4 { margin: 2px 0 2px; font-size: 16px; color: #14271c; }
+.kk-panel header p { margin: 0; font-size: 12.5px; color: #66736c; }
+.kk-tambah { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 12px; border: 1px dashed #14532d; border-radius: 10px; background: #f3faf5; color: #14532d; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.kk-tambah:hover { background: #e3f3e8; }
+.kk-daftar { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.kk-item { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 10px 14px; border-radius: 10px; background: #f8faf9; box-shadow: inset 3px 0 0 #15803d; }
+.kk-item.is-online { box-shadow: inset 3px 0 0 #1d5fa8; background: #f6f9fd; }
+.kk-item.is-bentrok { box-shadow: inset 3px 0 0 #b91c1c; background: #fff6f6; }
+.kk-item-jam { display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: #374151; font-variant-numeric: tabular-nums; }
+.kk-item-jam em { margin-left: auto; font-style: normal; font-weight: 600; font-size: 10.5px; padding: 0 6px; border-radius: 99px; background: #fff; color: #4b5563; }
+.kk-item-nama { font-size: 13px; color: #14271c; line-height: 1.35; }
+.kk-item-lokasi { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #374151; font-weight: 600; }
+.kk-item-lokasi svg { flex: none; color: #66736c; }
+.kk-item-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11.5px; color: #66736c; }
+.kk-status { padding: 0 7px; border-radius: 99px; background: #eef2ef; color: #374151; font-weight: 600; font-size: 10.5px; }
+.kk-status.is-publik, .kk-status.is-berlangsung { background: #dcfce7; color: #14532d; }
+.kk-status.is-draft, .kk-status.is-diajukan { background: #fef3c7; color: #78350f; }
+.kk-item-bentrok { display: flex; gap: 5px; align-items: flex-start; margin: 2px 0 0; font-size: 11.5px; color: #b42318; font-weight: 600; }
+.kk-item-bentrok svg { flex: none; margin-top: 2px; }
+.kk-buka { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; padding: 0; border: 0; background: none; color: #14532d; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.kk-buka:hover { text-decoration: underline; }
+.kk-terpakai small { display: block; margin-bottom: 6px; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #66736c; }
+.kk-terpakai div { display: flex; flex-wrap: wrap; gap: 5px; }
+.kk-terpakai span { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 99px; background: #f1f4f2; font-size: 11.5px; color: #374151; }
+
+/* Versi ringkas (di dalam form kegiatan) */
+.kk--ringkas .kk-body { grid-template-columns: minmax(0, 1fr) 280px; }
+.kk--ringkas .kk-grid { grid-auto-rows: minmax(84px, auto); }
+.kk--ringkas .kk-select { width: 145px; }
+.kk--ringkas .kk-select--gedung { width: 180px; }
+
+@media (max-width: 1180px) {
+  .kk-body, .kk--ringkas .kk-body { grid-template-columns: 1fr; }
+  .kk-panel { position: static; max-height: none; }
+  .kk-stat { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kk-stat .kk-legend { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .kk-grid { grid-auto-rows: minmax(64px, auto); }
+  .kk-chip { font-size: 0; padding: 0; height: 6px; border-radius: 3px; }
+  .kk-chip-nama, .kk-chip-info { display: none; }
+  .kk-lagi { font-size: 10px; }
+  .kk-stat { grid-template-columns: 1fr 1fr; }
+  .kk-select, .kk-select--gedung { width: 100%; }
+  .kk-filter { width: 100%; }
+}
+
+/* Pengalih tampilan Daftar / Kalender di halaman kegiatan */
+.kk-tampilan { display: inline-flex; align-self: flex-start; gap: 4px; padding: 4px; margin-bottom: 14px; background: rgba(255, 255, 255, .7); border: 1px solid #e5ebe7; border-radius: 10px; }
+.kk-tampilan button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border: 0; border-radius: 7px; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #4b5563; cursor: pointer; }
+.kk-tampilan button:hover { color: #14532d; }
+.kk-tampilan button[aria-selected='true'] { background: #14532d; color: #fff; box-shadow: 0 2px 6px rgba(20, 83, 45, .25); }
+.mitra-stack > .kk-tampilan { margin-bottom: 0; }
+
+/* Form kegiatan: ajakan cek kalender & jendela kalender */
+.kg-cek-kalender { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 10px 12px; border: 1px solid #cfe3d5; border-radius: 10px; background: #f3faf5; color: #14532d; font-size: 12.5px; }
+.kg-cek-kalender svg { flex: none; }
+.kg-cek-kalender span { flex: 1; }
+.kg-cek-kalender button { flex: none; padding: 7px 12px; border: 0; border-radius: 8px; background: #14532d; color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.kg-cek-kalender button:hover { background: #0e4725; }
+.kg-kal-overlay { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(15, 30, 21, .45); backdrop-filter: blur(2px); }
+.kg-kal-box { display: flex; flex-direction: column; width: min(1180px, 100%); max-height: calc(100vh - 40px); background: #f7f9f8; border-radius: 16px; box-shadow: 0 24px 64px rgba(0, 0, 0, .25); overflow: hidden; }
+.kg-kal-box > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 16px 20px; background: #fff; border-bottom: 1px solid #e5ebe7; }
+.kg-kal-box > header h3 { margin: 0; font-size: 17px; color: #14271c; }
+.kg-kal-box > header p { margin: 3px 0 0; font-size: 12.5px; color: #66736c; }
+.kg-kal-isi { padding: 16px 20px 20px; overflow: auto; }
+.kg-kal-isi .kk-panel { top: 0; max-height: none; }
+@media (max-width: 640px) { .kg-cek-kalender { flex-wrap: wrap; } .kg-cek-kalender button { width: 100%; } }
+.kk-tampilan { display: flex; width: fit-content; }
+.section-subheading + .kk-tampilan { margin-top: 8px; }

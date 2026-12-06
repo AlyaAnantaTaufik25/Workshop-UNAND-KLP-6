@@ -1,5 +1,6 @@
 import './nomor-sertifikat.css';
-import { contohNomor } from '../utils/nomorSertifikat';
+import { AlertTriangle } from 'lucide-react';
+import { contohNomor, galatNomor } from '../utils/nomorSertifikat';
 
 /**
  * Isian penomoran sertifikat:
@@ -11,6 +12,7 @@ export default function NomorSertifikatFields({ value, onChange, disabled = fals
   const v = { nomorMode: 'urut', nomorFormat: '', nomorAwal: 1, ...value };
   const set = (k, x) => onChange({ ...v, [k]: x });
   const urut = v.nomorMode !== 'sama';
+  const galat = galatNomor(v);
   return (
     <fieldset className={`ns${bare ? ' ns--bare' : ''}`} disabled={disabled}>
       {/* bare: dipakai di dalam kartu yang sudah berjudul "Nomor Sertifikat" */}
@@ -31,7 +33,7 @@ export default function NomorSertifikatFields({ value, onChange, disabled = fals
             {urut ? 'Format nomor' : 'Nomor sertifikat'}
             {required && !disabled && <span style={{ color: '#dc2626' }}> *</span>}
           </span>
-          <input className="form-input" value={v.nomorFormat} onChange={e => set('nomorFormat', e.target.value)}
+          <input className={`form-input${galat ? ' is-invalid' : ''}`} aria-invalid={Boolean(galat)} value={v.nomorFormat} onChange={e => set('nomorFormat', e.target.value)}
             placeholder={urut ? 'Contoh: {n}/UN16/WS/XI/2026' : 'Contoh: 045/UN16/WS/XI/2026'} maxLength={120} required={required} />
         </label>
         {urut && (
@@ -41,9 +43,11 @@ export default function NomorSertifikatFields({ value, onChange, disabled = fals
           </label>
         )}
       </div>
+      {galat && <p className="ns-galat" role="alert"><AlertTriangle size={15} aria-hidden="true" />{galat}</p>}
       <p className="ns-hint">
         {urut
-          ? String(v.nomorFormat || '').trim()
+          ? galat ? <>Contoh format yang benar: <code>{'{n}/UN16/WS/XI/2026'}</code></>
+          : String(v.nomorFormat || '').trim()
             ? <>Tulis <code>{'{n}'}</code> di posisi nomor urut. Contoh hasil: <b>{contohNomor(v, 1, jumlahPeserta)}</b>, <b>{contohNomor(v, 2, jumlahPeserta)}</b>, …</>
             : required
               ? <>Wajib diisi sebelum diteruskan ke Rektor. Tulis <code>{'{n}'}</code> di posisi nomor urut (contoh: <code>{'{n}/UN16/WS/XI/2026'}</code>).</>

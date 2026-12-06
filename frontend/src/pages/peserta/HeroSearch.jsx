@@ -99,7 +99,7 @@ export default function HeroSearch({ workshops = [], registrations = [] }) {
   };
 
   const optId = i => `${listId}-opt-${i}`;
-  const label = s => ({ registered: 'Terdaftar', waiting: 'Waiting list', completed: 'Selesai' }[s]);
+  const label = s => ({ registered: 'Terdaftar', completed: 'Selesai' }[s]);
 
   return (
     <>

@@ -1,16 +1,15 @@
 import AvatarFace from '../../components/Avatar';
-import { useState, useRef, useEffect, Suspense } from 'react';
-import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { CalendarDays, Award, Bell, LayoutDashboard, ShieldCheck } from 'lucide-react';
+import { Suspense } from 'react';
+import { Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { CalendarDays, Award, LayoutDashboard } from 'lucide-react';
 import './sekretariat.css';
 import { usePortalData } from '../../context/PortalData';
 import useNotifications from '../../hooks/useNotifications';
 import { useMobileNav } from '../../components/MobileNav';
 import Sidebar from '../../components/Sidebar';
 import { PageLoader } from '../../components/RequireRole';
-import useOnChange from '../../hooks/useOnChange';
 import useTopbar from '../../hooks/useTopbar';
-import NotifSoundToggle from '../../components/NotifSoundToggle';
+import NotifikasiMenu from '../../components/NotifikasiMenu';
 import TopbarClock from '../../components/TopbarClock';
 
 const SECTIONS = [
@@ -18,14 +17,12 @@ const SECTIONS = [
     { to: '/sekretariat/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/sekretariat/kegiatan', label: 'Kegiatan', icon: CalendarDays },
     { to: '/sekretariat/sertifikat', label: 'Sertifikat', icon: Award, match: ['/sekretariat/sertifikat'] },
-    { to: '/sekretariat/log-audit', label: 'Log Audit', icon: ShieldCheck },
   ] },
 ];
 
 
 // Maps route path → page title shown in header
 const pageTitles = {
-  '/sekretariat/log-audit':            'Log Audit',
   '/sekretariat/dashboard':            'Dashboard',
   '/sekretariat/kegiatan':             'Kegiatan',
   '/sekretariat/sertifikat':           'Sertifikat',
@@ -39,30 +36,8 @@ export default function Layout() {
   const { items: notifications, unread, markRead } = useNotifications();
   const navigate  = useNavigate();
   const location  = useLocation();
-  const [notifOpen, setNotifOpen] = useState(false);
-  const [, setNotifRead] = useState(false);
-  const notifRef = useRef(null);
 
-  // Tutup panel notifikasi saat pindah halaman
-  useOnChange(location.pathname, () => setNotifOpen(false));
 
-  useEffect(() => {
-    const handleOutside = (event) => {
-      if (!notifRef.current?.contains(event.target)) {
-        setNotifOpen(false);
-      }
-    };
-    const handleEscape = (event) => {
-      if (event.key === 'Escape') setNotifOpen(false);
-    };
-    if (!notifOpen) return;
-    document.addEventListener('pointerdown', handleOutside);
-    document.addEventListener('keydown', handleEscape);
-    return () => {
-      document.removeEventListener('pointerdown', handleOutside);
-      document.removeEventListener('keydown', handleEscape);
-    };
-  }, [notifOpen]);
 
   const pageTitle = pageTitles[location.pathname] ??
     Object.entries(pageTitles).find(([k]) => location.pathname.startsWith(k))?.[1] ??
@@ -88,43 +63,8 @@ export default function Layout() {
           </div>
 
           <div className="top-header-right">
-            {/* Notifikasi Bell */}
-            <div style={{ position: 'relative' }} ref={notifRef}>
-              <button
-                className="top-header-icon-btn"
-                aria-label="Notifikasi"
-                title="Notifikasi"
-                onClick={() => {
-                  setNotifOpen(prev => !prev);
-                  setNotifRead(true);
-                }}
-              >
-                <Bell size={20} />
-                {unread > 0 && <i className="top-header-notif-dot" />}
-              </button>
-
-              {notifOpen && (
-                <div className="header-notif-popover">
-                  <h2 className="notif-pop-head"><span>Notifikasi</span><NotifSoundToggle /></h2>
-                  {notifications.length === 0 && <p style={{ padding: '8px 4px', fontSize: 13, color: '#6b7280' }}>Belum ada notifikasi.</p>}
-                  {notifications.map(n => (
-                    <NavLink
-                      key={n.id}
-                      to={n.link || '#'}
-                      className="header-notif-item"
-                      onClick={() => { setNotifOpen(false); if (n.belumDibaca) markRead(n.id); }}
-                    >
-                      <Award size={18} />
-                      <div>
-                        <strong>{n.judul}</strong>
-                        <p>{n.deskripsi}</p>
-                        <small>{n.waktu}</small>
-                      </div>
-                    </NavLink>
-                  ))}
-                </div>
-              )}
-            </div>
+            {/* Notifikasi (komponen seragam semua peran) */}
+            <NotifikasiMenu items={notifications} unread={unread} markRead={markRead} />
 
             {/* Profile User */}
             <button

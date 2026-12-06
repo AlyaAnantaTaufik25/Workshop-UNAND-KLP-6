@@ -1,0 +1,15 @@
+.sk-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 600; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+.sk-badge.is-ok { background: #dcfce7; color: #14532d; }
+.sk-badge.is-kurang { background: #fef3c7; color: #78350f; }
+.sk-kartu { border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px 14px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
+.sk-kartu.is-ok { border-color: #86efac; background: #f0fdf4; }
+.sk-kartu.is-kurang { border-color: #fcd34d; background: #fffbeb; }
+.sk-kartu-atas { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 13px; }
+.sk-kartu-atas span { font-weight: 600; color: #4b5563; }
+.sk-kartu.is-ok .sk-kartu-atas span { color: #14532d; }
+.sk-kartu.is-kurang .sk-kartu-atas span { color: #92400e; }
+.sk-bar { display: flex; gap: 2px; }
+.sk-bar i { flex: 1; height: 8px; border-radius: 4px; background: #e5e7eb; }
+.sk-bar i.is-wajib { background: #fde68a; }
+.sk-bar i.is-hadir { background: #15803d; }
+.sk-kartu small { color: #4b5563; font-size: 12px; }

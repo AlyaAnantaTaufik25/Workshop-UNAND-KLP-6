@@ -1,10 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, CheckCircle2, Eye, FileText, LoaderCircle, Upload } from 'lucide-react';
-import Select from './Select';
 import NomorSertifikatFields from './NomorSertifikatFields';
 import { certificatesApi, readFileAsDataUrl } from '../api';
 import PdfPreviewModal from './PdfPreviewModal';
-import { contohNomor } from '../utils/nomorSertifikat';
+import { contohNomor, galatNomor } from '../utils/nomorSertifikat';
 
 // Editor memuat pdf.js (cukup besar) — dimuat hanya saat diperlukan
 const TemplateLayoutEditor = lazy(() => import('./TemplateLayoutEditor'));
@@ -17,22 +16,20 @@ const MAX_MB = 5; // sama dengan batas server
  * Halaman penuh: Informasi umum → Penomoran → Berkas desain (seret / klik), lalu Batal / Simpan.
  *
  * props:
- *  - initial: { id?, nama, kegiatanTerkait, nomorMode, nomorFormat, nomorAwal, berkasSaatIni? }
+ *  - initial: { id?, nama, nomorMode, nomorFormat, nomorAwal, berkasSaatIni? }
  *  - penerbit: nama instansi penerbit (hanya-baca)
- *  - kegiatanOptions: daftar nama kegiatan yang dapat dikaitkan
+ *  - aturNomor: false = penomoran tidak ditampilkan (Humas — nomor diisi Sekretariat Rektor)
  *  - onSubmit(body) → Promise; onCancel()
  */
-export default function TemplateForm({ initial = {}, penerbit, kegiatanOptions = [], kegiatanLabel = 'Kegiatan terkait', onSubmit, onCancel }) {
+export default function TemplateForm({ initial = {}, penerbit, aturNomor = true, onSubmit, onCancel }) {
   const isEdit = Boolean(initial.id);
   const [form, setForm] = useState({
     nama: '', nomorMode: 'urut', nomorFormat: '', nomorAwal: 1, ...initial,
-    kegiatanTerkait: initial.kegiatanTerkait && initial.kegiatanTerkait !== '—' ? initial.kegiatanTerkait : '',
   });
   const [file, setFile] = useState(null);
   const [drag, setDrag] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [autoNama, setAutoNama] = useState(false);
   const [layout, setLayout] = useState(initial.tataLetak || null);
   const [savedUrl, setSavedUrl] = useState(null); // berkas template yang sudah tersimpan (mode edit)
   const [preview, setPreview] = useState(false);
@@ -42,24 +39,12 @@ export default function TemplateForm({ initial = {}, penerbit, kegiatanOptions =
   useEffect(() => {
     if (!initial.id) return undefined;
     let off = false;
-    certificatesApi.templateFile(initial.id).then(r => { if (!off && r?.url) setSavedUrl(r.url); }).catch(() => {});
+    certificatesApi.templateFile(initial.id, { isi: true }).then(r => { if (!off && (r?.isi || r?.url)) setSavedUrl(r.isi || r.url); }).catch(() => {});
     return () => { off = true; };
   }, [initial.id]);
   const source = file || savedUrl;
   const set = (k, v) => {
-    if (k === 'nama') setAutoNama(false);
     setForm(f => ({ ...f, [k]: v }));
-    setError('');
-  };
-  const pilihKegiatan = (val) => {
-    setForm(f => {
-      const next = { ...f, kegiatanTerkait: val };
-      if (!isEdit && (!f.nama.trim() || autoNama)) {
-        next.nama = val ? `Template Sertifikat — ${val}` : '';
-        setAutoNama(Boolean(val));
-      }
-      return next;
-    });
     setError('');
   };
 
@@ -75,12 +60,12 @@ export default function TemplateForm({ initial = {}, penerbit, kegiatanOptions =
     e.preventDefault();
     if (!form.nama.trim()) return setError('Nama template wajib diisi.');
     if (!isEdit && !file) return setError('Pilih berkas desain sertifikat (PDF, PNG, atau JPG).');
+    if (aturNomor && galatNomor(form)) return setError(galatNomor(form));
     setBusy(true);
     try {
       await onSubmit({
         nama: form.nama.trim(),
-        kegiatanTerkait: form.kegiatanTerkait,
-        nomorMode: form.nomorMode, nomorFormat: form.nomorFormat, nomorAwal: form.nomorAwal,
+        ...(aturNomor ? { nomorMode: form.nomorMode, nomorFormat: form.nomorFormat, nomorAwal: form.nomorAwal } : {}),
         ...(layout ? { tataLetak: layout } : {}),
         ...(file ? { berkas: await readFileAsDataUrl(file), berkasNama: file.name } : {}),
       });
@@ -96,12 +81,12 @@ export default function TemplateForm({ initial = {}, penerbit, kegiatanOptions =
       <button type="button" className="tf-back" onClick={onCancel} disabled={busy}><ArrowLeft size={16} />Kembali ke Daftar Template</button>
       <header className="tf-head">
         <h2>{isEdit ? 'Edit Template Sertifikat' : 'Tambah Template Sertifikat'}</h2>
-        <p>{isEdit ? 'Perbarui data, penomoran, atau ganti berkas desain template.' : 'Unggah desain sertifikat resmi (PDF) lalu atur penomoran dan kegiatan yang memakainya.'}</p>
+        <p>{isEdit ? 'Perbarui data, penomoran, atau ganti berkas desain template.' : 'Unggah desain sertifikat resmi (PDF), lalu pakai untuk kegiatan yang sudah selesai.'}</p>
       </header>
 
       <form className="tf-card" onSubmit={submit} noValidate>
         <section className="tf-section">
-          <div className="tf-section-head"><span className="tf-step">1</span><div><h3>Informasi umum</h3><p>Identitas template dan kegiatan yang memakainya.</p></div></div>
+          <div className="tf-section-head"><span className="tf-step">1</span><div><h3>Informasi umum</h3><p>Identitas template. Satu template bisa dipakai banyak kegiatan lewat tombol "Pakai untuk kegiatan".</p></div></div>
           <div className="tf-grid">
             <label className="tf-field">
               <span>Nama template <i>*</i></span>
@@ -111,25 +96,19 @@ export default function TemplateForm({ initial = {}, penerbit, kegiatanOptions =
               <span>Instansi penerbit</span>
               <input className="form-input" value={penerbit} readOnly />
             </label>
-            <label className="tf-field tf-field--full">
-              <span>{kegiatanLabel} <small>(opsional)</small></span>
-              <Select className="form-input" value={form.kegiatanTerkait} onChange={e => pilihKegiatan(e.target.value)} disabled={busy}>
-                <option value="">Belum dikaitkan ke kegiatan</option>
-                {kegiatanOptions.map(k => {
-                  const val = typeof k === 'string' ? k : k.value;
-                  const lbl = typeof k === 'string' ? k : k.label;
-                  return <option key={val} value={val}>{lbl}</option>;
-                })}
-              </Select>
-              <small className="tf-hint">1 kegiatan hanya memakai 1 template. Saat sertifikat kegiatan diajukan, template ini otomatis dipakai.</small>
-            </label>
           </div>
         </section>
 
-        <section className="tf-section">
-          <div className="tf-section-head"><span className="tf-step">2</span><div><h3>Penomoran sertifikat</h3><p>Nomor urut berbeda tiap peserta, atau satu nomor untuk semua.</p></div></div>
-          <NomorSertifikatFields bare value={form} onChange={v => setForm(f => ({ ...f, ...v }))} disabled={busy} />
-        </section>
+        {aturNomor ? (
+          <section className="tf-section">
+            <div className="tf-section-head"><span className="tf-step">2</span><div><h3>Penomoran sertifikat</h3><p>Nomor urut berbeda tiap peserta, atau satu nomor untuk semua.</p></div></div>
+            <NomorSertifikatFields bare value={form} onChange={v => setForm(f => ({ ...f, ...v }))} disabled={busy} />
+          </section>
+        ) : (
+          <section className="tf-section">
+            <div className="tf-section-head"><span className="tf-step">2</span><div><h3>Penomoran sertifikat</h3><p>Nomor sertifikat diisi oleh Sekretariat Rektor saat memeriksa pengajuan, sehingga tidak dapat diubah di sini.</p></div></div>
+          </section>
+        )}
 
         <section className="tf-section">
           <div className="tf-section-head"><span className="tf-step">3</span><div><h3>Berkas desain {!isEdit && <i>*</i>}</h3><p>PDF atau gambar (PNG/JPG) beresolusi tinggi, orientasi lanskap (rasio A4), maksimal {MAX_MB} MB.</p></div></div>
@@ -163,7 +142,7 @@ export default function TemplateForm({ initial = {}, penerbit, kegiatanOptions =
               value={layout}
               onChange={setLayout}
               disabled={busy}
-              sample={{ nomor: contohNomor(form, 1), kegiatan: form.kegiatanTerkait || 'Nama Kegiatan' }}
+              sample={{ nomor: contohNomor(form, 1), kegiatan: 'Nama Kegiatan' }}
             />
           </Suspense>
         </section>
@@ -184,7 +163,7 @@ export default function TemplateForm({ initial = {}, penerbit, kegiatanOptions =
           onClose={() => setPreview(false)}
           load={async () => certificatesApi.templatePreviewDraft({
             ...(file ? { berkas: await readFileAsDataUrl(file) } : { templateId: initial.id }),
-            tataLetak: layout, kegiatan: form.kegiatanTerkait || 'Nama Kegiatan',
+            tataLetak: layout, kegiatan: 'Nama Kegiatan',
             nomorMode: form.nomorMode, nomorFormat: form.nomorFormat, nomorAwal: form.nomorAwal,
           })}
         />

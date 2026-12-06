@@ -23,7 +23,6 @@ export function getMeetingAccess(workshop, registration, now = Date.now()) {
   const availableAt = getMeetingReleaseTime(workshop.isoDate);
   const result = { availableAt, url: null };
   if (workshop.completed || registration?.status === 'completed') return { ...result, status: 'completed' };
-  if (registration?.status === 'waiting') return { ...result, status: 'waiting-list' };
   if (registration?.status !== 'registered') return { ...result, status: 'registration-required' };
   if (availableAt === null || !Number.isFinite(now)) return { ...result, status: 'pending' };
   if (now < availableAt) return { ...result, status: 'scheduled' };

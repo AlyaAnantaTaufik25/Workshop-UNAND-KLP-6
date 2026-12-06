@@ -11,6 +11,9 @@ import RoleHero from '../../components/RoleHero';
 import '../../components/analytics-panel.css';
 import { Landmark, PenLine } from 'lucide-react';
 import { useState } from 'react';
+import RingkasanAntrean, { UsiaAntrean } from './RingkasanAntrean';
+import { BATAS_HARI, usiaHari } from './antrean';
+import './RingkasanAntrean.css';
 import BatchSignModal from './BatchSignModal';
 import { PenTool } from 'lucide-react';
 
@@ -28,6 +31,9 @@ export default function PengajuanSertifikat() {
   const [search, setSearch]                 = useUrlState('q');
   const [filterJenis, setFilterJenis]       = useUrlState('jenis');
   const [filterStatus, setFilterStatus]     = useUrlState('status');
+  const [filterUsia, setFilterUsia]         = useUrlState('usia');
+  // Waktu acuan usia antrean (dibekukan saat halaman dibuka)
+  const [now] = useState(() => Date.now());
   // Ringkasan tugas Rektor
   const menungguSaya = sertifikatData.filter(s => s.statusTandaTangan === 'menunggu-rektor').length;
 
@@ -36,10 +42,11 @@ export default function PengajuanSertifikat() {
     const matchSearch = !q || s.namaKegiatan.toLowerCase().includes(q) || String(s.mitra || '').toLowerCase().includes(q);
     const matchJenis  = filterJenis  ? s.jenis === filterJenis : true;
     const matchStatus = filterStatus ? s.statusTandaTangan === filterStatus : true;
-    return matchSearch && matchJenis && matchStatus;
+    const matchUsia = filterUsia === 'lama' ? bisaDipilih(s) && usiaHari(s, now) > BATAS_HARI : true;
+    return matchSearch && matchJenis && matchStatus && matchUsia;
   })
-    // Yang menunggu tanda tangan Rektor selalu di atas
-    .sort((a, b) => Number(bisaDipilih(b)) - Number(bisaDipilih(a)));
+    // Yang menunggu tanda tangan Rektor selalu di atas, yang paling lama menunggu lebih dulu
+    .sort((a, b) => Number(bisaDipilih(b)) - Number(bisaDipilih(a)) || usiaHari(b, now) - usiaHari(a, now));
   // Paginasi tabel
   const { pageItems: pg_filteredSert, pager: pager_filteredSert } = usePagination(filteredSert, 10);
 
@@ -71,6 +78,8 @@ export default function PengajuanSertifikat() {
         title="Pengajuan Sertifikat"
         description="Semua pengajuan sertifikat yang sudah diteruskan Sekretariat Rektor."
       />
+
+      <RingkasanAntrean items={sertifikatData} now={now} filterUsia={filterUsia} onFilterUsia={setFilterUsia} />
 
       {/* ── Filter Bar ── */}
       <div className="filter-bar">
@@ -158,6 +167,7 @@ export default function PengajuanSertifikat() {
                   <span className={ttdClass[s.statusTandaTangan]}>
                     {ttdLabel[s.statusTandaTangan]}
                   </span>
+                  <UsiaAntrean item={s} now={now} />
                 </td>
                 <td style={{ whiteSpace: 'nowrap' }}>{s.tanggalPengajuan}</td>
                 <td>

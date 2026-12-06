@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { PDFDocument } = require('pdf-lib');
 const { setup, teardown, api, loginAs, query } = require('./helpers');
 
-let humas; let peserta; let tplId;
+let humas; let peserta; let tplId; let tpl2;
 let berkasPdf; // data URL PDF template (A4 lanskap) buatan tes
 
 /** PDF template sederhana: satu halaman lanskap berukuran khas (900 × 620) */
@@ -87,4 +87,30 @@ test('PDF sertifikat resmi peserta memakai template pengajuan; pratinjau pengaju
   const prev = await api('GET', `/certificates/submissions/${sub.id}/preview?nomorFormat={n}/UJI/2026`, { session: humas });
   assert.equal(prev.status, 200);
   assert.ok(await fromTemplate(prev.body));
+});
+
+test('berkas template bisa diambil sebagai data URL (editor tata letak) & awalan "Nomor:" bisa dimatikan', async () => {
+  // Template baru (template sebelumnya sudah dipakai sertifikat yang terbit → posisi terkunci)
+  const baru = await api('POST', '/certificates/templates', { session: humas, body: { nama: 'Template Posisi', penerbit: 'UNAND', berkas: berkasPdf, berkasNama: 'posisi.pdf' } });
+  tpl2 = baru.body.data.id;
+  const f = await api('GET', `/certificates/templates/${tpl2}/file?isi=1`, { session: humas });
+  assert.equal(f.status, 200, f.body.message);
+  assert.match(f.body.data.isi, /^data:application\/pdf;base64,JVBER/);
+  assert.equal((await api('GET', `/certificates/templates/${tpl2}/file`, { session: humas })).body.data.isi, undefined);
+
+  const res = await api('PUT', `/certificates/templates/${tpl2}/tata-letak`, { session: humas, body: { tataLetak: { nomor: { x: 40, y: 20, size: 10, label: false } } } });
+  assert.equal(res.status, 200, res.body.message);
+  assert.equal(res.body.data.tataLetak.nomor.label, false);
+  assert.equal(res.body.data.tataLetak.nomor.x, 40);
+});
+
+test('atur posisi isian: ditolak setelah sertifikat terbit, tidak boleh oleh peran lain', async () => {
+  assert.equal((await api('PUT', `/certificates/templates/${tpl2}/tata-letak`, { session: peserta, body: { tataLetak: {} } })).status, 403);
+  assert.equal((await api('PUT', `/certificates/templates/${tpl2}/tata-letak`, { session: humas, body: {} })).status, 400);
+  // Terkunci bila template ini dipakai sertifikat yang sudah terbit
+  const [s] = await query("SELECT id, template_id FROM certificate_submissions WHERE status = 'diterbitkan' LIMIT 1");
+  await query('UPDATE certificate_submissions SET template_id = ? WHERE id = ?', [tpl2, s.id]);
+  const res = await api('PUT', `/certificates/templates/${tpl2}/tata-letak`, { session: humas, body: { tataLetak: { nama: { x: 50, y: 50 } } } });
+  assert.equal(res.status, 422);
+  await query('UPDATE certificate_submissions SET template_id = ? WHERE id = ?', [s.template_id, s.id]);
 });

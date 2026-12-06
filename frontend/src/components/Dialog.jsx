@@ -38,12 +38,37 @@ export const dialog = {
 };
 
 let toastId = 0;
+let lastExplicit = 0;
+function push(message, tone, duration, auto) {
+  const id = ++toastId;
+  setState({ toasts: [...state.toasts, { id, message, tone, auto, at: Date.now() }].slice(-4) });
+  setTimeout(() => setState({ toasts: state.toasts.filter(t => t.id !== id) }), duration);
+}
+
 // oxlint-disable-next-line react/only-export-components -- sengaja diekspor bersama komponen (API bersama modul ini)
 export function toast(message, { tone = 'success', duration = 3800 } = {}) {
   if (!message) return;
-  const id = ++toastId;
-  setState({ toasts: [...state.toasts, { id, message, tone }].slice(-4) });
-  setTimeout(() => setState({ toasts: state.toasts.filter(t => t.id !== id) }), duration);
+  lastExplicit = Date.now();
+  // Pesan dari halaman lebih spesifik: gantikan popup otomatis yang baru saja muncul untuk tindakan yang sama
+  const segar = Date.now() - 2500;
+  if (state.toasts.some(t => t.auto && t.at > segar)) setState({ toasts: state.toasts.filter(t => !(t.auto && t.at > segar)) });
+  push(message, tone, duration, false);
+}
+
+/**
+ * Popup otomatis untuk setiap tindakan (dipanggil lapisan API setelah simpan/hapus/kirim).
+ * Ditunda sebentar: bila halaman sudah menampilkan pesannya sendiri, popup otomatis dilewati
+ * agar tidak dobel.
+ */
+// oxlint-disable-next-line react/only-export-components -- sengaja diekspor bersama komponen (API bersama modul ini)
+export function autoToast(message, { tone = 'success', duration = 4200 } = {}) {
+  if (!message) return;
+  const sejak = Date.now();
+  setTimeout(() => {
+    if (lastExplicit >= sejak) return;
+    if (state.toasts.some(t => t.message === message && Date.now() - t.at < 4000)) return;
+    push(message, tone, duration, true);
+  }, 650);
 }
 
 const TONE_ICON = {

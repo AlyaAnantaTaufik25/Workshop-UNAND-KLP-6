@@ -1,16 +1,15 @@
 import AvatarFace from '../../components/Avatar';
-import { useState, useRef, useEffect, Suspense } from 'react';
-import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { Briefcase, FileText, Award, Pencil, BarChart3, Bell } from 'lucide-react';
+import { Suspense } from 'react';
+import { Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { Briefcase, FileText, Pencil, BarChart3 } from 'lucide-react';
 import './mitra.css';
 import { usePortalData } from '../../context/PortalData';
 import useNotifications from '../../hooks/useNotifications';
 import { useMobileNav } from '../../components/MobileNav';
 import Sidebar from '../../components/Sidebar';
 import { PageLoader } from '../../components/RequireRole';
-import useOnChange from '../../hooks/useOnChange';
 import useTopbar from '../../hooks/useTopbar';
-import NotifSoundToggle from '../../components/NotifSoundToggle';
+import NotifikasiMenu from '../../components/NotifikasiMenu';
 import TopbarClock from '../../components/TopbarClock';
 
 const SECTIONS = [
@@ -18,7 +17,7 @@ const SECTIONS = [
     { to: '/mitra/kegiatan-kerja-sama', label: 'Kegiatan Kerja Sama', icon: Briefcase },
   ] },
   { title: 'Sertifikat', items: [
-    { to: '/mitra/template-sertifikat', label: 'Template', icon: FileText },
+    { to: '/mitra/template-sertifikat', label: 'Kelola Template', icon: FileText },
     { to: '/mitra/tanda-tangan', label: 'Tanda Tangan', icon: Pencil, badge: t => t.menungguTtdSaya?.total },
   ] },
   { title: 'Analitik', items: [{ to: '/mitra/laporan', label: 'Laporan', icon: BarChart3 }] },
@@ -27,7 +26,7 @@ const SECTIONS = [
 
 const pageTitles = {
   '/mitra/kegiatan-kerja-sama':  'Kegiatan Kerja Sama',
-  '/mitra/template-sertifikat':  'Template Sertifikat',
+  '/mitra/template-sertifikat':  'Kelola Template',
   '/mitra/tanda-tangan':         'Tanda Tangan',
   '/mitra/laporan':              'Laporan',
   '/mitra/profil':               'Profil',
@@ -40,30 +39,8 @@ export default function LayoutMitra() {
   const { items: notifications, unread, markRead } = useNotifications();
   const navigate = useNavigate();
   const location = useLocation();
-  const [notifOpen, setNotifOpen] = useState(false);
-  const [, setNotifRead] = useState(false);
-  const notifRef = useRef(null);
 
-  // Tutup panel notifikasi saat pindah halaman
-  useOnChange(location.pathname, () => setNotifOpen(false));
 
-  useEffect(() => {
-    const handleOutside = (event) => {
-      if (!notifRef.current?.contains(event.target)) {
-        setNotifOpen(false);
-      }
-    };
-    const handleEscape = (event) => {
-      if (event.key === 'Escape') setNotifOpen(false);
-    };
-    if (!notifOpen) return;
-    document.addEventListener('pointerdown', handleOutside);
-    document.addEventListener('keydown', handleEscape);
-    return () => {
-      document.removeEventListener('pointerdown', handleOutside);
-      document.removeEventListener('keydown', handleEscape);
-    };
-  }, [notifOpen]);
 
   const pageTitle =
     pageTitles[location.pathname] ??
@@ -90,44 +67,8 @@ export default function LayoutMitra() {
           </div>
 
           <div className="mitra-top-actions">
-            {/* Notifikasi */}
-            <div className="mitra-notifications" ref={notifRef}>
-              <button
-                className="mitra-icon-button"
-                aria-label="Notifikasi"
-                title="Notifikasi"
-                aria-expanded={notifOpen}
-                onClick={() => {
-                  setNotifOpen(prev => !prev);
-                  setNotifRead(true);
-                }}
-              >
-                <Bell size={20} />
-                {unread > 0 && <i className="mitra-notification-dot" />}
-              </button>
-
-              {notifOpen && (
-                <div className="mitra-notification-popover">
-                  <h2 className="notif-pop-head"><span>Notifikasi</span><NotifSoundToggle /></h2>
-                  {notifications.length === 0 && <p style={{ padding: '8px 4px', fontSize: 13, color: '#6b7280' }}>Belum ada notifikasi.</p>}
-                  {notifications.map(n => (
-                    <NavLink
-                      key={n.id}
-                      to={n.link || '#'}
-                      className="mitra-notif-item"
-                      onClick={() => { setNotifOpen(false); if (n.belumDibaca) markRead(n.id); }}
-                    >
-                      <div className="mitra-notif-icon"><Award size={18} /></div>
-                      <div>
-                        <strong>{n.judul}</strong>
-                        <p>{n.deskripsi}</p>
-                        <small>{n.waktu}</small>
-                      </div>
-                    </NavLink>
-                  ))}
-                </div>
-              )}
-            </div>
+            {/* Notifikasi (komponen seragam semua peran) */}
+            <NotifikasiMenu items={notifications} unread={unread} markRead={markRead} />
 
             {/* Profile User */}
             <button

@@ -5,7 +5,9 @@ import { workshopsApi } from '../../api';
 import { toast } from '../../components/Dialog';
 
 import { useNavigate } from 'react-router-dom';
-import { Search, SearchX, CalendarDays, Clock, CheckCircle2, Plus } from 'lucide-react';
+import { Search, SearchX, CalendarDays, Clock, CheckCircle2, Plus, List, Building2 } from 'lucide-react';
+import KalenderKegiatan from '../../components/KalenderKegiatan';
+import KalenderRuangan from '../humas/components/KalenderRuangan';
 import { usePortalData } from '../../context/PortalData';
 import { usePagination } from '../../components/Pagination';
 import Select from '../../components/Select';
@@ -15,6 +17,8 @@ import { STATUS_PELAKSANAAN } from './statusPelaksanaan';
 export default function KegiatanKerjaSama() {
   const { mitraKegiatan, currentMitra, reload } = usePortalData();
   const [showTambah, setShowTambah] = useState(false);
+  const [tanggalBaru, setTanggalBaru] = useState('');
+  const [tampilan, setTampilan] = useUrlState('tampilan');
   const navigate = useNavigate();
   const [search, setSearch]             = useUrlState('q');
   const [filterJenis, setFilterJenis]   = useUrlState('jenis');
@@ -50,7 +54,7 @@ export default function KegiatanKerjaSama() {
             Daftar kegiatan kolaborasi {currentMitra?.instansi || currentMitra?.nama || 'instansi Anda'} bersama Universitas Andalas.
           </p>
         </div>
-        <button type="button" className="mitra-btn" onClick={() => setShowTambah(true)}>
+        <button type="button" className="mitra-btn" onClick={() => { setTanggalBaru(''); setShowTambah(true); }}>
           <Plus size={16} /> Tambah Kegiatan
         </button>
       </div>
@@ -58,7 +62,8 @@ export default function KegiatanKerjaSama() {
         <TambahKegiatanModal
           mitraBaru
           instansiSaya={currentMitra?.instansi || ''}
-          onClose={() => setShowTambah(false)}
+          tanggalAwal={tanggalBaru}
+          onClose={() => { setShowTambah(false); setTanggalBaru(''); }}
           onSave={async payload => {
             const k = await workshopsApi.create(payload);
             await reload();
@@ -70,6 +75,17 @@ export default function KegiatanKerjaSama() {
         />
       )}
 
+      <div className="kk-tampilan" role="tablist" aria-label="Tampilan kegiatan">
+        <button type="button" role="tab" aria-selected={!tampilan} onClick={() => setTampilan('')}><List size={15} /> Daftar</button>
+        <button type="button" role="tab" aria-selected={tampilan === 'kalender'} onClick={() => setTampilan('kalender')}><CalendarDays size={15} /> Kalender Kegiatan</button>
+        <button type="button" role="tab" aria-selected={tampilan === 'ruangan'} onClick={() => setTampilan('ruangan')}><Building2 size={15} /> Kalender Gedung</button>
+      </div>
+
+      {tampilan === 'kalender' ? (
+        <KalenderKegiatan basePath="/mitra/kegiatan-kerja-sama" onTambah={t => { setTanggalBaru(t); setShowTambah(true); }} />
+      ) : tampilan === 'ruangan' ? (
+        <KalenderRuangan basePath="/mitra/kegiatan-kerja-sama" />
+      ) : (<>
       {/* ── RINGKASAN STATISTIK (CARDS) ── */}
 
       <div className="mitra-stats-grid">
@@ -243,6 +259,7 @@ export default function KegiatanKerjaSama() {
         </table>
           {pager_filtered}
       </div>
+      </>)}
     </div>
   );
 }

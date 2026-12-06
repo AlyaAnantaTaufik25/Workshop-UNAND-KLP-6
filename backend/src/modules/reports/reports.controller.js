@@ -16,6 +16,8 @@ class ReportsController {
 
   workshops = async (req, res) => successResponse(res, 'Laporan per kegiatan', await this.service.workshops(req.user));
 
+  dampak = async (req, res) => successResponse(res, 'Dashboard dampak', await this.service.dampak(req.user, req.query));
+
   evaluations = async (req, res) => successResponse(res, 'Evaluasi kegiatan', await this.service.evaluations(req.user));
 
   trend = async (req, res) => successResponse(res, 'Tren per tahun & semester', await this.service.trend(req.user));

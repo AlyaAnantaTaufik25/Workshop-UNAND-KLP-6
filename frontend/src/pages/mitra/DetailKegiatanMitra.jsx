@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import BuktiPresensi from '../../components/BuktiPresensi';
 import { useParams, useNavigate } from 'react-router-dom';
-import { CalendarDays, Clock, MapPin, ArrowLeft, Users, UserCheck, UserX, Percent, Download, Inbox, Search, Check, X, QrCode, PlayCircle, Flag } from 'lucide-react';
+import { CalendarDays, Clock, MapPin, ArrowLeft, Users, UserCheck, UserX, Percent, Download, Inbox, Search, Check, X, QrCode, PlayCircle, Flag, FileText } from 'lucide-react';
 import { usePortalData } from '../../context/PortalData';
 import MeetingLinkCard from '../../components/MeetingLinkCard';
 import FeedbackPanel from '../../components/FeedbackPanel';
-import RiwayatKegiatan from '../../components/RiwayatKegiatan';
+import SertifikatKegiatanPanel from '../../components/SertifikatKegiatanPanel';
 import { usePagination } from '../../components/Pagination';
 import { exportExcel } from '../../utils/excel';
 import { attendanceApi, workshopsApi } from '../../api';
@@ -15,6 +15,10 @@ import TambahKegiatanModal from '../humas/components/TambahKegiatanModal';
 import { dialog, toast } from '../../components/Dialog';
 import Select from '../../components/Select';
 import { bolehPresensiManual, mintaAlasanManual, hariIniWIB, urutanPresensi } from '../../utils/presensiManual';
+import SyaratKehadiran from '../../components/SyaratKehadiran';
+import { LabelPendaftaran, TombolJawaban } from '../../components/JawabanPeserta';
+import useApi from '../../hooks/useApi';
+import DokumentasiPanel from '../../components/DokumentasiPanel';
 import { STATUS_PELAKSANAAN } from './statusPelaksanaan';
 
 const DAY_STATUS = { hadir: 'hadir-valid', pending: 'menunggu-verifikasi', ditolak: 'ditolak', 'tidak-hadir': 'tidak-hadir' };
@@ -32,7 +36,7 @@ function daftarHari(k) {
   return out;
 }
 
-const TABS = ['Informasi', 'Rekap', 'Pengumuman', 'Ulasan', 'Riwayat'];
+const TABS = ['Informasi', 'Rekap', 'Pengumuman', 'Ulasan', 'Dokumentasi & LPJ'];
 
 export default function DetailKegiatanMitra() {
   const { mitraKegiatan, mitraDetailData, reload, currentMitra } = usePortalData();
@@ -42,10 +46,22 @@ export default function DetailKegiatanMitra() {
   const [hariPilih, setHariPilih] = useState('');
   const [cari, setCari] = useState('');
   const [busy, setBusy] = useState(false);
+  const [busyLaporan, setBusyLaporan] = useState(false);
+  // Laporan pertanggungjawaban kegiatan (PDF dari server)
+  const unduhLaporan = async () => {
+    setBusyLaporan(true);
+    try { await workshopsApi.laporanPdf(kegiatan.id, kegiatan.nama); toast('LPJ kegiatan (PDF) berhasil diunduh.'); }
+    catch (err) { toast(err.message, { tone: 'error' }); }
+    finally { setBusyLaporan(false); }
+  };
   const [showEdit, setShowEdit] = useState(false);
   const [qr, setQr] = useState(null);
 
   const kegiatan = mitraKegiatan.find(k => k.id === Number(id));
+  // Jawaban form pendaftaran & rombongan hanya ada di detail kegiatan (dimuat bila kegiatan memakai form)
+  const adaForm = (kegiatan?.formPendaftaran || []).length > 0;
+  const { data: detailServer } = useApi(() => (kegiatan ? workshopsApi.get(kegiatan.id) : Promise.resolve(null)), [kegiatan?.id, kegiatan?.pendaftar]);
+  const infoDaftar = Object.fromEntries((detailServer?.peserta || []).map(p => [p.registrationId, p]));
   const detail = mitraDetailData[Number(id)] ?? {
     tema: '-', waktu: '-', periodePendaftaran: '-', statusSertifikat: '-',
     tentang: '-', manfaat: '-', targetPeserta: '-', narasumber: [],
@@ -62,7 +78,7 @@ export default function DetailKegiatanMitra() {
   };
   const barisHari = peserta.map(p => {
     const { att, status } = statusHari(p, hari);
-    return { id: p.id, nama: p.nama, jenis: p.jenis || '-', waktu: att && att.status !== 'tidak-hadir' ? att.waktu : null, metode: att?.metode || null, status, attendanceId: att?.id || null, buktiUrl: att?.fileUrl || null, fileName: att?.fileName || '', alasan: att?.alasanTolak || '' };
+    return { id: p.id, nama: p.nama, jenis: p.jenis || '-', waktu: att && att.status !== 'tidak-hadir' ? att.waktu : null, metode: att?.metode || null, status, attendanceId: att?.id || null, buktiUrl: att?.fileUrl || null, fileName: att?.fileName || '', alasan: att?.alasanTolak || '', kehadiran: p.kehadiran };
   });
   const q = cari.trim().toLowerCase();
   // Yang belum absen paling atas, lalu bukti yang menunggu verifikasi
@@ -113,7 +129,7 @@ export default function DetailKegiatanMitra() {
     const ok = await dialog.confirm({
       title: selesai ? 'Nyatakan kegiatan selesai?' : 'Tandai kegiatan sedang berlangsung?',
       message: selesai
-        ? `${kegiatan.mode === 'online' ? 'Absensi online sudah tertutup pada jam selesai kegiatan; ' : ''}sertifikat bisa disiapkan (pilih template, isi data, tanda tangan). Humas & mitra lain diberi notifikasi.`
+        ? `${kegiatan.mode === 'online' ? 'Absensi online sudah tertutup pada jam selesai kegiatan; ' : ''}sertifikat bisa disiapkan (unggah template, isi data, tanda tangan). Humas & mitra lain diberi notifikasi.`
         : 'Status kegiatan berubah menjadi "Berlangsung".',
       confirmText: selesai ? 'Ya, Selesai' : 'Tandai Berlangsung',
     });
@@ -174,7 +190,7 @@ export default function DetailKegiatanMitra() {
   const unduhRekap = () => exportExcel({
     fileName: `Rekap_Peserta_${kegiatan.nama}`,
     title: 'Rekap Peserta & Presensi Kegiatan',
-    subtitle: `${kegiatan.penyelenggara || 'Mitra'} · Sistem Informasi Workshop UNAND`,
+    subtitle: `${kegiatan.penyelenggara || 'Mitra'} · SERTA UNAND`,
     info: [
       ['Kegiatan', kegiatan.nama],
       ['Tanggal', kegiatan.tanggal || '-'],
@@ -197,6 +213,11 @@ export default function DetailKegiatanMitra() {
           },
         })),
         ...(hariList.length > 1 ? [{ header: 'Jumlah Hari Hadir', key: 'jumlahHadir', type: 'number', value: p => hariList.filter(d => statusHari(p, d).status === 'hadir-valid').length }] : []),
+        { header: 'Rombongan', key: 'rombongan', value: p => infoDaftar[p.id]?.rombongan?.nama || '-' },
+        ...(kegiatan.formPendaftaran || []).map(q => ({
+          header: q.label, key: `q_${q.id}`,
+          value: p => { const j = (infoDaftar[p.id]?.jawaban || []).find(x => x.questionId === q.id); return j ? (j.berkas ? `[Berkas] ${j.berkas.nama}` : j.jawaban || '-') : '-'; },
+        })),
         { header: 'Metode Presensi', key: 'metode', value: p => [...new Set((p.presensiHarian || []).filter(a => a.metode && DAY_STATUS[a.status] === 'hadir-valid').map(a => METODE[a.metode] || a.metode))].join(', ') || '-' },
       ],
       rows: peserta,
@@ -249,6 +270,12 @@ export default function DetailKegiatanMitra() {
           </div>
           <div className="mitra-detail-header-actions">
             <span className={statusCls}>{statusLbl}</span>
+            {!['draft', 'diajukan', 'ditolak'].includes(kegiatan.status) && (
+              <button type="button" className="mitra-btn mitra-btn--secondary mitra-btn--sm" disabled={busyLaporan} onClick={unduhLaporan}
+                title="Laporan pertanggungjawaban: informasi kegiatan, peserta, kehadiran per hari, evaluasi, sertifikat">
+                <FileText size={14} /> {busyLaporan ? 'Menyiapkan…' : 'Unduh LPJ (PDF)'}
+              </button>
+            )}
             {kegiatan.status === 'publik' && (
               <button type="button" className="mitra-btn mitra-btn--secondary mitra-btn--sm" disabled={busy} onClick={() => ubahPelaksanaan('berlangsung')}>
                 <PlayCircle size={14} /> Tandai Berlangsung
@@ -329,6 +356,7 @@ export default function DetailKegiatanMitra() {
         {/* ── Rekap: ringkasan + data peserta & presensi (bisa diunduh) ── */}
         {activeTab === 'Rekap' && (
           <div className="mitra-tab-content mitra-rekap">
+            <SertifikatKegiatanPanel workshopId={kegiatan.id} namaKegiatan={kegiatan.nama} />
             {/* Presensi: dibuka Humas; mitra melihat status, menampilkan QR dinamis, dan mencatat manual */}
             {presensiAktif && (
               <div className="mitra-info-card mitra-presensi-card">
@@ -405,15 +433,17 @@ export default function DetailKegiatanMitra() {
                     <th>Waktu Presensi</th>
                     <th>Cara Presensi</th>
                     <th>Status Kehadiran</th>
+                    <th>Syarat Sertifikat</th>
+                    {adaForm && <th>Formulir</th>}
                     {kolomAksi && <th>Aksi</th>}
                   </tr>
                 </thead>
                 <tbody>
                   {pageItems.length === 0 ? (
-                    <tr><td colSpan={6} className="ui-empty-cell"><div className="ui-empty"><Inbox size={30} aria-hidden="true" /><div className="ui-empty-text">{peserta.length ? 'Peserta tidak ditemukan.' : 'Belum ada peserta terdaftar.'}</div></div></td></tr>
+                    <tr><td colSpan={8} className="ui-empty-cell"><div className="ui-empty"><Inbox size={30} aria-hidden="true" /><div className="ui-empty-text">{peserta.length ? 'Peserta tidak ditemukan.' : 'Belum ada peserta terdaftar.'}</div></div></td></tr>
                   ) : pageItems.map(p => (
                     <tr key={p.id}>
-                      <td><span className="mitra-activity-title">{p.nama}</span></td>
+                      <td><span className="mitra-activity-title">{p.nama}</span><div><LabelPendaftaran peserta={infoDaftar[p.id]} adaForm={adaForm} /></div></td>
                       <td>{p.jenis}</td>
                       <td style={{ color: p.waktu ? '#111827' : 'var(--mitra-muted)', fontSize: 13 }}>{p.waktu || '—'}</td>
                       <td style={{ fontSize: 13 }}>{p.metode ? METODE[p.metode] || p.metode : '—'}</td>
@@ -426,6 +456,8 @@ export default function DetailKegiatanMitra() {
                         )}
                         {p.status === 'ditolak' && p.alasan && <small className="mitra-bukti-alasan">{p.alasan}</small>}
                       </td>
+                      <td><SyaratKehadiran kehadiran={p.kehadiran} /></td>
+                      {adaForm && <td>{infoDaftar[p.id] ? <TombolJawaban peserta={infoDaftar[p.id]} /> : <span style={{ color: 'var(--mitra-muted)', fontSize: 13 }}>—</span>}</td>}
                       {kolomAksi && (
                         <td>
                           {bisaVerifikasi(p) ? (
@@ -453,8 +485,8 @@ export default function DetailKegiatanMitra() {
           </div>
         )}
 
-        {activeTab === 'Riwayat' && (
-          <div className="mitra-tab-content"><RiwayatKegiatan workshopId={kegiatan.id} /></div>
+        {activeTab === 'Dokumentasi & LPJ' && (
+          <div className="mitra-tab-content"><DokumentasiPanel workshopId={kegiatan.id} nama={kegiatan.nama} bolehUnggah={!['draft', 'diajukan', 'ditolak', 'dibatalkan'].includes(kegiatan.status)} /></div>
         )}
         {activeTab === 'Pengumuman' && (
           <div className="mitra-tab-content"><FeedbackPanel workshopId={kegiatan.slug || kegiatan.id} show="pengumuman" /></div>

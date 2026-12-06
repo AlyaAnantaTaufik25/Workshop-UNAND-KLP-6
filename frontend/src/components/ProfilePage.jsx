@@ -33,7 +33,7 @@ const ROLE_CONFIG = {
     intro: 'Kelola informasi akun Humas. Akun Humas berperan sebagai administrator sistem dan selalu aktif.',
     // Humas = administrator: tanpa NIP / unit kerja / status; jabatan baku & tidak dapat diubah
     cardTitle: 'Informasi',
-    cardSub: 'Data akun administrator Workshop UNAND.',
+    cardSub: 'Data akun administrator SERTA UNAND.',
     hideStatus: true,
     personal: [
       { key: 'nama', label: 'Nama akun', required: true, full: true },

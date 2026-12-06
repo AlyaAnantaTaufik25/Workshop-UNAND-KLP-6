@@ -2,13 +2,15 @@
  * Titik tunggal pembuatan notifikasi:
  *   1. disimpan ke tabel notifications (lonceng di portal),
  *   2. didorong real-time ke klien yang sedang terhubung (SSE),
- *   3. dimasukkan ke antrean email penerima.
+ *   3. dimasukkan ke antrean email penerima,
+ *   4. dikirim sebagai push notification ke aplikasi mobile (FCM, bila dikonfigurasi).
  *
  * notify({ userId } | { roleCode, partnerId? }, { judul, deskripsi, link }, { email: true })
  */
 const { pool } = require('../config/database');
 const realtime = require('./realtime.service');
 const mailer = require('./mailer.service');
+const push = require('./push.service');
 const logger = require('../utils/logger.util');
 
 async function recipientsFor({ userId, roleCode, partnerId }) {
@@ -34,6 +36,9 @@ async function notify(target, { judul, deskripsi = '', link = null }, { email = 
   };
   const [res] = await pool.query('INSERT INTO notifications SET ?', [row]);
   realtime.publish(target, { id: res.insertId, judul: row.judul, deskripsi: row.deskripsi || '', link });
+  // Push ke aplikasi mobile (FCM) — tidak menunggu, kegagalan tidak membatalkan notifikasi
+  push.kirim(target, { id: res.insertId, judul: row.judul, deskripsi: row.deskripsi, link })
+    .catch((err) => logger.warn(`[Notifier] Push gagal: ${err.message}`));
   if (email) {
     try {
       await mailer.queue(await recipientsFor(target), { judul: row.judul, deskripsi: row.deskripsi, link });

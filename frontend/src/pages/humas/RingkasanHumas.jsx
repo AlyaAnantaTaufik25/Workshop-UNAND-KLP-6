@@ -12,7 +12,7 @@ import { PageLoader, ErrorNotice } from '../../components/RequireRole';
 import { StatTile } from '../../components/Dashboard';
 import { UserCheck, Award } from 'lucide-react';
 import { useCurrentUser } from '../../context/AuthContext';
-import RoleHero, { HeroBars, HeroTrend, HeroRing, HeroList } from '../../components/RoleHero';
+import RoleHero, { HeroBars, HeroTrend, HeroList } from '../../components/RoleHero';
 import AnalyticsPanel from '../../components/AnalyticsPanel';
 import { TaskPanel, ListCard } from '../../components/Dashboard';
 import { ClipboardCheck, FileSignature } from 'lucide-react';
@@ -135,7 +135,7 @@ export default function RingkasanHumas() {
         <div className="dash-grid-4">
           <StatTile icon={Briefcase} label="Total kegiatan" value={totalKegiatan} hint={summary ? `${summary.kegiatanBerlangsung} sedang berlangsung` : null} to="/humas/kelola-kegiatan" />
           <StatTile icon={Users} label="Total pendaftar" value={totalPendaftar} hint={summary ? `${summary.kegiatanAkanDatang} kegiatan akan datang` : null} to="/humas/laporan" />
-          <StatTile icon={UserCheck} label="Tingkat kehadiran" value={`${summary?.persentaseHadir ?? 0}%`} hint={`${pesertaHadir} peserta hadir`} to="/humas/laporan" />
+          <StatTile icon={UserCheck} label="Peserta hadir" value={pesertaHadir} hint={`dari ${totalPendaftar.toLocaleString('id-ID')} pendaftar`} to="/humas/laporan" />
           <StatTile icon={Award} label="Sertifikat terbit" value={summary?.sertifikatTerbit ?? 0} hint={summary ? `${summary.menungguTtd} pengajuan menunggu TTE` : null} />
         </div>
 
@@ -146,11 +146,8 @@ export default function RingkasanHumas() {
             slides={[
               { key: 'tren', label: 'Tren', title: 'Tren pendaftar per bulan',
                 content: <HeroTrend items={(dash?.trend || []).map(t => ({ label: t.label, value: t.pendaftar }))} totalLabel="Total pendaftar" /> },
-              { key: 'hadir', label: 'Kehadiran', title: 'Tingkat kehadiran peserta', content: (
-                <div className="rh-split">
-                  <HeroRing value={summary?.persentaseHadir ?? 0} label="Rata-rata kehadiran" sub={`${pesertaHadir.toLocaleString('id-ID')} dari ${totalPendaftar.toLocaleString('id-ID')} pendaftar`} />
-                  <HeroBars max={100} items={(dash?.kehadiran || []).slice(0, 5).map(k => ({ label: k.nama, value: k.persen, display: `${k.persen}%`, to: `/humas/kelola-kegiatan/${k.id}` }))} />
-                </div>
+              { key: 'hadir', label: 'Kehadiran', title: 'Kehadiran per kegiatan', content: (
+                <HeroBars max={100} items={(dash?.kehadiran || []).slice(0, 6).map(k => ({ label: k.nama, value: k.persen, display: `${k.persen}%`, to: `/humas/kelola-kegiatan/${k.id}` }))} />
               ) },
               { key: 'tahunan', label: 'Tahunan', title: 'Perbandingan antar tahun & semester', content: <TrendYearly /> },
               { key: 'terbaru', label: 'Kegiatan terbaru', title: 'Kegiatan terbaru', content: (

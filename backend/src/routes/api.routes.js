@@ -37,8 +37,8 @@ router.get('/health', async (req, res) => {
     dbMessage = error.message;
   }
 
-  return successResponse(res, 'Sistem Informasi Manajemen Workshop UNAND API siap beroperasi', {
-    app: 'SIM Workshop UNAND API',
+  return successResponse(res, 'SERTA UNAND (Sistem E-Registrasi & Tanda tangan Andalas) API siap beroperasi', {
+    app: 'SERTA UNAND API',
     version: '1.0.0',
     status: 'healthy',
     environment: config.app.env,
@@ -67,7 +67,6 @@ router.use('/certificates', certificatesRoutes);
 router.use('/reports', reportsRoutes);
 router.use('/notifications', notificationsRoutes);
 router.use('/feedback', require('../modules/feedback/feedback.routes'));
-router.use('/audit-logs', require('../modules/audit/audit.routes'));
 
 module.exports = router;
 

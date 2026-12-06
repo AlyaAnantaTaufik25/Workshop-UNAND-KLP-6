@@ -55,9 +55,31 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Popup kanan bawah untuk SETIAP tindakan yang mengubah data (POST/PUT/PATCH/DELETE):
+ * berhasil → pesan dari server (mis. "Template berhasil diperbarui"), gagal → pesan galatnya.
+ * Permintaan latar belakang (tandai notifikasi dibaca, push, pratinjau, login/logout) dilewati;
+ * permintaan lain bisa dibisukan dengan config { silent: true }.
+ */
+const UBAH = ['post', 'put', 'patch', 'delete'];
+const LATAR = [/\/notifications\/read/, /\/push\//, /preview/, /\/auth\/(login|logout|reactivation-request)/, /\/realtime/];
+const GENERIK = new Set(['Berhasil', 'OK', 'Success']);
+const perluPopup = config => config && !config.silent && UBAH.includes(String(config.method).toLowerCase())
+  && !LATAR.some(r => r.test(config.url || ''));
+const pesanBawaan = config => (String(config.method).toLowerCase() === 'delete' ? 'Data berhasil dihapus.' : 'Perubahan berhasil disimpan.');
+let popup = null;
+const tampilkan = async (message, tone) => {
+  popup ||= import('../components/Dialog').then(m => m.autoToast);
+  (await popup)(message, { tone });
+};
+
 client.interceptors.response.use(
   // Unduhan berkas (blob) dikembalikan utuh; JSON dikembalikan bagian `data`-nya
   response => {
+    if (perluPopup(response.config) && response.config.responseType !== 'blob') {
+      const msg = response.data?.message;
+      tampilkan(msg && !GENERIK.has(msg) ? msg : pesanBawaan(response.config), 'success');
+    }
     if (response.config.responseType === 'blob') return response.data;
     const data = response.data?.data;
     return API_RELATIF ? relatifkanUnggahan(data) : data;
@@ -76,13 +98,15 @@ client.interceptors.response.use(
       || (status === 0 ? 'Tidak dapat terhubung ke server. Pastikan backend berjalan.' : 'Terjadi kesalahan pada server.');
     const details = Array.isArray(body?.errors) ? body.errors : [];
     const readable = details.filter(e => typeof e === 'string' && !e.includes('\n    at '));
-    return Promise.reject(new ApiError(status === 422 && readable.length && message === 'Validasi gagal' ? readable.join(', ') : message, status, details));
+    const apiError = new ApiError(status === 422 && readable.length && message === 'Validasi gagal' ? readable.join(', ') : message, status, details);
+    if (perluPopup(error.config) && status !== 401) tampilkan(apiError.message, 'error');
+    return Promise.reject(apiError);
   },
 );
 
 /** Unduh berkas dari API (mis. PDF) lalu simpan dengan nama tertentu */
-export async function downloadFile(path, filename) {
-  const blob = await client.get(path, { responseType: 'blob' });
+export async function downloadFile(path, filename, config = {}) {
+  const blob = await client.get(path, { responseType: 'blob', ...config });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

@@ -134,6 +134,11 @@ export default function DetailRiwayatRektor() {
         <p className="detail-subtitle">
           {sert?.jenis || 'Workshop'} · {sert?.penyelenggara || 'PT Semen Padang'} · {sert?.tanggalPengajuan || '15 April 2026'}
         </p>
+        {sert?.ttdRektorDiwakilkan && (
+          <p className="detail-subtitle" style={{ marginTop: 6, color: '#92400e', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 8, padding: '6px 10px', display: 'inline-block' }}>
+            Tanda tangan Anda dibubuhkan a.n. Rektor oleh {sert.pewakilRektor || 'Sekretariat'}{sert.mandatRektor ? ` · Mandat: ${sert.mandatRektor}` : ''}
+          </p>
+        )}
       </div>
 
       {/* Two Columns Layout */}

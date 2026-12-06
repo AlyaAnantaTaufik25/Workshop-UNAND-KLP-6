@@ -1,0 +1,48 @@
+/* Panel notifikasi seragam semua peran (mengikuti gaya panel Humas) */
+.nmu { position: relative; }
+.nmu .nmu-bell {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: 9px; border: 1px solid #e5e7eb; background: #fff;
+  color: #4b5563; cursor: pointer; transition: background .15s, color .15s;
+}
+.nmu .nmu-bell:hover { background: #f0fdf4; color: #166534; }
+.nmu .nmu-badge {
+  position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 3px;
+  display: flex; align-items: center; justify-content: center; border-radius: 999px;
+  background: #dc2626; color: #fff; font-size: 10px; font-weight: 700; line-height: 1;
+}
+
+.nmu .nmu-panel {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 9999;
+  width: min(380px, calc(100vw - 24px)); background: #fff; border: 1px solid #e5e7eb;
+  border-radius: 16px; box-shadow: 0 24px 50px -20px rgba(15, 42, 24, .45); overflow: hidden;
+  display: flex; flex-direction: column; max-height: min(520px, calc(100vh - 90px));
+}
+.nmu .nmu-head { display: flex; align-items: center; gap: 8px; padding: 14px 16px 12px; border-bottom: 1px solid #f0f2f1; }
+.nmu .nmu-title { flex: 1; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: #111827; }
+.nmu .nmu-title em { font-style: normal; font-size: 11px; font-weight: 700; color: #b42318; background: #fee2e2; border-radius: 999px; padding: 2px 8px; }
+.nmu .nmu-close { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: #4b5563; cursor: pointer; }
+.nmu .nmu-close:hover { background: #f3f4f6; color: #111827; }
+.nmu .nmu-readall { align-self: flex-end; margin: 8px 16px 0; padding: 0; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 600; color: #15803d; cursor: pointer; }
+.nmu .nmu-readall:hover { text-decoration: underline; }
+
+.nmu .nmu-body { padding: 10px 16px 14px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+.nmu .nmu-empty { margin: 6px 0; font-size: 13px; color: #6b7280; }
+.nmu .nmu-item { display: flex; gap: 12px; padding: 14px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 12px; }
+.nmu .nmu-item.is-unread { background: #f3faf5; border-color: #cfe6d7; }
+.nmu .nmu-icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #dcfce7; color: #15803d; }
+.nmu .nmu-content { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.nmu .nmu-item-title { margin: 0; font-size: 14px; font-weight: 700; color: #111827; }
+.nmu .nmu-desc { margin: 0; font-size: 13px; line-height: 1.45; color: #4b5563; overflow-wrap: anywhere; }
+.nmu .nmu-time { margin: 0; font-size: 12px; color: #9ca3af; }
+.nmu .nmu-link {
+  width: fit-content; margin-top: 4px; padding: 0; border: 0; background: none; font: inherit;
+  font-size: 13px; font-weight: 600; color: #15803d; cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+}
+.nmu .nmu-link:hover { color: #16a34a; }
+
+@media (max-width: 560px) {
+  .nmu .nmu-panel { position: fixed; top: 64px; right: 12px; left: 12px; width: auto; }
+}
+/* Samakan ukuran tombol bunyi di semua portal (portal peserta memakai `font: inherit` untuk tombol) */
+.nmu .nmu-head .notif-sound-toggle { font-size: 12px; line-height: 1.2; }

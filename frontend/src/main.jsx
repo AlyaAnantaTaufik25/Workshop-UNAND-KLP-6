@@ -11,8 +11,17 @@ import App from './App.jsx'
 import { AuthProvider } from './context/AuthContext.jsx'
 import { DialogHost } from './components/Dialog.jsx'
 import ResponsiveTables from './components/ResponsiveTables.jsx'
+import { initSentry, laporkanGalat } from './sentry'
+import { initPwa } from './pwa'
 
-createRoot(document.getElementById('root')).render(
+// Monitoring error (opsional, aktif bila VITE_SENTRY_DSN diisi)
+initSentry()
+// PWA: service worker + tawaran muat ulang saat ada versi baru
+initPwa()
+
+createRoot(document.getElementById('root'), {
+  onUncaughtError: (error, info) => { console.error(error); laporkanGalat(error, info) },
+}).render(
   <StrictMode>
     <AuthProvider>
       <App />

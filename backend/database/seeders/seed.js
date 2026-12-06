@@ -89,7 +89,7 @@ const WORKSHOPS = [
     deskripsi: 'Mendekatkan hasil riset perguruan tinggi dengan kebutuhan masyarakat dan industri melalui diskusi bersama akademisi dan praktisi.',
     manfaat: 'Jejaring riset, insight industri, dan sertifikat kehadiran.', target: 'Dosen, peneliti, mahasiswa, dan peserta umum',
     pemateri: 'Prof. Dr. Budi Santoso', peran: 'Akademisi & Praktisi Riset',
-    target_: { daftar: 80, hadir: 0, pending: 0, ditolak: 0, waiting: 3 }, submission: null },
+    target_: { daftar: 80, hadir: 0, pending: 0, ditolak: 0 }, submission: null },
   { slug: 'kepemimpinan-muda', nama: 'Kepemimpinan Muda Berdampak', jenis: 'Kuliah Umum', mode: 'offline', tema: 'Pengembangan Diri', partner: 'feb', sumber: 'UNAND', loc: 'rektorat', mulai: '2026-06-02', selesai: '2026-06-02', jam: ['13:00', '16:00'], buka: '2026-05-10', tutup: '2026-05-31', kuota: 100, status: 'publik', daftarStatus: 'segera-ditutup', presensi: 'belum-dibuka', img: IMG.lead,
     ringkasan: 'Kembangkan kemampuan memimpin, berkomunikasi, dan berkolaborasi untuk perubahan yang berdampak.',
     deskripsi: 'Kuliah umum tentang kepemimpinan muda yang berdampak nyata bagi masyarakat dan lingkungan kampus.',
@@ -300,7 +300,7 @@ async function seed() {
       tempat: w.mode === 'online' ? 'Online (Zoom Meeting)' : null,
       meeting_url: w.meeting || null,
       tanggal_mulai: w.mulai, tanggal_selesai: w.selesai, waktu_mulai: w.jam[0], waktu_selesai: w.jam[1],
-      pembukaan: w.buka, penutupan: w.tutup, kuota: w.kuota, waiting_list: w.waitingList === false ? 0 : 1,
+      pembukaan: w.buka, penutupan: w.tutup, kuota: w.kuota, waiting_list: 0,
       status: w.status, status_pendaftaran: w.daftarStatus, status_presensi: w.presensi,
       image_url: w.img, created_by: humasDemo,
     });
@@ -336,7 +336,6 @@ async function seed() {
         else if (finished) await addAtt(regId, d, 'tidak-hadir', 'manual');
       }
     }
-    for (let q = 1; q <= (t.waiting || 0); q += 1) await addReg(pool[cursor++], 'waiting', q);
     void regTime;
   }
 
@@ -358,7 +357,6 @@ async function seed() {
     return regId;
   };
   await demoReg('data-science', 'terdaftar');
-  await demoReg('hilirisasi-riset', 'waiting', { queue: 4 });
   await demoReg('kepemimpinan-muda', 'terdaftar');
   await demoReg('keamanan-digital', 'terdaftar', { att: 'pending', method: 'upload', file: 'bukti-keamanan-digital.png' });
   await demoReg('klinik-publikasi-ilmiah', 'terdaftar', { att: 'ditolak', method: 'upload', file: 'bukti-publikasi.png', reason: 'Nama peserta belum terlihat pada tangkapan layar. Unggah ulang bukti yang menampilkan nama dan sesi kegiatan.' });
@@ -381,7 +379,8 @@ async function seed() {
     });
   }
   const tplId = {};
-  for (const w of WORKSHOPS.filter((x) => x.submission || x.slug === 'data-science')) {
+  // Hanya template mitra; kegiatan UNAND memakai desain bawaan sampai Humas membuat templatenya sendiri
+  for (const w of WORKSHOPS.filter((x) => (x.submission || x.slug === 'data-science') && x.sumber === 'Mitra')) {
     const isMitra = w.sumber === 'Mitra';
     const nama = `Template ${isMitra ? 'Mitra' : 'UNAND'} — ${w.nama.replace(/^(Workshop|Seminar) /, '')}`;
     tplId[w.slug] = await insert(conn, 'certificate_templates', {

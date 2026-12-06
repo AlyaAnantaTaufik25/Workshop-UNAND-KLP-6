@@ -1,3 +1,4 @@
+import { setPenggunaSentry } from '../sentry';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { authApi } from '../api';
 import { clearSession, readStoredUser, storeUser } from '../api/client';
@@ -17,6 +18,8 @@ export const ROLE_HOME = {
 export function AuthProvider({ children }) {
   // Profil tersimpan hanya sebagai cache tampilan; keabsahan sesi selalu dicek ke server (cookie httpOnly)
   const [user, setUser] = useState(() => readStoredUser());
+  // Monitoring error: kenali pengguna lewat id & peran saja
+  useEffect(() => { setPenggunaSentry(user); }, [user]);
   const [checking, setChecking] = useState(true);
 
   useEffect(() => {

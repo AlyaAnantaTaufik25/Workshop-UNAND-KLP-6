@@ -12,9 +12,13 @@ import {
 import SignatureCanvas from '../../../components/SignatureCanvas';
 import '../rektor-static.css';
 import PasswordInput from '../../../components/PasswordInput';
+import StempelPicker from '../../../components/StempelPicker';
+import PosisiTtdEditor from '../../../components/PosisiTtdEditor';
+import { siapkanGambarTandaTangan } from '../../../utils/gambarTtd';
+import { toast } from '../../../components/Dialog';
 
 /** Tampilan dipisah dari DetailPengajuanRektor.jsx */
-export default function SignView({ color, setSignPin, currentRektor, setLineWidth, signPinError, setTool, canvasRef, tool, signed, handleProsesTTE, sert, signPin, lineWidth, setColor, stampImg, signPage, setSignPage, setViewMode, setStampImg }) {
+export default function SignView({ posisiTtd, setPosisiTtd, color, setSignPin, currentRektor, setLineWidth, signPinError, setTool, canvasRef, tool, signed, handleProsesTTE, sert, signPin, lineWidth, setColor, stampImg, signPage, setSignPage, setViewMode, setStampImg }) {
   return (
     <div>
 
@@ -132,42 +136,22 @@ export default function SignView({ color, setSignPin, currentRektor, setLineWidt
               <Eraser size={14} /> Eraser
             </button>
 
-            {/* Stempel Resmi */}
-            <label
-              className="ix-ec14521"
-            >
-              <ShieldCheck size={14} /> Stempel
-              <input
-                type="file"
-                accept="image/*"
-                className="ix-3e2e7c3"
-                onChange={(e) => {
-                  const file = e.target.files[0];
-                  if (!file) return;
-                  const reader = new FileReader();
-                  reader.onload = (ev) => setStampImg(ev.target.result);
-                  reader.readAsDataURL(file);
-                }}
-              />
-            </label>
-
-            {/* Upload Gambar */}
+            {/* Upload Gambar TTD */}
             <label
               className="ix-ec14521"
             >
               <Upload size={14} /> Upload Gambar
               <input
                 type="file"
-                accept="image/*"
+                accept="image/png,image/jpeg,image/webp,image/*"
                 className="ix-3e2e7c3"
-                onChange={(e) => {
-                  const file = e.target.files[0];
-                  if (!file) return;
-                  const reader = new FileReader();
-                  reader.onload = (ev) => setStampImg(ev.target.result);
-                  reader.readAsDataURL(file);
-                }}
-              />
+                onChange={async (e) => {
+                const file = e.target.files[0];
+                e.target.value = '';
+                if (!file) return;
+                try { await canvasRef.current?.loadImage(await siapkanGambarTandaTangan(file)); }
+                catch (err) { toast(err.message, { tone: 'error' }); }
+              }} />
             </label>
 
             {/* Size Slider */}
@@ -198,14 +182,28 @@ export default function SignView({ color, setSignPin, currentRektor, setLineWidt
             {/* Clear */}
             <button
               type="button"
-              onClick={() => {
-                canvasRef.current?.clear();
-                setStampImg(null);
-              }}
+              onClick={() => canvasRef.current?.clear()}
               className="ix-a095b66"
             >
               <X size={14} /> Clear
             </button>
+          </div>
+
+          {/* Stempel resmi UNAND (diingat di perangkat ini) */}
+          <div style={{ padding: '10px 16px 0' }}>
+            <StempelPicker value={stampImg} onChange={setStampImg} label="Stempel" />
+          </div>
+
+          {/* Pratinjau & atur posisi TTD + stempel sebelum disimpan */}
+          <div style={{ padding: '12px 16px 0' }}>
+            <PosisiTtdEditor
+              ambilTtd={() => canvasRef.current?.getDataURL()}
+              stempel={stampImg}
+              value={posisiTtd}
+              onChange={setPosisiTtd}
+              jabatan="Rektor Universitas Andalas"
+              nama={currentRektor?.nama || 'Rektor'}
+            />
           </div>
 
           {/* PIN Digital Signature & Simpan TTD */}

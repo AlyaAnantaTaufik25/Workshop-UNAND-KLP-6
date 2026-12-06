@@ -217,3 +217,13 @@
 .cd-pdf-view { position: relative; width: 100%; }
 .cd-pdf-view canvas { width: 100%; height: auto; border-radius: 6px; background: #fff; box-shadow: 0 1px 2px rgba(16,41,27,.08), 0 12px 30px -18px rgba(16,41,27,.45); }
 .cd-pdf-status { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 220px; margin: 0; color: var(--peserta-muted); font-size: 13px; text-align: center; }
+
+/* Ucapan selamat saat sertifikat baru terbit (disertai konfeti) */
+.peserta-cert-selamat { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 14px;
+  background: linear-gradient(90deg, #ecfdf3, #fefce8); border: 1px solid #bbf7d0; animation: pcs-masuk .35s ease-out; }
+.peserta-cert-selamat > span { font-size: 24px; line-height: 1; }
+.peserta-cert-selamat p { flex: 1; margin: 0; font-size: 14px; color: #14532d; line-height: 1.5; }
+.peserta-cert-selamat button { border: 0; background: none; font-size: 20px; line-height: 1; color: #4b5563; cursor: pointer; padding: 4px 8px; border-radius: 8px; }
+.peserta-cert-selamat button:hover { background: rgba(0, 0, 0, .05); }
+@keyframes pcs-masuk { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .peserta-cert-selamat { animation: none; } }

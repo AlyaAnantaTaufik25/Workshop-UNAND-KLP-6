@@ -36,19 +36,60 @@ class WorkshopsRepository {
     this.db = pool;
   }
 
-  async findAll({ partnerId, publicOnly, status, search } = {}) {
+  /**
+   * Filter katalog:
+   *  - tema / jenis : satu atau beberapa nilai (array) — kategori kegiatan
+   *  - mode         : 'online' | 'offline'
+   *  - dari / sampai: rentang tanggal (YYYY-MM-DD), kegiatan yang beririsan dengan rentang
+   *  - adaKuota     : hanya kegiatan yang kuotanya masih tersisa (atau tanpa batas)
+   */
+  async findAll({ partnerId, publicOnly, status, search, tema, jenis, mode, dari, sampai, adaKuota } = {}) {
     const where = [];
     const params = [];
     if (partnerId) { where.push(partnerSql('w')); params.push(...partnerParams(partnerId)); }
     // Draf & kegiatan yang menunggu persetujuan Humas belum tampil ke peserta / publik
     if (publicOnly) where.push("w.status NOT IN ('draft', 'diajukan', 'ditolak')");
     if (status) { where.push('w.status = ?'); params.push(status); }
-    if (search) { where.push('(w.nama LIKE ? OR w.penyelenggara LIKE ?)'); params.push(`%${search}%`, `%${search}%`); }
+    if (search) {
+      where.push('(w.nama LIKE ? OR w.penyelenggara LIKE ? OR w.tema LIKE ? OR w.pemateri LIKE ?)');
+      params.push(...Array(4).fill(`%${search}%`));
+    }
+    if (tema?.length) { where.push(`w.tema IN (${tema.map(() => '?').join(',')})`); params.push(...tema); }
+    if (jenis?.length) { where.push(`w.jenis IN (${jenis.map(() => '?').join(',')})`); params.push(...jenis); }
+    if (mode) { where.push('w.mode = ?'); params.push(mode); }
+    if (dari) { where.push('w.tanggal_selesai >= ?'); params.push(dari); }
+    if (sampai) { where.push('w.tanggal_mulai <= ?'); params.push(sampai); }
+    if (adaKuota) where.push("w.status NOT IN ('selesai','dibatalkan') AND (w.kuota IS NULL OR COALESCE(st.pendaftar, 0) < w.kuota)");
     const [rows] = await this.db.query(
       `${BASE_SELECT} ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY w.tanggal_mulai DESC, w.id DESC`,
       params
     );
     return rows;
+  }
+
+  /** Nilai kategori (tema & jenis) yang dipakai kegiatan publik — untuk pilihan filter katalog */
+  async kategori() {
+    const [tema] = await this.db.query(
+      `SELECT tema AS nama, COUNT(*) AS jumlah FROM workshops
+       WHERE tema IS NOT NULL AND tema <> '' AND status NOT IN ('draft','diajukan','ditolak')
+       GROUP BY tema ORDER BY jumlah DESC, tema`
+    );
+    const [jenis] = await this.db.query(
+      `SELECT jenis AS nama, COUNT(*) AS jumlah FROM workshops
+       WHERE status NOT IN ('draft','diajukan','ditolak') GROUP BY jenis ORDER BY jumlah DESC, jenis`
+    );
+    return { tema, jenis };
+  }
+
+  /** Riwayat minat peserta: tema & jenis kegiatan yang pernah didaftari (bukan dibatalkan) */
+  async minatPeserta(userId) {
+    const [rows] = await this.db.query(
+      `SELECT w.tema, w.jenis, COUNT(*) AS n FROM registrations r JOIN workshops w ON w.id = r.workshop_id
+       WHERE r.user_id = ? AND r.status <> 'dibatalkan' GROUP BY w.tema, w.jenis`,
+      [userId]
+    );
+    const [[u]] = await this.db.query('SELECT jenis_peserta FROM users WHERE id = ?', [userId]);
+    return { rows, jenisPeserta: u?.jenis_peserta || null };
   }
 
   /** Cari berdasarkan id numerik atau slug */
@@ -122,7 +163,8 @@ class WorkshopsRepository {
   /** Pendaftaran milik user (portal peserta) */
   async registrationsOfUser(userId) {
     const [regs] = await this.db.query(
-      `SELECT r.*, w.slug FROM registrations r JOIN workshops w ON w.id = r.workshop_id WHERE r.user_id = ? ORDER BY r.registered_at`,
+      `SELECT r.*, w.slug, w.tanggal_mulai, w.tanggal_selesai, w.tanggal_list
+       FROM registrations r JOIN workshops w ON w.id = r.workshop_id WHERE r.user_id = ? ORDER BY r.registered_at`,
       [userId]
     );
     const [atts] = await this.db.query(

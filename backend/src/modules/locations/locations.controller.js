@@ -9,6 +9,8 @@ class LocationsController {
     this.service = locationsService;
   }
 
+  jadwal = async (req, res) => successResponse(res, 'Jadwal pemakaian ruangan', await this.service.jadwal(req.query, req.user));
+  cekBentrok = async (req, res) => successResponse(res, 'Cek bentrok ruangan', await this.service.cekBentrok(req.body));
   list = async (req, res) => successResponse(res, 'Daftar gedung & ruangan', await this.service.list());
 
   get = async (req, res) => successResponse(res, 'Detail lokasi', await this.service.get(req.params.id));

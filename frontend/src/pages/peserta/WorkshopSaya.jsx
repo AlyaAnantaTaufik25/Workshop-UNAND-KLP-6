@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
-import { CalendarCheck, CalendarPlus, CalendarDays, CalendarX, Check, ClipboardCheck, Hourglass, Star, UserPlus } from 'lucide-react';
+import { AlertTriangle, CalendarCheck, CalendarPlus, CalendarDays, CalendarX, Check, ClipboardCheck, FileText, Star, UserPlus, Users } from 'lucide-react';
 import { getWorkshopLocation } from './data';
 import { EmptyState, Modal, Status } from './components';
 import OnlineMeetingInfo from './OnlineMeetingInfo';
-import { attendanceStates, canCancelRegistration, canSubmitAttendance, getAttendanceState, getRegistrationAvailability, getRegistrationState, isProofAfterEvent, registrationStates } from './workshopStates';
+import { attendanceStates, canCancelRegistration, canSubmitAttendance, getAttendanceState, getRegistrationAvailability, getRegistrationState, isProofAfterEvent, registrationStates, tampilkanSyarat } from './workshopStates';
 import { AttendancePanel } from './WorkshopStatePanels';
+import SyaratKehadiran from '../../components/SyaratKehadiran';
 import WorkshopRegistrationDialog from './WorkshopRegistrationDialog';
+import LengkapiFormDialog from './LengkapiFormDialog';
+import './rombongan.css';
 import Select from '../../components/Select';
 import { feedbackApi, workshopsApi } from '../../api';
 import useApi from '../../hooks/useApi';
@@ -35,6 +38,8 @@ export default function WorkshopSaya() {
   const eligible = new Set(reviewsApi.data?.eligible || []);
   const reviewOf = id => (reviewsApi.data?.reviews || []).find(r => r.workshopId === id);
   const [reviewTarget, setReviewTarget] = useState(null);
+  const [formTarget, setFormTarget] = useState(null);
+  const formWorkshop = workshops.find(item => item.id === formTarget);
   // Kaki popup presensi: tombol "Kirim Presensi" dirender ke sini (sejajar tombol Tutup)
   const [modalFooter, setModalFooter] = useState(null);
   const [filter, setFilter] = useUrlState('filter');
@@ -55,7 +60,6 @@ export default function WorkshopSaya() {
   const filtered = entries.filter(item => (!filter || item.status === filter) && (!mode || item.workshop.mode === mode));
   const counts = [
     { label: 'Terdaftar', status: 'registered', tone: 'green', icon: CalendarCheck },
-    { label: 'Waiting list', status: 'waiting', tone: 'amber', icon: Hourglass },
     { label: 'Selesai', status: 'completed', tone: 'blue', icon: Check },
     { label: 'Dibatalkan', status: 'cancelled', tone: 'gray', icon: CalendarX },
   ];
@@ -64,7 +68,7 @@ export default function WorkshopSaya() {
   return <div className="peserta-stack">
     <section className="peserta-intro">
       <h2>Workshop dan kegiatan Anda</h2>
-      <p>Daftar workshop tersimpan, pantau antrean, dan isi presensi sesuai jadwal kegiatan.</p>
+      <p>Daftar workshop yang Anda ikuti, lengkapi formulir, dan isi presensi sesuai jadwal kegiatan.</p>
     </section>
     <div className="peserta-stat-grid">{counts.map(item => <button key={item.status} className={`peserta-stat peserta-stat--${item.tone}${filter === item.status ? ' is-selected' : ''}`} aria-pressed={filter === item.status} onClick={() => setFilter(filter === item.status ? '' : item.status)}><i className="peserta-stat-icon" aria-hidden="true"><item.icon size={18} /></i><span>{item.label}</span><strong>{entries.filter(entry => entry.status === item.status).length}</strong></button>)}</div>
     <div className="peserta-section-line peserta-my-workshop-heading">
@@ -83,6 +87,7 @@ export default function WorkshopSaya() {
       const canRegister = state.canRegister && availability.canRegister;
       const canAttend = canSubmitAttendance(workshop, registration);
       const showAttendance = registration && status !== 'cancelled';
+      const bisaIsiForm = Boolean(workshop.formPendaftaran?.length) && registration?.status === 'registered' && !workshop.completed && !workshop.cancelled;
       const attendanceAction = canAttend ? attendanceKey === 'rejected' ? 'Perbaiki Presensi' : isProofAfterEvent(workshop) ? 'Isi Absensi' : workshop.mode === 'online' ? 'Absen Online' : 'Absen Offline' : 'Status Presensi';
       return <article className="peserta-activity" key={workshop.id} aria-label={workshop.title}>
         <div className={`peserta-datebox${status === 'completed' || status === 'cancelled' ? ' is-muted' : ''}`}>{status === 'completed' ? <Check size={28} /> : <><strong>{workshop.date.split(' ')[0]}</strong><span>{workshop.date.split(' ')[1].toUpperCase()}</span></>}</div>
@@ -91,21 +96,23 @@ export default function WorkshopSaya() {
             <div className="peserta-activity-status">
               <span className="peserta-mode-label">{workshop.mode === 'online' ? 'Online' : 'Offline'}</span>
               {status === 'saved' && <Status tone="gray">Belum terdaftar</Status>}
-              <Status tone={state.tone}>{state.label}{registration?.status === 'waiting' && !workshop.cancelled ? ` · Antrean ${registration.queue}` : ''}</Status>
-              {showAttendance && registration.status !== 'waiting' && <Status tone={attendanceState.tone}>{attendanceState.label}</Status>}
+              <Status tone={state.tone}>{state.label}</Status>
+              {showAttendance && <Status tone={attendanceState.tone}>{attendanceState.label}</Status>}
             </div>
             <h3>{workshop.title}</h3>
             <p>{workshop.date} &middot; {workshop.time} &middot; {getWorkshopLocation(workshop, 'short')}</p>
-            {registration?.status === 'waiting' && !workshop.cancelled && <p className="peserta-waiting-note">Kursi belum dikonfirmasi. Presensi tersedia setelah Anda mendapat kursi.</p>}
             {!registration && !workshop.completed && !workshop.cancelled && <p className="peserta-activity-note">{stateKey === 'not-open' ? `Pendaftaran dibuka ${workshop.opens}.` : `Batas pendaftaran ${workshop.deadline}.`}</p>}
+            {registration?.rombongan && status !== 'cancelled' && <p className="peserta-rombongan-label"><Users size={14} />Rombongan <strong>{registration.rombongan.nama}</strong>{registration.rombongan.sayaKetua ? ' · Anda ketua' : registration.rombongan.ketua ? ` · didaftarkan oleh ${registration.rombongan.ketua}` : ''}</p>}
+            {bisaIsiForm && registration.formBelumLengkap && <div className="peserta-form-banner" role="status"><AlertTriangle size={17} /><div><span>Formulir pendaftaran belum lengkap. Panitia membutuhkan jawaban Anda sebelum kegiatan.</span><button className="peserta-button" onClick={() => setFormTarget(workshop.id)}><FileText size={15} />Lengkapi Formulir</button></div></div>}
             {showAttendance && <OnlineMeetingInfo workshop={workshop} registration={registration} compact />}
           </div>
           <div className="peserta-row-actions">
             {canRegister ? <button className="peserta-button" onClick={() => startRegistration(workshop.id)}><UserPlus size={16} />{state.action}</button>
-              : showAttendance ? <button className={`peserta-button${canAttend ? '' : ' peserta-button--secondary'}`} onClick={() => setAttendanceId(workshop.id)}><ClipboardCheck size={16} />{registration.status === 'waiting' ? 'Status Antrean' : attendanceAction}</button>
+              : showAttendance ? <button className={`peserta-button${canAttend ? '' : ' peserta-button--secondary'}`} onClick={() => setAttendanceId(workshop.id)}><ClipboardCheck size={16} />{attendanceAction}</button>
                 : <button className="peserta-button peserta-button--secondary" disabled>{stateKey === 'cancelled' ? availability.action : state.action}</button>}
             <Link className="peserta-button peserta-button--secondary" to={`/peserta/workshop/${workshop.id}`} state={{ from: 'workshop-saya' }}>Detail</Link>
             {registration?.status === 'registered' && !workshop.completed && !workshop.cancelled ? <a className="peserta-button peserta-button--secondary" href={workshopsApi.calendarUrl(workshop.id)} download title="Unduh berkas kalender (.ics) untuk Google Calendar, Outlook, atau ponsel"><CalendarPlus size={16} />Kalender</a> : null}
+            {bisaIsiForm && !registration.formBelumLengkap && <button className="peserta-button peserta-button--secondary" onClick={() => setFormTarget(workshop.id)} title="Lihat atau ubah jawaban formulir pendaftaran"><FileText size={16} />Jawaban Form</button>}
             {eligible.has(workshop.id) && (reviewOf(workshop.id)
               ? <button className="peserta-button peserta-button--secondary" onClick={() => setReviewTarget(workshop)} title="Ubah ulasan Anda"><Star size={16} fill="#f2c33a" color="#c99210" />Ulasan {reviewOf(workshop.id).rating}★</button>
               : <button className="peserta-button peserta-button--secondary" onClick={() => setReviewTarget(workshop)}><Star size={16} />Beri Ulasan</button>)}
@@ -114,9 +121,10 @@ export default function WorkshopSaya() {
         </div>
       </article>;
     })}</div> : <EmptyState icon={CalendarDays} title={entries.length ? 'Tidak ada workshop dengan filter ini' : 'Belum ada workshop yang diikuti'} action={entries.length ? <button className="peserta-button peserta-button--secondary" onClick={() => { setFilter(''); setMode(''); }}>Tampilkan Semua</button> : <Link className="peserta-button" to="/peserta/cari-workshop">Cari Workshop</Link>}>{entries.length ? 'Pilih status atau mode lain untuk melihat kegiatan Anda.' : 'Temukan kegiatan yang sesuai dengan minat Anda.'}</EmptyState>}
+    {formWorkshop && <LengkapiFormDialog key={formWorkshop.id} workshop={formWorkshop} registration={registrations.find(item => item.workshopId === formWorkshop.id)} onClose={() => setFormTarget(null)} />}
     {reviewTarget && <ReviewDialog workshop={reviewTarget} review={reviewOf(reviewTarget.id)} notify={notify} onClose={() => setReviewTarget(null)} onSaved={() => reviewsApi.reload()} />}
     {registrationWorkshop && <WorkshopRegistrationDialog key={`${registrationWorkshop.id}-${registrationAction.action}`} workshop={registrationWorkshop} registration={registrations.find(item => item.workshopId === registrationWorkshop.id)} action={registrationAction.action} onClose={() => setRegistrationAction(null)} />}
-    {selected && <Modal title={selectedRegistration?.status === 'waiting' ? 'Status Antrean Workshop' : 'Presensi Workshop'} wide onClose={() => setAttendanceId(null)}><div className="peserta-modal-body"><h3>{selected.title}</h3><p>{selected.time} &middot; {getWorkshopLocation(selected)}</p>{selectedRegistration?.status === 'waiting' && <div className="peserta-queue"><span>Nomor antrean Anda</span><strong>{String(selectedRegistration.queue).padStart(2, '0')}</strong><small>Kursi diberikan sesuai urutan antrean.</small></div>}<AttendancePanel key={selected.id} workshop={selected} state={getAttendanceState(selected, selectedRegistration)} attendance={selectedRegistration?.attendance} initialCode={selected.id === params.get('presensi') ? qrCode : ''} actionsTarget={modalFooter} onSubmit={async evidence => {
+    {selected && <Modal title="Presensi Workshop" wide onClose={() => setAttendanceId(null)}><div className="peserta-modal-body"><h3>{selected.title}</h3><p>{selected.time} &middot; {getWorkshopLocation(selected)}</p>{tampilkanSyarat(selectedRegistration) && <SyaratKehadiran kehadiran={selectedRegistration.kehadiran} variant="penuh" />}<AttendancePanel key={selected.id} workshop={selected} state={getAttendanceState(selected, selectedRegistration)} attendance={selectedRegistration?.attendance} initialCode={selected.id === params.get('presensi') ? qrCode : ''} actionsTarget={modalFooter} onSubmit={async evidence => {
       const success = await submitAttendance(selected.id, evidence);
       if (success) notify(evidence.method === 'upload' ? 'Bukti presensi terkirim. Status menunggu verifikasi panitia.' : 'Presensi berhasil. Kehadiran Anda tervalidasi.');
       return success;

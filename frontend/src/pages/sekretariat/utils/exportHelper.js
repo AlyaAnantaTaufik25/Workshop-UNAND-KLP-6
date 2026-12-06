@@ -19,7 +19,7 @@ export function downloadRekapKegiatan(w, dataPeserta) {
   return exportExcel({
     fileName: `Rekap_Peserta_${w.nama}`,
     title: 'Rekap Peserta & Kehadiran Kegiatan',
-    subtitle: 'Sekretariat Rektor · Sistem Informasi Workshop UNAND',
+    subtitle: 'Sekretariat Rektor · SERTA UNAND',
     info: [
       ['Kegiatan', w.nama],
       ['Jenis', w.jenis || '-'],

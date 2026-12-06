@@ -61,7 +61,7 @@
 .peserta-searchbox input:focus-visible { outline: 0; }
 .peserta-shell select, .peserta-form-grid input { height: 42px; padding: 0 34px 0 12px; border: 1px solid #d5ddd8; border-radius: 8px; background: white; color: inherit; font-size: 13px; }
 .peserta-filterbar select { flex: 0 0 154px; width: 154px; max-width: 205px; }
-.peserta-filterbar select[aria-label="Tema workshop"] { flex-basis: 190px; width: 190px; }
+.peserta-filterbar select[aria-label="Kategori workshop"] { flex-basis: 190px; width: 190px; }
 .peserta-section-line { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .peserta-section-line h2 { margin-bottom: 5px; }
 .peserta-workshop-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
@@ -182,7 +182,7 @@
 .peserta-certificate-preview h3 { font-size: 16px; }
 .peserta-certificate-issued { margin-top: 24px; color: var(--peserta-muted); font-size: 11px; }
 .peserta-notifications { position: relative; }
-.peserta-notification-popover { position: absolute; top: 44px; right: 0; width: 330px; max-width: calc(100vw - 28px); padding: 18px; border: 1px solid var(--peserta-line); border-radius: 8px; background: white; box-shadow: 0 8px 30px #15261c26; }
+.peserta-notification-popover { position: absolute; top: 44px; right: 0; z-index: 60; width: 380px; max-width: calc(100vw - 28px); padding: 18px; border: 1px solid var(--peserta-line); border-radius: 8px; background: white; box-shadow: 0 8px 30px #15261c26; }
 .peserta-notification-popover h2 { margin-bottom: 15px; font-size: 15px; }
 .peserta-notification-popover a { display: flex; align-items: flex-start; gap: 12px; color: var(--peserta-green); }
 .peserta-notification-popover strong { font-size: 12px; }
@@ -226,7 +226,7 @@
   .peserta-filterbar { flex-wrap: wrap; }
   .peserta-searchbox { flex-basis: 100%; }
   .peserta-filterbar select { flex: 1 1 calc(50% - 5px); min-width: 0; max-width: none; width: 100%; padding-inline: 12px; font-size: 12px; }
-  .peserta-filterbar select[aria-label="Tema workshop"] { flex-basis: 100%; width: 100%; }
+  .peserta-filterbar select[aria-label="Kategori workshop"] { flex-basis: 100%; width: 100%; }
   .peserta-workshop-grid { grid-template-columns: minmax(0, 1fr); }
   .peserta-workshop-card > img { height: 145px; }
   .peserta-workshop-card h3 { min-height: 0; }
@@ -515,3 +515,41 @@
 
 /* Keterangan batas pembatalan pendaftaran (H-24 jam) */
 .peserta-shell .peserta-cancel-note { margin: 10px 0 0; font-size: 12.5px; line-height: 1.5; color: #6b7280; }
+
+/* Filter tambahan katalog & rekomendasi */
+.peserta-filter-check { display: inline-flex; align-items: center; gap: 7px; height: 42px; padding: 0 12px; border: 1px solid #d5ddd8; border-radius: 8px;
+  background: white; font-size: 13px; color: #263238; cursor: pointer; white-space: nowrap; }
+.peserta-filter-check input { accent-color: var(--peserta-accent, #14532d); width: 16px; height: 16px; }
+.peserta-filter-reset { height: 42px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: #b91c1c; font-size: 13px; font-weight: 600; cursor: pointer; }
+.peserta-filter-reset:hover { background: #fef2f2; }
+.peserta-rekomendasi .peserta-section-line h2 { display: inline-flex; align-items: center; gap: 8px; }
+.peserta-rekomendasi .peserta-section-line h2 svg { color: #d97706; }
+.peserta-rekomendasi-item { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.peserta-rekomendasi-item > .peserta-workshop-card { flex: 1; }
+.peserta-rekomendasi-alasan { margin: 0; padding: 5px 10px; border-radius: 999px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
+  font-size: 12px; font-weight: 600; align-self: flex-start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Jadwal per sesi (kegiatan multi-sesi) */
+.peserta-sesi-list { list-style: none; padding: 0; margin: 6px 0 8px; display: grid; gap: 6px; }
+.peserta-sesi-list li { display: grid; grid-template-columns: 70px 1fr; column-gap: 10px; padding: 8px 12px; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 13.5px; }
+.peserta-sesi-list strong { color: #14532d; grid-row: span 2; }
+.peserta-sesi-list em { font-style: normal; color: #4b5563; font-size: 12.5px; }
+.peserta-sesi-syarat { font-size: 13px; color: #78350f; background: #fffbeb; border: 1px solid #fde68a; padding: 8px 12px; border-radius: 8px; }
+.peserta-registration-panel .sk-kartu { margin: 10px 0; }
+.peserta-form-judul { margin: 4px 0 10px; font-size: 13px; color: var(--peserta-green); }
+
+/* Popover notifikasi: kepala rapi satu baris + item belum dibaca disorot */
+.peserta-notif-head { flex-wrap: nowrap; padding-bottom: 10px; border-bottom: 1px solid #edf2ef; }
+.peserta-notif-head h2 { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 16px !important; }
+.peserta-notif-head .notif-sound-toggle { flex: none; white-space: nowrap; }
+.peserta-notif-badge { padding: 2px 8px; border-radius: 999px; background: #e7f6ec; color: #15803d; font-size: 11px; font-weight: 700; }
+.peserta-notification-popover .peserta-notif-readall { display: block; margin: 0 0 6px auto; padding: 4px 6px; border-radius: 6px; white-space: nowrap; }
+.peserta-notification-popover .peserta-notif-readall:hover { background: #f0f8f3; }
+.peserta-notification-popover .peserta-notif-item.is-unread { background: #f3faf5; }
+.peserta-notification-popover .peserta-notif-item.is-unread:hover { background: #e9f5ed; }
+.peserta-notification-popover .peserta-notif-item + .peserta-notif-item { margin-top: 2px; }
+
+/* Modal formulir pendaftaran */
+.peserta-modal-body > h3 + .fj { margin-top: 12px; }
+.peserta-shell .peserta-modal-body > p.peserta-form-judul { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; padding: 10px 12px; border-radius: 10px; background: #f3faf5; color: #14532d; font-size: 14px; font-weight: 700; }
+.peserta-mode-uji { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 9px 12px; border: 1px solid #fde68a; border-radius: 8px; background: #fffbeb; color: #92400e; font-size: 12.5px; font-weight: 600; }

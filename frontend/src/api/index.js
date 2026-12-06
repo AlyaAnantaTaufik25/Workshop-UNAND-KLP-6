@@ -1,6 +1,9 @@
 import client, { API_BASE_URL, downloadFile } from './client';
 
-/** Endpoint REST API SIM Workshop UNAND (lihat docs/api-contract.md) */
+/** Nama berkas aman (tanpa karakter khusus) */
+const safeName = s => String(s || '').normalize('NFKD').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_').slice(0, 80) || 'berkas';
+
+/** Endpoint REST API SERTA UNAND (lihat docs/api-contract.md) */
 
 export const authApi = {
   login: (email, password) => client.post('/auth/login', { email, password }),
@@ -20,6 +23,8 @@ export const authApi = {
 
 export const workshopsApi = {
   list: params => client.get('/workshops', { params }),
+  kategori: () => client.get('/workshops/kategori'),
+  rekomendasi: params => client.get('/workshops/rekomendasi', { params }),
   get: id => client.get(`/workshops/${id}`),
   create: data => client.post('/workshops', data),
   update: (id, data) => client.put(`/workshops/${id}`, data),
@@ -30,14 +35,27 @@ export const workshopsApi = {
   setujuiMitra: id => client.post(`/workshops/${id}/setujui-mitra`),
   keputusan: (id, keputusan, catatan) => client.post(`/workshops/${id}/keputusan`, { keputusan, catatan }),
   remove: id => client.delete(`/workshops/${id}`),
-  /** Humas / Mitra penyelenggara: riwayat perubahan kegiatan (log audit) */
-  riwayat: id => client.get(`/workshops/${id}/riwayat`),
+  /** Humas / Mitra penyelenggara: laporan pertanggungjawaban kegiatan (PDF) */
+  /** Kalender kegiatan Humas/Mitra (offline & online, tanda bentrok ruangan) — { dari, sampai } maks 62 hari */
+  kalender: params => client.get('/workshops/kalender', { params }),
+  laporanPdf: (id, nama) => downloadFile(`/workshops/${id}/laporan.pdf`, `LPJ_Kegiatan_${safeName(nama || id)}.pdf`, { timeout: 120000 }),
+  /** Foto dokumentasi kegiatan (lampiran LPJ) */
+  dokumentasi: id => client.get(`/workshops/${id}/dokumentasi`),
+  tambahDokumentasi: (id, foto, keterangan) => client.post(`/workshops/${id}/dokumentasi`, { foto, keterangan }, { timeout: 120000 }),
+  hapusDokumentasi: (id, fotoId) => client.delete(`/workshops/${id}/dokumentasi/${fotoId}`),
   /** Tautan berkas kalender (.ics) kegiatan */
   calendarUrl: idOrSlug => `${API_BASE_URL}/workshops/${encodeURIComponent(idOrSlug)}/calendar.ics`,
 };
 
 export const registrationsApi = {
-  register: workshopId => client.post('/registrations', { workshopId }),
+  /** jawaban = { [questionId]: nilai } untuk form pendaftaran kustom (berkas: { dataUrl, nama }) */
+  register: (workshopId, jawaban) => client.post('/registrations', { workshopId, jawaban }, { timeout: 120000 }),
+  ubahJawaban: (registrationId, jawaban) => client.put(`/registrations/${registrationId}/jawaban`, { jawaban }, { timeout: 120000 }),
+  /** Berkas jawaban (KTM/CV) — privat, diunduh lewat sesi */
+  berkas: (registrationId, questionId, nama) => downloadFile(`/registrations/${registrationId}/berkas/${encodeURIComponent(questionId)}`, nama || 'berkas'),
+  /** Pendaftaran rombongan: { workshopId, namaRombongan, anggota: [email|NIM], ikutSertakanSaya } */
+  daftarRombongan: data => client.post('/registrations/rombongan', data),
+  rombongan: workshopId => client.get(`/registrations/rombongan/${encodeURIComponent(workshopId)}`),
   cancel: registrationId => client.patch(`/registrations/${registrationId}/cancel`),
   my: () => client.get('/registrations/my'),
   list: params => client.get('/registrations', { params }),
@@ -70,6 +88,8 @@ export const locationsApi = {
   create: data => client.post('/locations', data),
   update: (id, data) => client.put(`/locations/${id}`, data),
   remove: id => client.delete(`/locations/${id}`),
+  jadwal: params => client.get('/locations/jadwal', { params }),
+  cekBentrok: data => client.post('/locations/cek-bentrok', data),
 };
 
 export const usersApi = {
@@ -87,23 +107,34 @@ export const certificatesApi = {
   templates: params => client.get('/certificates/templates', { params }),
   createTemplate: data => client.post('/certificates/templates', data),
   updateTemplate: (id, data) => client.put(`/certificates/templates/${id}`, data),
+  /** Atur posisi isian saja (template yang sudah dipakai pengajuan, sebelum terbit) */
+  updateTemplateLayout: (id, tataLetak) => client.put(`/certificates/templates/${id}/tata-letak`, { tataLetak }),
   deleteTemplate: id => client.delete(`/certificates/templates/${id}`),
-  templateFile: id => client.get(`/certificates/templates/${id}/file`),
+  templateFile: (id, { isi = false } = {}) => client.get(`/certificates/templates/${id}/file`, { params: isi ? { isi: 1 } : undefined }),
   /** Pratinjau PDF dari server (Blob): template tersimpan, draf form, atau pengajuan */
+  /** Sertifikat terbit per kegiatan: daftar + status unduhan, unduh semua (ZIP), kirim ulang pemberitahuan */
+  sertifikatKegiatan: workshopId => client.get(`/certificates/workshop/${workshopId}`),
+  zipKegiatan: (workshopId, nama) => downloadFile(`/certificates/workshop/${workshopId}/zip`, `Sertifikat_${safeName(nama || workshopId)}.zip`, { timeout: 300000 }),
+  kirimUlang: (workshopId, body = {}) => client.post(`/certificates/workshop/${workshopId}/kirim-ulang`, body),
   templatePreview: id => client.get(`/certificates/templates/${id}/preview`, { responseType: 'blob' }),
   templatePreviewDraft: data => client.post('/certificates/templates/preview', data, { responseType: 'blob' }),
   submissionPreview: (id, params) => client.get(`/certificates/submissions/${id}/preview`, { params, responseType: 'blob' }),
 
   submissions: () => client.get('/certificates/submissions'),
   submission: id => client.get(`/certificates/submissions/${id}`),
+  /** Mitra penerbit: nama yang dicetak di sertifikat per penerima ([{ userId, nama }]) */
+  ubahNamaPenerima: (id, items) => client.put(`/certificates/submissions/${id}/nama-penerima`, { items }),
   submit: data => client.post('/certificates/submissions', data),
-  sign: (id, pin, signature, stamp) => client.post(`/certificates/submissions/${id}/sign`, { pin, signature, stamp }),
-  signBatch: (ids, pin, signature, stamp) => client.post('/certificates/submissions/sign-batch', { ids, pin, signature, stamp }),
+  sign: (id, pin, signature, stamp, posisi) => client.post(`/certificates/submissions/${id}/sign`, { pin, signature, stamp, posisi }),
+  signBatch: (ids, pin, signature, stamp, posisi) => client.post('/certificates/submissions/sign-batch', { ids, pin, signature, stamp, posisi }),
   /** Sekretariat: teruskan ke Rektor (opsional sekaligus simpan nomor/template) & kirim ke peserta */
   // Humas mengajukan template kegiatan UNAND ke Sekretariat Rektor; Sekretariat menolak dengan catatan
-  ajukanTemplate: id => client.post(`/certificates/templates/${id}/ajukan`),
-  kirimTemplateKeMitra: id => client.post(`/certificates/templates/${id}/kirim-mitra`),
+  /** Kegiatan selesai yang dapat diberi template ini */
+  kegiatanTemplate: id => client.get(`/certificates/templates/${id}/kegiatan`),
+  /** Pakai satu template untuk banyak kegiatan (yang sudah selesai) */
+  pakaiTemplate: (id, workshopIds) => client.post(`/certificates/templates/${id}/pakai`, { workshopIds }),
   rejectSubmission: (id, catatan) => client.post(`/certificates/submissions/${id}/reject`, { catatan }),
+  signWakilRektor: (id, data) => client.post(`/certificates/submissions/${id}/sign-wakil`, data),
   forwardSubmission: (id, data) => client.post(`/certificates/submissions/${id}/forward`, data || {}),
   sendSubmission: id => client.post(`/certificates/submissions/${id}/send`),
   verifySubmission: (id, data) => client.patch(`/certificates/submissions/${id}/verify`, data),
@@ -121,6 +152,7 @@ export const reportsApi = {
   daily: () => client.get('/reports/daily'),
   evaluations: () => client.get('/reports/evaluations'),
   trend: () => client.get('/reports/trend'),
+  dampak: params => client.get('/reports/dampak', { params }),
 };
 
 /** Ulasan kegiatan & pengumuman ke peserta */
@@ -148,10 +180,6 @@ export function readFileAsDataUrl(file) {
   });
 }
 
-export const auditApi = {
-  list: params => client.get('/audit-logs', { params }),
-};
-
 /** PDF sertifikat resmi dari server (dengan QR verifikasi) */
 export const certificatePdfApi = {
   /** PDF sebagai Blob — untuk pratinjau & cetak di halaman (sama persis dengan berkas unduhan) */
@@ -160,4 +188,9 @@ export const certificatePdfApi = {
     `/certificates/issued/${encodeURIComponent(code)}/pdf`,
     `Sertifikat-${String(nomor || code).replace(/[^\w.-]+/g, '-')}.pdf`,
   ),
+};
+
+/** Status server (menu "Tentang SERTA") */
+export const systemApi = {
+  health: () => client.get('/health'),
 };

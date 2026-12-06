@@ -1,0 +1,47 @@
+.fj { display: flex; flex-direction: column; gap: 12px; margin: 4px 0 8px; }
+.fj-item { border: 1px solid #dfe6e1; border-radius: 10px; padding: 10px 12px 12px; margin: 0; min-width: 0; background: #fff; }
+.fj-item.is-error { border-color: #f1a5a5; background: #fff8f8; }
+.fj-item legend { padding: 0 4px; font-size: 13px; font-weight: 600; color: #1f2a24; }
+.fj-no { color: #66736c; font-weight: 500; }
+.fj-wajib { color: #b42318; }
+.fj-opsional { color: #66736c; font-weight: 400; }
+.fj-petunjuk { margin: 2px 0 6px; font-size: 12px; color: #66736c; }
+.fj-item input[type='text'], .fj-item input[type='number'], .fj-item textarea {
+  width: 100%; box-sizing: border-box; border: 1px solid #cfd8d2; border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 13.5px; background: #fff;
+}
+.fj-item textarea { resize: vertical; min-height: 64px; }
+.fj-item input:focus, .fj-item textarea:focus { outline: 2px solid #228b45; outline-offset: 1px; border-color: #228b45; }
+.fj-opsi { display: flex; flex-direction: column; gap: 6px; }
+.fj-opsi--baris { flex-direction: row; flex-wrap: wrap; }
+.fj-opsi label { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid #dfe6e1; border-radius: 8px; font-size: 13px; cursor: pointer; }
+.fj-opsi--baris label { min-width: 90px; }
+.fj-opsi label.is-on { border-color: #228b45; background: #edf7ef; color: #14532d; font-weight: 600; }
+.fj-opsi input { accent-color: #228b45; margin: 0; }
+.fj-berkas { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.fj-berkas-terpilih { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px; background: #edf7ef; color: #14532d; font-size: 13px; max-width: 100%; }
+.fj-berkas-terpilih span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+.fj-berkas-terpilih small { color: #66736c; }
+.fj-berkas-terpilih.is-tersimpan { background: #f4f6f5; color: #374151; }
+.fj-berkas-terpilih button { border: 0; background: none; padding: 2px; cursor: pointer; color: #7b4747; display: grid; place-items: center; }
+.fj-berkas-pilih { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1px dashed #228b45; border-radius: 8px; color: #14532d; font-size: 13px; font-weight: 600; cursor: pointer; }
+.fj-berkas-pilih:hover { background: #edf7ef; }
+.fj-berkas-pilih:focus-within { outline: 2px solid #228b45; outline-offset: 2px; }
+.fj-berkas-pilih input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.fj-galat { margin: 6px 0 0; color: #b42318; font-size: 12px; font-weight: 600; }
+.fj-item:disabled { opacity: .7; }
+
+/* ── Tampilan kartu pertanyaan: judul di dalam kotak (bukan menempel di garis) ── */
+.fj { gap: 14px; }
+.fj-item { padding: 14px 16px 16px; border-radius: 12px; border-color: #e2e9e4; box-shadow: 0 1px 2px rgba(20, 39, 28, .04); }
+.fj-item legend { float: left; width: 100%; padding: 0; margin: 0 0 10px; font-size: 13.5px; line-height: 1.45; color: #14271c; }
+.fj-item legend + * { clear: both; }
+.fj-no { display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin-right: 6px; border-radius: 6px; background: #edf7ef; color: #14532d; font-size: 12px; font-weight: 700; vertical-align: 1px; }
+.fj-petunjuk { margin: 0 0 8px; }
+.fj-berkas { gap: 8px; width: 100%; }
+.fj-berkas-terpilih { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #cfe6d6; border-radius: 10px; }
+.fj-berkas-terpilih > svg { flex: none; }
+.fj-berkas-terpilih span { flex: 1; min-width: 0; max-width: none; font-weight: 600; }
+.fj-berkas-terpilih small { flex: none; padding: 2px 8px; border-radius: 999px; background: #fff; font-size: 11px; font-weight: 600; }
+.fj-berkas-terpilih.is-tersimpan { border-color: #e2e9e4; background: #f7f9f8; }
+.fj-berkas-pilih { padding: 8px 14px; border-radius: 10px; background: #fbfdfb; }
+.fj-berkas > .fj-petunjuk { margin: 0; font-size: 11.5px; }

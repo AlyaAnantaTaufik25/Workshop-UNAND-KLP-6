@@ -42,7 +42,7 @@ export default function VerifikasiSertifikat() {
           <UnandLogo className="vf-logo" />
           <div>
             <strong>Verifikasi Sertifikat</strong>
-            <span>Universitas Andalas · Sistem Informasi Workshop</span>
+            <span>Universitas Andalas · SERTA</span>
           </div>
         </header>
 
@@ -68,7 +68,7 @@ export default function VerifikasiSertifikat() {
               <div><dt>Diterbitkan</dt><dd>{d.issued} · {d.issuer}</dd></div>
               {d.kodeKeaslian && <div><dt>Kode keaslian</dt><dd className="vf-mono">{d.kodeKeaslian}</dd></div>}
               {d.penandatangan?.length > 0 && (
-                <div><dt>Ditandatangani elektronik</dt><dd>{d.penandatangan.map(p => <span key={p.peran} className="vf-signer">{p.nama} — {p.peran}</span>)}</dd></div>
+                <div><dt>Ditandatangani elektronik</dt><dd>{d.penandatangan.map(p => <span key={p.peran} className="vf-signer">{p.nama} — {p.peran}{p.diwakilkan && <small style={{ display: 'block', color: '#6b7280' }}>{p.diwakilkan}</small>}</span>)}</dd></div>
               )}
             </dl>
             <p className="vf-note">Cocokkan nama, nomor, dan kode keaslian dengan yang tercetak pada sertifikat.</p>
@@ -84,7 +84,7 @@ export default function VerifikasiSertifikat() {
 
         {state.status === 'error' && <p className="vf-status vf-status--error" role="alert">{state.error}</p>}
 
-        <footer className="vf-foot"><Link to="/">Masuk ke portal Workshop UNAND</Link></footer>
+        <footer className="vf-foot"><Link to="/">Masuk ke SERTA UNAND</Link></footer>
       </main>
     </div>
   );

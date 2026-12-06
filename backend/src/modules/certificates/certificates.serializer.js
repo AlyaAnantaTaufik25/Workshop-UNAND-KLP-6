@@ -1,7 +1,7 @@
 const storage = require('../../services/storage.service');
 const { normalizeLayout } = require('../../services/certificateLayout');
 const {
-  formatRentang, formatTanggal, formatTanggalJam, toISODate,
+  formatRentang, formatTanggal, formatTanggalJam, toISODate, toISOStringWIB,
 } = require('../../utils/format.util');
 
 const issuerOf = (row) => (row.sumber === 'Mitra' ? (row.partner_nama || row.penyelenggara) : 'UNAND');
@@ -14,9 +14,19 @@ function serializeTemplate(t) {
     kategori: t.kategori || '',
     penerbit: t.penerbit,
     partnerId: t.partner_id,
-    workshopId: t.workshop_id,
-    kegiatanTerkait: t.workshop_nama || '',
-    tanggalKegiatan: t.workshop_tanggal_mulai ? formatRentang(t.workshop_tanggal_mulai, t.workshop_tanggal_selesai) : '',
+    // Satu template bisa dipakai banyak kegiatan (dari pengajuan sertifikat tiap kegiatan)
+    pemakaian: (t.pemakaian || []).map((u) => ({
+      submissionId: u.sub_id,
+      workshopId: u.workshop_id,
+      nama: u.nama,
+      tanggal: u.tanggal_mulai ? formatRentang(u.tanggal_mulai, u.tanggal_selesai) : '',
+      bermitra: Boolean(u.partner_id),
+      status: u.status,
+      statusLabel: SUBMISSION_LABEL[u.status] || u.status,
+      catatanTolak: u.catatan_tolak || '',
+      waktuDitolak: u.ditolak_at ? formatTanggalJam(u.ditolak_at, ' WIB') : null,
+    })),
+    kegiatanTerkait: (t.pemakaian || []).map((u) => u.nama).join(', '),
     status: t.status,
     sudahDitandatangani: !!t.sudah_ditandatangani,
     orientasi: t.orientasi || 'Lanskap (A4)',
@@ -32,20 +42,8 @@ function serializeTemplate(t) {
     nomorAwal: Number(t.nomor_awal || 1),
     // Posisi isian di atas berkas template (null = memakai tata letak bawaan)
     tataLetak: t.tata_letak ? normalizeLayout(t.tata_letak) : null,
-    // Kegiatan terkait diselenggarakan bersama mitra (tidak diajukan dari template Humas)
-    kegiatanMitra: !!t.workshop_partner_id,
-    workshopPartnerIds: [t.workshop_partner_id, t.workshop_partner2_id].filter(Boolean),
-    // Template Humas untuk kegiatan bermitra sudah dikirim ke mitra terkait untuk ditandatangani
+    // Template Humas terakhir dikirim ke mitra untuk ditandatangani
     dikirimMitraAt: t.dikirim_mitra_at ? formatTanggalJam(t.dikirim_mitra_at, ' WIB') : null,
-    // Pengajuan sertifikat kegiatan terkait (alur UNAND: ajukan → Sekretariat → Rektor)
-    pengajuan: t.sub_id ? {
-      id: t.sub_id,
-      status: t.sub_status,
-      statusLabel: SUBMISSION_LABEL[t.sub_status] || t.sub_status,
-      templateIni: t.sub_template_id === t.id,
-      catatanTolak: t.sub_catatan_tolak || '',
-      waktuDitolak: t.sub_ditolak_at ? formatTanggalJam(t.sub_ditolak_at, ' WIB') : null,
-    } : null,
   };
 }
 
@@ -102,6 +100,9 @@ function serializeSubmission(s, role, partnerId = null) {
     waktuTtdMitra2: s.mitra2_signed_at ? formatTanggalJam(s.mitra2_signed_at, ' WIB') : null,
     penandatanganMitra2: s.mitra2_signer || null,
     penandatanganRektor: s.rektor_signer || null,
+    ttdRektorDiwakilkan: !!s.rektor_diwakilkan_by,
+    pewakilRektor: s.rektor_wakil || null,
+    mandatRektor: s.rektor_mandat || null,
     catatan: s.catatan || '',
     terverifikasi: !!s.verified_at,
     waktuVerifikasi: s.verified_at ? formatTanggalJam(s.verified_at, ' WIB') : null,
@@ -111,6 +112,8 @@ function serializeSubmission(s, role, partnerId = null) {
     nomorFormat: s.nomor_format || '',
     nomorAwal: Number(s.nomor_awal || 1),
     waktuDiteruskan: s.diteruskan_at ? formatTanggalJam(s.diteruskan_at, ' WIB') : null,
+    // Sejak kapan pengajuan berada di antrean Rektor (ISO) — untuk ringkasan antrean & usia antrean
+    menungguRektorSejak: s.status === 'menunggu-rektor' ? toISOStringWIB(s.diteruskan_at || s.verified_at || s.updated_at) : null,
     waktuDikirim: s.dikirim_at ? formatTanggalJam(s.dikirim_at, ' WIB') : null,
     otomatis: !!s.otomatis,
     waktuDiajukan: s.diajukan_at ? formatTanggalJam(s.diajukan_at, ' WIB') : null,

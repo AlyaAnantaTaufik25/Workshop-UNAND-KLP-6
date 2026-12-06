@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Search, Plus, X, Eye, Pencil, Trash2, MapPin, Inbox } from 'lucide-react';
+import { Search, Plus, X, Eye, Pencil, Trash2, MapPin, Inbox, CalendarDays, List } from 'lucide-react';
 import useCrud from '../../hooks/useCrud';
 import { locationsApi } from '../../api';
 import { PageLoader, ErrorNotice } from '../../components/RequireRole';
@@ -8,6 +8,7 @@ import { dialog } from '../../components/Dialog';
 import BackButton from '../../components/BackButton';
 import useUrlState from '../../hooks/useUrlState';
 import MapPicker from '../../components/MapPicker';
+import KalenderRuangan from './components/KalenderRuangan';
 
 const defaultForm = {
   gedung: '',
@@ -18,10 +19,27 @@ const defaultForm = {
   radius: '',
 };
 
+/**
+ * Isian koordinat: menerima koma desimal ("-0,914488") dan tempelan pasangan "lat, lng"
+ * dari Google Maps ("-0.914488, 100.466542") — pasangan otomatis dipecah ke dua kolom.
+ */
+function ubahKoordinat(setForm, key, raw) {
+  const teks = String(raw).trim();
+  // Pasangan: dipisah "; " / spasi, atau "a.b, c.d" (titik desimal + koma pemisah)
+  const pasangan = teks.match(/^(-?\d+(?:[.,]\d+)?)\s*(?:;|\s)\s*(-?\d+(?:[.,]\d+)?)$/) || teks.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
+  if (pasangan && /[.;\s]/.test(teks)) {
+    setForm(prev => ({ ...prev, lat: pasangan[1].replace(',', '.'), lng: pasangan[2].replace(',', '.') }));
+    return;
+  }
+  setForm(prev => ({ ...prev, [key]: teks.replace(',', '.').replace(/[^\d.-]/g, '') }));
+}
+
 export default function KelolaGedung() {
   const { items, loading, error, reload, actionError, create, update, remove } = useCrud(locationsApi);
   const gedung = items;
   const [search, setSearch] = useUrlState('q');
+  // Tab: daftar ruangan | kalender ketersediaan
+  const [tab, setTab] = useUrlState('tab', 'daftar');
 
   // Modals state
   const [showTambah, setShowTambah] = useState(false);
@@ -94,7 +112,7 @@ export default function KelolaGedung() {
           <div>
             <h2 className="humas-section-title">Kelola Gedung & Ruangan</h2>
             <p className="humas-section-sub">
-              Master lokasi geofencing yang digunakan kembali. Peminjaman tetap melalui SIPRAS.
+              Master lokasi geofencing yang digunakan kembali. Peminjaman tetap melalui SIPRAS; kalender menampilkan pemakaian ruangan oleh kegiatan & jadwal yang bentrok.
             </p>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 10 }}>
@@ -126,6 +144,12 @@ export default function KelolaGedung() {
           </div>
         </div>
 
+        <div className="gedung-tabs" role="tablist" aria-label="Tampilan">
+          <button type="button" role="tab" aria-selected={tab !== 'kalender'} onClick={() => setTab('daftar')}><List size={15} /> Daftar Ruangan</button>
+          <button type="button" role="tab" aria-selected={tab === 'kalender'} onClick={() => setTab('kalender')}><CalendarDays size={15} /> Kalender Ketersediaan</button>
+        </div>
+
+        {tab === 'kalender' ? <KalenderRuangan /> : (<>
         {/* Search Bar Full Width */}
         <div className="filter-bar" style={{ marginBottom: 16 }}>
           <div className="search-wrap" style={{ flex: 1, width: '100%' }}>
@@ -178,6 +202,7 @@ export default function KelolaGedung() {
           </table>
           {pager_filtered}
         </div>
+        </>)}
       </div>
 
       {/* ────────────────────────────────────────────────────────── */}
@@ -244,7 +269,7 @@ export default function KelolaGedung() {
                   <input
                     className="form-input"
                     value={tambahForm.lat}
-                    onChange={e => setTambahForm(prev => ({ ...prev, lat: e.target.value }))}
+                    onChange={e => ubahKoordinat(setTambahForm, 'lat', e.target.value)} inputMode="decimal" placeholder="-0.914488"
                   />
                 </div>
               </div>
@@ -258,7 +283,7 @@ export default function KelolaGedung() {
                   <input
                     className="form-input"
                     value={tambahForm.lng}
-                    onChange={e => setTambahForm(prev => ({ ...prev, lng: e.target.value }))}
+                    onChange={e => ubahKoordinat(setTambahForm, 'lng', e.target.value)} inputMode="decimal" placeholder="100.466542"
                   />
                 </div>
                 <div className="form-group">
@@ -550,7 +575,7 @@ export default function KelolaGedung() {
                   <input
                     className="form-input"
                     value={editForm.lat}
-                    onChange={e => setEditForm(prev => ({ ...prev, lat: e.target.value }))}
+                    onChange={e => ubahKoordinat(setEditForm, 'lat', e.target.value)} inputMode="decimal" placeholder="-0.914488"
                   />
                 </div>
               </div>
@@ -564,7 +589,7 @@ export default function KelolaGedung() {
                   <input
                     className="form-input"
                     value={editForm.lng}
-                    onChange={e => setEditForm(prev => ({ ...prev, lng: e.target.value }))}
+                    onChange={e => ubahKoordinat(setEditForm, 'lng', e.target.value)} inputMode="decimal" placeholder="100.466542"
                   />
                 </div>
                 <div className="form-group">

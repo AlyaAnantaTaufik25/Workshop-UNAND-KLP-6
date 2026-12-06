@@ -70,3 +70,12 @@
 .tf-footnote { margin: 14px 2px 0; font-size: 12.5px; color: #55625b; line-height: 1.6; }
 
 .tf-section-head .tf-preview-btn { margin-left: auto; height: 36px; flex-shrink: 0; }
+
+/* ── Modal atur posisi isian (template yang sudah dipakai pengajuan) ── */
+.tf-posisi-modal { width: min(1180px, 96vw); max-width: none !important; max-height: 94vh; display: flex; flex-direction: column; }
+.tf-posisi-modal .modal-header-title { display: inline-flex; align-items: center; gap: 8px; }
+.tf-posisi-sub { margin: 4px 0 0; font-size: 13px; color: #55625b; }
+.tf-posisi-body { overflow: auto; display: grid; gap: 14px; }
+.tf-posisi-info { margin: 0; padding: 10px 14px; border-radius: 10px; background: #eef7f1; border: 1px solid #cfe6d7; color: #1f4d33; font-size: 13px; line-height: 1.5; }
+.tf-posisi-footer { display: flex; align-items: center; gap: 10px; }
+.tf-posisi-spacer { flex: 1; }

@@ -7,13 +7,12 @@ import './feedback.css';
 const METRIK = [
   { key: 'kegiatan', label: 'Kegiatan', unit: 'kegiatan' },
   { key: 'pendaftar', label: 'Pendaftar', unit: 'pendaftar' },
-  { key: 'tingkatKehadiran', label: 'Kehadiran %', unit: '%' },
   { key: 'sertifikat', label: 'Sertifikat', unit: 'sertifikat' },
 ];
 
 /**
  * Perbandingan antar tahun / semester (Ganjil Agu–Jan, Genap Feb–Jul):
- * jumlah kegiatan, pendaftar, tingkat kehadiran, dan sertifikat terbit.
+ * jumlah kegiatan, pendaftar, dan sertifikat terbit.
  */
 export default function TrendYearly() {
   const { data, loading, error } = useApi(() => reportsApi.trend(), []);
@@ -47,7 +46,7 @@ export default function TrendYearly() {
       <HeroColumns items={items} unit={m.unit} empty="Belum ada data kegiatan." />
       {last && (
         <p className="tr-delta">
-          {last.label}: <b>{(last[metrik] || 0).toLocaleString('id-ID')}{metrik === 'tingkatKehadiran' ? '%' : ''}</b> {m.unit !== '%' ? m.unit : 'kehadiran'}
+          {last.label}: <b>{(last[metrik] || 0).toLocaleString('id-ID')}</b> {m.unit}
           {delta !== null && <> · <b>{delta > 0 ? '+' : ''}{delta}%</b> dibanding {prev.label}</>}
           {last.rataRataUlasan != null && <> · ulasan rata-rata <b>{last.rataRataUlasan.toLocaleString('id-ID')}★</b></>}
         </p>

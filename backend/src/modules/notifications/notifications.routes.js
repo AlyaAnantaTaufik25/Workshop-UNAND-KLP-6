@@ -6,6 +6,7 @@ const { asyncHandler, badRequest } = require('../../utils/http.util');
 const { successResponse } = require('../../utils/response.util');
 const { formatTanggalJam } = require('../../utils/format.util');
 const realtime = require('../../services/realtime.service');
+const push = require('../../services/push.service');
 
 /**
  * Notifikasi untuk user yang login: notifikasi pribadi + notifikasi untuk role-nya.
@@ -45,6 +46,20 @@ router.patch('/read', asyncHandler(async (req, res) => {
     id ? [req.user.id, req.user.role, req.user.partnerId || 0, id] : [req.user.id, req.user.role, req.user.partnerId || 0]
   );
   return successResponse(res, 'Notifikasi ditandai dibaca', null);
+}));
+
+/**
+ * Token perangkat untuk push notification aplikasi mobile (FCM).
+ * Dipanggil aplikasi setelah login / saat token diperbarui; DELETE saat logout.
+ */
+router.post('/devices', asyncHandler(async (req, res) => {
+  const { token, platform } = req.body || {};
+  if (!(await push.daftarkan(req.user.id, token, platform))) throw badRequest('Token perangkat tidak valid');
+  return successResponse(res, 'Perangkat terdaftar untuk push notification', { pushAktif: push.aktif() });
+}));
+router.delete('/devices', asyncHandler(async (req, res) => {
+  await push.hapus(req.user.id, (req.body || {}).token || req.query.token);
+  return successResponse(res, 'Perangkat dilepas dari push notification', null);
 }));
 
 module.exports = router;

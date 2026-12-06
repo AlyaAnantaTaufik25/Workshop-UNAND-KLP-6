@@ -2,11 +2,10 @@ const workshopsRepository = require('./workshops.repository');
 const crypto = require('crypto');
 const todayWIB = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
 const { serializeWorkshop, serializeParticipant, serializeMyRegistration } = require('./workshops.serializer');
-const { notFound, forbidden, badRequest, unprocessable } = require('../../utils/http.util');
-const { slugify, formatWaktuPresensi, toISODate } = require('../../utils/format.util');
+const { notFound, forbidden, badRequest, unprocessable, conflict } = require('../../utils/http.util');
+const { slugify, formatWaktuPresensi, toISODate, workshopDays, toISOStringWIB } = require('../../utils/format.util');
+const { normalisasiForm, parseForm, wajibBelumDijawab, tampilJawaban, urutkanJawaban } = require('../../utils/formPendaftaran.util');
 const storage = require('../../services/storage.service');
-const registrationsRepository = require('../registrations/registrations.repository');
-const { fillSeats, notifyPromoted } = require('../registrations/seats');
 const { partnersOf, isPartnerOf, partnerSlot, STATUS_BELUM_PUBLIK } = require('../../utils/partner.util');
 const { kodeAktif } = require('../../utils/qrRotasi.util');
 
@@ -16,19 +15,11 @@ const STATUSES = ['draft', 'diajukan', 'publik', 'berlangsung', 'selesai', 'diba
 // Absensi (statusPresensi) dibuka & ditutup oleh Humas; mitra melihat statusnya & dapat mencatat hadir manual.
 const KUNCI_OPERASIONAL = ['statusPendaftaran', 'statusPresensi', 'meetingUrl', 'status'];
 // Penyelenggara kegiatan hanya diatur Humas
-const KUNCI_MITRA = ['penyelenggara', 'penyelenggara2', 'partnerId', 'partner2Id', 'sumber'];
+const KUNCI_MITRA = ['penyelenggara', 'penyelenggara2', 'partnerId', 'partner2Id', 'sumber', 'abaikanLokasi'];
 // Isi body yang benar-benar dikirim (abaikan undefined)
 const kunciTerisi = (body) => Object.keys(body || {}).filter((k) => body[k] !== undefined);
 const REG_STATUSES = ['belum-dibuka', 'dibuka', 'segera-ditutup', 'ditutup'];
 const ATT_STATUSES = ['belum-dibuka', 'dibuka', 'ditutup'];
-
-/** Akhir jadwal pelaksanaan (jam selesai sesi terakhir, WIB) atau null */
-function akhirJadwal(row) {
-  const { workshopDays, hhmm } = require('../../utils/format.util');
-  const days = workshopDays(row.tanggal_mulai, row.tanggal_selesai, row.tanggal_list);
-  if (!days.length) return null;
-  return new Date(`${days[days.length - 1]}T${hhmm(row.waktu_selesai) || '23:59'}:00+07:00`);
-}
 
 /**
  * Status pendaftaran menurut periode pendaftaran (WIB). null = tidak ditentukan otomatis
@@ -40,9 +31,9 @@ function akhirJadwal(row) {
 function targetStatusPendaftaran(row, now = new Date()) {
   if (['selesai', 'dibatalkan', 'berlangsung'].includes(row.status)) return 'ditutup';
   if (row.status !== 'publik') return null;
-  const { workshopDays, hhmm } = require('../../utils/format.util');
-  const days = workshopDays(row.tanggal_mulai, row.tanggal_selesai, row.tanggal_list);
-  if (days.length && now >= new Date(`${days[0]}T${hhmm(row.waktu_mulai) || '00:00'}:00+07:00`)) return 'ditutup';
+  const { jadwalSesi } = require('../../utils/format.util');
+  const [sesi1] = jadwalSesi(row);
+  if (sesi1 && now >= new Date(`${sesi1.tanggal}T${sesi1.mulai || '00:00'}:00+07:00`)) return 'ditutup';
   const buka = row.pembukaan ? toISODate(row.pembukaan) : null;
   const tutup = row.penutupan ? toISODate(row.penutupan) : null;
   if (!buka && !tutup) return null;
@@ -53,15 +44,25 @@ function targetStatusPendaftaran(row, now = new Date()) {
   return 'dibuka';
 }
 
+/** Waktu selesai sesi terakhir menurut jadwal (Date, WIB) atau null */
+function akhirJadwal(row) {
+  const { jadwalSesi } = require('../../utils/format.util');
+  const sesi = jadwalSesi(row);
+  if (!sesi.length) return null;
+  const last = sesi[sesi.length - 1];
+  const d = new Date(`${last.tanggal}T${last.selesai || '23:59'}:00+07:00`);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
 /** Label kolom untuk riwayat perubahan kegiatan */
 const LABEL_KOLOM = {
   nama: 'Judul', jenis: 'Jenis kegiatan', tema: 'Tema', deskripsi: 'Deskripsi', manfaat: 'Manfaat', target_peserta: 'Target peserta',
   ringkasan: 'Ringkasan', pemateri: 'Pemateri', pemateri_peran: 'Peran pemateri', meeting_url: 'Link pertemuan',
   tanggal_mulai: 'Tanggal mulai', tanggal_selesai: 'Tanggal selesai', tanggal_list: 'Tanggal pelaksanaan',
   waktu_mulai: 'Jam mulai', waktu_selesai: 'Jam selesai', pembukaan: 'Pembukaan pendaftaran', penutupan: 'Penutupan pendaftaran',
-  mode: 'Jenis pelaksanaan', kuota: 'Kuota', waiting_list: 'Waiting list', status: 'Status kegiatan',
+  mode: 'Jenis pelaksanaan', kuota: 'Kuota', status: 'Status kegiatan',
   status_pendaftaran: 'Status pendaftaran', status_presensi: 'Status absensi', location_id: 'Lokasi', tempat: 'Tempat',
-  partner_id: 'Mitra 1', partner2_id: 'Mitra 2', penyelenggara: 'Penyelenggara', poster: 'Poster', image_url: 'Gambar',
+  abaikan_lokasi: 'Mode uji lokasi', partner_id: 'Mitra 1', partner2_id: 'Mitra 2', penyelenggara: 'Penyelenggara', poster: 'Poster', image_url: 'Gambar',
 };
 const KOLOM_TANGGAL = ['tanggal_mulai', 'tanggal_selesai', 'pembukaan', 'penutupan'];
 const KOLOM_JAM = ['waktu_mulai', 'waktu_selesai'];
@@ -74,7 +75,6 @@ function nilaiRiwayat(col, v) {
   if (col === 'tanggal_list') {
     try { const l = typeof v === 'string' ? JSON.parse(v) : v; return Array.isArray(l) ? l.map(String).sort().join(', ') : String(v); } catch { return String(v); }
   }
-  if (col === 'waiting_list') return Number(v) ? 'Aktif' : 'Nonaktif';
   return String(v).trim();
 }
 
@@ -123,6 +123,40 @@ function gateMeeting(workshop, row, user, registration) {
   return workshop;
 }
 
+const daftarNilai = (v) => (Array.isArray(v) ? v : String(v || '').split(','))
+  .map((x) => String(x).trim()).filter(Boolean).slice(0, 20);
+const tanggalValid = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : null);
+
+/** Parameter filter katalog dari query string (?tema=a,b&jenis=Seminar&mode=online&dari=&sampai=&adaKuota=1) */
+function filterKatalog(q = {}) {
+  return {
+    tema: daftarNilai(q.tema || q.kategori),
+    jenis: daftarNilai(q.jenis),
+    mode: ['online', 'offline'].includes(q.mode) ? q.mode : null,
+    dari: tanggalValid(q.dari),
+    sampai: tanggalValid(q.sampai),
+    adaKuota: ['1', 'true', 'ya'].includes(String(q.adaKuota || q.ada_kuota || '').toLowerCase()),
+  };
+}
+
+/** Validasi & rapikan jadwal per sesi dari form: [{ tanggal, mulai, selesai, judul }] → JSON | null */
+function normalisasiJadwalSesi(input) {
+  if (input === null || input === '' || (Array.isArray(input) && !input.length)) return null;
+  if (!Array.isArray(input)) throw badRequest('Format jadwal sesi tidak valid');
+  const jam = (v) => (v ? String(v).slice(0, 5) : null);
+  const out = [];
+  for (const x of input.slice(0, 60)) {
+    const tanggal = String(x?.tanggal || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) throw badRequest('Tanggal sesi tidak valid');
+    const mulai = jam(x.mulai);
+    const selesai = jam(x.selesai);
+    if ((mulai && !/^\d{2}:\d{2}$/.test(mulai)) || (selesai && !/^\d{2}:\d{2}$/.test(selesai))) throw badRequest('Jam sesi harus berformat JJ:MM');
+    if (mulai && selesai && selesai <= mulai) throw badRequest(`Jam selesai sesi ${tanggal} harus setelah jam mulai`);
+    out.push({ tanggal, mulai, selesai, judul: String(x.judul || '').trim().slice(0, 120) });
+  }
+  return JSON.stringify(out);
+}
+
 /**
  * Business Logic Layer untuk modul workshops
  */
@@ -140,7 +174,7 @@ class WorkshopsService {
   }
 
   async list(user, query = {}) {
-    const rows = await this.repository.findAll({ ...this.scopeFor(user), status: query.status, search: query.search });
+    const rows = await this.repository.findAll({ ...this.scopeFor(user), status: query.status, search: query.search, ...filterKatalog(query) });
     const items = rows.map(serializeWorkshop);
     let bySlug = {};
     if (user && user.role === 'peserta') {
@@ -150,6 +184,68 @@ class WorkshopsService {
     }
     items.forEach((w, i) => gateMeeting(w, rows[i], user, bySlug[w.slug] || null));
     return items;
+  }
+
+  /** Tolak (409) bila ruangan sudah dipakai kegiatan lain pada sesi yang beririsan */
+  async pastikanRuanganTersedia(row, kecualiId = null) {
+    const ruang = require('../../services/jadwalRuangan.service');
+    const bentrok = await ruang.cariBentrok(row, kecualiId);
+    if (bentrok.length) throw conflict(ruang.pesanBentrok(bentrok), ruang.ringkasBentrok(bentrok));
+  }
+
+  /** Pilihan filter katalog: kategori (tema) & jenis kegiatan beserta jumlahnya */
+  async kategori() {
+    const { tema, jenis } = await this.repository.kategori();
+    const map = (r) => ({ nama: r.nama, jumlah: Number(r.jumlah) });
+    return { tema: tema.map(map), jenis: jenis.map(map), mode: ['offline', 'online'] };
+  }
+
+  /**
+   * Rekomendasi kegiatan untuk peserta — kegiatan yang pendaftarannya masih dibuka & belum didaftari,
+   * diberi skor dari:
+   *  - tema (kategori) yang pernah diikuti  : +5 per kegiatan (paling menentukan)
+   *  - jenis kegiatan yang pernah diikuti    : +1 per kegiatan (maks. +2)
+   *  - sasaran peserta cocok jenis peserta  : +2 (mis. "Mahasiswa" ⊂ "Mahasiswa dan umum")
+   *  - kuota masih tersisa                   : +0,5; segera dimulai sedikit diutamakan
+   * Peserta baru (tanpa riwayat) tetap mendapat rekomendasi dari jenis peserta & ketersediaan.
+   */
+  async rekomendasi(user, query = {}) {
+    const limit = Math.min(Math.max(Number(query.limit) || 6, 1), 20);
+    const { rows: minat, jenisPeserta } = await this.repository.minatPeserta(user.id);
+    const temaSkor = {};
+    const jenisSkor = {};
+    for (const r of minat) {
+      if (r.tema) temaSkor[r.tema] = (temaSkor[r.tema] || 0) + Number(r.n);
+      jenisSkor[r.jenis] = (jenisSkor[r.jenis] || 0) + Number(r.n);
+    }
+    const semua = await this.list(user, {});
+    const jp = String(jenisPeserta || '').toLowerCase();
+    const sasaranCocok = (target) => {
+      const t = String(target || '').toLowerCase();
+      if (!jp || !t) return false;
+      if (t.includes(jp)) return true;
+      // sinonim sederhana pada teks sasaran peserta
+      const sinonim = { dosen: ['akademisi', 'peneliti'], profesional: ['praktisi', 'industri', 'pelaku usaha'], umum: ['umum', 'masyarakat'] };
+      return (sinonim[jp] || []).some((k) => t.includes(k));
+    };
+    const kandidat = semua.filter((w) => !w.myRegistration
+      && ['dibuka', 'segera-ditutup'].includes(w.statusPendaftaran)
+      && !['selesai', 'dibatalkan'].includes(w.status));
+    const hasil = kandidat.map((w) => {
+      let skor = 0;
+      const alasan = [];
+      if (w.tema && temaSkor[w.tema]) { skor += 5 * temaSkor[w.tema]; alasan.push(`Anda pernah mengikuti kegiatan kategori ${w.tema}`); }
+      if (jenisSkor[w.jenis]) { skor += Math.min(2, jenisSkor[w.jenis]); if (!alasan.length) alasan.push(`Anda sering mengikuti ${w.jenis}`); }
+      if (sasaranCocok(w.targetPeserta)) { skor += 2; alasan.push(`Sesuai untuk ${jenisPeserta}`); }
+      if (w.remaining > 0) skor += 0.5;
+      if (Number.isFinite(w.sisaHariMulai) && w.sisaHariMulai >= 0) skor += Math.max(0, 0.5 - w.sisaHariMulai / 60);
+      return { ...w, skorRekomendasi: Math.round(skor * 10) / 10, alasanRekomendasi: alasan[0] || 'Pendaftaran masih dibuka' };
+    });
+    hasil.sort((a, b) => b.skorRekomendasi - a.skorRekomendasi || String(a.tanggalMulai).localeCompare(String(b.tanggalMulai)));
+    return {
+      dasar: { jenisPeserta, kategori: Object.keys(temaSkor) },
+      items: hasil.slice(0, limit),
+    };
   }
 
   async getRow(idOrSlug, user) {
@@ -164,6 +260,16 @@ class WorkshopsService {
   /** Detail kegiatan + daftar peserta, presensi harian, dan rekap */
   async detail(idOrSlug, user) {
     const row = await this.getRow(idOrSlug, user);
+    // Absensi yang masih terbuka padahal jam selesai sesi sudah lewat → langsung ditutup
+    // (tidak menunggu scheduler, mis. server baru menyala)
+    if (row.status_presensi === 'dibuka') {
+      const { onlineAttendanceDeadline } = require('../../utils/format.util');
+      const d = onlineAttendanceDeadline(row);
+      if (d && new Date() >= d.batas) {
+        await this.repository.update(row.id, { status_presensi: 'ditutup' });
+        row.status_presensi = 'ditutup';
+      }
+    }
     const workshop = serializeWorkshop(row);
     if (user && user.role === 'peserta') {
       const mine = await this.myRegistrations(user.id);
@@ -186,7 +292,23 @@ class WorkshopsService {
     const { regs, atts } = await this.repository.participants(row.id);
     const attsByReg = {};
     atts.forEach((a) => { (attsByReg[a.registration_id] = attsByReg[a.registration_id] || []).push(a); });
-    const peserta = regs.map((r) => serializeParticipant(r, attsByReg[r.id] || [], row.nama, row.jenis));
+    const syarat = { totalSesi: workshopDays(row.tanggal_mulai, row.tanggal_selesai, row.tanggal_list).length };
+    const peserta = regs.map((r) => serializeParticipant(r, attsByReg[r.id] || [], row.nama, row.jenis, syarat));
+    // Jawaban form pendaftaran kustom & rombongan (Humas/Mitra/pimpinan)
+    if (regs.length) {
+      const form = parseForm(row.form_pendaftaran);
+      const [answers] = await this.repository.db.query('SELECT * FROM registration_answers WHERE registration_id IN (?)', [regs.map((r) => r.id)]);
+      const [groups] = await this.repository.db.query(
+        'SELECT g.id, g.nama, u.nama AS ketua FROM registration_groups g JOIN users u ON u.id = g.ketua_user_id WHERE g.workshop_id = ?', [row.id]
+      );
+      peserta.forEach((p, i) => {
+        const milik = answers.filter((a) => a.registration_id === regs[i].id);
+        p.jawaban = urutkanJawaban(milik, form).map((a) => tampilJawaban(a, form));
+        p.formBelumLengkap = form.length > 0 && wajibBelumDijawab(form, milik).length > 0;
+        const g = groups.find((x) => x.id === regs[i].group_id);
+        p.rombongan = g ? { id: g.id, nama: g.nama, ketua: g.ketua } : null;
+      });
+    }
 
     // Presensi: satu baris per peserta terdaftar per hari kegiatan
     const presensi = [];
@@ -210,7 +332,6 @@ class WorkshopsService {
       belumAbsen: workshop.belumAbsen,
       menungguVerifikasi: workshop.menungguVerifikasi,
       ditolak: workshop.ditolak,
-      waitingList: workshop.waitingCount,
       persentaseHadir: workshop.pendaftar ? Math.round((workshop.hadir / workshop.pendaftar) * 100) : 0,
     };
     return workshop;
@@ -220,7 +341,49 @@ class WorkshopsService {
     const { regs, atts } = await this.repository.registrationsOfUser(userId);
     const byReg = {};
     atts.forEach((a) => { (byReg[a.registration_id] = byReg[a.registration_id] || []).push(a); });
-    return regs.map((r) => serializeMyRegistration(r, byReg[r.id] || []));
+    const out = regs.map((r) => serializeMyRegistration(r, byReg[r.id] || []));
+    return this.lengkapiPendaftaran(out, regs);
+  }
+
+  /**
+   * Tambahkan jawaban form pendaftaran & info rombongan ke daftar pendaftaran (milik peserta).
+   *   formBelumLengkap = ada pertanyaan wajib yang belum dijawab (mis. anggota rombongan)
+   */
+  async lengkapiPendaftaran(list, regs) {
+    const ids = regs.map((r) => r.id);
+    if (!ids.length) return list;
+    const db = this.repository.db;
+    const [answers] = await db.query('SELECT * FROM registration_answers WHERE registration_id IN (?)', [ids]);
+    const [groups] = await db.query(
+      `SELECT r.id AS registration_id, g.id, g.nama, g.ketua_user_id, u.nama AS ketua_nama FROM registrations r
+         JOIN registration_groups g ON g.id = r.group_id JOIN users u ON u.id = g.ketua_user_id WHERE r.id IN (?)`, [ids]
+    );
+    const [forms] = await db.query('SELECT id, form_pendaftaran FROM workshops WHERE id IN (?)', [[...new Set(regs.map((r) => r.workshop_id))]]);
+    const formOf = Object.fromEntries(forms.map((f) => [f.id, parseForm(f.form_pendaftaran)]));
+    return list.map((item, i) => {
+      const reg = regs[i];
+      const form = formOf[reg.workshop_id] || [];
+      const milik = answers.filter((a) => a.registration_id === reg.id);
+      const g = groups.find((x) => x.registration_id === reg.id);
+      return {
+        ...item,
+        jawaban: urutkanJawaban(milik, form).map((a) => tampilJawaban(a, form)),
+        formBelumLengkap: reg.status === 'terdaftar' && wajibBelumDijawab(form, milik).length > 0,
+        rombongan: g ? { id: g.id, nama: g.nama, ketua: g.ketua_nama, sayaKetua: g.ketua_user_id === reg.user_id } : null,
+      };
+    });
+  }
+
+  /** Kalender kegiatan Humas/Mitra: { dari, sampai, kegiatan: [sesi…] } — rentang maks 62 hari */
+  async kalender(user, query = {}) {
+    const tgl = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : null);
+    const dari = tgl(query.dari);
+    const sampai = tgl(query.sampai);
+    if (!dari || !sampai) throw badRequest('Parameter dari & sampai (YYYY-MM-DD) wajib diisi');
+    if (sampai < dari) throw badRequest('Tanggal sampai tidak boleh sebelum tanggal dari');
+    if ((Date.parse(sampai) - Date.parse(dari)) / 86400000 > 62) throw badRequest('Rentang kalender maksimal 62 hari');
+    const { kalenderKegiatan } = require('../../services/jadwalRuangan.service');
+    return { dari, sampai, kegiatan: await kalenderKegiatan({ dari, sampai, user }) };
   }
 
   /** Ubah body form (TambahKegiatanModal) menjadi kolom tabel */
@@ -250,7 +413,6 @@ class WorkshopsService {
       const unlimited = body.kuotaJenis !== undefined && body.kuotaJenis !== 'Terbatas';
       data.kuota = unlimited || body.kuota === null || body.kuota === '' ? null : Math.max(1, parseInt(body.kuota, 10) || 0);
     }
-    if (body.waitingListEnabled !== undefined) data.waiting_list = body.waitingListEnabled ? 1 : 0;
     if (body.status !== undefined) {
       if (!STATUSES.includes(body.status)) throw badRequest(`Status tidak valid. Pilihan: ${STATUSES.join(', ')}`);
       data.status = body.status;
@@ -329,6 +491,12 @@ class WorkshopsService {
     if (cekPeriode && tutup && mulaiKegiatan && tutup > mulaiKegiatan) throw badRequest('Penutupan pendaftaran paling lambat pada tanggal kegiatan dimulai');
     if (cekPeriode && buka && mulaiKegiatan && buka > mulaiKegiatan) throw badRequest('Pembukaan pendaftaran harus sebelum kegiatan dimulai');
     if (body.meetingUrl !== undefined && body.meetingUrl && !/^https?:\/\//i.test(String(body.meetingUrl).trim())) throw badRequest('Link pertemuan harus diawali http:// atau https://');
+    // Multi-sesi: jam & judul per sesi (opsional, per hari pelaksanaan)
+    if (body.jadwalSesi !== undefined) data.jadwal_sesi = normalisasiJadwalSesi(body.jadwalSesi);
+    if (body.formPendaftaran !== undefined) data.form_pendaftaran = normalisasiForm(body.formPendaftaran);
+    if (body.izinkanRombongan !== undefined) data.izinkan_rombongan = body.izinkanRombongan ? 1 : 0;
+    // Mode uji: presensi offline tanpa validasi radius lokasi
+    if (body.abaikanLokasi !== undefined) data.abaikan_lokasi = body.abaikanLokasi ? 1 : 0;
     return data;
   }
 
@@ -354,6 +522,7 @@ class WorkshopsService {
       if (STATUS_BELUM_PUBLIK.includes(data.status) || data.status === 'publik') data.status = 'draft';
       if (body.sumber === undefined) data.sumber = 'Mitra';
     }
+    await this.pastikanRuanganTersedia(data);
     const id = await this.repository.create(data);
     await require('../../services/audit.service').audit({ action: 'workshop.create', entity: 'workshop', entityId: id, user, description: `Membuat kegiatan "${data.nama}" (status ${data.status})` });
     if (data.partner_id) {
@@ -394,6 +563,7 @@ class WorkshopsService {
       status: kolaborasiMitra ? 'draft' : 'diajukan',
       diajukan_humas_at: kolaborasiMitra ? null : new Date(),
     });
+    await this.pastikanRuanganTersedia(data);
     const id = await this.repository.create(data);
     const notifier = require('../../services/notifier.service');
     if (kolaborasiMitra) {
@@ -419,6 +589,28 @@ class WorkshopsService {
    * Absensi dibuka / ditutup Humas → kabari mitra penyelenggara (bisa melihat absensi & mencatat
    * hadir manual) dan peserta terdaftar (scan QR / isi kode).
    */
+  /**
+   * Link pertemuan baru / diganti saat sudah masuk masa dibagikan (H-1 s.d. selesai) → peserta terdaftar
+   * diberi tahu (lonceng + email + push mobile). Sebelum H-1, link dibagikan lewat pengingat H-1.
+   */
+  async notifyLinkMeeting(row, urlBaru, urlLama = row.meeting_url) {
+    const url = String(urlBaru || '').trim();
+    if (!url || url === String(urlLama || '').trim() || row.mode !== 'online') return 0;
+    if (['selesai', 'dibatalkan', 'draft', 'diajukan', 'ditolak'].includes(row.status)) return 0;
+    const from = meetingAvailableFrom(row);
+    if (!from || todayWIB() < from) return 0;
+    const [regs] = await this.repository.db.query("SELECT user_id FROM registrations WHERE workshop_id = ? AND status = 'terdaftar'", [row.id]);
+    const notifier = require('../../services/notifier.service');
+    for (const r of regs) {
+      await notifier.notify({ userId: r.user_id }, {
+        judul: urlLama ? 'Link Pertemuan Diperbarui' : 'Link Pertemuan Tersedia',
+        deskripsi: `${row.nama} — buka link pertemuan dari halaman detail kegiatan`,
+        link: `/peserta/workshop/${row.slug}`,
+      });
+    }
+    return regs.length;
+  }
+
   async notifyPresensi(row, statusPresensi) {
     const notifier = require('../../services/notifier.service');
     const dibuka = statusPresensi === 'dibuka';
@@ -460,10 +652,10 @@ class WorkshopsService {
   /** Kegiatan dibatalkan → peserta terdaftar/antre & mitra penyelenggara diberi tahu */
   async notifyBatal(row, user) {
     const notifier = require('../../services/notifier.service');
-    const [regs] = await this.repository.db.query("SELECT user_id FROM registrations WHERE workshop_id = ? AND status IN ('terdaftar', 'waiting')", [row.id]);
+    const [regs] = await this.repository.db.query("SELECT user_id FROM registrations WHERE workshop_id = ? AND status = 'terdaftar'", [row.id]);
     for (const r of regs) {
       await notifier.notify({ userId: r.user_id }, {
-        judul: 'Kegiatan Dibatalkan', deskripsi: `${row.nama} dibatalkan oleh panitia. Mohon maaf atas ketidaknyamanannya.`, link: '/peserta/workshop-saya',
+        judul: 'Kegiatan Dibatalkan', deskripsi: `${row.nama} dibatalkan oleh panitia. Mohon maaf atas ketidaknyamanannya.`, link: `/peserta/workshop/${row.slug}`,
       });
     }
     if (row.partner_id) {
@@ -471,6 +663,38 @@ class WorkshopsService {
     }
     const { audit } = require('../../services/audit.service');
     await audit({ action: 'workshop.cancel', entity: 'workshop', entityId: row.id, description: `Kegiatan "${row.nama}" dibatalkan (${regs.length} peserta diberi tahu)` });
+  }
+
+  /**
+   * Detail penting kegiatan berubah (judul, jadwal, tempat, mode, pemateri) → peserta terdaftar
+   * diberi tahu apa saja yang berubah. Notifikasi membuka halaman detail kegiatan tersebut.
+   */
+  async notifyPerubahanPeserta(row, data, perubahan) {
+    if (!['publik', 'berlangsung'].includes(data.status || row.status)) return 0;
+    const { formatTanggal } = require('../../utils/format.util');
+    const PENTING = ['nama', 'tanggal_mulai', 'tanggal_selesai', 'tanggal_list', 'waktu_mulai', 'waktu_selesai', 'location_id', 'tempat', 'mode', 'pemateri'];
+    const tampil = (p) => {
+      if (p.field === 'location_id') return 'Lokasi kegiatan dipindahkan';
+      if (p.field === 'mode') return `Pelaksanaan menjadi ${p.ke === 'online' ? 'online' : 'tatap muka'}`;
+      const f = (v) => (v && ['tanggal_mulai', 'tanggal_selesai'].includes(p.field) ? formatTanggal(v) : v) || '-';
+      return `${p.label}: ${f(p.dari)} → ${f(p.ke)}`;
+    };
+    const baris = perubahan.filter((p) => PENTING.includes(p.field)).map(tampil);
+    const normal = (v) => { try { return JSON.stringify(typeof v === 'string' ? JSON.parse(v) : (v || null)); } catch { return String(v); } };
+    const jadwalBerubah = data.jadwal_sesi !== undefined && normal(data.jadwal_sesi) !== normal(row.jadwal_sesi);
+    if (jadwalBerubah && !baris.some((b) => b.startsWith('Jam'))) baris.push('Jadwal sesi diperbarui');
+    if (!baris.length) return 0;
+    const notifier = require('../../services/notifier.service');
+    const [regs] = await this.repository.db.query("SELECT user_id FROM registrations WHERE workshop_id = ? AND status = 'terdaftar'", [row.id]);
+    const nama = data.nama || row.nama;
+    for (const r of regs) {
+      await notifier.notify({ userId: r.user_id }, {
+        judul: `Perubahan kegiatan: ${nama}`,
+        deskripsi: `${baris.slice(0, 4).join('; ')}${baris.length > 4 ? `; +${baris.length - 4} perubahan lain` : ''}. Cek detail terbaru.`,
+        link: `/peserta/workshop/${row.slug}`,
+      });
+    }
+    return regs.length;
   }
 
   /** Kirim notifikasi ke seluruh mitra penyelenggara kegiatan */
@@ -585,13 +809,18 @@ class WorkshopsService {
 
   async update(id, body, user) {
     const row = await this.getRow(id, user);
+    // Kegiatan yang sudah selesai dikunci: data menjadi arsip resmi (LPJ, sertifikat)
+    if (row.status === 'selesai') throw unprocessable('Kegiatan yang sudah selesai tidak dapat diubah.');
     this.guardUpdate(row, body, user);
-    // Jadwal pelaksanaan sudah lewat / kegiatan selesai → absensi tidak dapat dibuka lagi
+    // Absensi hanya dapat dibuka saat jadwal kegiatan sedang berlangsung (hari pelaksanaan,
+    // 30 menit sebelum jam mulai s.d. jam selesai); kegiatan selesai/dibatalkan tidak dapat dibuka lagi
     if (body.statusPresensi === 'dibuka' && row.status_presensi !== 'dibuka') {
-      const akhir = akhirJadwal(row);
-      if (['selesai', 'dibatalkan'].includes(row.status) || (akhir && new Date() >= akhir)) {
+      if (['selesai', 'dibatalkan'].includes(row.status)) {
         throw unprocessable('Jadwal pelaksanaan kegiatan sudah lewat, sehingga absensi tidak dapat dibuka lagi.');
       }
+      const { attendanceOpenWindow } = require('../../utils/format.util');
+      const jendela = attendanceOpenWindow(row);
+      if (!jendela.boleh) throw unprocessable(jendela.alasan);
     }
     // Mitra tidak mengubah status lewat form detail (mis. tombol simpan mengirim status yang sama)
     if (user.role === 'mitra' && body.status === row.status) body = { ...body, status: undefined };
@@ -620,6 +849,16 @@ class WorkshopsService {
     // Humas menambahkan mitra pada draf UNAND → tetap draf (tidak langsung terbit) & mitra diberi tahu
     const mitraBaru = !row.partner_id && data.partner_id;
     if (mitraBaru && row.status === 'draft' && data.status && data.status !== 'dibatalkan') data.status = 'draft';
+    if (['location_id', 'mode', 'tanggal_mulai', 'tanggal_selesai', 'tanggal_list', 'jadwal_sesi', 'waktu_mulai', 'waktu_selesai'].some((k) => data[k] !== undefined)) {
+      await this.pastikanRuanganTersedia({ ...row, ...data }, row.id);
+      // Jadwal dimajukan → status "selesai" otomatis tetap menunggu jam selesai semula
+      const akhirLama = akhirJadwal(row);
+      const akhirBaru = akhirJadwal({ ...row, ...data });
+      if (akhirLama && akhirBaru && akhirBaru < akhirLama && akhirLama > new Date()) {
+        const tersimpan = row.batas_selesai ? new Date(row.batas_selesai) : null;
+        data.batas_selesai = tersimpan && tersimpan > akhirLama ? tersimpan : akhirLama;
+      }
+    }
     await this.repository.update(row.id, data);
     const perubahan = bandingkanKolom(row, data);
     if (perubahan.length) {
@@ -630,6 +869,7 @@ class WorkshopsService {
         meta: { perubahan },
       });
     }
+    if (perubahan.length && data.status !== 'dibatalkan') await this.notifyPerubahanPeserta(row, data, perubahan);
     if (mitraBaru) {
       await this.notifyPartners({ partner_id: data.partner_id, partner2_id: data.partner2_id }, {
         judul: 'Draf Kegiatan Baru dari Humas', deskripsi: `${data.nama || row.nama} — lengkapi detail kegiatan lalu setujui`, link: `/mitra/kegiatan-kerja-sama/${row.id}`,
@@ -645,15 +885,10 @@ class WorkshopsService {
       await require('../certificates/certificates.service').ensureSubmission(row.id);
       await this.notifySelesai(row, user);
     }
+    if (data.meeting_url !== undefined) await this.notifyLinkMeeting({ ...row, ...data }, data.meeting_url, row.meeting_url);
     if (data.status_presensi && data.status_presensi !== row.status_presensi) {
       if (data.status_presensi === 'dibuka') await this.ensureAttendanceCode(row.id, user);
       await this.notifyPresensi(row, data.status_presensi);
-    }
-    // Kuota dinaikkan / dibuat tak terbatas → isi kursi baru dari waiting list
-    const finalStatus = data.status || row.status;
-    if (data.kuota !== undefined && !['selesai', 'dibatalkan'].includes(finalStatus)) {
-      const seats = await registrationsRepository.transaction((conn) => fillSeats(row.id, conn));
-      await notifyPromoted(seats);
     }
     return this.detail(row.id, user);
   }
@@ -665,7 +900,7 @@ class WorkshopsService {
    */
   async syncRegistrationStatus(now = new Date()) {
     const [rows] = await this.repository.db.query(
-      `SELECT id, nama, status, status_pendaftaran, pembukaan, penutupan, tanggal_mulai, tanggal_selesai, tanggal_list, waktu_mulai
+      `SELECT id, nama, status, status_pendaftaran, pembukaan, penutupan, tanggal_mulai, tanggal_selesai, tanggal_list, jadwal_sesi, waktu_mulai
          FROM workshops WHERE status IN ('publik', 'berlangsung') AND status_pendaftaran <> 'ditutup'`
     );
     const berubah = [];
@@ -694,19 +929,22 @@ class WorkshopsService {
    * Mengembalikan jumlah kegiatan yang menjadi selesai.
    */
   async autoCompleteFinished(now = new Date()) {
-    const { workshopDays, hhmm } = require('../../utils/format.util');
+    const { jadwalSesi } = require('../../utils/format.util');
     const [rows] = await this.repository.db.query(
-      `SELECT id, nama, status, tanggal_mulai, tanggal_selesai, tanggal_list, waktu_mulai, waktu_selesai
+      `SELECT id, nama, status, tanggal_mulai, tanggal_selesai, tanggal_list, jadwal_sesi, waktu_mulai, waktu_selesai, batas_selesai
          FROM workshops WHERE status IN ('publik', 'berlangsung') AND tanggal_mulai <= ?`,
       [new Date(now.getTime() + 7 * 3600000).toISOString().slice(0, 10)]
     );
     const selesai = [];
     const mulai = [];
     for (const r of rows) {
-      const days = workshopDays(r.tanggal_mulai, r.tanggal_selesai, r.tanggal_list);
-      if (!days.length) continue;
-      const awal = new Date(`${days[0]}T${hhmm(r.waktu_mulai) || '00:00'}:00+07:00`);
-      const akhir = new Date(`${days[days.length - 1]}T${hhmm(r.waktu_selesai) || '23:59'}:00+07:00`);
+      // Jam per sesi: mulai sesi pertama & selesai sesi terakhir (multi-sesi)
+      const sesi = jadwalSesi(r);
+      if (!sesi.length) continue;
+      const awal = new Date(`${sesi[0].tanggal}T${sesi[0].mulai || '00:00'}:00+07:00`);
+      let akhir = new Date(`${sesi[sesi.length - 1].tanggal}T${sesi[sesi.length - 1].selesai || '23:59'}:00+07:00`);
+      // Jam pernah dimajukan: selesai mengikuti jam selesai semula
+      if (r.batas_selesai && new Date(r.batas_selesai) > akhir) akhir = new Date(r.batas_selesai);
       if (now >= akhir) selesai.push(r);
       else if (r.status === 'publik' && now >= awal) mulai.push(r);
     }
@@ -736,7 +974,7 @@ class WorkshopsService {
   async closeExpiredAttendance(now = new Date()) {
     const { onlineAttendanceDeadline } = require('../../utils/format.util');
     const [rows] = await this.repository.db.query(
-      `SELECT id, nama, slug, mode, status, status_presensi, tanggal_mulai, tanggal_selesai, tanggal_list, waktu_selesai, partner_id, partner2_id
+      `SELECT id, nama, slug, mode, status, status_presensi, tanggal_mulai, tanggal_selesai, tanggal_list, jadwal_sesi, waktu_mulai, waktu_selesai, partner_id, partner2_id
          FROM workshops WHERE status_presensi = 'dibuka' AND status NOT IN ('dibatalkan', 'draft', 'diajukan', 'ditolak')`
     );
     const ditutup = rows.filter((r) => { const d = onlineAttendanceDeadline(r); return d && now >= d.batas; });
@@ -766,36 +1004,151 @@ class WorkshopsService {
   }
 
   /**
-   * Riwayat perubahan kegiatan dari audit log: perubahan isi (dengan selisih per kolom),
-   * persetujuan, pembatalan, dan perubahan status otomatis oleh sistem.
-   * Humas: semua kegiatan; mitra: kegiatan instansinya (dibatasi getRow).
+   * Laporan pertanggungjawaban kegiatan (PDF): informasi kegiatan, ringkasan peserta, kehadiran per hari,
+   * hasil evaluasi, status sertifikat, dan lampiran daftar peserta. Humas: semua; mitra: kegiatannya.
    */
-  async riwayat(id, user) {
+  async laporanPdf(id, user) {
+    const { workshopDays, formatTanggal, formatTanggalJam } = require('../../utils/format.util');
+    const { buildLaporanKegiatanPdf, posterBuffer } = require('../../services/laporanKegiatanPdf.service');
+    const w = await this.detail(id, user);
     const row = await this.getRow(id, user);
-    const [rows] = await this.repository.db.query(
-      `SELECT id, action, description, user_nama, user_role, meta, created_at FROM audit_logs
-        WHERE entity = 'workshop' AND (entity_id = ? OR (entity_id IS NULL AND JSON_CONTAINS(JSON_EXTRACT(meta, '$.ids'), CAST(? AS JSON))))
-        ORDER BY created_at DESC, id DESC LIMIT 200`,
-      [row.id, String(row.id)]
-    );
-    return rows.map((r) => {
-      const meta = typeof r.meta === 'string' ? JSON.parse(r.meta) : (r.meta || {});
+    if (STATUS_BELUM_PUBLIK.includes(row.status)) throw unprocessable('Laporan tersedia setelah kegiatan dipublikasikan');
+    const db = this.repository.db;
+
+    const aktif = (w.peserta || []).filter((p) => ['terdaftar', 'selesai'].includes(p.registrationStatus));
+    const hari = workshopDays(row.tanggal_mulai, row.tanggal_selesai, row.tanggal_list);
+    const statusHari = (p, d) => (p.presensiHarian.find((a) => a.tanggal === d) || {}).status || 'belum';
+    const perHari = hari.map((d, i) => {
+      const st = aktif.map((p) => statusHari(p, d));
+      const n = (k) => st.filter((x) => x === k).length;
       return {
-        id: r.id,
-        waktu: r.created_at,
-        aksi: r.action,
-        deskripsi: r.description,
-        oleh: r.user_nama || 'Sistem',
-        peran: r.user_role || 'sistem',
-        perubahan: Array.isArray(meta?.perubahan) ? meta.perubahan : [],
+        tanggal: d, label: `${hari.length > 1 ? `Hari ${i + 1} - ` : ''}${formatTanggal(d)}`,
+        hadir: n('hadir'), menunggu: n('pending'), ditolak: n('ditolak'), absen: n('tidak-hadir') + n('belum'),
+        persen: aktif.length ? Math.round((n('hadir') / aktif.length) * 100) : 0,
       };
     });
+
+    const [certs] = await db.query('SELECT user_id, nomor, diunduh_at FROM certificates WHERE workshop_id = ?', [row.id]);
+    const nomorOf = Object.fromEntries(certs.map((c) => [c.user_id, c.nomor]));
+    const LABEL_HADIR = { 'hadir-valid': 'Hadir', 'menunggu-verifikasi': 'Menunggu verifikasi', ditolak: 'Ditolak', 'tidak-hadir': 'Tidak hadir', 'belum-hadir': 'Belum hadir' };
+    const peserta = aktif
+      .map((p) => ({
+        nama: p.nama, jenis: p.jenis, hariHadir: hari.filter((d) => statusHari(p, d) === 'hadir').length,
+        statusAkhir: LABEL_HADIR[p.statusKehadiran] || p.statusKehadiran || '-', nomorSertifikat: nomorOf[p.userId] || '-',
+      }))
+      .sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
+
+    const semuaReg = w.peserta || [];
+    const ringkas = {
+      pendaftar: aktif.length,
+      hadir: aktif.filter((p) => p.statusKehadiran === 'hadir-valid').length,
+      batal: semuaReg.filter((p) => p.registrationStatus === 'dibatalkan').length,
+      menunggu: aktif.filter((p) => p.statusKehadiran === 'menunggu-verifikasi').length,
+    };
+    ringkas.persen = ringkas.pendaftar ? Math.round((ringkas.hadir / ringkas.pendaftar) * 100) : 0;
+
+    const [[ev]] = await db.query(
+      'SELECT COUNT(*) AS jumlah, AVG(rating) AS rata, AVG(rating_pemateri) AS rata_pemateri FROM workshop_reviews WHERE workshop_id = ?', [row.id]
+    );
+    const [sebaran] = await db.query('SELECT rating, COUNT(*) AS n FROM workshop_reviews WHERE workshop_id = ? GROUP BY rating', [row.id]);
+    const [komentar] = await db.query(
+      "SELECT komentar, rating FROM workshop_reviews WHERE workshop_id = ? AND komentar IS NOT NULL AND TRIM(komentar) <> '' ORDER BY updated_at DESC LIMIT 10", [row.id]
+    );
+    const bulat = (x) => (x === null || x === undefined ? null : Math.round(Number(x) * 10) / 10);
+
+    const [[sub]] = await db.query(
+      `SELECT s.*, t.nama AS template_nama FROM certificate_submissions s
+         LEFT JOIN certificate_templates t ON t.id = s.template_id WHERE s.workshop_id = ?`, [row.id]
+    );
+    const LABEL_SUB = {
+      draf: 'Belum diajukan', 'ditolak-sekretariat': 'Ditolak Sekretariat (perlu perbaikan)', 'menunggu-mitra': 'Menunggu tanda tangan mitra',
+      'menunggu-sekretariat': 'Diperiksa Sekretariat Rektor', 'menunggu-rektor': 'Menunggu tanda tangan Rektor',
+      'siap-dikirim': 'Siap dikirim ke peserta', diterbitkan: 'Terbit & terkirim ke peserta',
+    };
+    const jam = (v) => (v ? formatTanggalJam(v, ' WIB') : 'Belum');
+    const sertifikat = {
+      status: sub ? LABEL_SUB[sub.status] || sub.status : 'Belum ada pengajuan sertifikat',
+      template: sub ? (sub.template_nama || 'Desain bawaan') : '-',
+      diajukan: sub?.tanggal_pengajuan ? jam(sub.tanggal_pengajuan) : '-',
+      ...(sub && sub.perlu_mitra ? { ttdMitra: jam(sub.mitra_signed_at) } : {}),
+      ...(sub && sub.perlu_rektor ? { ttdRektor: jam(sub.rektor_signed_at) } : {}),
+      dikirim: sub?.dikirim_at ? jam(sub.dikirim_at) : (sub?.status === 'diterbitkan' ? 'Sudah' : 'Belum'),
+      terbit: certs.length,
+      diunduh: certs.filter((c) => c.diunduh_at).length,
+    };
+    const [[{ n: pengumuman }]] = await db.query('SELECT COUNT(*) AS n FROM workshop_announcements WHERE workshop_id = ?', [row.id]);
+    const STATUS_LABEL = { publik: 'Dipublikasikan', berlangsung: 'Sedang berlangsung', selesai: 'Selesai', dibatalkan: 'Dibatalkan' };
+
+    const buffer = await buildLaporanKegiatanPdf({
+      w, hari, perHari, peserta, ringkas, sertifikat,
+      statusLabel: STATUS_LABEL[row.status] || row.status,
+      poster: posterBuffer(row.poster),
+      evaluasi: {
+        jumlah: Number(ev.jumlah), rataKegiatan: bulat(ev.rata), rataPemateri: bulat(ev.rata_pemateri),
+        sebaran: Object.fromEntries(sebaran.map((x) => [x.rating, Number(x.n)])), komentar,
+      },
+      pengumuman: Number(pengumuman),
+      dokumentasi: (await db.query('SELECT file_path, keterangan FROM workshop_photos WHERE workshop_id = ? ORDER BY created_at, id', [row.id]))[0]
+        .map((f) => ({ buffer: posterBuffer(f.file_path), keterangan: f.keterangan || '' })),
+      dibuatOleh: user.nama || null,
+      dibuatPada: formatTanggalJam(new Date(), ' WIB'),
+      tanggalCetak: formatTanggal(new Date()),
+    });
+    const { audit } = require('../../services/audit.service');
+    await audit({ action: 'workshop.report_pdf', entity: 'workshop', entityId: row.id, user, description: `Mengunduh laporan kegiatan "${row.nama}" (PDF)` });
+    const aman = String(row.nama).normalize('NFKD').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_').slice(0, 80) || row.id;
+    return { buffer, filename: `LPJ_Kegiatan_${aman}.pdf` };
+  }
+
+  // ── Dokumentasi kegiatan (foto untuk LPJ)
+  static get MAKS_FOTO() { return 30; }
+
+  async dokumentasi(id, user) {
+    const row = await this.getRow(id, user);
+    const [rows] = await this.repository.db.query(
+      `SELECT p.id, p.file_path, p.keterangan, p.created_at, p.uploaded_by, u.nama AS pengunggah FROM workshop_photos p
+         LEFT JOIN users u ON u.id = p.uploaded_by WHERE p.workshop_id = ? ORDER BY p.created_at, p.id`, [row.id]
+    );
+    return rows.map((r) => ({
+      id: r.id, url: storage.publicUrl(r.file_path), keterangan: r.keterangan || '', pengunggah: r.pengunggah || null,
+      diunggahPada: toISOStringWIB(r.created_at),
+      // Humas dapat menghapus semua foto; mitra hanya foto unggahannya sendiri
+      bisaHapus: user.role !== 'mitra' || r.uploaded_by === user.id,
+    }));
+  }
+
+  async tambahDokumentasi(id, body, user) {
+    const row = await this.getRow(id, user);
+    if (STATUS_BELUM_PUBLIK.includes(row.status) || row.status === 'dibatalkan') throw unprocessable('Dokumentasi dapat diunggah setelah kegiatan dipublikasikan');
+    const parsed = storage.parseDataUrl(body?.foto);
+    if (!parsed || !['image/jpeg', 'image/jpg', 'image/png'].includes(parsed.mime)) throw badRequest('Foto harus berupa gambar JPG atau PNG');
+    if (parsed.buffer.length > 5 * 1024 * 1024) throw badRequest('Ukuran foto maksimal 5 MB');
+    const [[{ n }]] = await this.repository.db.query('SELECT COUNT(*) AS n FROM workshop_photos WHERE workshop_id = ?', [row.id]);
+    if (Number(n) >= WorkshopsService.MAKS_FOTO) throw unprocessable(`Maksimal ${WorkshopsService.MAKS_FOTO} foto dokumentasi per kegiatan`);
+    const filePath = storage.saveDataUrl(body.foto, 'dokumentasi');
+    const keterangan = String(body.keterangan || '').trim().slice(0, 200) || null;
+    await this.repository.db.query('INSERT INTO workshop_photos SET ?', [{ workshop_id: row.id, file_path: filePath, keterangan, uploaded_by: user.id }]);
+    const { audit } = require('../../services/audit.service');
+    await audit({ action: 'workshop.photo_add', entity: 'workshop', entityId: row.id, user, description: `Mengunggah foto dokumentasi "${row.nama}"` });
+    return this.dokumentasi(row.id, user);
+  }
+
+  async hapusDokumentasi(id, fotoId, user) {
+    const row = await this.getRow(id, user);
+    const [[foto]] = await this.repository.db.query('SELECT * FROM workshop_photos WHERE id = ? AND workshop_id = ?', [Number(fotoId), row.id]);
+    if (!foto) throw notFound('Foto dokumentasi tidak ditemukan');
+    // Mitra hanya dapat menghapus foto yang diunggahnya sendiri; Humas semua
+    if (user.role === 'mitra' && foto.uploaded_by !== user.id) throw forbidden('Foto ini diunggah pihak lain');
+    await this.repository.db.query('DELETE FROM workshop_photos WHERE id = ?', [foto.id]);
+    try { storage.removeFile(foto.file_path); } catch { /* berkas sudah tidak ada */ }
+    return this.dokumentasi(row.id, user);
   }
 
   /** Humas atau Mitra penyelenggara mengubah link pertemuan online (Zoom/Meet) */
   async updateMeetingLink(id, meetingUrl, user) {
     const row = await this.getRow(id, user);
     if (row.mode !== 'online') throw unprocessable('Link pertemuan hanya untuk kegiatan online');
+    if (row.status === 'selesai') throw unprocessable('Kegiatan yang sudah selesai tidak dapat diubah.');
     const url = String(meetingUrl || '').trim();
     if (url && !/^https?:\/\//i.test(url)) throw badRequest('Link pertemuan harus diawali http:// atau https://');
     await this.repository.update(row.id, { meeting_url: url || null });
@@ -804,11 +1157,13 @@ class WorkshopsService {
       const { audit } = require('../../services/audit.service');
       await audit({ action: 'workshop.update', entity: 'workshop', entityId: row.id, user, description: `Mengubah link pertemuan pada "${row.nama}"`, meta: { perubahan: perubahanLink } });
     }
+    await this.notifyLinkMeeting(row, url);
     return this.detail(row.id, user);
   }
 
   async remove(id, user) {
     const row = await this.getRow(id, user);
+    if (row.status === 'selesai') throw unprocessable('Kegiatan yang sudah selesai tidak dapat dihapus.');
     await this.repository.remove(row.id);
   }
 }

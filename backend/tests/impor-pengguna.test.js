@@ -31,13 +31,14 @@ test('dryRun: memeriksa tiap baris tanpa menyimpan', async () => {
   const res = await api('POST', '/users/import', { session: humas, body: { rows, dryRun: true } });
   assert.equal(res.status, 200, res.body.message);
   const d = res.body.data;
-  assert.equal(d.berhasil, 3);
-  assert.equal(d.gagal, 6);
+  assert.equal(d.berhasil, 2);
+  assert.equal(d.gagal, 7);
+  assert.match(d.hasil.find((h) => h.baris === 4).alasan, /Kelola Mitra/, 'akun mitra tidak lewat impor');
   const alasan = (b) => d.hasil.find((h) => h.baris === b).alasan || '';
   assert.match(alasan(5), /NIM wajib/);
   assert.match(alasan(6), /email tidak valid/);
   assert.match(alasan(7), /Humas tidak dapat diimpor/);
-  assert.match(alasan(8), /belum terdaftar/);
+  assert.match(alasan(8), /Kelola Mitra/);
   assert.match(alasan(9), /ganda/);
   assert.match(alasan(10), /sudah terdaftar/);
   const [{ n }] = await query("SELECT COUNT(*) AS n FROM users WHERE email LIKE 'impor.%@example.com'");
@@ -47,25 +48,24 @@ test('dryRun: memeriksa tiap baris tanpa menyimpan', async () => {
 test('impor menyimpan baris valid dengan kata sandi bawaan yang wajib diganti', async () => {
   const res = await api('POST', '/users/import', { session: humas, body: { rows } });
   assert.equal(res.status, 200, res.body.message);
-  assert.equal(res.body.data.berhasil, 3);
+  assert.equal(res.body.data.berhasil, 2);
   const [mhs] = await query("SELECT jenis_peserta, nim, prodi, must_change_password FROM users WHERE email = 'impor.mhs@example.com'");
   assert.equal(mhs.jenis_peserta, 'Mahasiswa');
   assert.equal(mhs.nim, '2299000011');
   assert.equal(Number(mhs.must_change_password), 1);
-  const [mitra] = await query("SELECT u.partner_id, p.nama FROM users u JOIN partners p ON p.id = u.partner_id WHERE u.email = 'impor.mitra@example.com'");
-  assert.equal(mitra.nama, 'PT Semen Padang');
+  assert.equal((await query("SELECT id FROM users WHERE email = 'impor.mitra@example.com'")).length, 0, 'baris mitra tidak diimpor');
   // Akun hasil impor bisa masuk dengan kata sandi bawaan dan diminta menggantinya
   const s = await login('impor.umum@example.com', 'password123');
   const me = await api('GET', '/auth/me', { session: s });
   assert.equal(me.body.data.wajibGantiSandi, true);
   const [log] = await query("SELECT description FROM audit_logs WHERE action = 'user.import' ORDER BY id DESC LIMIT 1");
-  assert.match(log.description, /Impor 3 akun/);
+  assert.match(log.description, /Impor 2 akun/);
 });
 
 test('akun yang ditambahkan Humas lewat form wajib ganti kata sandi saat pertama masuk', async () => {
   for (const [email, body] of [
     ['baru.peserta@example.com', { nama: 'Peserta Baru', role: 'peserta', jenis: 'Umum' }],
-    ['baru.mitra@example.com', { nama: 'Mitra Baru', role: 'mitra', instansi: 'PT Semen Padang' }],
+    ['baru.sek@example.com', { nama: 'Sekretariat Baru', role: 'sekretariat' }],
   ]) {
     const res = await api('POST', '/users', { session: humas, body: { ...body, email } });
     assert.equal(res.status, 201, res.body.message);
@@ -75,4 +75,26 @@ test('akun yang ditambahkan Humas lewat form wajib ganti kata sandi saat pertama
     assert.equal(ganti.status, 200, ganti.body.message);
     assert.equal((await api('GET', '/auth/me', { session: s })).body.data.wajibGantiSandi, false);
   }
+});
+
+test('rektor aktif hanya satu: tambah, impor, dan pengaktifan ditolak selama rektor lain aktif', async () => {
+  const tambah = await api('POST', '/users', { session: humas, body: { nama: 'Rektor Kedua', email: 'rektor2@example.com', role: 'rektor' } });
+  assert.equal(tambah.status, 409, tambah.body.message);
+  assert.match(tambah.body.message, /Rektor yang aktif/);
+
+  const imp = await api('POST', '/users/import', { session: humas, body: { dryRun: true, rows: [{ baris: 2, nama: 'Rektor Impor', email: 'rektor.impor@example.com', peran: 'Rektor' }] } });
+  assert.equal(imp.body.data.hasil[0].ok, false);
+
+  // Akun rektor nonaktif boleh dibuat, tapi tidak bisa diaktifkan selama rektor lama aktif
+  const non = await api('POST', '/users', { session: humas, body: { nama: 'Rektor Cadangan', email: 'rektor3@example.com', role: 'rektor', status: 'Nonaktif' } });
+  assert.equal(non.status, 201, non.body.message);
+  assert.equal((await api('PATCH', `/users/${non.body.data.id}/status`, { session: humas, body: { status: 'Aktif' } })).status, 409);
+
+  // Setelah rektor lama dinonaktifkan, rektor baru boleh diaktifkan
+  const [lama] = await query("SELECT u.id FROM users u JOIN roles r ON r.id = u.role_id WHERE r.code = 'rektor' AND u.status = 'Aktif'");
+  await query("UPDATE users SET status = 'Nonaktif' WHERE id = ?", [lama.id]);
+  const aktif = await api('PATCH', `/users/${non.body.data.id}/status`, { session: humas, body: { status: 'Aktif' } });
+  assert.equal(aktif.status, 200, aktif.body.message);
+  await query("UPDATE users SET status = 'Aktif' WHERE id = ?", [lama.id]);
+  await query("DELETE FROM users WHERE id = ?", [non.body.data.id]);
 });

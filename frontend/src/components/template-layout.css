@@ -62,3 +62,6 @@
 .tle-list-name svg { margin-left: 6px; vertical-align: -1px; color: #d97706; }
 .tle-link { justify-self: start; border: 0; padding: 0; background: none; font: inherit; font-size: 12px; font-weight: 600; color: #14532d; text-decoration: underline; cursor: pointer; }
 .tle-reset--plain { border-color: transparent; background: transparent; color: #55625b; }
+.tle-opsi { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 10px; font-size: 12.5px; color: #1f2a24; cursor: pointer; }
+.tle-opsi input { accent-color: #14532d; }
+.tle-opsi small { flex-basis: 100%; padding-left: 22px; color: #66736c; font-size: 11.5px; }

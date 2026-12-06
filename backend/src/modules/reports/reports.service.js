@@ -359,4 +359,82 @@ ReportsService.prototype.trend = async function trend(user) {
   return { perTahun: finish(perTahun), perSemester: finish(perSemester) };
 };
 
+/**
+ * Dashboard dampak mitra: rating rata-rata, kehadiran dibanding pendaftar (total & per kegiatan),
+ * sebaran nilai ulasan, dan sebaran asal peserta (jenis peserta & prodi/unit kerja).
+ * Mitra: kegiatan instansinya (mitra 1 atau 2). Humas/Rektor/Sekretariat: semua, atau ?partnerId.
+ */
+ReportsService.prototype.dampak = async function dampak(user, query = {}) {
+  const { pool } = require('../../config/database');
+  const partner = this.partnerOf(user) ?? (Number(query.partnerId) || null);
+  const filter = partner ? 'AND (w.partner_id = ? OR w.partner2_id = ?)' : '';
+  const params = partner ? [partner, partner] : [];
+  const [rows] = await pool.query(
+    `SELECT w.id, w.slug, w.nama, w.jenis, w.tanggal_mulai, w.status,
+            (SELECT COUNT(*) FROM registrations r WHERE r.workshop_id = w.id AND r.status IN ('terdaftar','selesai')) AS pendaftar,
+            (SELECT COUNT(DISTINCT r.id) FROM registrations r WHERE r.workshop_id = w.id AND r.status IN ('terdaftar','selesai')
+               AND EXISTS (SELECT 1 FROM attendances a WHERE a.registration_id = r.id AND a.status = 'hadir')) AS hadir,
+            (SELECT COUNT(*) FROM certificates c WHERE c.workshop_id = w.id) AS sertifikat,
+            (SELECT COUNT(*) FROM workshop_reviews rv WHERE rv.workshop_id = w.id) AS ulasan,
+            (SELECT AVG(rv.rating) FROM workshop_reviews rv WHERE rv.workshop_id = w.id) AS rata
+       FROM workshops w
+      WHERE w.status NOT IN ('draft', 'diajukan', 'ditolak', 'dibatalkan') ${filter}
+      ORDER BY w.tanggal_mulai DESC, w.id DESC`,
+    params
+  );
+  const kegiatan = rows.map((r) => ({
+    id: r.id, slug: r.slug, nama: r.nama, jenis: r.jenis, tanggal: toISODate(r.tanggal_mulai), status: r.status,
+    pendaftar: Number(r.pendaftar), hadir: Number(r.hadir), sertifikat: Number(r.sertifikat),
+    persenHadir: Number(r.pendaftar) ? Math.round((Number(r.hadir) / Number(r.pendaftar)) * 100) : null,
+    ulasan: Number(r.ulasan), rating: avg1(r.rata),
+  }));
+  const sum = (k) => kegiatan.reduce((n, x) => n + x[k], 0);
+  const pendaftar = sum('pendaftar');
+  const hadir = sum('hadir');
+  const ulasan = sum('ulasan');
+
+  const [dist] = await pool.query(
+    `SELECT rv.rating, COUNT(*) AS n FROM workshop_reviews rv JOIN workshops w ON w.id = rv.workshop_id
+      WHERE w.status NOT IN ('draft', 'diajukan', 'ditolak', 'dibatalkan') ${filter} GROUP BY rv.rating`,
+    params
+  );
+  const distribusiRating = [5, 4, 3, 2, 1].map((bintang) => ({ bintang, jumlah: Number(dist.find((d) => Number(d.rating) === bintang)?.n || 0) }));
+
+  // Asal peserta: peserta unik yang terdaftar pada kegiatan mitra
+  const [peserta] = await pool.query(
+    `SELECT DISTINCT u.id, u.jenis_peserta, u.prodi, u.unit_kerja FROM registrations r
+       JOIN workshops w ON w.id = r.workshop_id JOIN users u ON u.id = r.user_id
+      WHERE r.status IN ('terdaftar','selesai') AND w.status NOT IN ('draft', 'diajukan', 'ditolak', 'dibatalkan') ${filter}`,
+    params
+  );
+  const hitung = (vals, maks) => {
+    const m = new Map();
+    for (const v of vals) m.set(v, (m.get(v) || 0) + 1);
+    const urut = [...m.entries()].map(([label, jumlah]) => ({ label, jumlah }))
+      .sort((a, b) => (a.label === 'Tidak diisi') - (b.label === 'Tidak diisi') || b.jumlah - a.jumlah || a.label.localeCompare(b.label));
+    if (urut.length <= maks) return urut;
+    const lain = urut.slice(maks - 1).reduce((n, x) => n + x.jumlah, 0);
+    return [...urut.slice(0, maks - 1), { label: 'Lainnya', jumlah: lain }];
+  };
+  const asalJenis = hitung(peserta.map((p) => p.jenis_peserta || 'Tidak diisi'), 6);
+  const asalUnit = hitung(peserta.map((p) => (p.prodi || p.unit_kerja || '').trim()).filter(Boolean), 8);
+
+  return {
+    ringkasan: {
+      kegiatan: kegiatan.length,
+      kegiatanSelesai: kegiatan.filter((k) => k.status === 'selesai').length,
+      pendaftar, hadir,
+      tingkatKehadiran: pendaftar ? Math.round((hadir / pendaftar) * 100) : null,
+      sertifikat: sum('sertifikat'),
+      totalUlasan: ulasan,
+      rataRating: ulasan ? avg1(kegiatan.reduce((n, k) => n + (k.rating || 0) * k.ulasan, 0) / ulasan) : null,
+      pesertaUnik: peserta.length,
+    },
+    // 10 kegiatan terbaru yang sudah ada pendaftar (urutan kronologis untuk grafik)
+    kegiatan: kegiatan.filter((k) => k.pendaftar > 0).slice(0, 10).reverse(),
+    distribusiRating,
+    asalPeserta: { jenis: asalJenis, unit: asalUnit, tanpaUnit: peserta.length - asalUnit.reduce((n, x) => n + x.jumlah, 0) },
+  };
+};
+
 module.exports = new ReportsService();

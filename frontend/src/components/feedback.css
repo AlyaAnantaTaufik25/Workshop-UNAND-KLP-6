@@ -1,9 +1,11 @@
 /* ── Bintang ── */
-.fb-stars { display: inline-flex; gap: 2px; vertical-align: -2px; }
-.fb-star-wrap { position: relative; display: inline-block; }
-.fb-star-bg { color: #d7ded9; fill: #e8ede9; }
-.fb-star-fill { position: absolute; inset: 0 auto 0 0; overflow: hidden; color: #d4a017; }
-.fb-star-fill svg { fill: #f2c33a; }
+.fb-stars { display: inline-flex; gap: 2px; vertical-align: -2px; line-height: 0; }
+.fb-star-wrap { position: relative; display: inline-block; flex: none; line-height: 0; }
+/* SVG bintang tidak boleh ikut menyusut (aturan global svg max-width) — kalau menyusut isinya tampak "tidak penuh" */
+.fb-stars svg { display: block; max-width: none; flex: none; }
+.fb-star-bg { color: #d5dcd8; fill: #eef1ef; }
+.fb-star-fill { position: absolute; top: 0; left: 0; height: 100%; overflow: hidden; display: block; }
+.fb-star-fill svg { color: #e5a50a; fill: #f7bd1d; }
 
 .fb-rate { display: grid; gap: 6px; }
 .fb-rate-label { font-size: 13px; font-weight: 600; color: #1f2a24; }
@@ -119,3 +121,62 @@
 
 /* Teks khusus pembaca layar (dipakai lintas portal) */
 .fb-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ── Ulasan peserta (tampilan ringkasan + daftar) ── */
+.fb-card--ulasan { background: #fff; border-color: #e6ece8; }
+.fb-ikon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: #edf7ef; color: #14532d; flex: none; }
+.fb-summary { padding: 16px; border-radius: 14px; background: linear-gradient(135deg, #fbfdfb, #f4f8f5); border: 1px solid #e8eee9; grid-template-columns: 150px minmax(0, 1fr); }
+.fb-score { padding: 0 14px 0 0; border-right: 1px solid #e3eae5; gap: 6px; }
+.fb-score-angka { display: flex; align-items: baseline; gap: 2px; }
+.fb-score strong { font-size: 42px; letter-spacing: -1px; }
+.fb-score-angka span { font-size: 14px; font-weight: 600; color: #8a968f; }
+.fb-score-label { font-size: 12px; font-weight: 700; color: #14532d; }
+.fb-dist { gap: 7px; }
+.fb-dist-row { grid-template-columns: 34px minmax(0, 1fr) 46px; }
+.fb-dist-row > span:first-child { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; color: #33433a; }
+.fb-dist-row > span:first-child svg { color: #e5a50a; fill: #f7bd1d; }
+.fb-dist-row > span:last-child { text-align: right; font-variant-numeric: tabular-nums; color: #66736c; }
+.fb-dist-bar { height: 9px; background: #edf1ee; }
+.fb-dist-bar i { background: linear-gradient(90deg, #f7bd1d, #e5a50a); }
+.fb-kpi { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; }
+.fb-kpi svg { flex: none; }
+.fb-ulasan { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.fb-ulasan li { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 12px; padding: 11px 13px; border-radius: 12px; background: #fff; border: 1px solid #e8eee9; }
+.fb-avatar { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #fff; background: #3d8b5a; }
+.fb-ulasan-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.fb-ulasan-top strong { font-size: 13.5px; color: #14271c; }
+.fb-ulasan-top time { display: block; font-size: 11.5px; color: #7a8780; font-weight: 500; margin-top: 1px; }
+.fb-ulasan p { margin: 8px 0 0; font-size: 13px; line-height: 1.55; color: #2f3d35; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fb-ulasan-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.fb-tag { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; background: #f4f6f5; color: #4b5a52; font-size: 11.5px; font-weight: 600; }
+.fb-tag svg { color: #e5a50a; fill: #f7bd1d; }
+.fb-ulasan-kosong { font-style: italic; color: #8a968f; }
+@media (max-width: 560px) {
+  .fb-summary { grid-template-columns: 1fr; }
+  .fb-score { border-right: 0; border-bottom: 1px solid #e3eae5; padding: 0 0 12px; }
+}
+.fb-dist-row { grid-template-columns: 34px minmax(0, 1fr) 64px; }
+.fb-dist-row > span:last-child { white-space: nowrap; font-size: 11.5px; }
+.fb-tag svg:first-child { color: #55625b; fill: none; }
+.fb-kpi svg { color: #14532d; fill: none; }
+
+/* ── Ulasan ringkas: 3 terbaru di panel, sisanya di popup berhalaman ── */
+.fb-ulasan p { margin-top: 5px; }
+.fb-ulasan p.is-potong { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.fb-ulasan-skor { display: inline-flex; align-items: center; gap: 8px; }
+.fb-ulasan-more { border: 0; background: none; padding: 0; margin-top: 4px; font: inherit; font-size: 12px; font-weight: 600; color: #15803d; cursor: pointer; }
+.fb-ulasan-more:hover { text-decoration: underline; }
+.fb-lihat-semua { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 10px; padding: 10px; border: 1px dashed #b9d4c2; border-radius: 10px; background: #f6fbf7; font: inherit; font-size: 13px; font-weight: 600; color: #14532d; cursor: pointer; }
+.fb-lihat-semua:hover { background: #eaf6ee; border-style: solid; }
+.fb-filter { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.fb-filter button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border: 1px solid #dbe3de; border-radius: 999px; background: #fff; font: inherit; font-size: 12.5px; font-weight: 600; color: #33433a; cursor: pointer; }
+.fb-filter button small { font-size: 11px; font-weight: 600; color: #7a8780; }
+.fb-filter button[aria-selected='true'] { background: #14532d; border-color: #14532d; color: #fff; }
+.fb-filter button[aria-selected='true'] small { color: #cfe8d7; }
+.fb-filter button:disabled { opacity: .45; cursor: default; }
+.fb-cari { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; margin-bottom: 12px; border: 1px solid #dbe3de; border-radius: 10px; background: #fff; color: #66736c; }
+.fb-cari:focus-within { border-color: #14532d; box-shadow: 0 0 0 3px rgba(20, 83, 45, .12); }
+.fb-cari input, .fb-cari input:focus { flex: 1; min-width: 0; border: 0 !important; outline: none !important; box-shadow: none !important; background: transparent !important; padding: 0 !important; font: inherit; font-size: 13.5px; color: #10291b; height: 100%; }
+.fb-pager { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 12px; font-size: 12.5px; color: #55625b; }
+.fb-pager button { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #d5ddd8; border-radius: 8px; background: #fff; color: #33433a; cursor: pointer; }
+.fb-pager button:disabled { opacity: .4; cursor: default; }

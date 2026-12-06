@@ -21,7 +21,10 @@ function errorHandler(err, req, res, next) { // eslint-disable-line no-unused-va
     : err.message || 'Internal Server Error';
   const errors = err.errors || (process.env.NODE_ENV === 'development' ? [err.stack] : []);
 
-  if (statusCode >= 500) console.error(`[Error] ${req.method} ${req.originalUrl}:`, err);
+  if (statusCode >= 500) {
+    console.error(`[Error] ${req.method} ${req.originalUrl}:`, err);
+    require('../config/sentry').laporkan(err, req);
+  }
 
   return errorResponse(res, message, errors, statusCode);
 }

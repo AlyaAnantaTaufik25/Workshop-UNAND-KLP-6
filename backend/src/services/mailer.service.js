@@ -16,7 +16,7 @@ const SMTP = {
   secure: process.env.SMTP_SECURE === 'true',
   user: process.env.SMTP_USER || '',
   pass: process.env.SMTP_PASS || '',
-  from: process.env.MAIL_FROM || 'Workshop UNAND <no-reply@unand.ac.id>',
+  from: process.env.MAIL_FROM || 'SERTA UNAND <no-reply@unand.ac.id>',
 };
 const APP_URL = process.env.APP_URL || 'http://localhost:5173';
 const ENABLED = process.env.MAIL_ENABLED !== 'false';
@@ -38,18 +38,18 @@ const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&a
 /** Templat email sederhana bergaya portal */
 function render({ judul, deskripsi, link, nama }) {
   const url = link ? `${APP_URL}${link}` : APP_URL;
-  const text = `Halo ${nama || ''},\n\n${judul}\n${deskripsi || ''}\n\nBuka di portal: ${url}\n\n— Sistem Informasi Workshop UNAND`;
+  const text = `Halo ${nama || ''},\n\n${judul}\n${deskripsi || ''}\n\nBuka di portal: ${url}\n\n— SERTA UNAND`;
   const html = `<!doctype html><html><body style="margin:0;background:#f4f8f5;font-family:Arial,Helvetica,sans-serif;color:#10291b">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:24px 12px"><tr><td align="center">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#fff;border:1px solid #e3eae5;border-radius:12px">
-    <tr><td style="padding:20px 24px;border-bottom:1px solid #e3eae5;font-weight:700;color:#14532d">Workshop UNAND</td></tr>
+    <tr><td style="padding:20px 24px;border-bottom:1px solid #e3eae5;font-weight:700;color:#14532d">SERTA UNAND</td></tr>
     <tr><td style="padding:22px 24px">
       <p style="margin:0 0 12px;color:#66736c">Halo ${escapeHtml(nama || '')},</p>
       <h1 style="margin:0 0 8px;font-size:18px">${escapeHtml(judul)}</h1>
       <p style="margin:0 0 20px;line-height:1.55">${escapeHtml(deskripsi || '')}</p>
       <a href="${escapeHtml(url)}" style="display:inline-block;padding:10px 18px;background:#14532d;color:#fff;border-radius:8px;text-decoration:none;font-weight:600">Buka di portal</a>
     </td></tr>
-    <tr><td style="padding:14px 24px;border-top:1px solid #e3eae5;font-size:12px;color:#66736c">Email otomatis dari Sistem Informasi Workshop Universitas Andalas. Mohon tidak membalas email ini.</td></tr>
+    <tr><td style="padding:14px 24px;border-top:1px solid #e3eae5;font-size:12px;color:#66736c">Email otomatis dari SERTA Universitas Andalas. Mohon tidak membalas email ini.</td></tr>
   </table></td></tr></table></body></html>`;
   return { text, html };
 }
@@ -59,7 +59,7 @@ async function queue(recipients, { judul, deskripsi, link }) {
   if (!ENABLED || !recipients?.length) return 0;
   const rows = recipients.filter((r) => r?.email).map((r) => {
     const { text, html } = render({ judul, deskripsi, link, nama: r.nama });
-    return [r.email, r.nama || null, `[Workshop UNAND] ${judul}`.slice(0, 200), text, html];
+    return [r.email, r.nama || null, `[SERTA UNAND] ${judul}`.slice(0, 200), text, html];
   });
   if (!rows.length) return 0;
   await pool.query('INSERT INTO email_outbox (to_email, to_name, subject, body_text, body_html) VALUES ?', [rows]);

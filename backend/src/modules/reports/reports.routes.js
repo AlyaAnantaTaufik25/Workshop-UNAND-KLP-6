@@ -13,6 +13,7 @@ router.get('/workshops', asyncHandler(c.workshops));
 router.get('/daily', asyncHandler(c.daily));
 router.get('/evaluations', asyncHandler(c.evaluations));
 router.get('/trend', asyncHandler(c.trend));
+router.get('/dampak', asyncHandler(c.dampak));
 router.get('/workshops/:id/export', asyncHandler(c.exportWorkshop));
 
 module.exports = router;

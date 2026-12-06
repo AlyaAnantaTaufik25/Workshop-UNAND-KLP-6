@@ -27,16 +27,10 @@ before(async () => {
 });
 after(teardown);
 
-test('log audit: Rektor & Sekretariat tidak dapat melihat log login (action=auth)', async () => {
-  for (const session of [rektor, sekretariat]) {
-    const res = await api('GET', '/audit-logs?action=auth&limit=100', { session });
-    assert.equal(res.status, 200);
-    assert.ok(res.body.data.items.every((i) => i.action.startsWith('certificate')), 'hanya aktivitas sertifikat');
-    const byEntity = await api('GET', '/audit-logs?entity=user&limit=100', { session });
-    assert.ok(byEntity.body.data.items.every((i) => i.action.startsWith('certificate')));
+test('log audit: halaman/endpoint sudah dihapus untuk semua peran', async () => {
+  for (const session of [rektor, sekretariat, humas]) {
+    assert.equal((await api('GET', '/audit-logs?action=auth&limit=5', { session })).status, 404);
   }
-  const own = await api('GET', '/audit-logs?action=auth&limit=5', { session: humas });
-  assert.ok(own.body.data.items.some((i) => i.action.startsWith('auth')), 'Humas tetap melihat semua log');
 });
 
 test('tautan rapat: tanpa login tidak pernah dikirim (daftar, detail, kalender)', async () => {
@@ -89,6 +83,24 @@ test('template yang dipilih saat "Ajukan sertifikat" ditandai dipakai dan tidak 
   const [t] = await query('SELECT status FROM certificate_templates WHERE id = ?', [tplId]);
   assert.equal(t.status, 'dipakai');
   assert.equal((await api('DELETE', `/certificates/templates/${tplId}`, { session: humas })).status, 422);
+
+  // Sekretariat tidak dapat mengganti template pengajuan ke template lain
+  const lain = await api('POST', '/certificates/templates', { session: humas, body: { nama: 'Template Lain', desainKey: 'klasik' } });
+  const ganti = await api('PATCH', `/certificates/submissions/${sub.body.data.id}/verify`, { session: sekretariat, body: { templateId: lain.body.data.id } });
+  assert.equal(ganti.status, 422, ganti.body.message);
+  const [cek] = await query('SELECT template_id FROM certificate_submissions WHERE id = ?', [sub.body.data.id]);
+  assert.equal(cek.template_id, tplId);
+
+  // Template yang sama boleh dipakai kegiatan selesai lainnya (satu template untuk banyak kegiatan)
+  const [w2] = await query(
+    `SELECT w.id FROM workshops w WHERE w.partner_id IS NULL AND w.status <> 'draft' AND w.id <> ?
+     AND NOT EXISTS (SELECT 1 FROM certificate_submissions s WHERE s.workshop_id = w.id) LIMIT 1`, [w.id]
+  );
+  if (w2) {
+    await query("UPDATE workshops SET status = 'selesai' WHERE id = ?", [w2.id]);
+    const res = await api('POST', '/certificates/submissions', { session: humas, body: { workshopId: w2.id, templateId: tplId } });
+    assert.equal(res.status, 201, res.body.message);
+  }
 });
 
 test('template berstatus "dapat-dipakai" tetapi terpasang di pengajuan tetap tidak bisa dihapus (data lama)', async () => {

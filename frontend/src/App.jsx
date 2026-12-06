@@ -6,7 +6,7 @@ import Login from './pages/Login';
 
 // Halaman dimuat per role/per halaman agar bundle awal kecil
 const VerifikasiSertifikat = lazy(() => import('./pages/VerifikasiSertifikat'));
-const LogAudit = lazy(() => import('./pages/shared/LogAudit'));
+const Panduan = lazy(() => import('./pages/panduan/Panduan'));
 const LayoutPeserta = lazy(() => import('./pages/peserta/LayoutPeserta'));
 const BerandaPeserta = lazy(() => import('./pages/peserta/Beranda'));
 const CariWorkshop = lazy(() => import('./pages/peserta/CariWorkshop'));
@@ -63,6 +63,8 @@ function App() {
         {/* Publik: verifikasi keaslian sertifikat (tujuan QR di PDF) */}
         <Route path="/verifikasi" element={<VerifikasiSertifikat />} />
         <Route path="/verifikasi/*" element={<VerifikasiSertifikat />} />
+        {/* Publik: tata cara pemakaian sistem per peran */}
+        <Route path="/panduan" element={<Panduan />} />
         <Route path="/peserta" element={<RequireRole role="peserta"><LayoutPeserta /></RequireRole>}>
           <Route index element={<Navigate to="beranda" replace />} />
           <Route path="beranda" element={<BerandaPeserta />} />
@@ -83,7 +85,6 @@ function App() {
           <Route path="kegiatan/:id" element={<DetailKegiatanKegiatan />} />
           <Route path="presensi" element={<Navigate to="/sekretariat/kegiatan" replace />} />
           <Route path="sertifikat" element={<Sertifikat />} />
-          <Route path="log-audit" element={<LogAudit />} />
           <Route path="sertifikat/:id" element={<DetailKegiatan />} />
           <Route path="profil" element={<Profil />} />
         </Route>
@@ -109,7 +110,6 @@ function App() {
           <Route path="kelola-pengguna" element={<KelolaPengguna />} />
           <Route path="template-sertifikat" element={<TemplateSertifikat />} />
           <Route path="laporan" element={<Laporan />} />
-          <Route path="log-audit" element={<LogAudit />} />
           <Route path="profil" element={<ProfilHumas />} />
         </Route>
 

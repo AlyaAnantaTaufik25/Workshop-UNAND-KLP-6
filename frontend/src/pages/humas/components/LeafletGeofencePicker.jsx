@@ -39,6 +39,8 @@ export default function LeafletGeofencePicker({ lat, lng, radius, onLocationChan
     // Tile layer OpenStreetMap standar persis gambar
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
+      // Server tile OSM menolak permintaan tanpa header Referer ("Access blocked")
+      referrerPolicy: 'strict-origin-when-cross-origin',
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map);
 

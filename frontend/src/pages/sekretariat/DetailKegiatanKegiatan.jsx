@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { MapPin, Clock, Users, Check, Download, UserX, Percent, Search, Inbox } from 'lucide-react';
 import BackButton from '../../components/BackButton';
+import SertifikatKegiatanPanel from '../../components/SertifikatKegiatanPanel';
 import { downloadRekapKegiatan } from './utils/exportHelper';
 import { usePortalData } from '../../context/PortalData';
 import { usePagination } from '../../components/Pagination';
@@ -247,7 +248,12 @@ export default function DetailKegiatanKegiatan() {
         {/* Tab content */}
         <div className="dk-tab-content">
           {activeTab === 'Informasi' && <TabInformasi w={w} />}
-          {activeTab === 'Rekap'     && <TabRekap     w={w} />}
+          {activeTab === 'Rekap'     && (
+            <>
+              <SertifikatKegiatanPanel workshopId={w.id} namaKegiatan={w.nama} />
+              <TabRekap w={w} />
+            </>
+          )}
         </div>
       </div>
     </div>

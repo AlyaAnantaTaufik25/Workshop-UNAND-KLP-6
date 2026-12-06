@@ -38,13 +38,18 @@ const originOk = (origin, req) => !origin || isAllowedOrigin(origin) || isSameOr
  * FRONTEND_DIST mengganti lokasi build; SERVE_FRONTEND=false mematikannya.
  */
 const FRONTEND_DIST = path.resolve(process.env.FRONTEND_DIST || path.join(__dirname, '../../frontend/dist'));
-const serveFrontend = process.env.SERVE_FRONTEND !== 'false' && fs.existsSync(path.join(FRONTEND_DIST, 'index.html'));
+const serveFrontend = process.env.SERVE_FRONTEND !== 'false';
+// Diperiksa per permintaan (bukan sekali saat start): server yang di-restart ketika `vite build`
+// sedang mengosongkan dist tetap menyajikan frontend begitu build selesai.
+const adaFrontend = () => serveFrontend && fs.existsSync(path.join(FRONTEND_DIST, 'index.html'));
 
 // Header keamanan (berkas unggahan boleh dimuat dari origin frontend).
 // CSP disesuaikan untuk aplikasi React: font Google, gambar/peta dari https, PDF.js (worker blob).
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
   crossOriginEmbedderPolicy: false,
+  // Kirim asal situs (bukan URL lengkap) ke situs lain — tile OpenStreetMap mewajibkan Referer
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   contentSecurityPolicy: {
     useDefaults: true,
     directives: {
@@ -52,7 +57,10 @@ app.use(helmet({
       'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
       'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
       'img-src': ["'self'", 'data:', 'blob:', 'https:'],
-      'connect-src': ["'self'", 'data:', 'blob:'],
+      // Sentry (monitoring error web): ingest SaaS + host tambahan (self-hosted) lewat SENTRY_CSP_CONNECT.
+      // Google Fonts: service worker PWA mengambil & menyimpan font lewat fetch (tunduk pada connect-src sw.js)
+      'connect-src': ["'self'", 'data:', 'blob:', 'https://fonts.googleapis.com', 'https://fonts.gstatic.com', 'https://*.ingest.sentry.io', 'https://*.ingest.us.sentry.io', 'https://*.ingest.de.sentry.io',
+        ...String(process.env.SENTRY_CSP_CONNECT || '').split(',').map((x) => x.trim()).filter(Boolean)],
       'worker-src': ["'self'", 'blob:'],
       'frame-src': ["'self'", 'blob:', 'data:'],
       'media-src': ["'self'", 'blob:', 'data:'],
@@ -110,10 +118,13 @@ app.use(`${prefix}/auth/register`, limiter(isDev ? 100 : 10, 60 * 60 * 1000, 'Te
 app.use(prefix, limiter(parseInt(process.env.RATE_LIMIT_API, 10) || 1200, 60 * 1000, 'Terlalu banyak permintaan. Coba lagi sebentar lagi.'));
 
 // Berkas unggahan (poster, bukti presensi, tanda tangan, PDF) — disimpan di disk, bukan database
+// Berkas form pendaftaran (KTM, CV) bersifat privat: hanya lewat GET /registrations/:id/berkas/:questionId
+app.use('/uploads/pendaftaran', (req, res) => res.status(404).json({ success: false, message: 'Berkas tidak ditemukan' }));
 app.use('/uploads', express.static(UPLOAD_ROOT, { maxAge: '7d', fallthrough: false, index: false }));
 
-if (!serveFrontend) {
-  app.get('/', (req, res) => {
+{
+  app.get('/', (req, res, next) => {
+    if (adaFrontend()) return next();
     res.json({
       name: 'SIM Workshop Universitas Andalas (UNAND) API',
       version: '1.1.0',
@@ -137,13 +148,37 @@ app.use(prefix, (req, res, next) => {
 
 app.use(prefix, apiRoutes);
 
+// Dokumentasi API (OpenAPI 3 + Swagger UI). Matikan dengan API_DOCS_ENABLED=false.
+if (process.env.API_DOCS_ENABLED !== 'false') {
+  const { buildSpec } = require('./docs/openapi');
+  const swaggerDir = require('swagger-ui-dist').getAbsoluteFSPath();
+  let spec = null;
+  app.get(`${prefix}/openapi.json`, (req, res) => {
+    spec = spec || buildSpec({ serverUrl: prefix });
+    res.set('Cache-Control', 'no-cache').json(spec);
+  });
+  // Routing Express tidak strict: '/api-docs' dan '/api-docs/' sampai ke handler yang sama
+  app.get('/api-docs', (req, res) => (req.originalUrl.split('?')[0].endsWith('/')
+    ? res.sendFile(path.join(__dirname, 'docs/swagger.html'))
+    : res.redirect(301, '/api-docs/')));
+  app.get('/api-docs/init.js', (req, res) => res.sendFile(path.join(__dirname, 'docs/swagger-init.js')));
+  app.use('/api-docs', express.static(swaggerDir, { index: false, maxAge: '1d' }));
+}
+
 if (serveFrontend) {
   // Aset ber-hash dari Vite: cache lama; berkas lain (logo, favicon) cache singkat
   app.use('/assets', express.static(path.join(FRONTEND_DIST, 'assets'), { maxAge: '1y', immutable: true, index: false, fallthrough: false }));
+  // PWA: service worker & manifest selalu diperiksa ulang agar versi baru cepat terdeteksi
+  app.get(['/sw.js', '/manifest.webmanifest', /^\/workbox-[\w-]+\.js$/], (req, res, next) => {
+    res.set('Cache-Control', 'no-cache');
+    if (req.path === '/sw.js') res.set('Service-Worker-Allowed', '/');
+    next();
+  });
   app.use(express.static(FRONTEND_DIST, { index: false, maxAge: '1h' }));
   // Aplikasi satu halaman: rute selain API & unggahan → index.html
   const indexHtml = path.join(FRONTEND_DIST, 'index.html');
-  app.get(/^(?!\/(api|uploads)(\/|$)).*/, (req, res) => {
+  app.get(/^(?!\/(api|uploads)(\/|$)).*/, (req, res, next) => {
+    if (!adaFrontend()) return next();
     res.set('Cache-Control', 'no-cache');
     res.sendFile(indexHtml);
   });
@@ -152,5 +187,5 @@ if (serveFrontend) {
 app.use(notFoundHandler);
 app.use(errorHandler);
 
-app.serveFrontend = serveFrontend;
+app.serveFrontend = adaFrontend();
 module.exports = app;

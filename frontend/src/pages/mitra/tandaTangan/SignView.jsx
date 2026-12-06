@@ -1,6 +1,5 @@
 import {
   ArrowLeft,
-  ShieldCheck,
   X,
   Check,
   PenTool,
@@ -11,9 +10,13 @@ import { SignatureCanvas } from './shared';
 import SubmissionPdfPreview from '../../../components/SubmissionPdfPreview';
 import '../mitra-static.css';
 import PasswordInput from '../../../components/PasswordInput';
+import StempelPicker from '../../../components/StempelPicker';
+import PosisiTtdEditor from '../../../components/PosisiTtdEditor';
+import { siapkanGambarTandaTangan } from '../../../utils/gambarTtd';
+import { toast } from '../../../components/Dialog';
 
 /** Tampilan dipisah dari TandaTanganMitra.jsx */
-export default function SignView({ color, setSignPin, setLineWidth, signPinError, setTool, selectedItem, tool, canvasRef, handleProsesTTE, signPin, lineWidth, setColor, stampImg, setViewMode, setStampImg }) {
+export default function SignView({ posisiTtd, setPosisiTtd, currentMitra, color, setSignPin, setLineWidth, signPinError, setTool, selectedItem, tool, canvasRef, handleProsesTTE, signPin, lineWidth, setColor, stampImg, setViewMode, setStampImg }) {
   const isSignedMitra =
     selectedItem.statusTandaTangan === 'diterbitkan' ||
     selectedItem.statusTandaTangan === 'sudah-ditandatangani' ||
@@ -92,26 +95,15 @@ export default function SignView({ color, setSignPin, setLineWidth, signPinError
               style={{ padding: '5px 10px', borderRadius: 6, border: '1px solid #d1d5db', background: tool === 'eraser' ? '#111827' : '#fff', color: tool === 'eraser' ? '#fff' : '#374151', display: 'flex', alignItems: 'center', gap: 5, fontSize: 13, cursor: 'pointer' }}>
               <Eraser size={14} /> Eraser
             </button>
-            {/* Stempel */}
-            <label className="ix-e55b073">
-              <ShieldCheck size={14} /> Stempel
-              <input type="file" accept="image/*" className="ix-3e2e7c3" onChange={(e) => {
-                const file = e.target.files[0];
-                if (!file) return;
-                const reader = new FileReader();
-                reader.onload = (ev) => setStampImg(ev.target.result);
-                reader.readAsDataURL(file);
-              }} />
-            </label>
-            {/* Upload Gambar */}
+            {/* Upload Gambar TTD */}
             <label className="ix-e55b073">
               <Upload size={14} /> Upload Gambar
-              <input type="file" accept="image/*" className="ix-3e2e7c3" onChange={(e) => {
+              <input type="file" accept="image/png,image/jpeg,image/webp,image/*" className="ix-3e2e7c3" onChange={async (e) => {
                 const file = e.target.files[0];
+                e.target.value = '';
                 if (!file) return;
-                const reader = new FileReader();
-                reader.onload = (ev) => setStampImg(ev.target.result);
-                reader.readAsDataURL(file);
+                try { await canvasRef.current?.loadImage(await siapkanGambarTandaTangan(file)); }
+                catch (err) { toast(err.message, { tone: 'error' }); }
               }} />
             </label>
             {/* Size slider */}
@@ -129,9 +121,26 @@ export default function SignView({ color, setSignPin, setLineWidth, signPinError
             </div>
           </div>
 
+          {/* Stempel instansi (diingat di perangkat ini) */}
+          <div style={{ padding: '10px 16px 0' }}>
+            <StempelPicker value={stampImg} onChange={setStampImg} label="Stempel" />
+          </div>
+
+          {/* Pratinjau & atur posisi TTD + stempel sebelum disimpan */}
+          <div style={{ padding: '12px 16px 0' }}>
+            <PosisiTtdEditor
+              ambilTtd={() => canvasRef.current?.getDataURL()}
+              stempel={stampImg}
+              value={posisiTtd}
+              onChange={setPosisiTtd}
+              jabatan={`Pimpinan ${currentMitra?.instansi || 'Mitra'}`}
+              nama={currentMitra?.nama || 'Pimpinan mitra'}
+            />
+          </div>
+
           {/* Clear button */}
           <div className="ix-0643f82">
-            <button type="button" onClick={() => { canvasRef.current?.clear(); setStampImg(null); }}
+            <button type="button" onClick={() => canvasRef.current?.clear()}
               className="ix-87609d7">
               <X size={14} /> Clear
             </button>

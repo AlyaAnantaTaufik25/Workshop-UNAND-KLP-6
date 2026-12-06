@@ -1,3 +1,4 @@
+import DampakMitra from './DampakMitra';
 import EvaluationReport from '../../components/EvaluationReport';
 import RentangWaktu, { resolveRentang, dalamRentang, labelBulan } from '../../components/RentangWaktu';
 import { useState } from 'react';
@@ -87,7 +88,7 @@ export default function LaporanMitra() {
       await exportExcel({
         fileName: 'Laporan_Kegiatan_Mitra',
         title: 'Laporan Kegiatan Kerja Sama',
-        subtitle: `${mitraKegiatan[0]?.penyelenggara || 'Mitra'} · Sistem Informasi Workshop UNAND`,
+        subtitle: `${mitraKegiatan[0]?.penyelenggara || 'Mitra'} · SERTA UNAND`,
         info: [
           ['Jenis', filterJenis || 'Semua jenis'],
           ...(filterKegiatan ? [['Kegiatan', filterKegiatan]] : []),
@@ -464,6 +465,8 @@ export default function LaporanMitra() {
           </button>
         </div>
       </div>
+
+      <DampakMitra />
 
       {exportToast && (
         <div

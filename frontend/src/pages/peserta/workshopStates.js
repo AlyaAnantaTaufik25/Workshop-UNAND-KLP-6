@@ -2,19 +2,16 @@ export const registrationStates = {
   'not-open': { label: 'Belum dibuka', tone: 'blue', title: 'Pendaftaran segera hadir', description: 'Pendaftaran belum dimulai. Silakan kembali saat periode pendaftaran dibuka.', action: 'Belum bisa mendaftar' },
   open: { label: 'Pendaftaran dibuka', tone: 'green', title: 'Siap belajar bersama?', description: 'Kursi masih tersedia. Daftar satu kali untuk mengikuti seluruh rangkaian workshop.', action: 'Daftar Workshop', canRegister: true },
   closing: { label: 'Segera ditutup', tone: 'amber', title: 'Jangan lewatkan kesempatan ini', description: 'Periode pendaftaran akan segera berakhir. Pastikan data peserta Anda sudah benar.', action: 'Daftar Sekarang', canRegister: true },
-  full: { label: 'Kuota penuh', tone: 'red', title: 'Semua kursi sudah terisi', description: 'Waiting list tidak tersedia untuk kegiatan ini. Anda dapat mencari workshop lainnya.', action: 'Kuota Penuh' },
-  'waiting-list': { label: 'Waiting list tersedia', tone: 'amber', title: 'Masih ada kesempatan bergabung', description: 'Kuota utama sudah penuh. Bergabung ke antrean untuk mendapat kursi jika ada peserta yang membatalkan.', action: 'Gabung Waiting List', canRegister: true, isWaiting: true },
+  full: { label: 'Kuota penuh', tone: 'red', title: 'Semua kursi sudah terisi', description: 'Kuota kegiatan ini sudah penuh sehingga pendaftaran tidak dapat dilakukan. Anda dapat mencari workshop lainnya.', action: 'Kuota Penuh' },
   closed: { label: 'Pendaftaran ditutup', tone: 'gray', title: 'Periode pendaftaran berakhir', description: 'Pendaftaran baru sudah ditutup. Peserta yang terdaftar tetap dapat melihat informasi kegiatan.', action: 'Pendaftaran Ditutup' },
   registered: { label: 'Terdaftar', tone: 'green', title: 'Kursi Anda sudah dikonfirmasi', description: 'Anda terdaftar sebagai peserta. Pantau jadwal dan isi presensi saat panitia membuka sesi.', action: 'Lihat Workshop Saya', canCancel: true },
-  waiting: { label: 'Dalam waiting list', tone: 'amber', title: 'Anda masuk daftar tunggu', description: 'Kursi belum dikonfirmasi. Nomor antrean dan informasi selanjutnya dapat dipantau di Workshop Saya.', action: 'Pantau Antrean', canCancel: true },
-  cancelled: { label: 'Pendaftaran dibatalkan', tone: 'gray', title: 'Pendaftaran Anda telah dibatalkan', description: 'Kursi atau antrean sudah dilepas. Anda dapat mendaftar kembali selama pendaftaran masih tersedia.', action: 'Daftar Kembali', canRegister: true },
+  cancelled: { label: 'Pendaftaran dibatalkan', tone: 'gray', title: 'Pendaftaran Anda telah dibatalkan', description: 'Kursi Anda sudah dilepas. Anda dapat mendaftar kembali selama pendaftaran masih tersedia.', action: 'Daftar Kembali', canRegister: true },
   'event-cancelled': { label: 'Workshop dibatalkan', tone: 'red', title: 'Kegiatan tidak jadi dilaksanakan', description: 'Panitia membatalkan kegiatan ini. Pendaftaran dan presensi tidak tersedia.', action: 'Workshop Dibatalkan' },
   completed: { label: 'Workshop selesai', tone: 'gray', title: 'Terima kasih sudah berpartisipasi', description: 'Kegiatan telah berakhir. Periksa hasil presensi dan sertifikat Anda melalui Workshop Saya.', action: 'Lihat Workshop Saya' },
 };
 
 export const attendanceStates = {
   'not-registered': { label: 'Belum terdaftar', tone: 'gray', title: 'Daftar workshop terlebih dahulu', description: 'Presensi hanya tersedia untuk peserta dengan pendaftaran terkonfirmasi.' },
-  'waiting-list': { label: 'Masih dalam antrean', tone: 'amber', title: 'Menunggu konfirmasi kursi', description: 'Peserta waiting list belum dapat mengisi presensi. Tunggu sampai status Anda menjadi Terdaftar.' },
   'not-open': { label: 'Belum dibuka', tone: 'blue', title: 'Presensi belum dimulai', description: 'Panitia belum membuka sesi presensi. Anda dapat kembali saat kegiatan dimulai.' },
   open: { label: 'Presensi dibuka', tone: 'green', title: 'Catat kehadiran Anda', description: 'Lengkapi presensi untuk sesi ini. Kehadiran akan diperiksa oleh panitia.', canSubmit: true },
   closed: { label: 'Presensi ditutup', tone: 'gray', title: 'Sesi presensi sudah ditutup', description: 'Bukti baru tidak dapat dikirim. Hubungi panitia jika Anda hadir tetapi belum sempat mengisi presensi.' },
@@ -33,7 +30,7 @@ export function getRegistrationAvailability(workshop) {
   if (workshop.cancelled) return 'event-cancelled';
   if (workshop.completed) return 'completed';
   if (['not-open', 'closed'].includes(workshop.registrationState)) return workshop.registrationState;
-  if (workshop.remaining <= 0) return workshop.waitingListEnabled === false ? 'full' : 'waiting-list';
+  if (workshop.remaining <= 0) return 'full';
   return workshop.closing ? 'closing' : 'open';
 }
 
@@ -42,7 +39,6 @@ export function getRegistrationState(workshop, registration) {
   if (['event-cancelled', 'completed'].includes(availability)) return availability;
   if (registration?.status === 'completed') return 'completed';
   if (registration?.status === 'registered') return 'registered';
-  if (registration?.status === 'waiting') return 'waiting';
   if (registration?.status === 'cancelled') return 'cancelled';
   return availability;
 }
@@ -50,7 +46,6 @@ export function getRegistrationState(workshop, registration) {
 export function getAttendanceState(workshop, registration) {
   if (workshop.cancelled || registration?.status === 'cancelled') return 'cancelled';
   if (!registration) return 'not-registered';
-  if (registration.status === 'waiting') return 'waiting-list';
   const status = registration.attendance?.status;
   if (['pending', 'present', 'rejected', 'absent'].includes(status)) return status;
   // Kegiatan online sudah selesai: absensi dengan unggah bukti masih dibuka
@@ -75,9 +70,7 @@ export function canSubmitAttendance(workshop, registration) {
 export function createRegistration(workshop, previous, now = new Date().toISOString()) {
   const availability = getRegistrationAvailability(workshop);
   if (!registrationStates[availability].canRegister || (previous && previous.status !== 'cancelled')) return null;
-  const waiting = availability === 'waiting-list';
-  return { workshopId: workshop.id, status: waiting ? 'waiting' : 'registered', registeredAt: now,
-    ...(waiting ? { queue: Math.max((workshop.waitingCount || 0) + 1, (previous?.queue || 0) + 1) } : {}) };
+  return { workshopId: workshop.id, status: 'registered', registeredAt: now };
 }
 
 export function getRemainingSeats(workshop, registrations, baseline) {
@@ -90,7 +83,7 @@ export function getRemainingSeats(workshop, registrations, baseline) {
 
 /**
  * Peserta terdaftar hanya bisa membatalkan sebelum batas pembatalan (H-24 jam sebelum kegiatan,
- * saat link pertemuan online mulai dibagikan). Antrean waiting list tetap bisa dilepas kapan saja.
+ * saat link pertemuan online mulai dibagikan).
  */
 export function canCancelRegistration(workshop, stateKey, now = Date.now()) {
   if (!registrationStates[stateKey]?.canCancel) return false;
@@ -98,3 +91,7 @@ export function canCancelRegistration(workshop, stateKey, now = Date.now()) {
   const batas = Date.parse(workshop?.batasPembatalan || '');
   return !Number.isFinite(batas) || now < batas;
 }
+
+
+/** Progres kehadiran hanya relevan untuk kegiatan multi-sesi atau yang memakai syarat minimal % */
+export const tampilkanSyarat = reg => Boolean(reg?.kehadiran && reg.kehadiran.totalSesi > 1);

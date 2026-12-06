@@ -19,6 +19,7 @@ import { statusConfig } from './tandaTangan/shared';
 import DetailView from './tandaTangan/DetailView';
 import PdfPreviewModal from '../../components/PdfPreviewModal';
 import SignView from './tandaTangan/SignView';
+import { potongTtd, POSISI_TTD_DEFAULT } from '../../utils/potongTtd';
 import useOnChange from '../../hooks/useOnChange';
 import './mitra-static.css';
 
@@ -42,6 +43,7 @@ export default function TandaTanganMitra() {
   const [lineWidth, setLineWidth] = useState(3);
   const [color, setColor] = useState('#000000');
   const [stampImg, setStampImg] = useState(null);
+  const [posisiTtd, setPosisiTtd] = useState(POSISI_TTD_DEFAULT);
   const [signPin, setSignPin] = useState('');
   const [signPinError, setSignPinError] = useState('');
   const [signPage, setSignPage] = useState(1);
@@ -125,7 +127,8 @@ export default function TandaTanganMitra() {
     // Status berikutnya ditentukan server: menunggu mitra lain, siap diterbitkan, atau ke Sekretariat
     let hasil;
     try {
-      hasil = await certificatesApi.sign(selectedItem.id, signPin, canvasRef.current?.getDataURL(), stampImg);
+      const raw = canvasRef.current?.getDataURL();
+      hasil = await certificatesApi.sign(selectedItem.id, signPin, (await potongTtd(raw).catch(() => null)) || raw, stampImg, posisiTtd);
     } catch (err) {
       setSignPinError(err.message);
       return;
@@ -194,7 +197,7 @@ export default function TandaTanganMitra() {
   // TAMPILAN 3: HALAMAN TANDA TANGAN TEMPLATE (canvas + tools + PIN)
   // =========================================================================
   if (viewMode === 'sign' && selectedItem) {
-    return <SignView {...{ color, setSignPin, setLineWidth, signPinError, setTool, selectedItem, tool, canvasRef, handleProsesTTE, signPin, lineWidth, setColor, stampImg, signPage, setSignPage, setViewMode, setStampImg }} />;
+    return <SignView {...{ color, setSignPin, setLineWidth, signPinError, setTool, selectedItem, tool, canvasRef, handleProsesTTE, signPin, lineWidth, setColor, stampImg, signPage, setSignPage, setViewMode, setStampImg, posisiTtd, setPosisiTtd, currentMitra }} />;
   }
 
   // =========================================================================

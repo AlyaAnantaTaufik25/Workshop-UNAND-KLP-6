@@ -1,3 +1,4 @@
+const { lulusSql } = require('../../utils/kehadiran.util');
 const { pool } = require('../../config/database');
 const notifier = require('../../services/notifier.service');
 
@@ -5,11 +6,12 @@ const SUBMISSION_SELECT = `
   SELECT s.*, w.id AS w_id, w.slug, w.nama AS workshop_nama, w.jenis, w.sumber, w.penyelenggara, w.partner_id, w.partner2_id,
          w.tanggal_mulai, w.tanggal_selesai, p.nama AS partner_nama, p2.nama AS partner2_nama, um2.nama AS mitra2_signer,
          t.nama AS template_nama, t.desain_key, t.warna_utama,
-         um.nama AS mitra_signer, ur.nama AS rektor_signer, uv.nama AS verifier,
-         (SELECT COUNT(DISTINCT r.id) FROM registrations r JOIN attendances a ON a.registration_id = r.id
-            WHERE r.workshop_id = w.id AND a.status = 'hadir' AND r.status IN ('terdaftar','selesai')) AS jumlah_hadir,
-         (SELECT u.nama FROM registrations r JOIN attendances a ON a.registration_id = r.id JOIN users u ON u.id = r.user_id
-            WHERE r.workshop_id = w.id AND a.status = 'hadir' ORDER BY r.id LIMIT 1) AS penerima_contoh
+         um.nama AS mitra_signer, ur.nama AS rektor_signer, uw.nama AS rektor_wakil, uv.nama AS verifier,
+         (SELECT COUNT(*) FROM registrations r
+            WHERE r.workshop_id = w.id AND r.status IN ('terdaftar','selesai') AND ${lulusSql('w', 'r')}) AS jumlah_hadir,
+         (SELECT COALESCE(sn.nama, u.nama) FROM registrations r JOIN users u ON u.id = r.user_id
+            LEFT JOIN sertifikat_nama sn ON sn.workshop_id = r.workshop_id AND sn.user_id = r.user_id
+            WHERE r.workshop_id = w.id AND ${lulusSql('w', 'r')} ORDER BY r.id LIMIT 1) AS penerima_contoh
   FROM certificate_submissions s
   JOIN workshops w ON w.id = s.workshop_id
   LEFT JOIN partners p ON p.id = w.partner_id
@@ -18,6 +20,7 @@ const SUBMISSION_SELECT = `
   LEFT JOIN users um ON um.id = s.mitra_signed_by
   LEFT JOIN users um2 ON um2.id = s.mitra2_signed_by
   LEFT JOIN users ur ON ur.id = s.rektor_signed_by
+  LEFT JOIN users uw ON uw.id = s.rektor_diwakilkan_by
   LEFT JOIN users uv ON uv.id = s.verified_by
 
 
@@ -32,24 +35,9 @@ class CertificatesRepository {
   }
 
   // ── Template
-  async templates({ partnerId, ownerUnand, library } = {}) {
-    const where = [];
-    const params = [];
-    if (partnerId) {
-      where.push(`(t.partner_id = ? OR (t.partner_id IS NOT NULL AND t.workshop_id IN
-        (SELECT id FROM workshops WHERE partner_id = ? OR partner2_id = ?)))`);
-      params.push(partnerId, partnerId, partnerId);
-    }
-    if (ownerUnand) where.push('t.partner_id IS NULL');
-    if (library !== undefined) { where.push('t.is_library = ?'); params.push(library ? 1 : 0); }
-    const [rows] = await this.db.query(
-      `SELECT t.id, t.nama, t.desain_key, t.kategori, t.penerbit, t.partner_id, t.workshop_id, t.status, t.orientasi,
-              t.warna_utama, t.deskripsi, t.berkas_nama, t.ukuran, t.is_library, t.created_at, t.berkas_data IS NOT NULL AS has_berkas,
-              t.nomor_mode, t.nomor_format, t.nomor_awal, t.tata_letak, t.dikirim_mitra_at,
-              w.nama AS workshop_nama, w.tanggal_mulai AS workshop_tanggal_mulai, w.tanggal_selesai AS workshop_tanggal_selesai,
-              w.partner_id AS workshop_partner_id, w.partner2_id AS workshop_partner2_id,
-              s.id AS sub_id, s.status AS sub_status, s.template_id AS sub_template_id,
-              s.catatan_tolak AS sub_catatan_tolak, s.ditolak_at AS sub_ditolak_at,
+  // Satu template dapat dipakai banyak kegiatan; pemakaian dibaca dari pengajuan (certificate_submissions)
+  static get TEMPLATE_COLS() {
+    return `t.*, t.berkas_data IS NOT NULL AS has_berkas,
               EXISTS (
                 SELECT 1 FROM certificate_submissions cs
                 WHERE cs.template_id = t.id
@@ -59,36 +47,43 @@ class CertificatesRepository {
                     OR cs.rektor_signed_at IS NOT NULL
                     OR cs.status IN ('menunggu-rektor', 'siap-dikirim', 'diterbitkan')
                   )
-              ) AS sudah_ditandatangani
-       FROM certificate_templates t LEFT JOIN workshops w ON w.id = t.workshop_id
-       LEFT JOIN certificate_submissions s ON s.workshop_id = t.workshop_id
-       ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY t.is_library DESC, t.created_at DESC, t.id DESC`,
-      params
+              ) AS sudah_ditandatangani`;
+  }
+
+  /** Lampirkan daftar kegiatan yang memakai tiap template (t.pemakaian) */
+  async withPemakaian(rows, partnerId = null) {
+    if (!rows.length) return rows;
+    const [uses] = await this.db.query(
+      `SELECT s.template_id, s.id AS sub_id, s.status, s.catatan_tolak, s.ditolak_at,
+              w.id AS workshop_id, w.nama, w.tanggal_mulai, w.tanggal_selesai, w.partner_id, w.partner2_id
+         FROM certificate_submissions s JOIN workshops w ON w.id = s.workshop_id
+        WHERE s.template_id IN (?) ${partnerId ? 'AND (w.partner_id = ? OR w.partner2_id = ?)' : ''}
+        ORDER BY w.tanggal_mulai DESC, w.id DESC`,
+      partnerId ? [rows.map((r) => r.id), partnerId, partnerId] : [rows.map((r) => r.id)]
     );
+    for (const r of rows) r.pemakaian = uses.filter((u) => Number(u.template_id) === Number(r.id));
     return rows;
   }
 
-  async template(id) {
+  async templates({ partnerId, ownerUnand, library } = {}) {
+    const where = [];
+    const params = [];
+    if (partnerId) { where.push('t.partner_id = ?'); params.push(partnerId); }
+    if (ownerUnand) where.push('t.partner_id IS NULL');
+    if (library !== undefined) { where.push('t.is_library = ?'); params.push(library ? 1 : 0); }
     const [rows] = await this.db.query(
-      `SELECT t.*, w.nama AS workshop_nama, w.tanggal_mulai AS workshop_tanggal_mulai, w.tanggal_selesai AS workshop_tanggal_selesai,
-              w.partner_id AS workshop_partner_id, w.partner2_id AS workshop_partner2_id, t.berkas_data IS NOT NULL AS has_berkas,
-              s.id AS sub_id, s.status AS sub_status, s.template_id AS sub_template_id,
-              s.catatan_tolak AS sub_catatan_tolak, s.ditolak_at AS sub_ditolak_at,
-              EXISTS (
-                SELECT 1 FROM certificate_submissions cs
-                WHERE cs.template_id = t.id
-                  AND (
-                    cs.mitra_signed_at IS NOT NULL
-                    OR cs.mitra2_signed_at IS NOT NULL
-                    OR cs.rektor_signed_at IS NOT NULL
-                    OR cs.status IN ('menunggu-rektor', 'siap-dikirim', 'diterbitkan')
-                  )
-              ) AS sudah_ditandatangani
-       FROM certificate_templates t LEFT JOIN workshops w ON w.id = t.workshop_id
-       LEFT JOIN certificate_submissions s ON s.workshop_id = t.workshop_id WHERE t.id = ?`,
-      [id]
+      `SELECT ${CertificatesRepository.TEMPLATE_COLS}
+       FROM certificate_templates t
+       ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY t.is_library DESC, t.created_at DESC, t.id DESC`,
+      params
     );
-    return rows[0] || null;
+    return this.withPemakaian(rows, partnerId || null);
+  }
+
+  async template(id, partnerId = null) {
+    const [rows] = await this.db.query(`SELECT ${CertificatesRepository.TEMPLATE_COLS} FROM certificate_templates t WHERE t.id = ?`, [id]);
+    if (!rows[0]) return null;
+    return (await this.withPemakaian(rows, partnerId))[0];
   }
 
   async workshopByName(nama) {
@@ -131,10 +126,14 @@ class CertificatesRepository {
 
   async attendeesOf(workshopId) {
     const [rows] = await this.db.query(
-      `SELECT DISTINCT r.user_id, u.nama, u.email, c.nomor, c.code
-       FROM registrations r JOIN attendances a ON a.registration_id = r.id JOIN users u ON u.id = r.user_id
+      // Hanya peserta yang memenuhi syarat kehadiran (minimal % sesi, lihat kehadiran.util)
+      // nama = nama di sertifikat (isian mitra bila ada, selain itu nama akun); nama_akun = nama akun asli
+      `SELECT r.user_id, COALESCE(sn.nama, u.nama) AS nama, u.nama AS nama_akun, sn.nama IS NOT NULL AS nama_kustom,
+              u.email, c.nomor, c.code
+       FROM registrations r JOIN workshops w ON w.id = r.workshop_id JOIN users u ON u.id = r.user_id
+       LEFT JOIN sertifikat_nama sn ON sn.workshop_id = r.workshop_id AND sn.user_id = r.user_id
        LEFT JOIN certificates c ON c.workshop_id = r.workshop_id AND c.user_id = r.user_id
-       WHERE r.workshop_id = ? AND a.status = 'hadir' AND r.status IN ('terdaftar','selesai')
+       WHERE r.workshop_id = ? AND r.status IN ('terdaftar','selesai') AND ${lulusSql('w', 'r')}
        ORDER BY u.nama`,
       [workshopId]
     );

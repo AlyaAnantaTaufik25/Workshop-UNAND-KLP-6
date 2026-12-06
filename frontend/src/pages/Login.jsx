@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ROLE_HOME, useAuth } from '../context/AuthContext';
 import UnandLogo from '../components/UnandLogo';
+import SertaLogo from '../components/SertaLogo';
 import './login.css';
 import {
   User, Building2, FileText, Landmark, Users
@@ -57,7 +58,7 @@ export default function Login() {
       tone: 'info',
     });
     if (!ok) return;
-    const subjek = encodeURIComponent('Permohonan reset kata sandi akun Workshop UNAND');
+    const subjek = encodeURIComponent('Permohonan reset kata sandi akun SERTA UNAND');
     const isi = encodeURIComponent(`Halo Humas UNAND,\n\nMohon bantu reset kata sandi akun saya.\nEmail akun: ${email || '(isi email akun Anda)'}\nNama lengkap: \n\nTerima kasih.`);
     window.location.href = `mailto:${HUMAS_EMAIL}?subject=${subjek}&body=${isi}`;
   };
@@ -106,11 +107,12 @@ export default function Login() {
       {/* ── LEFT PANEL ── */}
       <aside className="login-left">
         <div className="login-logo">
-          <UnandLogo className="login-logo-icon" />
+          <SertaLogo className="login-logo-icon login-logo-serta" />
           <div className="login-logo-text">
-            <span className="login-logo-name">Workshop UNAND</span>
-            <span className="login-logo-sub">Universitas Andalas</span>
+            <span className="login-logo-name">SERTA</span>
+            <span className="login-logo-sub">Sistem E-Registrasi &amp; Tanda tangan Andalas</span>
           </div>
+          <UnandLogo className="login-logo-unand" />
         </div>
 
         <div className="login-left-bottom">
@@ -124,11 +126,11 @@ export default function Login() {
       <div className="login-right">
         <div className="login-form-container">
           <div className="login-mobile-brand">
-            <UnandLogo className="login-mobile-logo" />
-            <span>Workshop UNAND</span>
+            <SertaLogo className="login-mobile-logo" />
+            <span>SERTA <small>· Universitas Andalas</small></span>
           </div>
           <h2 className="login-heading">Masuk</h2>
-          <p className="login-subheading">Selamat datang di Workshop UNAND</p>
+          <p className="login-subheading">Selamat datang di SERTA — ikut serta, hadir, tersertifikasi.</p>
 
           <form onSubmit={handleLogin}>
             <div className="form-group">
@@ -174,6 +176,8 @@ export default function Login() {
               {loading ? 'Memproses…' : 'Masuk'}
             </button>
           </form>
+
+          <p className="login-panduan">Baru memakai SERTA? <Link to="/panduan">Lihat tata cara pemakaian</Link></p>
 
           {/* Akses cepat akun demo */}
           <div className="login-demo" role="group" aria-label="Akun demo">

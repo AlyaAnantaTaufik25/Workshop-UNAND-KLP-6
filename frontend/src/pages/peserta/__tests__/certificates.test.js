@@ -12,7 +12,7 @@ test('only published certificates for completed workshops with validated attenda
   for (const status of ['pending', 'rejected', 'absent']) {
     assert.deepEqual(getIssuedCertificates([workshop], [{ ...registration, attendance: { status } }], [certificate]), []);
   }
-  for (const status of ['cancelled', 'waiting']) {
+  for (const status of ['cancelled']) {
     assert.deepEqual(getIssuedCertificates([workshop], [{ ...registration, status }], [certificate]), []);
   }
   assert.deepEqual(getIssuedCertificates([{ ...workshop, completed: false }], [{ ...registration, status: 'registered' }], [certificate]), []);

@@ -1,7 +1,6 @@
 import { Link, useOutletContext } from 'react-router-dom';
 import {
   CalendarCheck2,
-  Hourglass,
   CheckCircle2,
   Award,
 } from 'lucide-react';
@@ -32,9 +31,8 @@ export default function BerandaPeserta() {
   const byId = Object.fromEntries(workshops.map(w => [w.id, w]));
   const regOf = id => registrations.find(r => r.workshopId === id);
 
-  const aktif = registrations.filter(r => ['registered', 'waiting'].includes(r.status) && byId[r.workshopId] && !byId[r.workshopId].completed && !byId[r.workshopId].cancelled);
+  const aktif = registrations.filter(r => r.status === 'registered' && byId[r.workshopId] && !byId[r.workshopId].completed && !byId[r.workshopId].cancelled);
   const terdaftar = aktif.filter(r => r.status === 'registered');
-  const antre = aktif.filter(r => r.status === 'waiting');
   const selesai = registrations.filter(r => r.status === 'completed');
 
   // Agenda: kegiatan aktif yang diikuti, urut tanggal terdekat
@@ -73,7 +71,7 @@ export default function BerandaPeserta() {
 
       <div className="dash-grid-4">
         <StatTile icon={CalendarCheck2} label="Workshop terdaftar" value={terdaftar.length} hint="Kursi sudah dikonfirmasi" to="/peserta/workshop-saya" />
-        <StatTile icon={Hourglass} label="Dalam waiting list" value={antre.length} hint="Menunggu kursi kosong" to="/peserta/workshop-saya" />
+        <StatTile icon={ClipboardCheck} label="Presensi dibuka" value={bisaPresensi.size} hint="Bisa diisi sekarang" to="/peserta/workshop-saya" />
         <StatTile icon={CheckCircle2} label="Workshop selesai" value={selesai.length} hint="Telah diikuti" to="/peserta/workshop-saya" />
         <StatTile icon={Award} label="Sertifikat" value={certificates.length} hint="Siap diunduh" to="/peserta/sertifikat" />
       </div>
@@ -88,7 +86,6 @@ export default function BerandaPeserta() {
                 <HeroRing value={ikut ? (selesai.length / ikut) * 100 : 0} label="Kegiatan diselesaikan" sub={`${selesai.length} dari ${ikut} kegiatan`} />
                 <HeroBars items={[
                   { label: 'Workshop terdaftar', value: terdaftar.length },
-                  { label: 'Dalam waiting list', value: antre.length },
                   { label: 'Workshop selesai', value: selesai.length },
                   { label: 'Sertifikat diperoleh', value: certificates.length },
                 ]} />
@@ -104,14 +101,14 @@ export default function BerandaPeserta() {
         />
         <div className="dash-board-side">
           <ListCard title="Agenda terdekat" to="/peserta/workshop-saya" linkLabel="Workshop Saya" empty={agenda.length ? null : 'Belum ada kegiatan yang Anda ikuti.'}>
-            {agenda.slice(0, 3).map(({ reg, w }) => {
+            {agenda.slice(0, 3).map(({ w }) => {
               const tgl = tanggalBadge(w.isoDate);
               return (
                 <li key={w.id}>
                   <Link to={`/peserta/workshop/${w.id}`} className="dash-item-link">
                     <span className="dash-date-badge"><b>{tgl.hari}</b><small>{tgl.bulan}</small></span>
                     <span className="dash-item-main"><strong>{w.title}</strong><small>{w.time} · {getWorkshopLocation(w, 'short')}</small></span>
-                    {bisaPresensi.has(w.id) ? <span className="dash-badge dash-badge--good">Presensi</span> : reg.status === 'waiting' ? <span className="dash-badge dash-badge--warning">Antre</span> : null}
+                    {bisaPresensi.has(w.id) ? <span className="dash-badge dash-badge--good">Presensi</span> : null}
                   </Link>
                 </li>
               );

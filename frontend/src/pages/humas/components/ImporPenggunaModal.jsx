@@ -4,7 +4,7 @@ import { partnersApi, usersApi } from '../../../api';
 import { downloadUserTemplate, parseUserFile } from '../../../utils/userImport';
 
 // Ketentuan inti (lengkapnya ada di sheet Petunjuk pada template)
-const KETENTUAN = ['Email harus unik', 'Mahasiswa wajib isi NIM', 'Mitra wajib isi instansi terdaftar', 'Maks. 500 baris', 'Sandi awal: password123'];
+const KETENTUAN = ['Email harus unik', 'Mahasiswa wajib isi NIM', 'Akun mitra dibuat dari menu Mitra', 'Maks. 500 baris', 'Sandi awal: password123'];
 import './impor-pengguna.css';
 
 /**
@@ -133,7 +133,6 @@ export default function ImporPenggunaModal({ onClose, onDone }) {
                     <tbody>
                       <tr><td>Rahmat Hidayat</td><td>rahmat.hidayat@student.unand.ac.id</td><td>Peserta</td><td>Mahasiswa</td><td>2211522001</td><td>—</td></tr>
                       <tr><td>Siti Aminah</td><td>siti.aminah@gmail.com</td><td>Peserta</td><td>Umum</td><td>—</td><td>—</td></tr>
-                      <tr><td>Andi Pratama</td><td>andi.pratama@semenpadang.co.id</td><td>Mitra</td><td>—</td><td>—</td><td>PT Semen Padang</td></tr>
                     </tbody>
                   </table>
                 </div>

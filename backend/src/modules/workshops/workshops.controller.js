@@ -11,6 +11,9 @@ class WorkshopsController {
   }
 
   list = async (req, res) => successResponse(res, 'Daftar kegiatan', await this.service.list(req.user, req.query));
+  kategori = async (req, res) => successResponse(res, 'Pilihan filter katalog', await this.service.kategori());
+  kalender = async (req, res) => successResponse(res, 'Kalender kegiatan', await this.service.kalender(req.user, req.query));
+  rekomendasi = async (req, res) => successResponse(res, 'Rekomendasi kegiatan', await this.service.rekomendasi(req.user, req.query));
 
   /** Berkas kalender (.ics) kegiatan — Google Calendar, Outlook, iPhone/Android */
   calendar = async (req, res) => {
@@ -37,7 +40,20 @@ class WorkshopsController {
     return successResponse(res, 'Status kegiatan diperbarui', data);
   };
 
-  riwayat = async (req, res) => successResponse(res, 'Riwayat perubahan kegiatan', await this.service.riwayat(req.params.id, req.user));
+  dokumentasi = async (req, res) => successResponse(res, 'Dokumentasi kegiatan', await this.service.dokumentasi(req.params.id, req.user));
+
+  tambahDokumentasi = async (req, res) => successResponse(res, 'Foto dokumentasi diunggah', await this.service.tambahDokumentasi(req.params.id, req.body, req.user), 201);
+
+  hapusDokumentasi = async (req, res) => successResponse(res, 'Foto dokumentasi dihapus', await this.service.hapusDokumentasi(req.params.id, req.params.fotoId, req.user));
+
+  laporanPdf = async (req, res) => {
+    const { buffer, filename } = await this.service.laporanPdf(req.params.id, req.user);
+    res.set({
+      'Content-Type': 'application/pdf', 'Content-Length': buffer.length, 'Cache-Control': 'private, no-store',
+      'Content-Disposition': `attachment; filename="${filename}"`, 'X-Filename': filename,
+    });
+    return res.send(buffer);
+  };
 
   meetingLink = async (req, res) => successResponse(res, 'Link pertemuan diperbarui', await this.service.updateMeetingLink(req.params.id, req.body.meetingUrl, req.user));
 

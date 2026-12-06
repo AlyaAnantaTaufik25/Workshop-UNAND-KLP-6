@@ -80,12 +80,19 @@ html body,
 }
 
 /* ── Bilah atas & sidebar kaca ── */
+/* Blur kaca ditaruh di ::before, BUKAN di header-nya: backdrop-filter pada header membuat popover
+   notifikasi (anak header yang meluber ke bawah) tampil tembus pandang di Chrome. */
 :root :is(.top-header, .mitra-topbar, .peserta-topbar) {
-  background: rgba(255, 255, 255, .55) !important;
-  -webkit-backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.7);
-  backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.7);
+  background: transparent !important;
+  isolation: isolate;
   border-bottom: 1px solid rgba(255, 255, 255, .8) !important;
   box-shadow: 0 8px 24px -18px rgba(16, 41, 27, .35), inset 0 -1px 0 rgba(16, 41, 27, .05) !important;
+}
+:root :is(.top-header, .mitra-topbar, .peserta-topbar)::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: rgba(255, 255, 255, .55);
+  -webkit-backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.7);
+  backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.7);
 }
 :root aside.ui-sb.ui-sb {
   background:
@@ -105,7 +112,7 @@ html body,
 
 /* ── Popup & dropdown kaca ── */
 :root :is(.modal-box, .ui-dialog, .peserta-modal, .confirm-modal, .mp-box) {
-  background: rgba(255, 255, 255, .82) !important;
+  background: rgba(255, 255, 255, .97) !important;
   -webkit-backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.8);
   backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.8);
   border: 1px solid rgba(255, 255, 255, .9) !important;
@@ -114,9 +121,10 @@ html body,
 :root :is(.modal-header, .modal-footer, .confirm-modal-footer, .ip-steps) { background: rgba(255, 255, 255, .35) !important; border-color: var(--glass-line) !important; }
 :root :is(.modal-overlay, .ui-dialog-overlay, .peserta-modal-backdrop, .cp-overlay) { background: rgba(15, 32, 22, .32) !important; backdrop-filter: blur(6px) saturate(1.2); }
 :root :is(.layout-notif-dropdown, .header-notif-popover, .mitra-notification-popover, .peserta-notification-popover, .ui-select-panel) {
-  background: rgba(255, 255, 255, .8) !important;
-  -webkit-backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.8);
-  backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.8);
+  /* Hampir pekat: isi halaman di belakang tidak boleh ikut terbaca */
+  background: rgba(255, 255, 255, .97) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  backdrop-filter: blur(24px) saturate(1.6);
   border: 1px solid rgba(255, 255, 255, .9) !important;
   border-radius: 16px !important;
   box-shadow: 0 24px 50px -20px rgba(15, 42, 24, .45), inset 0 1px 0 #fff !important;

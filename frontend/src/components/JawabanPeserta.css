@@ -1,0 +1,16 @@
+.jp-tag { display: inline-flex; align-items: center; gap: 3px; margin: 3px 4px 0 0; padding: 1px 7px; border-radius: 999px; background: #eef4ff; color: #1e3a8a; font-size: 11px; font-weight: 600; white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.jp-tag.is-kurang { background: #fef3c7; color: #78350f; }
+.jp-tombol { display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border: 1px solid #d1d5db; border-radius: 7px; background: #fff; color: #14532d; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.jp-tombol:hover { background: #f3faf5; border-color: #9fceb0; }
+.jp-rombongan, .jp-kurang { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; font-size: 13px; color: #374151; }
+.jp-kurang { color: #92400e; }
+.jp-kosong { color: #6b7280; font-size: 13px; }
+.jp-daftar { display: flex; flex-direction: column; gap: 10px; margin: 0; }
+.jp-daftar > div { padding: 10px 12px; border: 1px solid rgba(20, 83, 45, .1); border-radius: 10px; background: rgba(255, 255, 255, .75); }
+.jp-daftar dt { font-size: 12px; font-weight: 600; color: #55625b; margin-bottom: 4px; }
+.jp-daftar dd { margin: 0; font-size: 13.5px; color: #14271c; white-space: pre-wrap; overflow-wrap: anywhere; }
+.jp-berkas { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid #9fceb0; border-radius: 8px; background: #f3faf5; color: #14532d; font-size: 13px; font-weight: 600; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.jp-berkas:disabled { opacity: .7; cursor: progress; }
+.jp-muted { color: #9ca3af; }
+.jp-spin { animation: jp-putar 1s linear infinite; }
+@keyframes jp-putar { to { transform: rotate(360deg); } }

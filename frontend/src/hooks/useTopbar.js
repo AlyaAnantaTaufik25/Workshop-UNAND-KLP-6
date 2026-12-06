@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-const BASE_ICON = '/logo-unand-sm.png';
+const BASE_ICON = '/serta-64.png';
 let baseImage = null;
 
 /** Gambar ulang favicon: logo UNAND + lencana merah berisi jumlah notifikasi */
@@ -40,17 +40,17 @@ function drawFavicon(count) {
 
 /**
  * Bilah atas tidak mengulang judul halaman (judul sudah ada di PageHeader).
- * Judul tab browser = judul halaman, diawali jumlah notifikasi belum dibaca, mis. "(3) Dashboard · Workshop UNAND".
+ * Judul tab browser = judul halaman, diawali jumlah notifikasi belum dibaca, mis. "(3) Dashboard · SERTA UNAND".
  * Favicon ikut menampilkan lencana jumlah notifikasi.
  */
 export default function useTopbar(pageTitle, unread = 0) {
   useEffect(() => {
-    const judul = pageTitle ? `${pageTitle} · Workshop UNAND` : 'Workshop UNAND';
+    const judul = pageTitle ? `${pageTitle} · SERTA UNAND` : 'SERTA UNAND';
     document.title = unread > 0 ? `(${unread > 99 ? '99+' : unread}) ${judul}` : judul;
   }, [pageTitle, unread]);
   useEffect(() => {
     drawFavicon(unread);
   }, [unread]);
   // Kembalikan favicon & judul bawaan saat keluar dari portal
-  useEffect(() => () => { drawFavicon(0); document.title = 'Workshop UNAND'; }, []);
+  useEffect(() => () => { drawFavicon(0); document.title = 'SERTA UNAND'; }, []);
 }

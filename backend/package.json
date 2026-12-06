@@ -12,6 +12,7 @@
     "db:reset": "npm run db:fresh",
     "db:migrate:status": "node database/migrate.js --status",
     "db:fresh": "node database/migrate.js --fresh && node database/seeders/seed.js",
+    "backup": "node database/backup.js",
     "test:health": "node tests/health.smoke.js"
   },
   "keywords": [
@@ -24,6 +25,7 @@
   "author": "Backend Team - SIM Workshop UNAND",
   "license": "ISC",
   "dependencies": {
+    "@sentry/node": "^9.47.2",
     "bcryptjs": "^3.0.3",
     "compression": "^1.8.2",
     "cookie-parser": "^1.4.7",
@@ -37,7 +39,8 @@
     "nodemailer": "^6.9.16",
     "pdf-lib": "^1.17.1",
     "pdfkit": "^0.15.2",
-    "qrcode": "^1.5.4"
+    "qrcode": "^1.5.4",
+    "swagger-ui-dist": "^5.36.0"
   },
   "devDependencies": {
     "nodemon": "^3.1.9"

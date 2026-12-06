@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { STATUS_KEGIATAN, STATUS_INFO } from './statusKegiatan';
 import LinkBelumDiisi from '../../components/LinkBelumDiisi';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Search, Plus, Eye, Pencil, Trash2, ClipboardCheck, Inbox } from 'lucide-react';
+import { Search, Plus, Eye, Pencil, Trash2, ClipboardCheck, Inbox, List, CalendarDays } from 'lucide-react';
+import KalenderKegiatan from '../../components/KalenderKegiatan';
 import { usePagination, IconAction } from '../../components/Pagination';
 import TambahKegiatanModal from './components/TambahKegiatanModal';
 import useKegiatan from './useKegiatan';
@@ -25,6 +26,8 @@ export default function KelolaKegiatan() {
   const [filterStatus, setFilterStatus] = useUrlState('status');
   const [showTambah, setShowTambah]     = useState(false);
   const [editTarget, setEditTarget]     = useState(null);
+  const [tampilan, setTampilan]         = useUrlState('tampilan');
+  const [tanggalBaru, setTanggalBaru]   = useState('');
 
 
   const filtered = kegiatan.filter(k => {
@@ -64,12 +67,20 @@ export default function KelolaKegiatan() {
             </p>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 10 }}>
-            <button className="humas-tambah-btn" onClick={() => { setEditTarget(null); setShowTambah(true); }}>
+            <button className="humas-tambah-btn" onClick={() => { setEditTarget(null); setTanggalBaru(''); setShowTambah(true); }}>
               <Plus size={15} /> Tambah Kegiatan
             </button>
           </div>
         </div>
 
+        <div className="kk-tampilan" role="tablist" aria-label="Tampilan kegiatan">
+          <button type="button" role="tab" aria-selected={!tampilan} onClick={() => setTampilan('')}><List size={15} /> Daftar</button>
+          <button type="button" role="tab" aria-selected={tampilan === 'kalender'} onClick={() => setTampilan('kalender')}><CalendarDays size={15} /> Kalender</button>
+        </div>
+
+        {tampilan === 'kalender' ? (
+          <KalenderKegiatan basePath="/humas/kelola-kegiatan" onTambah={t => { setEditTarget(null); setTanggalBaru(t); setShowTambah(true); }} />
+        ) : (<>
         {/* Filter bar */}
         <div className="filter-bar">
           <div className="search-wrap" style={{ flex: 1 }}>
@@ -91,10 +102,6 @@ export default function KelolaKegiatan() {
           </Select>
         </div>
 
-        <p className="kg-status-legend">
-          Status otomatis: <b>Publik</b> saat dipublikasikan · <b>Berlangsung</b> saat jam kegiatan dimulai · <b>Selesai</b> saat jam selesai lewat.
-          <b> Menunggu Persetujuan</b> = kegiatan yang diajukan mitra dan menunggu keputusan Humas · <b>Dibatalkan</b> = dibatalkan lewat tombol "Batalkan Kegiatan" di form edit.
-        </p>
 
         {/* Table */}
         <div className="table-container">
@@ -142,9 +149,9 @@ export default function KelolaKegiatan() {
                     <td>
                       <div className="ui-row-actions">
                         <IconAction icon={Eye} label="Lihat detail" onClick={() => navigate(`/humas/kelola-kegiatan/${k.id}`)} />
-                        <IconAction icon={Pencil} label="Edit kegiatan" onClick={() => { setEditTarget(k); setShowTambah(true); }} />
+                        {k.status !== 'selesai' && <IconAction icon={Pencil} label="Edit kegiatan" onClick={() => { setEditTarget(k); setShowTambah(true); }} />}
                         <IconAction icon={ClipboardCheck} label="Lihat presensi" onClick={() => navigate(`/humas/kelola-kegiatan/${k.id}?tab=presensi`)} />
-                        <IconAction icon={Trash2} label="Hapus kegiatan" tone="danger" onClick={() => handleHapus(k.id)} />
+                        {k.status !== 'selesai' && <IconAction icon={Trash2} label="Hapus kegiatan" tone="danger" onClick={() => handleHapus(k.id)} />}
                       </div>
                     </td>
                   </tr>
@@ -154,14 +161,16 @@ export default function KelolaKegiatan() {
           </table>
           {pager}
         </div>
+        </>)}
       </div>
 
       {/* Tambah / Edit Kegiatan Modal */}
       {showTambah && (
         <TambahKegiatanModal
-          onClose={() => { setShowTambah(false); setEditTarget(null); }}
+          onClose={() => { setShowTambah(false); setEditTarget(null); setTanggalBaru(''); }}
           onSave={handleSave}
           editData={editTarget}
+          tanggalAwal={tanggalBaru}
         />
       )}
 

@@ -63,6 +63,26 @@ export const SignatureCanvas = forwardRef(({ tool, lineWidth, color }, ref) => {
       const ctx = canvas.getContext('2d');
       ctx.clearRect(0, 0, canvas.width, canvas.height);
     },
+    /** Gambar tanda tangan yang diunggah ditempatkan di tengah kanvas (menggantikan coretan) */
+    loadImage: (dataUrl) => new Promise((resolve, reject) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return resolve();
+      const img = new Image();
+      img.onload = () => {
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const k = Math.min((canvas.width * 0.9) / img.width, (canvas.height * 0.85) / img.height, 1.5);
+        const w = img.width * k; const h = img.height * k;
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+        ctx.restore();
+        resolve();
+      };
+      img.onerror = () => reject(new Error('Gambar tanda tangan tidak dapat dibaca'));
+      img.src = dataUrl;
+    }),
     isEmpty: () => {
       const canvas = canvasRef.current;
       if (!canvas) return true;

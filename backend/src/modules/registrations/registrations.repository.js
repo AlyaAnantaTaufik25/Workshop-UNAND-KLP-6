@@ -30,14 +30,6 @@ class RegistrationsRepository {
     return Number(row.n);
   }
 
-  async nextQueue(workshopId, conn = this.db) {
-    const [[row]] = await conn.query(
-      "SELECT COALESCE(MAX(queue_no), 0) + 1 AS q FROM registrations WHERE workshop_id = ? AND status = 'waiting'",
-      [workshopId]
-    );
-    return Number(row.q);
-  }
-
   async create(data, conn = this.db) {
     const [res] = await conn.query('INSERT INTO registrations SET ?', [data]);
     return res.insertId;
@@ -47,13 +39,6 @@ class RegistrationsRepository {
     await conn.query('UPDATE registrations SET ? WHERE id = ?', [data, id]);
   }
 
-  async firstWaiting(workshopId, conn = this.db) {
-    const [rows] = await conn.query(
-      "SELECT * FROM registrations WHERE workshop_id = ? AND status = 'waiting' ORDER BY queue_no, registered_at LIMIT 1",
-      [workshopId]
-    );
-    return rows[0] || null;
-  }
 
   /** Seluruh peserta (opsional dibatasi kegiatan milik mitra) */
   async listAll({ partnerId, workshopId } = {}) {

@@ -1,11 +1,13 @@
 import { useCallback, useId, useRef, useState } from 'react';
+import konfeti from '../../utils/konfeti';
 import { createPortal } from 'react-dom';
 import QrScanner from '../../components/QrScanner';
 import { workshopsApi } from '../../api';
-import { AlertCircle, CalendarPlus, Check, CheckCircle2, ClipboardCheck, Clock3, FileImage, LoaderCircle, LockKeyhole, MapPin, QrCode, Upload, Users, XCircle } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CalendarPlus, FileText, UserPlus, Check, CheckCircle2, ClipboardCheck, Clock3, FileImage, LoaderCircle, LockKeyhole, MapPin, QrCode, Upload, Users, XCircle } from 'lucide-react';
 import { Status } from './components';
 import useCancelClock from './useCancelClock';
-import { attendanceStates, canCancelRegistration, getRegistrationAvailability, isProofAfterEvent, registrationStates } from './workshopStates';
+import SyaratKehadiran from '../../components/SyaratKehadiran';
+import { attendanceStates, canCancelRegistration, getRegistrationAvailability, isProofAfterEvent, registrationStates, tampilkanSyarat } from './workshopStates';
 
 export function StateMessage({ state, title, children }) {
   const Icon = state.tone === 'red' ? AlertCircle : state.tone === 'amber' ? Clock3 : state.tone === 'green' ? CheckCircle2 : LockKeyhole;
@@ -15,7 +17,7 @@ export function StateMessage({ state, title, children }) {
   </div>;
 }
 
-export function RegistrationPanel({ workshop, state: stateKey, registration, onRegister, onCancel, onView, error }) {
+export function RegistrationPanel({ workshop, state: stateKey, registration, onRegister, onCancel, onView, onLengkapi, onRombongan, error }) {
   const state = registrationStates[stateKey];
   const availability = registrationStates[getRegistrationAvailability(workshop)];
   const canRegister = state.canRegister && (stateKey !== 'cancelled' || availability.canRegister);
@@ -26,14 +28,18 @@ export function RegistrationPanel({ workshop, state: stateKey, registration, onR
   return <section className="peserta-registration-panel" aria-label="Status pendaftaran">
     <StateMessage state={state} />
     {hasQuota && <div className="peserta-seat-info"><div><span><Users size={16} />Sisa kuota</span><strong>{workshop.remaining} <small>/ {workshop.capacity} kursi</small></strong></div><progress max={workshop.capacity} value={workshop.capacity - workshop.remaining} aria-label="Kuota terisi" /><p>{stateKey === 'not-open' ? `Dibuka ${workshop.opens || 'sesuai jadwal panitia'}` : `Batas pendaftaran ${workshop.deadline}`}</p></div>}
-    {stateKey === 'waiting' && <div className="peserta-queue"><span>Nomor antrean Anda</span><strong>{String(registration?.queue || 1).padStart(2, '0')}</strong><small>Kursi diberikan sesuai urutan antrean.</small></div>}
+    {['registered', 'completed'].includes(stateKey) && tampilkanSyarat(registration) && <SyaratKehadiran kehadiran={registration.kehadiran} variant="penuh" />}
+    {registration?.rombongan && ['registered', 'completed'].includes(stateKey) && <p className="peserta-rombongan-label"><Users size={14} />Rombongan <strong>{registration.rombongan.nama}</strong>{registration.rombongan.sayaKetua ? ' · Anda ketua' : registration.rombongan.ketua ? ` · oleh ${registration.rombongan.ketua}` : ''}</p>}
+    {onLengkapi && registration?.formBelumLengkap && stateKey === 'registered' && <div className="peserta-form-banner" role="status"><AlertTriangle size={17} /><div><span>Formulir pendaftaran belum lengkap.</span><button className="peserta-button" onClick={onLengkapi}><FileText size={15} />Lengkapi Formulir</button></div></div>}
     {error && <p className="peserta-inline-error" role="alert"><AlertCircle size={16} />{error}</p>}
     <div className="peserta-panel-actions">
-      {canRegister ? <button className="peserta-button" onClick={onRegister}>{stateKey === 'waiting-list' ? <Users size={17} /> : <Check size={17} />}{state.action}</button>
-        : ['registered', 'waiting', 'completed'].includes(stateKey) ? <button className="peserta-button" onClick={onView}>{state.action}</button>
+      {canRegister ? <button className="peserta-button" onClick={onRegister}><Check size={17} />{state.action}</button>
+        : ['registered', 'completed'].includes(stateKey) ? <button className="peserta-button" onClick={onView}>{state.action}</button>
           : <button className="peserta-button" disabled><LockKeyhole size={16} />{stateKey === 'cancelled' ? availability.action : state.action}</button>}
       {stateKey === 'registered' && <a className="peserta-button peserta-button--secondary" href={workshopsApi.calendarUrl(workshop.id)} download><CalendarPlus size={17} />Tambah ke kalender</a>}
-      {canCancel && <button className="peserta-text-button peserta-text-button--danger" onClick={onCancel}>Batalkan {stateKey === 'waiting' ? 'antrean' : 'pendaftaran'}</button>}
+      {onLengkapi && !registration?.formBelumLengkap && workshop.formPendaftaran?.length > 0 && stateKey === 'registered' && <button className="peserta-button peserta-button--secondary" onClick={onLengkapi}><FileText size={17} />Jawaban Formulir</button>}
+      {onRombongan && workshop.izinkanRombongan && availability.canRegister && !['completed', 'event-cancelled', 'not-open'].includes(stateKey) && <button className="peserta-button peserta-button--secondary" onClick={onRombongan}><UserPlus size={17} />{registration?.rombongan?.sayaKetua ? 'Kelola Rombongan' : 'Daftar sebagai Rombongan'}</button>}
+      {canCancel && <button className="peserta-text-button peserta-text-button--danger" onClick={onCancel}>Batalkan pendaftaran</button>}
     </div>
     {stateKey === 'registered' && batasBatal && <p className="peserta-cancel-note">{canCancel
       ? `Pendaftaran dapat dibatalkan hingga ${formatTime(batasBatal)}.`
@@ -112,7 +118,9 @@ export function AttendancePanel({ workshop, state: stateKey, attendance, onSubmi
   };
 
   const useUpload = online && (afterEvent || onlineMethod === 'upload');
-  const ready = agreed && (useUpload ? Boolean(file) : online ? Boolean(code.trim()) : Boolean(code.trim() && location));
+  // Mode uji (diatur Humas): lokasi tidak diperiksa sehingga kode saja sudah cukup
+  const tanpaLokasi = Boolean(workshop.abaikanLokasi);
+  const ready = agreed && (useUpload ? Boolean(file) : online ? Boolean(code.trim()) : Boolean(code.trim() && (location || tanpaLokasi)));
   const submit = async event => {
     event.preventDefault();
     if (!ready || submitting) return;
@@ -122,6 +130,8 @@ export function AttendancePanel({ workshop, state: stateKey, attendance, onSubmi
       const saved = await onSubmit({ method: useUpload ? 'upload' : online ? 'code' : 'qr-location', ...(useUpload ? { fileName: file.name, file } : { code: code.trim(), location: online ? null : location }), submittedAt: new Date().toISOString() });
       if (!saved && mounted.current) { setFeedbackState('error'); setError('Presensi belum tersimpan. Silakan coba kembali.'); }
       if (saved && mounted.current) setFeedbackState(null);
+      // Kode/QR diterima → langsung tercatat hadir: rayakan (bukti unggahan masih menunggu verifikasi)
+      if (saved && !useUpload) konfeti();
     } catch (failure) {
       // Server mengirim kode state presensi (mis. outside-radius, invalid-code) bila ditolak
       if (mounted.current) { setFeedbackState(failure?.state && attendanceStates[failure.state] ? failure.state : 'error'); setError(failure?.message || 'Terjadi kesalahan saat menyimpan presensi.'); }
@@ -143,7 +153,7 @@ export function AttendancePanel({ workshop, state: stateKey, attendance, onSubmi
       <div className="peserta-method-heading">{useUpload ? <Upload size={19} /> : <QrCode size={19} />}<div><strong>{afterEvent ? 'Kegiatan selesai — isi absensi' : useUpload ? 'Unggah bukti kehadiran' : online ? 'Kode presensi dari panitia' : 'Kode QR & verifikasi lokasi'}</strong><p>{afterEvent ? `Unggah bukti kehadiran Anda, mis. tangkapan layar Zoom/Meet dengan nama Anda terlihat. Bukti diperiksa Humas & Mitra penyelenggara. Batas pengiriman: ${batasBukti}.` : useUpload ? `Lampirkan tangkapan layar sesi dengan nama Anda terlihat. Panitia akan memverifikasi.${infoTutup}` : online ? `Panitia menampilkan QR / kode di layar Zoom saat absensi dibuka. Masukkan kodenya atau pindai QR — langsung tercatat hadir.${infoTutup}` : `Masukkan kode dari QR panitia dan sertakan lokasi Anda saat ini.${infoTutup}`}</p></div></div>
       {online && !afterEvent && <div className="peserta-method-switch" role="tablist" aria-label="Cara presensi online"><button type="button" role="tab" aria-selected={!useUpload} className={!useUpload ? 'is-active' : ''} onClick={() => { setOnlineMethod('kode'); setError(''); }}>Kode dari panitia</button><button type="button" role="tab" aria-selected={useUpload} className={useUpload ? 'is-active' : ''} onClick={() => { setOnlineMethod('upload'); setError(''); }}>Unggah bukti (cadangan)</button></div>}
       {useUpload ? <label className="peserta-upload"><Upload size={26} /><strong>{file ? file.name : 'Pilih bukti kehadiran'}</strong><span>{file ? `${(file.size / 1024).toFixed(0)} KB · Klik untuk mengganti` : 'JPG, PNG, atau PDF · Maksimal 2 MB'}</span><input type="file" aria-label="Bukti kehadiran" accept="image/jpeg,image/png,application/pdf" onChange={selectFile} disabled={submitting} /></label>
-        : <>{scanning && <QrScanner onResult={onScan} onClose={() => setScanning(false)} />}<label className="peserta-field"><span>Kode presensi dari panitia <span className="req">*</span></span><span className="peserta-code-row"><input value={code} onChange={event => { setCode(event.target.value); setFeedbackState(null); }} placeholder="Pindai QR atau ketik kode sesi" autoComplete="off" maxLength={128} required disabled={submitting} /><button type="button" className="peserta-button peserta-button--secondary" onClick={() => setScanning(v => !v)} disabled={submitting}><QrCode size={16} />{scanning ? 'Tutup Kamera' : 'Pindai QR'}</button></span>{initialCode && code === initialCode && <small className="peserta-field-note">Kode terisi dari QR panitia.</small>}</label>{!online && <div className={`peserta-location-check${location ? ' is-ready' : ''}`}><MapPin size={21} /><div><strong>{location ? 'Lokasi berhasil diperoleh' : 'Sertakan lokasi saat ini'}</strong><p>{location ? 'Koordinat akan disertakan untuk diperiksa panitia.' : 'Aktifkan GPS dan izinkan akses lokasi browser.'}</p></div><button type="button" className="peserta-button peserta-button--secondary" onClick={checkLocation} disabled={locating || submitting}>{locating ? <LoaderCircle className="peserta-spin" size={16} /> : <MapPin size={16} />}{locating ? 'Mencari…' : location ? 'Periksa Ulang' : 'Periksa Lokasi'}</button></div>}</>}
+        : <>{scanning && <QrScanner onResult={onScan} onClose={() => setScanning(false)} />}<label className="peserta-field"><span>Kode presensi dari panitia <span className="req">*</span></span><span className="peserta-code-row"><input value={code} onChange={event => { setCode(event.target.value); setFeedbackState(null); }} placeholder="Pindai QR atau ketik kode sesi" autoComplete="off" maxLength={128} required disabled={submitting} /><button type="button" className="peserta-button peserta-button--secondary" onClick={() => setScanning(v => !v)} disabled={submitting}><QrCode size={16} />{scanning ? 'Tutup Kamera' : 'Pindai QR'}</button></span>{initialCode && code === initialCode && <small className="peserta-field-note">Kode terisi dari QR panitia.</small>}</label>{!online && tanpaLokasi && <p className="peserta-mode-uji"><MapPin size={15} />Mode uji aktif — lokasi tidak diperiksa. Cukup masukkan kode presensi.</p>}{!online && !tanpaLokasi && <div className={`peserta-location-check${location ? ' is-ready' : ''}`}><MapPin size={21} /><div><strong>{location ? 'Lokasi berhasil diperoleh' : 'Sertakan lokasi saat ini'}</strong><p>{location ? 'Koordinat akan disertakan untuk diperiksa panitia.' : 'Aktifkan GPS dan izinkan akses lokasi browser.'}</p></div><button type="button" className="peserta-button peserta-button--secondary" onClick={checkLocation} disabled={locating || submitting}>{locating ? <LoaderCircle className="peserta-spin" size={16} /> : <MapPin size={16} />}{locating ? 'Mencari…' : location ? 'Periksa Ulang' : 'Periksa Lokasi'}</button></div>}</>}
       <label className="peserta-checkbox"><input type="checkbox" checked={agreed} onChange={event => setAgreed(event.target.checked)} disabled={submitting} /><span>Saya menyatakan benar-benar mengikuti sesi kegiatan ini.</span></label>
       {error && <p className="peserta-inline-error" role="alert"><AlertCircle size={17} />{error}</p>}
       {!actionsTarget && submitButton}

@@ -1,3 +1,5 @@
+// Monitoring error (Sentry) harus diinisialisasi sebelum modul lain dimuat
+require('./config/sentry');
 const app = require('./app');
 const config = require('./config/app.config');
 const { testConnection, pool } = require('./config/database');
@@ -16,6 +18,17 @@ async function startServer() {
 
   // Menguji koneksi database saat startup
   await testConnection();
+
+  // Migrasi yang belum dijalankan diterapkan otomatis (AUTO_MIGRATE=false untuk mematikan),
+  // jadi database hasil impor / server yang baru di-update langsung memakai skema terbaru
+  if (process.env.AUTO_MIGRATE !== 'false') {
+    try {
+      const pending = await require('../database/migrate')({ quiet: true });
+      if (pending.length) console.log(`[Migrate] ${pending.length} migrasi baru diterapkan otomatis: ${pending.join(', ')}`);
+    } catch (err) {
+      console.error('[Migrate] Gagal menerapkan migrasi otomatis:', err.message);
+    }
+  }
 
   const server = app.listen(PORT, () => {
     scheduler.start();

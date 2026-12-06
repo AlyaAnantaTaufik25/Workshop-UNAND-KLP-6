@@ -27,7 +27,7 @@ export function CertificateDocument({ certificate }) {
     <p>Atas partisipasinya sebagai peserta dalam kegiatan</p><h3>{certificate.workshop.title}</h3><p>{certificate.workshop.date} &middot; {getWorkshopLocation(certificate.workshop)}</p>
     {certificate.additionalInfo && <p>{certificate.additionalInfo}</p>}
     <div className="peserta-certificate-issued">Diterbitkan pada {certificate.issued}<br />{certificate.issuer || 'Universitas Andalas'}</div>
-    <p className="peserta-certificate-demo">Dokumen resmi · SIM Workshop UNAND</p>
+    <p className="peserta-certificate-demo">Dokumen resmi · SERTA UNAND</p>
   </div>;
 }
 

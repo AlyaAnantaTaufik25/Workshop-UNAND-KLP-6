@@ -28,12 +28,12 @@ test('pendaftaran workshop mengirim notifikasi konfirmasi', async () => {
   const [w] = await query(
     `SELECT w.id FROM workshops w WHERE w.status_pendaftaran IN ('dibuka', 'segera-ditutup') AND w.status NOT IN ('dibatalkan', 'selesai', 'draft')
      AND w.id NOT IN (SELECT r.workshop_id FROM registrations r JOIN users u ON u.id = r.user_id WHERE u.email = 'peserta@unand.ac.id' AND r.status <> 'dibatalkan')
-     AND (w.kuota IS NULL OR w.waiting_list = 1 OR w.kuota > (SELECT COUNT(*) FROM registrations r2 WHERE r2.workshop_id = w.id AND r2.status = 'terdaftar'))
+     AND (w.kuota IS NULL OR w.kuota > (SELECT COUNT(*) FROM registrations r2 WHERE r2.workshop_id = w.id AND r2.status = 'terdaftar'))
      LIMIT 1`
   );
   if (!w) return;
   const res = await api('POST', '/registrations', { session: peserta, body: { workshopId: w.id } });
   assert.equal(res.status, 200, res.body.message);
   const notif = await api('GET', '/notifications', { session: peserta });
-  assert.ok(notif.body.data.some((n) => /terdaftar|waiting list/i.test(n.judul)));
+  assert.ok(notif.body.data.some((n) => /terdaftar/i.test(n.judul)));
 });

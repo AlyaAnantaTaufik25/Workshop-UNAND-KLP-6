@@ -14,3 +14,6 @@
 .ns-hint code { padding: 1px 5px; border-radius: 4px; background: #e7f3ec; color: #14532d; font-size: 12px; }
 .ns-hint b { color: #10291b; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; }
 @media (max-width: 560px) { .ns-modes { grid-template-columns: 1fr; } }
+.ns-galat { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0 0; padding: 9px 12px; border: 1px solid #fecaca; border-radius: 10px; background: #fef2f2; color: #b42318; font-size: 12.5px; font-weight: 600; line-height: 1.45; }
+.ns-galat svg { flex: none; margin-top: 1px; }
+.ns .form-input.is-invalid { border-color: #f87171; box-shadow: 0 0 0 3px rgba(248, 113, 113, .15); }

@@ -5,15 +5,20 @@ import FbModal from '../../components/FbModal';
 import SignatureCanvas from '../../components/SignatureCanvas';
 import PasswordInput from '../../components/PasswordInput';
 import { toast } from '../../components/Dialog';
+import StempelPicker from '../../components/StempelPicker';
+import PosisiTtdEditor from '../../components/PosisiTtdEditor';
+import { potongTtd, POSISI_TTD_DEFAULT } from '../../utils/potongTtd';
 
 /**
  * TTE massal Rektor: satu gambar tanda tangan + satu kali PIN untuk beberapa pengajuan.
  * Pengajuan yang gagal (mis. statusnya sudah berubah) dilaporkan tanpa membatalkan yang lain.
  */
-export default function BatchSignModal({ items, onClose, onDone }) {
+export default function BatchSignModal({ items, onClose, onDone, jabatan = 'Rektor Universitas Andalas', nama = 'Rektor' }) {
   const canvas = useRef(null);
   const [pin, setPin] = useState('');
+  const [stamp, setStamp] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [posisi, setPosisi] = useState(POSISI_TTD_DEFAULT);
   const [error, setError] = useState('');
   const total = items.reduce((n, s) => n + (s.jumlahSertifikat || 0), 0);
 
@@ -23,7 +28,8 @@ export default function BatchSignModal({ items, onClose, onDone }) {
     setBusy(true);
     setError('');
     try {
-      const res = await certificatesApi.signBatch(items.map(s => s.id), pin, canvas.current.getDataURL());
+      const raw = canvas.current.getDataURL();
+      const res = await certificatesApi.signBatch(items.map(s => s.id), pin, (await potongTtd(raw).catch(() => null)) || raw, stamp, posisi);
       const gagal = res.results.filter(r => !r.ok);
       toast(`${res.berhasil} pengajuan berhasil ditandatangani${gagal.length ? `, ${gagal.length} dilewati` : ''}.`, { tone: gagal.length ? 'warning' : 'success' });
       onDone();
@@ -66,6 +72,11 @@ export default function BatchSignModal({ items, onClose, onDone }) {
           <SignatureCanvas ref={canvas} color="#0b1f3a" lineWidth={3} height="170px" />
         </div>
       </div>
+      <div className="fb-field">
+        Stempel resmi (opsional)
+        <StempelPicker value={stamp} onChange={setStamp} label="Stempel" />
+      </div>
+      <PosisiTtdEditor ambilTtd={() => canvas.current?.getDataURL()} stempel={stamp} value={posisi} onChange={setPosisi} jabatan={jabatan} nama={nama} disabled={busy} />
       <label className="fb-field">PIN tanda tangan elektronik
         <PasswordInput value={pin} inputMode="numeric" maxLength={6} autoComplete="off" placeholder="6 digit" onChange={e => { setPin(e.target.value.replace(/\D/g, '')); setError(''); }} />
       </label>

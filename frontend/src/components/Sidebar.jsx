@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronLeft, LogOut, X } from 'lucide-react';
-import UnandLogo from './UnandLogo';
+import SertaLogo from './SertaLogo';
+import SertaMenu from './SertaMenu';
 import { useAuth } from '../context/AuthContext';
 import { reportsApi } from '../api';
 import { dialog } from './Dialog';
@@ -43,11 +44,13 @@ export default function Sidebar({ className = '', ariaLabel, portal, sections, o
   return (
     <aside ref={asideRef} className={`${className} ui-sb`} aria-label={ariaLabel} {...rest}>
       <div className="ui-sb-brand">
-        <UnandLogo className="ui-sb-logo" />
-        <div className="ui-sb-brand-text">
-          <strong>Workshop UNAND</strong>
-          <span>Universitas Andalas</span>
-        </div>
+        <SertaMenu>
+          <SertaLogo className="ui-sb-logo" />
+          <span className="ui-sb-brand-text">
+            <strong>SERTA</strong>
+            <span>Universitas Andalas</span>
+          </span>
+        </SertaMenu>
         {onClose && (
           <button type="button" className="ui-sb-close" aria-label="Tutup navigasi" onClick={onClose}><X size={18} /></button>
         )}

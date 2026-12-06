@@ -190,7 +190,7 @@ function buildSheet(wb, sheet, meta, usedNames) {
 export async function exportExcel({ fileName, title, subtitle, info, sheets }) {
   const { default: ExcelJS } = await import('exceljs');
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'Sistem Informasi Workshop UNAND';
+  wb.creator = 'SERTA UNAND';
   wb.created = new Date();
   const now = new Date();
   const printedAt = `${now.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })} pukul ${now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB`;

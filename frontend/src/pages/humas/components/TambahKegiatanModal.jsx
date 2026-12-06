@@ -1,13 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import TimeInput from '../../../components/TimeInput';
 import { jamValid } from '../../../utils/formatJam';
-import { X, Clock } from 'lucide-react';
+import { X, Clock, CalendarDays } from 'lucide-react';
 import useApi from '../../../hooks/useApi';
 import { locationsApi, partnersApi, readFileAsDataUrl } from '../../../api';
 import Select from '../../../components/Select';
 import { dialog } from '../../../components/Dialog';
 import useUnsavedChanges from '../../../hooks/useUnsavedChanges';
 import PosterDropzone from '../../../components/PosterDropzone';
+import FormBuilder from './FormBuilder';
+import KalenderKegiatan from '../../../components/KalenderKegiatan';
+import { bersihkanDefinisi, periksaDefinisi } from '../../../components/formPendaftaran';
 // Gaya form ikut dimuat saat modal dibuka dari portal Mitra
 import '../humas.css';
 
@@ -41,12 +44,16 @@ const defaultForm = {
   meetingUrl: '',
   waktuMulai: '09:00',
   waktuSelesai: '15:30',
+  sesiKhusus: {},
   gedung: '',
   ruangan: '',
   pembukaan: '',
   penutupan: '',
   kuotaJenis: 'Terbatas',
   kuota: 120,
+  formPendaftaran: [],
+  izinkanRombongan: true,
+  abaikanLokasi: false,
 };
 
 /**
@@ -55,7 +62,29 @@ const defaultForm = {
  * mitraBaru: mitra membuat kegiatan sendiri (`instansiSaya` = nama instansinya) dan memilih
  * kolaborasi dengan UNAND (langsung diajukan ke Humas) atau mitra lain (ditinjau mitra tersebut dulu).
  */
-export default function TambahKegiatanModal({ onClose, onSave, editData = null, copyFrom = null, mitraMode = false, mitraBaru = false, instansiSaya = '' }) {
+/** Hari-hari dalam rentang (YYYY-MM-DD), maksimal 60 */
+function rentangHari(mulai, selesai) {
+  if (!mulai) return [];
+  const out = [];
+  for (let d = new Date(`${mulai}T12:00:00Z`); out.length < 60; d.setUTCDate(d.getUTCDate() + 1)) {
+    const iso = d.toISOString().slice(0, 10);
+    if (iso > (selesai || mulai)) break;
+    out.push(iso);
+  }
+  return out;
+}
+
+/** jadwalSesi dari server → { tanggal: {mulai, selesai, judul} } hanya untuk sesi yang berbeda dari jam umum */
+function sesiKhususDari(w) {
+  const out = {};
+  for (const x of w.jadwalSesi || []) {
+    const beda = (x.mulai && x.mulai !== w.waktuMulai) || (x.selesai && x.selesai !== w.waktuSelesai) || x.judul;
+    if (beda) out[x.tanggal] = { mulai: x.mulai !== w.waktuMulai ? x.mulai : '', selesai: x.selesai !== w.waktuSelesai ? x.selesai : '', judul: x.judul || '' };
+  }
+  return out;
+}
+
+export default function TambahKegiatanModal({ onClose, onSave, editData = null, copyFrom = null, mitraMode = false, mitraBaru = false, instansiSaya = '', tanggalAwal = '' }) {
   // Duplikat: isi form dari kegiatan sumber, kosongkan tanggal & jadikan kegiatan baru
   const source = editData || copyFrom;
   const initialForm = source
@@ -78,14 +107,20 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
         meetingUrl:       source.meetingUrl || '',
         waktuMulai:       source.waktuMulai || '09:00',
         waktuSelesai:     source.waktuSelesai || '15:30',
+        // Jam/judul per sesi yang berbeda dari jam umum (kunci = tanggal; disimpan sebagai jadwalSesi)
+        sesiKhusus:       copyFrom ? {} : sesiKhususDari(source),
         gedung:           source.gedung || '',
         ruangan:          source.ruangan || '',
         pembukaan:        copyFrom ? '' : source.pembukaan || '',
         penutupan:        copyFrom ? '' : source.penutupan || '',
         kuotaJenis:       source.kuota != null ? 'Terbatas' : 'Tanpa Batas',
         kuota:            source.kuota || 120,
+        // Form pendaftaran kustom ikut tersalin saat menduplikat kegiatan
+        formPendaftaran:  (source.formPendaftaran || []).map(q => ({ ...q, opsi: q.opsi ? [...q.opsi] : undefined, terima: q.terima ? [...q.terima] : undefined })),
+        izinkanRombongan: source.izinkanRombongan !== false,
+        abaikanLokasi: Boolean(source.abaikanLokasi),
       }
-    : defaultForm;
+    : tanggalAwal ? { ...defaultForm, tanggalMulai: tanggalAwal, tanggalSelesai: tanggalAwal } : defaultForm;
 
   const [form, setForm] = useState(mitraBaru ? { ...initialForm, penyelenggara: instansiSaya, penyelenggara2: '' } : initialForm);
   const [saving, setSaving] = useState(false);
@@ -140,6 +175,19 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
     set('tanggalList', [...form.tanggalList, tanggalBaru].sort());
     setTanggalBaru('');
   };
+  // Kalender kegiatan: cek tanggal & ruangan yang kosong sebelum menyimpan
+  const [lihatKalender, setLihatKalender] = useState(false);
+  const pakaiTanggal = t => {
+    if (terpisah) {
+      if (!form.tanggalList.includes(t)) set('tanggalList', [...form.tanggalList, t].sort());
+    } else {
+      // Geser rentang dengan durasi yang sama
+      const durasi = form.tanggalMulai && form.tanggalSelesai ? Math.max(0, Math.round((new Date(form.tanggalSelesai) - new Date(form.tanggalMulai)) / 86400000)) : 0;
+      const akhir = new Date(`${t}T12:00:00`); akhir.setDate(akhir.getDate() + durasi);
+      setForm(prev => ({ ...prev, tanggalMulai: t, tanggalSelesai: akhir.toISOString().slice(0, 10) }));
+    }
+    setLihatKalender(false);
+  };
   const hapusTanggal = d => set('tanggalList', form.tanggalList.filter(x => x !== d));
   const formatTgl = iso => new Date(`${iso}T12:00:00`).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -155,6 +203,35 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
   };
 
   const durasiHari = hitungDurasiHari();
+  // Daftar hari pelaksanaan (= sesi) untuk editor jam & judul per sesi
+  const daftarHari = terpisah ? form.tanggalList : rentangHari(form.tanggalMulai, form.tanggalSelesai || form.tanggalMulai);
+  const [aturSesi, setAturSesi] = useState(() => Object.keys(initialForm.sesiKhusus || {}).length > 0);
+  const ubahSesi = (tanggal, key, val) => setForm(prev => ({ ...prev, sesiKhusus: { ...prev.sesiKhusus, [tanggal]: { ...prev.sesiKhusus[tanggal], [key]: val } } }));
+  const jadwalSesiPayload = () => daftarHari
+    .map(t => ({ tanggal: t, mulai: form.sesiKhusus[t]?.mulai || form.waktuMulai, selesai: form.sesiKhusus[t]?.selesai || form.waktuSelesai, judul: (form.sesiKhusus[t]?.judul || '').trim() }))
+    .filter(x => x.mulai !== form.waktuMulai || x.selesai !== form.waktuSelesai || x.judul);
+
+  // Cek bentrok ruangan selagi mengisi (server memvalidasi ulang saat menyimpan)
+  const [bentrok, setBentrok] = useState(null);
+  const offline = form.jenisPelaksanaan !== 'Online';
+  const kunciCek = offline && form.gedung && form.ruangan && daftarHari.length
+    ? JSON.stringify([form.gedung, form.ruangan, daftarHari, form.waktuMulai, form.waktuSelesai, aturSesi ? form.sesiKhusus : null])
+    : '';
+  useEffect(() => {
+    if (!kunciCek) { setBentrok(null); return undefined; }
+    const [gedung, ruangan, hari] = JSON.parse(kunciCek);
+    let batal = false;
+    const t = setTimeout(() => {
+      locationsApi.cekBentrok({
+        gedung, ruangan, mode: 'offline', tanggalMulai: hari[0], tanggalSelesai: hari[hari.length - 1],
+        tanggalList: hari.length >= 2 && terpisah ? hari : undefined,
+        waktuMulai: form.waktuMulai, waktuSelesai: form.waktuSelesai,
+        jadwalSesi: aturSesi ? jadwalSesiPayload() : undefined, kecualiId: editData?.id,
+      }).then(r => { if (!batal) setBentrok(r?.bentrok ? r : null); }).catch(() => { if (!batal) setBentrok(null); });
+    }, 400);
+    return () => { batal = true; clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kunciCek]);
   // Pendaftaran ditutup paling lambat saat kegiatan dimulai (tanggal sesi pertama)
   const tanggalPertama = terpisah ? (form.tanggalList[0] || '') : form.tanggalMulai;
 
@@ -174,6 +251,16 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
     if (!terpisah && (form.tanggalSelesai || form.tanggalMulai) === form.tanggalMulai && form.waktuSelesai <= form.waktuMulai) { setError('Waktu selesai harus setelah waktu mulai.'); return; }
     if (form.meetingUrl && !/^https?:\/\//i.test(form.meetingUrl.trim())) { setError('Link pertemuan harus diawali https:// (contoh: https://zoom.us/j/123…).'); return; }
     if (form.jenisPelaksanaan !== 'Online' && !form.gedung) { setError('Pilih gedung dan ruangan untuk kegiatan offline.'); return; }
+    if (aturSesi) {
+      for (const [i, t] of daftarHari.entries()) {
+        const x = form.sesiKhusus[t] || {};
+        const m = x.mulai || form.waktuMulai;
+        const sl = x.selesai || form.waktuSelesai;
+        if (!jamValid(m) || !jamValid(sl) || sl <= m) { setError(`Jam sesi ${i + 1} (${formatTgl(t)}) tidak valid — jam selesai harus setelah jam mulai.`); return; }
+      }
+    }
+    const galatForm = periksaDefinisi(form.formPendaftaran || []);
+    if (galatForm) { setError(`Form pendaftaran: ${galatForm}`); return; }
     if (!form.pembukaan || !form.penutupan) { setError('Isi tanggal pembukaan dan penutupan pendaftaran.'); return; }
     if (form.penutupan < form.pembukaan) { setError('Penutupan pendaftaran tidak boleh sebelum pembukaan pendaftaran.'); return; }
     if (tanggalPertama && form.penutupan > tanggalPertama) { setError(`Penutupan pendaftaran paling lambat ${formatTgl(tanggalPertama)} — pendaftaran harus ditutup sebelum kegiatan dilaksanakan (pada hari H otomatis berakhir pukul ${form.waktuMulai} WIB).`); return; }
@@ -198,13 +285,20 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
         lokasi: form.gedung ? `${form.gedung} · ${form.ruangan || 'Ruang Utama'}` : 'Online',
         status: keepStatus ? editData.status : status,
         id: editData?.id,
+        jadwalSesi: aturSesi ? jadwalSesiPayload() : [],
+        formPendaftaran: bersihkanDefinisi(form.formPendaftaran || []),
+        izinkanRombongan: form.izinkanRombongan !== false,
+        abaikanLokasi: form.jenisPelaksanaan !== 'Online' && Boolean(form.abaikanLokasi),
       };
+      delete payload.sesiKhusus;
       // Duplikat tanpa poster baru: pakai poster kegiatan sumber
       if (poster === undefined && copyFrom?.imageUrl) payload.imageUrl = copyFrom.imageUrl;
       if (poster === undefined) delete payload.poster;
       else payload.poster = poster;
       if (!bermitra) payload.penyelenggara2 = '';
       // Mitra hanya melengkapi detail: penyelenggara & status diatur lewat alur persetujuan
+      // Mode uji lokasi hanya diatur Humas
+      if (mitraMode || mitraBaru) delete payload.abaikanLokasi;
       if (mitraMode) { delete payload.penyelenggara; delete payload.penyelenggara2; delete payload.status; }
       // Mitra membuat kegiatan: instansi pembuat ditentukan server; kolaborasi '' = UNAND (Humas)
       if (mitraBaru) { delete payload.penyelenggara; delete payload.status; payload.penyelenggara2 = form.penyelenggara2 || ''; }
@@ -420,6 +514,12 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
               </div>
             </div>
 
+            <div className="kg-cek-kalender">
+              <CalendarDays size={18} aria-hidden="true" />
+              <span>Cek dulu kegiatan lain & ruangan yang terpakai agar jadwal tidak bentrok.</span>
+              <button type="button" onClick={() => setLihatKalender(true)}>Lihat Kalender Kegiatan</button>
+            </div>
+
             {!terpisah ? (
               <div className="modal-grid-2">
                 <div className="form-group">
@@ -482,6 +582,32 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
               </div>
             </div>
 
+            {daftarHari.length >= 1 && (
+              <div className="kg-sesi">
+                <label className="kg-sesi-toggle">
+                  <input type="checkbox" checked={aturSesi} onChange={e => setAturSesi(e.target.checked)} />
+                  Atur jam & judul berbeda untuk tiap sesi <span className="form-label-opt">({daftarHari.length} sesi · 1 sesi per hari)</span>
+                </label>
+                {aturSesi && (
+                  <table className="kg-sesi-tabel">
+                    <thead><tr><th>Sesi</th><th>Tanggal</th><th>Mulai</th><th>Selesai</th><th>Judul / materi <span className="form-label-opt">(opsional)</span></th></tr></thead>
+                    <tbody>
+                      {daftarHari.map((t, i) => (
+                        <tr key={t}>
+                          <td>{i + 1}</td>
+                          <td>{formatTgl(t)}</td>
+                          <td><TimeInput placeholder={form.waktuMulai} value={form.sesiKhusus[t]?.mulai || ''} onChange={v => ubahSesi(t, 'mulai', v)} aria-label={`Jam mulai sesi ${i + 1}`} /></td>
+                          <td><TimeInput placeholder={form.waktuSelesai} value={form.sesiKhusus[t]?.selesai || ''} onChange={v => ubahSesi(t, 'selesai', v)} aria-label={`Jam selesai sesi ${i + 1}`} /></td>
+                          <td><input className="form-input" maxLength={120} placeholder="mis. Pengantar" value={form.sesiKhusus[t]?.judul || ''} onChange={e => ubahSesi(t, 'judul', e.target.value)} aria-label={`Judul sesi ${i + 1}`} /></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+                {aturSesi && <p className="kg-hint">Kosongkan jam untuk memakai jam umum ({form.waktuMulai}–{form.waktuSelesai}).</p>}
+              </div>
+            )}
+
             {form.jenisPelaksanaan === 'Online' ? (
               <div className="form-group">
                 <label className="form-label">Link pertemuan (Zoom / Google Meet) <span className="form-label-opt">(bisa dilengkapi nanti oleh Humas atau Mitra)</span></label>
@@ -516,6 +642,14 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
 
             )}
 
+            {bentrok && (
+              <div className="kg-bentrok" role="alert">
+                <strong>Jadwal bentrok dengan kegiatan lain</strong>
+                <p>{bentrok.pesan}</p>
+                <ul>{bentrok.daftar.slice(0, 4).map((d, i) => <li key={i}>{formatTgl(d.tanggal)} · {d.jam} WIB — {d.kegiatan}</li>)}</ul>
+              </div>
+            )}
+
             {/* Info Box */}
             <div className="modal-info-box">
               Jumlah hari pelaksanaan: {durasiHari} hari{terpisah && durasiHari ? ' (tidak berurutan)' : ''}. Peserta mendaftar satu kali untuk seluruh rangkaian kegiatan.
@@ -524,6 +658,12 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
               <p className="modal-info-subtext">
                 Koordinat dan radius mengikuti master lokasi. Peminjaman gedung tetap melalui SIPRAS.
               </p>
+            )}
+            {form.jenisPelaksanaan !== 'Online' && !mitraMode && !mitraBaru && (
+              <label className="fbd-rombongan kg-mode-uji">
+                <input type="checkbox" checked={Boolean(form.abaikanLokasi)} onChange={e => set('abaikanLokasi', e.target.checked)} />
+                <span><strong>Mode uji: abaikan lokasi presensi</strong><small>Untuk uji coba/demo — peserta dapat presensi dengan kode QR tanpa harus berada di radius gedung. Matikan untuk kegiatan sungguhan.</small></span>
+              </label>
             )}
           </div>
 
@@ -590,6 +730,17 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
             </div>
           </div>
 
+          {/* ── 04 — Form Pendaftaran ── */}
+          <div className="modal-section">
+            <h3 className="modal-section-title">04 — Form Pendaftaran</h3>
+            <p className="kg-hint" style={{ marginBottom: 10 }}>Pertanyaan tambahan yang diisi peserta saat mendaftar, misalnya kesiapan laptop, tingkat pengalaman, atau unggahan KTM/CV. Berkas peserta hanya dapat dibuka oleh panitia.</p>
+            <FormBuilder value={form.formPendaftaran || []} onChange={v => set('formPendaftaran', v)} adaPendaftar={!copyFrom && Number(editData?.pendaftar) > 0} />
+            <label className="fbd-rombongan">
+              <input type="checkbox" checked={form.izinkanRombongan !== false} onChange={e => set('izinkanRombongan', e.target.checked)} />
+              <span><strong>Izinkan pendaftaran rombongan</strong><small>Satu peserta (mis. ketua himpunan) dapat mendaftarkan beberapa anggota sekaligus memakai email/NIM akun mereka.</small></span>
+            </label>
+          </div>
+
         </div>
 
         {/* ── Footer Buttons ── */}
@@ -629,6 +780,29 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
         </div>
 
       </div>
+      {lihatKalender && (
+        <div className="kg-kal-overlay" onClick={e => e.stopPropagation()} onMouseDown={e => { if (e.target === e.currentTarget) setLihatKalender(false); }} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setLihatKalender(false); } }}>
+          <div className="kg-kal-box" role="dialog" aria-modal="true" aria-label="Kalender kegiatan">
+            <header>
+              <div>
+                <h3>Kalender Kegiatan</h3>
+                <p>Pilih tanggal di kalender untuk melihat kegiatan & ruangan yang sudah terpakai, lalu klik <b>Pakai tanggal ini</b>.</p>
+              </div>
+              <button type="button" className="modal-close-btn" onClick={() => setLihatKalender(false)} aria-label="Tutup kalender"><X size={18} /></button>
+            </header>
+            <div className="kg-kal-isi">
+              <KalenderKegiatan
+                ringkas
+                tanggalAwal={(terpisah ? form.tanggalList[0] : form.tanggalMulai) || ''}
+                rencana={editData ? [] : daftarHari}
+                gedungAwal={form.jenisPelaksanaan === 'Online' ? '' : form.gedung}
+                onTambah={pakaiTanggal}
+                labelTambah={terpisah ? 'Tambahkan tanggal ini' : 'Pakai tanggal ini'}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
