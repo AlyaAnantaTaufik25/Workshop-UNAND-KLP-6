@@ -1,0 +1,6 @@
+{
+  "watch": ["src", "database/migrations", ".env"],
+  "ext": "js,json,sql",
+  "ignore": ["tests/*", "uploads/*", "backups/*"],
+  "delay": 800
+}
