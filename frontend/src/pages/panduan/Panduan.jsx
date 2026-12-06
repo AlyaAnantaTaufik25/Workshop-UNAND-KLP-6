@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, BadgeCheck, ChevronDown, CircleHelp, ListChecks, Mail } from 'lucide-react';
+import { ArrowLeft, ChevronDown, CircleHelp, ListChecks } from 'lucide-react';
 import SertaLogo from '../../components/SertaLogo';
 import { useAuth, ROLE_HOME } from '../../context/AuthContext';
-import { KONTAK_HUMAS, PANDUAN, PERAN } from './konten';
+import { PANDUAN, PERAN } from './konten';
 import './panduan.css';
 
 const TAHUN = new Date().getFullYear();
@@ -82,16 +82,6 @@ export default function Panduan() {
           ))}
         </section>
 
-        <section className="pd-bantuan">
-          <div>
-            <strong>Masih butuh bantuan?</strong>
-            <span>Hubungi Humas UNAND, atau cek keaslian sertifikat yang Anda terima.</span>
-          </div>
-          <div className="pd-bantuan-aksi">
-            <a href={`mailto:${KONTAK_HUMAS}?subject=${encodeURIComponent('Bantuan SERTA UNAND')}`}><Mail size={15} />{KONTAK_HUMAS}</a>
-            <Link to="/verifikasi"><BadgeCheck size={15} />Cek keaslian sertifikat</Link>
-          </div>
-        </section>
       </main>
       <footer className="pd-foot">© {TAHUN} Universitas Andalas · SERTA</footer>
     </div>

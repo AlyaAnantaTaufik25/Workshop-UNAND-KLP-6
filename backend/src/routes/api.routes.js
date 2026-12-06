@@ -39,6 +39,8 @@ router.get('/health', async (req, res) => {
 
   return successResponse(res, 'SERTA UNAND (Sistem E-Registrasi & Tanda tangan Andalas) API siap beroperasi', {
     app: 'SERTA UNAND API',
+    // Alamat web publik untuk QR/tautan yang dibuka dari HP (lihat utils/alamatWeb.util.js)
+    webUrl: require('../utils/alamatWeb.util').alamatWeb(),
     version: '1.0.0',
     status: 'healthy',
     environment: config.app.env,

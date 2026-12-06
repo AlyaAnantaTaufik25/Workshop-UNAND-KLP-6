@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useOutletContext, useParams } from 'react-router-dom';
+import { alamatWeb } from '../../utils/alamatWeb';
 import { ArrowLeft, CalendarDays, Copy, ExternalLink, Hash, LoaderCircle, Printer, ShieldCheck, Tag, UserRound, Building2, Award } from 'lucide-react';
 import { CertificateDownloadButton, CertificateNotFound, useCertificateDownload } from './CertificateUi';
 import CertificatePdfView from './CertificatePdfView';
@@ -42,6 +43,9 @@ export default function DetailSertifikatPeserta() {
   const [printing, setPrinting] = useState(false);
   // Bersihkan iframe cetak saat halaman ditinggalkan
   useEffect(() => () => printFrame.current?.remove(), []);
+  // Alamat publik untuk tautan verifikasi (sama dengan QR di PDF), bukan localhost
+  const [base, setBase] = useState(window.location.origin);
+  useEffect(() => { let on = true; alamatWeb().then(b => { if (on) setBase(b); }); return () => { on = false; }; }, []);
   if (!certificate) return <CertificateNotFound />;
 
   // Cetak PDF resmi (bukan halaman web) lewat iframe tersembunyi; bila browser menolak, buka PDF di tab baru
@@ -67,7 +71,7 @@ export default function DetailSertifikatPeserta() {
     document.body.appendChild(frame);
     printFrame.current = frame;
   };
-  const verifyLink = `${window.location.origin}/verifikasi/${encodeURIComponent(certificate.id)}`;
+  const verifyLink = `${base}/verifikasi/${encodeURIComponent(certificate.id)}`;
 
   const salinTautan = async () => {
     try {

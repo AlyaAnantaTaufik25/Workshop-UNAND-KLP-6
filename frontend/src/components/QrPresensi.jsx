@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { Download, Maximize2, X } from 'lucide-react';
 import './qr.css';
 import { presensiLink } from '../utils/presensiQr';
+import { alamatWeb } from '../utils/alamatWeb';
 import { attendanceApi } from '../api';
 
 
@@ -57,7 +58,8 @@ export default function QrPresensi({ qr: qrAwal, workshopId, slug, title, onClos
 
   useEffect(() => {
     let alive = true;
-    QRCode.toDataURL(presensiLink(slug, qr.token), { width: 640, margin: 1, errorCorrectionLevel: 'M', color: { dark: '#0f3d24', light: '#ffffff' } })
+    // Alamat publik (bukan localhost) agar QR bisa dibuka langsung dengan kamera HP
+    alamatWeb().then(base => QRCode.toDataURL(presensiLink(slug, qr.token, base), { width: 640, margin: 1, errorCorrectionLevel: 'M', color: { dark: '#0f3d24', light: '#ffffff' } }))
       .then(url => { if (alive) setSrc(url); });
     return () => { alive = false; };
   }, [slug, qr.token]);

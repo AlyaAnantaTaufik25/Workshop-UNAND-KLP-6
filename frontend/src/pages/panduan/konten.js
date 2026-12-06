@@ -4,8 +4,6 @@
  * bagian = langkah rinci per topik
  * faq   = pertanyaan yang sering muncul
  */
-export const KONTAK_HUMAS = 'humas@unand.ac.id';
-
 export const PERAN = [
   { key: 'peserta', label: 'Peserta', ringkas: 'Mahasiswa, dosen, dan umum yang mengikuti kegiatan' },
   { key: 'humas', label: 'Humas', ringkas: 'Pengelola kegiatan, mitra, gedung, pengguna, dan template' },

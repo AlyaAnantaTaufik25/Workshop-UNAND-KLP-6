@@ -11,7 +11,7 @@ const PDFDocument = require('pdfkit');
 const QRCode = require('qrcode');
 const storage = require('./storage.service');
 
-const APP_URL = (process.env.APP_URL || 'http://localhost:5173').replace(/\/$/, '');
+const { alamatWeb } = require('../utils/alamatWeb.util');
 const LOGO = path.join(__dirname, '../../assets/logo-unand.png');
 const GREEN = '#14532d';
 const MUTED = '#5d6a63';
@@ -22,7 +22,8 @@ const tanggal = (iso) => {
   return d.length === 3 ? `${Number(d[2])} ${BULAN[Number(d[1]) - 1]} ${d[0]}` : '';
 };
 
-const verifyUrl = (nomor) => `${APP_URL}/verifikasi/${encodeURIComponent(nomor)}`;
+// QR verifikasi harus bisa dibuka dari HP: alamat publik / IP jaringan, bukan localhost (lihat alamatWeb.util)
+const verifyUrl = (nomor) => `${alamatWeb()}/verifikasi/${encodeURIComponent(nomor)}`;
 
 /** Kode keaslian: 12 karakter pertama SHA-256 dari data inti sertifikat */
 function authenticityCode(c) {
