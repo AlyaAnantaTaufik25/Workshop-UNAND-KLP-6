@@ -11,6 +11,7 @@ import { PageLoader } from '../../components/RequireRole';
 import useTopbar from '../../hooks/useTopbar';
 import NotifikasiMenu from '../../components/NotifikasiMenu';
 import TopbarClock from '../../components/TopbarClock';
+import { useProfileHover } from '../../components/ProfileHoverCard';
 
 const SECTIONS = [
   { items: [
@@ -36,6 +37,7 @@ export default function LayoutMitra() {
   // Navigasi sidebar untuk layar kecil
   const { navClass, toggle: navToggle, overlay: navOverlay } = useMobileNav();
   const { currentMitra } = usePortalData();
+  const { hoverProps, hoverCard } = useProfileHover({ user: currentMitra });
   const { items: notifications, unread, markRead } = useNotifications();
   const navigate = useNavigate();
   const location = useLocation();
@@ -74,7 +76,8 @@ export default function LayoutMitra() {
             <button
               className="mitra-profile-btn"
               onClick={() => navigate('/mitra/profil')}
-              title={`Profil ${currentMitra.nama}`}
+              aria-label={`Profil ${currentMitra.nama}`}
+              {...hoverProps}
             >
               <span className="mitra-avatar"><AvatarFace user={currentMitra} /></span>
               <div className="mitra-profile-text">
@@ -82,6 +85,7 @@ export default function LayoutMitra() {
                 <span>{currentMitra.role}</span>
               </div>
             </button>
+            {hoverCard}
           </div>
         </header>
 

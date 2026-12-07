@@ -11,6 +11,7 @@ import { PageLoader } from '../../components/RequireRole';
 import useTopbar from '../../hooks/useTopbar';
 import NotifikasiMenu from '../../components/NotifikasiMenu';
 import TopbarClock from '../../components/TopbarClock';
+import { useProfileHover } from '../../components/ProfileHoverCard';
 
 const SECTIONS = [
   { items: [{ to: '/humas/ringkasan', label: 'Dashboard', icon: Home }] },
@@ -47,6 +48,7 @@ export default function LayoutHumas() {
   const navigate = useNavigate();
   const location = useLocation();
   const currentHumas = useCurrentUser();
+  const { hoverProps, hoverCard } = useProfileHover({ user: currentHumas });
   const { items: notifikasiData, unread: unreadCount, markRead } = useNotifications();
 
 
@@ -82,7 +84,8 @@ export default function LayoutHumas() {
             <button
               className="user-profile-btn"
               onClick={() => navigate('/humas/profil')}
-              title={`Profil ${currentHumas.nama}`}
+              aria-label={`Profil ${currentHumas.nama}`}
+              {...hoverProps}
             >
               <div className="user-avatar"><AvatarFace user={currentHumas} /></div>
               <div className="user-info">
@@ -91,6 +94,7 @@ export default function LayoutHumas() {
               </div>
               <ChevronDown size={14} className="user-chevron" />
             </button>
+            {hoverCard}
           </div>
         </header>
 

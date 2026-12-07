@@ -11,6 +11,7 @@ import { PageLoader } from '../../components/RequireRole';
 import useTopbar from '../../hooks/useTopbar';
 import NotifikasiMenu from '../../components/NotifikasiMenu';
 import TopbarClock from '../../components/TopbarClock';
+import { useProfileHover } from '../../components/ProfileHoverCard';
 
 const SECTIONS = [
   { title: 'Tanda Tangan', items: [
@@ -31,6 +32,7 @@ export default function LayoutRektor() {
   // Navigasi sidebar untuk layar kecil
   const { navClass, toggle: navToggle, overlay: navOverlay } = useMobileNav();
   const { currentRektor } = usePortalData();
+  const { hoverProps, hoverCard } = useProfileHover({ user: currentRektor });
   const { items: notifications, unread, markRead } = useNotifications();
   const navigate = useNavigate();
   const location = useLocation();
@@ -68,7 +70,8 @@ export default function LayoutRektor() {
             <button
               className="user-profile-btn"
               onClick={() => navigate('/rektor/profil')}
-              title={`Profil ${currentRektor.nama}`}
+              aria-label={`Profil ${currentRektor.nama}`}
+              {...hoverProps}
             >
               <div className="user-avatar"><AvatarFace user={currentRektor} /></div>
               <div className="user-info">
@@ -76,6 +79,7 @@ export default function LayoutRektor() {
                 <span className="user-role">{currentRektor.role}</span>
               </div>
             </button>
+            {hoverCard}
           </div>
         </header>
 

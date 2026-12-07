@@ -36,8 +36,10 @@ async function pemakaianRuangan({ locationId = null, dari, sampai, kecualiId = n
   if (sampai) { where.push('w.tanggal_mulai <= ?'); params.push(sampai); }
   if (kecualiId) { where.push('w.id <> ?'); params.push(kecualiId); }
   const [rows] = await pool.query(
-    `SELECT w.id, w.slug, w.nama, w.status, w.penyelenggara, w.partner_id, w.partner2_id, w.location_id, w.tanggal_mulai, w.tanggal_selesai, w.tanggal_list,
-            w.jadwal_sesi, w.waktu_mulai, w.waktu_selesai, l.gedung, l.ruangan, p.nama AS partner_nama
+    `SELECT w.id, w.slug, w.nama, w.status, w.mode, w.jenis, w.penyelenggara, w.partner_id, w.partner2_id, w.location_id, w.tanggal_mulai, w.tanggal_selesai, w.tanggal_list,
+            w.jadwal_sesi, w.waktu_mulai, w.waktu_selesai, w.poster, w.pemateri, w.kuota, w.tema,
+            (SELECT COUNT(*) FROM registrations r WHERE r.workshop_id = w.id AND r.status IN ('terdaftar', 'selesai')) AS terdaftar,
+            l.gedung, l.ruangan, p.nama AS partner_nama
      FROM workshops w JOIN locations l ON l.id = w.location_id LEFT JOIN partners p ON p.id = w.partner_id
      WHERE ${where.join(' AND ')} ORDER BY w.tanggal_mulai, w.waktu_mulai`,
     params
@@ -48,9 +50,15 @@ async function pemakaianRuangan({ locationId = null, dari, sampai, kecualiId = n
     for (const s of sesi) {
       if ((dari && s.tanggal < dari) || (sampai && s.tanggal > sampai)) continue;
       out.push({
-        workshopId: w.id, slug: w.slug, nama: w.nama, status: w.status,
+        workshopId: w.id, slug: w.slug, nama: w.nama, status: w.status, mode: w.mode, jenis: w.jenis,
         penyelenggara: w.partner_nama || w.penyelenggara, partnerIds: [w.partner_id, w.partner2_id].filter(Boolean), locationId: w.location_id, gedung: w.gedung, ruangan: w.ruangan,
         tanggal: s.tanggal, mulai: s.mulai, selesai: s.selesai, judul: s.judul, ke: s.ke, jumlahSesi: sesi.length,
+        poster: w.poster ? storage.publicUrl(w.poster) : null,
+        pemateri: w.pemateri ? String(w.pemateri).split(/\s*;\s*/).filter(Boolean).join(', ') : null,
+        tema: w.tema || null,
+        kuota: w.kuota == null ? null : Number(w.kuota),
+        terdaftar: Number(w.terdaftar || 0),
+        tanggalMulai: toISODate(w.tanggal_mulai), tanggalSelesai: toISODate(w.tanggal_selesai),
       });
     }
   }

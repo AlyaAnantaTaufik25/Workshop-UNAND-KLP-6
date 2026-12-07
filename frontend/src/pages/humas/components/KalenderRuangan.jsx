@@ -1,10 +1,11 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, AlertTriangle, CalendarDays, CalendarCheck2, Clock, Building2, DoorOpen } from 'lucide-react';
 import { locationsApi } from '../../../api';
 import useApi from '../../../hooks/useApi';
 import { ErrorNotice } from '../../../components/RequireRole';
 import Select from '../../../components/Select';
+import KalenderHoverCard from '../../../components/KalenderHoverCard';
 import './KalenderRuangan.css';
 
 const HARI = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
@@ -31,6 +32,22 @@ export default function KalenderRuangan({ basePath = '/humas/kelola-kegiatan' })
   const tanggalRef = useRef(null);
   const [awal, setAwal] = useState(() => senin(new Date()));
   const [gedung, setGedung] = useState('');
+  // Kartu info saat kursor diarahkan ke kegiatan (muncul setelah jeda singkat agar tidak berkedip)
+  const [hover, setHover] = useState(null);
+  const timer = useRef(null);
+  const masuk = (p, el) => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setHover({ p, anchor: el.getBoundingClientRect() }), 220);
+  };
+  const keluar = () => { clearTimeout(timer.current); setHover(null); };
+  useEffect(() => {
+    if (!hover) return undefined;
+    const tutup = () => setHover(null);
+    window.addEventListener('scroll', tutup, true);
+    window.addEventListener('resize', tutup);
+    return () => { window.removeEventListener('scroll', tutup, true); window.removeEventListener('resize', tutup); };
+  }, [hover]);
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   const hari = useMemo(() => Array.from({ length: 7 }, (_, i) => tambahHari(awal, i)), [awal]);
   const dari = iso(hari[0]);
@@ -179,7 +196,8 @@ export default function KalenderRuangan({ basePath = '/humas/kelola-kegiatan' })
                           <button
                             type="button" key={`${p.workshopId}-${p.ke}-${j}`} className={`kr-item${p.bentrok ? ' is-bentrok' : ''}${p.workshopId && p.milik !== false ? '' : ' is-samar'}`}
                             onClick={() => { if (p.workshopId && p.milik !== false) navigate(`${basePath}/${p.workshopId}`); }}
-                            title={`${p.nama}\n${jam(p)} WIB${p.jumlahSesi > 1 ? ` · Sesi ${p.ke}/${p.jumlahSesi}${p.judul ? `: ${p.judul}` : ''}` : ''}${p.penyelenggara ? `\n${p.penyelenggara}` : ''}${p.bentrok ? '\n⚠ Bentrok dengan kegiatan lain' : ''}`}
+                            onMouseEnter={e => masuk(p, e.currentTarget)}
+                            onMouseLeave={keluar}
                           >
                             <span className="kr-jam">{p.bentrok ? <AlertTriangle size={11} aria-label="Bentrok" /> : <Clock size={11} aria-hidden="true" />}{jam(p)}</span>
                             <span className="kr-nama">{p.nama}</span>
@@ -198,6 +216,7 @@ export default function KalenderRuangan({ basePath = '/humas/kelola-kegiatan' })
       {!loading && ruangan.length > 0 && terpakai === 0 && (
         <p className="kr-catatan">Semua ruangan tersedia sepanjang minggu ini.</p>
       )}
+      {hover && <KalenderHoverCard p={hover.p} anchor={hover.anchor} />}
     </section>
   );
 }

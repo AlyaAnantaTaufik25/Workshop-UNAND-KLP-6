@@ -11,6 +11,7 @@ import { PageLoader } from '../../components/RequireRole';
 import useTopbar from '../../hooks/useTopbar';
 import NotifikasiMenu from '../../components/NotifikasiMenu';
 import TopbarClock from '../../components/TopbarClock';
+import { useProfileHover } from '../../components/ProfileHoverCard';
 
 const SECTIONS = [
   { items: [
@@ -33,6 +34,7 @@ export default function Layout() {
   // Navigasi sidebar untuk layar kecil
   const { navClass, toggle: navToggle, overlay: navOverlay } = useMobileNav();
   const { currentUser } = usePortalData();
+  const { hoverProps, hoverCard } = useProfileHover({ user: currentUser });
   const { items: notifications, unread, markRead } = useNotifications();
   const navigate  = useNavigate();
   const location  = useLocation();
@@ -70,7 +72,8 @@ export default function Layout() {
             <button
               className="user-profile-btn"
               onClick={() => navigate('/sekretariat/profil')}
-              title={`Profil ${currentUser.nama}`}
+              aria-label={`Profil ${currentUser.nama}`}
+              {...hoverProps}
             >
               <div className="user-avatar"><AvatarFace user={currentUser} /></div>
               <div className="user-info">
@@ -78,6 +81,7 @@ export default function Layout() {
                 <span className="user-role">{currentUser.role}</span>
               </div>
             </button>
+            {hoverCard}
           </div>
         </header>
 

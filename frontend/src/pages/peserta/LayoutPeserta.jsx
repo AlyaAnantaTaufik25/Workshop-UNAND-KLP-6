@@ -18,6 +18,7 @@ import useTopbar from '../../hooks/useTopbar';
 import { subscribeChanges } from '../../api/realtime';
 import NotifikasiMenu from '../../components/NotifikasiMenu';
 import TopbarClock from '../../components/TopbarClock';
+import { useProfileHover } from '../../components/ProfileHoverCard';
 
 const SECTIONS = [
   { items: [
@@ -48,6 +49,7 @@ export default function LayoutPeserta() {
   const sidebarRef = useRef();
   const { user, updateProfile } = useAuth();
   const profile = { nama: user?.nama || '', email: user?.email || '', jenis: user?.jenis || 'Umum', telepon: user?.telepon || '', nim: user?.nim || '', prodi: user?.prodi || '' };
+  const { hoverProps, hoverCard } = useProfileHover({ user, nama: profile.nama, roleLabel: 'Peserta', inisial: initials(profile.nama) });
   const [workshops, setWorkshops] = useState([]);
   const [registrations, setRegistrations] = useState([]);
   const [issued, setIssued] = useState([]);
@@ -153,7 +155,8 @@ export default function LayoutPeserta() {
         <div className="peserta-title-wrap"><button ref={menuButtonRef} className="peserta-menu-button peserta-icon-button" aria-label="Buka navigasi" title="Buka navigasi" aria-expanded={menuOpen} aria-controls="peserta-navigation" onClick={() => setMenuOpen(true)}><Menu size={22} /></button><div><TopbarClock /></div></div>
         <div className="peserta-top-actions">
           <NotifikasiMenu className="peserta-notifications" items={serverNotifications} unread={totalUnread} markRead={markRead} />
-          <NavLink to="/peserta/profil" className="peserta-profile-link" aria-label={`Profil ${profile.nama}`}><span className="peserta-avatar"><AvatarFace user={user} inisial={initials(profile.nama)} /></span><div><strong>{profile.nama}</strong><span>Peserta</span></div></NavLink>
+          <NavLink to="/peserta/profil" className="peserta-profile-link" aria-label={`Profil ${profile.nama}`} {...hoverProps}><span className="peserta-avatar"><AvatarFace user={user} inisial={initials(profile.nama)} /></span><div><strong>{profile.nama}</strong><span>Peserta</span></div></NavLink>
+          {hoverCard}
         </div>
       </header>
       <main id="peserta-content" className="peserta-content">{loading ? <PageLoader variant={location.pathname.endsWith('/beranda') ? 'dashboard' : 'list'} /> : loadError && !workshops.length ? <ErrorNotice error={loadError} onRetry={() => { setLoading(true); reload(); }} /> : <Suspense fallback={<PageLoader />}><Outlet context={{ profile, saveProfile, workshops, registrations, certificates, certificateOriginals, register, cancelRegistration, submitAttendance, notify, reload }} /></Suspense>}</main>

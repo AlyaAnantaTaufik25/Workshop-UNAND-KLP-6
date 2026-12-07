@@ -72,7 +72,24 @@ class LocationsService {
     const tampil = pemakaian.map(({ partnerIds, ...p }) => {
       const milik = user?.role !== 'mitra' || partnerIds.includes(user.partnerId);
       if (milik || !STATUS_BELUM_PUBLIK.includes(p.status)) return { ...p, milik };
-      return { ...p, milik, workshopId: null, slug: null, nama: 'Kegiatan lain (belum dipublikasikan)', penyelenggara: null, judul: null, status: 'terjadwal' };
+      return {
+        ...p,
+        milik,
+        workshopId: null,
+        slug: null,
+        nama: 'Kegiatan lain (belum dipublikasikan)',
+        jenis: null,
+        penyelenggara: null,
+        judul: null,
+        status: 'terjadwal',
+        poster: null,
+        pemateri: null,
+        tema: null,
+        kuota: null,
+        terdaftar: 0,
+        tanggalMulai: undefined,
+        tanggalSelesai: undefined,
+      };
     });
     return { dari, sampai, ruangan: locationId ? ruangan.filter((r) => r.id === locationId) : ruangan, pemakaian: tampil };
   }

@@ -1093,6 +1093,10 @@
   justify-content: space-between;
 }
 
+:where(.role-humas) .humas-detail-toprow .ui-back {
+  margin-bottom: 0;
+}
+
 :where(.role-humas) .humas-detail-back-link {
   background: none;
   border: none;
