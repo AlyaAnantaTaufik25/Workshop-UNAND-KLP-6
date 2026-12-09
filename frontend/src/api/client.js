@@ -62,7 +62,7 @@ export class ApiError extends Error {
  * permintaan lain bisa dibisukan dengan config { silent: true }.
  */
 const UBAH = ['post', 'put', 'patch', 'delete'];
-const LATAR = [/\/notifications\/read/, /\/push\//, /preview/, /\/auth\/(login|logout|reactivation-request)/, /\/realtime/];
+const LATAR = [/\/notifications\/read/, /\/push\//, /preview/, /\/auth\/(login|logout|reactivation-request|password-reset-request)/, /\/realtime/];
 const GENERIK = new Set(['Berhasil', 'OK', 'Success']);
 const perluPopup = config => config && !config.silent && UBAH.includes(String(config.method).toLowerCase())
   && !LATAR.some(r => r.test(config.url || ''));

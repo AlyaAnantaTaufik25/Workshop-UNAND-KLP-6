@@ -101,7 +101,7 @@ class WorkshopsRepository {
 
   async participants(workshopId) {
     const [regs] = await this.db.query(
-      `SELECT r.*, u.nama, u.email, u.jenis_peserta FROM registrations r JOIN users u ON u.id = r.user_id
+      `SELECT r.*, u.nama, u.email, u.nim, u.prodi, u.jenis_peserta FROM registrations r JOIN users u ON u.id = r.user_id
        WHERE r.workshop_id = ? ORDER BY r.status = 'waiting', r.queue_no, r.registered_at, r.id`,
       [workshopId]
     );

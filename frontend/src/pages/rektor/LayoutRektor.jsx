@@ -1,7 +1,7 @@
 import AvatarFace from '../../components/Avatar';
 import { Suspense } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { FileText, Clock } from 'lucide-react';
+import { FileText, Clock, LayoutDashboard } from 'lucide-react';
 import './rektor.css';
 import { usePortalData } from '../../context/PortalData';
 import useNotifications from '../../hooks/useNotifications';
@@ -14,6 +14,7 @@ import TopbarClock from '../../components/TopbarClock';
 import { useProfileHover } from '../../components/ProfileHoverCard';
 
 const SECTIONS = [
+  { items: [{ to: '/rektor/dashboard', label: 'Dashboard', icon: LayoutDashboard }] },
   { title: 'Tanda Tangan', items: [
     { to: '/rektor/pengajuan', label: 'Pengajuan', icon: FileText,
       badge: t => t.menungguTtdSaya?.total || 0 },
@@ -23,6 +24,7 @@ const SECTIONS = [
 
 
 const pageTitles = {
+  '/rektor/dashboard':            'Dashboard',
   '/rektor/pengajuan':            'Pengajuan Sertifikat',
   '/rektor/riwayat':              'Riwayat Tanda Tangan',
   '/rektor/profil':               'Profil',

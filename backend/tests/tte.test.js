@@ -107,16 +107,16 @@ test('Sekretariat mengirim → sertifikat terbit dengan nomor urut sesuai format
 
 test('PDF sertifikat: pemilik boleh, peserta lain ditolak; verifikasi publik sah', async () => {
   const [cert] = await query(
-    `SELECT c.code, c.nomor, u.email FROM certificates c JOIN users u ON u.id = c.user_id WHERE c.workshop_id = ? LIMIT 1`, [submission.workshop_id]
+    `SELECT c.code, c.nomor, u.nim FROM certificates c JOIN users u ON u.id = c.user_id WHERE c.workshop_id = ? LIMIT 1`, [submission.workshop_id]
   );
-  const owner = await login(cert.email);
+  const owner = await login(cert.nim);
   const pdf = await api('GET', `/certificates/issued/${encodeURIComponent(cert.code)}/pdf`, { session: owner });
   assert.equal(pdf.status, 200);
   assert.equal(pdf.body.subarray(0, 4).toString(), '%PDF');
   const [other] = await query(
-    "SELECT u.email FROM users u JOIN roles r ON r.id = u.role_id WHERE r.code = 'peserta' AND u.email <> ? LIMIT 1", [cert.email]
+    "SELECT u.nim FROM users u JOIN roles r ON r.id = u.role_id WHERE r.code = 'peserta' AND u.nim <> ? LIMIT 1", [cert.nim]
   );
-  const intruder = await login(other.email);
+  const intruder = await login(other.nim);
   assert.equal((await api('GET', `/certificates/issued/${encodeURIComponent(cert.code)}/pdf`, { session: intruder })).status, 403);
   const verify = await api('GET', `/certificates/verify/${encodeURIComponent(cert.nomor)}`);
   assert.equal(verify.status, 200);

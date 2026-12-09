@@ -6,6 +6,7 @@ const { pool } = require('../../config/database');
 const { audit } = require('../../services/audit.service');
 const { initials } = require('../../utils/format.util');
 const storage = require('../../services/storage.service');
+const { cekNim } = require('../../utils/nim.util');
 
 // Foto profil: PNG/JPEG/WebP, maksimal 2 MB (frontend sudah memperkecil ke ±512 px)
 const FOTO_MIME = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
@@ -44,6 +45,9 @@ async function registerFailure(userId, prefix) {
   return { locked: !!row.locked, remaining: MAX_ATTEMPTS - Number(row.n) };
 }
 const lockMessage = (what, seconds) => `${what} dikunci sementara karena terlalu banyak percobaan gagal. Coba lagi dalam ${Math.max(1, Math.ceil(seconds / 60))} menit.`;
+
+/** Identitas akun untuk pesan ke Humas: NIM untuk peserta, email untuk lainnya */
+const identitasAkun = (u) => (u.role === 'peserta' && u.nim ? `NIM ${u.nim}` : u.email);
 
 /** Bentuk profil user yang dipakai seluruh portal frontend */
 function serializeUser(u) {
@@ -86,7 +90,11 @@ class AuthService {
 
   async login(email, password) {
     const normalized = String(email).trim().toLowerCase();
-    const user = await this.repository.findByEmail(normalized);
+    const user = await this.repository.findByLogin(normalized);
+    // Peserta (mahasiswa UNAND) masuk memakai NIM, bukan email
+    if (user && user.role === 'peserta' && !/^\d{10}$/.test(normalized)) {
+      throw unauthorized('Peserta masuk menggunakan NIM (10 digit), bukan email');
+    }
     const actor = user ? { id: user.id, nama: user.nama, role: user.role } : null;
     if (user) {
       const locked = await lockSeconds(user.id, 'login_locked_until');
@@ -97,13 +105,13 @@ class AuthService {
     }
     if (!user || !(await bcrypt.compare(password, user.password_hash))) {
       if (!user) {
-        await audit({ action: 'auth.login_failed', entity: 'user', description: `Login gagal untuk email tidak terdaftar: ${normalized.slice(0, 120)}` });
-        throw unauthorized('Email atau kata sandi salah');
+        await audit({ action: 'auth.login_failed', entity: 'user', description: `Login gagal untuk email/NIM tidak terdaftar: ${normalized.slice(0, 120)}` });
+        throw unauthorized('Email/NIM atau kata sandi salah');
       }
       const { locked, remaining } = await registerFailure(user.id, 'login');
       await audit({ action: locked ? 'auth.login_locked' : 'auth.login_failed', entity: 'user', entityId: user.id, description: locked ? `Akun dikunci ${LOCK_MINUTES} menit setelah ${MAX_ATTEMPTS} percobaan gagal` : 'Kata sandi salah', user: actor });
       if (locked) throw tooMany(lockMessage('Akun', LOCK_MINUTES * 60));
-      throw unauthorized(remaining <= 2 ? `Email atau kata sandi salah. Sisa ${remaining} percobaan sebelum akun dikunci ${LOCK_MINUTES} menit.` : 'Email atau kata sandi salah');
+      throw unauthorized(remaining <= 2 ? `Email/NIM atau kata sandi salah. Sisa ${remaining} percobaan sebelum akun dikunci ${LOCK_MINUTES} menit.` : 'Email/NIM atau kata sandi salah');
     }
     if (user.status !== 'Aktif') {
       const err = forbidden('Akun Anda sedang dinonaktifkan. Kirim permintaan peninjauan agar Humas UNAND dapat mengaktifkannya kembali.');
@@ -122,15 +130,15 @@ class AuthService {
    */
   async requestReactivation({ email, password, alasan } = {}) {
     const normalized = String(email || '').trim().toLowerCase();
-    const user = normalized ? await this.repository.findByEmail(normalized) : null;
-    if (!user) throw unauthorized('Email atau kata sandi salah');
+    const user = normalized ? await this.repository.findByLogin(normalized) : null;
+    if (!user) throw unauthorized('Email/NIM atau kata sandi salah');
     // Ikut penguncian login: endpoint ini tidak boleh jadi jalan pintas menebak kata sandi
     const locked = await lockSeconds(user.id, 'login_locked_until');
     if (locked > 0) throw tooMany(lockMessage('Akun', locked));
     if (!password || !(await bcrypt.compare(String(password), user.password_hash))) {
       const { locked: kunci } = await registerFailure(user.id, 'login');
       if (kunci) throw tooMany(lockMessage('Akun', LOCK_MINUTES * 60));
-      throw unauthorized('Email atau kata sandi salah');
+      throw unauthorized('Email/NIM atau kata sandi salah');
     }
     if (user.status === 'Aktif') throw badRequest('Akun Anda sudah aktif. Silakan masuk.');
     const [[baru]] = await pool.query(
@@ -142,18 +150,82 @@ class AuthService {
     const { notify } = require('../../services/notifier.service');
     await notify({ roleCode: 'humas' }, {
       judul: 'Permintaan Aktivasi Akun',
-      deskripsi: `${user.nama} (${user.email}) meminta akunnya diaktifkan kembali${catatan ? ` · Alasan: ${catatan}` : ''}`.slice(0, 500),
-      link: `/humas/kelola-pengguna?q=${encodeURIComponent(user.email)}`,
+      deskripsi: `${user.nama} (${identitasAkun(user)}) meminta akunnya diaktifkan kembali${catatan ? ` · Alasan: ${catatan}` : ''}`.slice(0, 500),
+      link: `/humas/kelola-pengguna?q=${encodeURIComponent(user.role === 'peserta' && user.nim ? user.nim : user.email)}`,
     });
     await audit({ action: 'auth.reactivation_request', entity: 'user', entityId: user.id,
-      description: `Permintaan aktivasi akun ${user.email}${catatan ? ` — ${catatan}` : ''}`.slice(0, 500),
+      description: `Permintaan aktivasi akun ${identitasAkun(user)}${catatan ? ` — ${catatan}` : ''}`.slice(0, 500),
       user: { id: user.id, nama: user.nama, role: user.role } });
     return { terkirim: true, pesan: 'Permintaan terkirim. Humas UNAND akan meninjau akun Anda; Anda dapat masuk kembali setelah akun diaktifkan.' };
   }
 
+  /**
+   * Lupa kata sandi: permintaan reset dikirim ke Humas sebagai notifikasi (Humas mereset dari
+   * Kelola Pengguna). Jawaban selalu sama — tidak membocorkan apakah email terdaftar.
+   * Maksimal satu permintaan per akun per 24 jam.
+   */
+  async requestPasswordReset({ email, catatan } = {}) {
+    const normalized = String(email || '').trim().toLowerCase();
+    if (!/^\d{10}$/.test(normalized) && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalized)) throw badRequest('Masukkan email atau NIM akun yang valid');
+    const pesan = 'Permintaan terkirim. Bila akun terdaftar, Humas UNAND akan mereset kata sandi Anda; masuk dengan kata sandi bawaan dari Humas, lalu buat kata sandi baru.';
+    const user = await this.repository.findByLogin(normalized);
+    if (!user) return { terkirim: true, pesan };
+    const [[baru]] = await pool.query(
+      "SELECT COUNT(*) AS n FROM audit_logs WHERE action = 'auth.password_reset_request' AND entity_id = ? AND created_at > NOW() - INTERVAL 1 DAY",
+      [user.id]
+    );
+    if (Number(baru.n) > 0) return { terkirim: true, pesan: 'Permintaan Anda sudah dikirim dan sedang diproses Humas. Mohon tunggu.' };
+    const info = String(catatan || '').trim().slice(0, 300);
+    const { notify } = require('../../services/notifier.service');
+    await notify({ roleCode: 'humas' }, {
+      judul: 'Permintaan Reset Kata Sandi',
+      deskripsi: `${user.nama} (${identitasAkun(user)}) lupa kata sandi dan meminta reset${info ? ` · Catatan: ${info}` : ''}`.slice(0, 500),
+      link: `/humas/kelola-pengguna?q=${encodeURIComponent(user.role === 'peserta' && user.nim ? user.nim : user.email)}`,
+    });
+    await audit({ action: 'auth.password_reset_request', entity: 'user', entityId: user.id,
+      description: `Permintaan reset kata sandi ${identitasAkun(user)}${info ? ` — ${info}` : ''}`.slice(0, 500),
+      user: { id: user.id, nama: user.nama, role: user.role } });
+    return { terkirim: true, pesan };
+  }
+
+  /**
+   * Mode uji coba: daftar akun aktif per peran agar penguji bisa memilih akun di halaman login.
+   * Hanya menampilkan identitas masuk (NIM / email) — tidak pernah kata sandi.
+   * Aktif di development; di production hanya bila DEMO_LOGIN=true (DEMO_LOGIN=false mematikannya).
+   */
+  async akunDemo({ role, q } = {}) {
+    const flag = String(process.env.DEMO_LOGIN || '').toLowerCase();
+    const aktif = flag === 'true' || (flag !== 'false' && process.env.NODE_ENV !== 'production');
+    if (!aktif) return { aktif: false, items: [] };
+    const ROLES = ['peserta', 'humas', 'sekretariat', 'mitra', 'rektor'];
+    if (!ROLES.includes(role)) throw badRequest('Peran tidak dikenal');
+    const kata = String(q || '').trim().slice(0, 60);
+    const params = [role];
+    let where = "r.code = ? AND u.status = 'Aktif'";
+    if (kata) { where += ' AND (u.nama LIKE ? OR u.nim LIKE ? OR u.email LIKE ? OR p.nama LIKE ?)'; params.push(...Array(4).fill(`%${kata}%`)); }
+    const [rows] = await pool.query(
+      `SELECT u.id, u.nama, u.email, u.nim, u.prodi, u.jabatan, p.nama AS instansi
+         FROM users u JOIN roles r ON r.id = u.role_id LEFT JOIN partners p ON p.id = u.partner_id
+        WHERE ${where} ORDER BY u.id LIMIT 30`, params
+    );
+    return {
+      aktif: true,
+      items: rows.map((u) => ({
+        id: u.id,
+        nama: u.nama,
+        identitas: role === 'peserta' ? u.nim : u.email,
+        keterangan: role === 'peserta' ? u.prodi || '' : role === 'mitra' ? u.instansi || '' : u.jabatan || '',
+      })).filter((u) => u.identitas),
+    };
+  }
+
   async register(body) {
-    const email = String(body.email).trim().toLowerCase();
-    if (await this.repository.findByEmail(email)) throw conflict('Email sudah terdaftar');
+    const email = String(body.email || '').trim().toLowerCase() || null;
+    const nim = String(body.nim || '').trim();
+    const salahNim = cekNim(nim);
+    if (salahNim) throw badRequest(salahNim);
+    if (await this.repository.findByNim(nim)) throw conflict('NIM sudah terdaftar');
+    if (email && await this.repository.findByEmail(email)) throw conflict('Email sudah terdaftar');
     if (String(body.password).length < 8) throw badRequest('Kata sandi minimal 8 karakter');
     const roleId = await this.repository.roleIdByCode('peserta');
     const id = await this.repository.createUser({
@@ -162,8 +234,8 @@ class AuthService {
       email,
       password_hash: await bcrypt.hash(String(body.password), 10),
       telepon: body.telepon || null,
-      jenis_peserta: body.jenis || 'Umum',
-      nim: body.nim || null,
+      jenis_peserta: 'Mahasiswa',
+      nim,
       prodi: body.prodi || null,
     });
     const profile = await this.repository.findById(id);

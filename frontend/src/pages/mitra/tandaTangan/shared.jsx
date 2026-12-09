@@ -1,5 +1,6 @@
 /* Konstanta & komponen bantu bersama (dipindah dari TandaTanganMitra.jsx) */
-import { useRef, useEffect, forwardRef, useImperativeHandle } from 'react';
+import { useRef, useEffect, useState, forwardRef, useImperativeHandle } from 'react';
+import GarisTtd from '../../../components/GarisTtd';
 
 /* ------------------------------------------------------------------ */
 /* Canvas Tanda Tangan — mendukung Pen & Eraser, expose via ref        */
@@ -8,6 +9,8 @@ export const SignatureCanvas = forwardRef(({ tool, lineWidth, color }, ref) => {
   const canvasRef = useRef(null);
   const isDrawing = useRef(false);
   const lastPos = useRef({ x: 0, y: 0 });
+  // Keterangan "Tanda tangan di atas garis" disembunyikan setelah mulai menggambar
+  const [kosong, setKosong] = useState(true);
 
   const getPos = (e) => {
     const canvas = canvasRef.current;
@@ -29,6 +32,7 @@ export const SignatureCanvas = forwardRef(({ tool, lineWidth, color }, ref) => {
   const start = (e) => {
     e.preventDefault();
     isDrawing.current = true;
+    setKosong(false);
     lastPos.current = getPos(e);
   };
 
@@ -58,6 +62,7 @@ export const SignatureCanvas = forwardRef(({ tool, lineWidth, color }, ref) => {
   useImperativeHandle(ref, () => ({
     getDataURL: () => canvasRef.current?.toDataURL('image/png'),
     clear: () => {
+      setKosong(true);
       const canvas = canvasRef.current;
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
@@ -65,6 +70,7 @@ export const SignatureCanvas = forwardRef(({ tool, lineWidth, color }, ref) => {
     },
     /** Gambar tanda tangan yang diunggah ditempatkan di tengah kanvas (menggantikan coretan) */
     loadImage: (dataUrl) => new Promise((resolve, reject) => {
+      setKosong(false);
       const canvas = canvasRef.current;
       if (!canvas) return resolve();
       const img = new Image();
@@ -103,26 +109,29 @@ export const SignatureCanvas = forwardRef(({ tool, lineWidth, color }, ref) => {
   }, []);
 
   return (
-    <canvas
-      ref={canvasRef}
-      style={{
-        width: '100%',
-        height: '220px',
-        border: '1.5px solid #d1d5db',
-        borderRadius: '6px',
-        background: '#ffffff',
-        touchAction: 'none',
-        cursor: tool === 'eraser' ? 'cell' : 'crosshair',
-        display: 'block',
-      }}
-      onMouseDown={start}
-      onMouseMove={draw}
-      onMouseUp={end}
-      onMouseLeave={end}
-      onTouchStart={start}
-      onTouchMove={draw}
-      onTouchEnd={end}
-    />
+    <div className="ttd-kanvas-wrap">
+      <canvas
+        ref={canvasRef}
+        style={{
+          width: '100%',
+          height: '220px',
+          border: '1.5px solid #d1d5db',
+          borderRadius: '6px',
+          background: '#ffffff',
+          touchAction: 'none',
+          cursor: tool === 'eraser' ? 'cell' : 'crosshair',
+          display: 'block',
+        }}
+        onMouseDown={start}
+        onMouseMove={draw}
+        onMouseUp={end}
+        onMouseLeave={end}
+        onTouchStart={start}
+        onTouchMove={draw}
+        onTouchEnd={end}
+      />
+      <GarisTtd kosong={kosong} />
+    </div>
   );
 });
 

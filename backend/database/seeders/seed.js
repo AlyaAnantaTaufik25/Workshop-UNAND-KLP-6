@@ -196,7 +196,8 @@ const WORKSHOPS = [
 
 const FIRST = ['Rafi', 'Siti', 'Dewi', 'Eko', 'Sari', 'Wahyu', 'Fajar', 'Andi', 'Rizky', 'Dinda', 'Budi', 'Maya', 'Citra', 'Rendra', 'Putri', 'Arif', 'Intan', 'Yusuf', 'Laila', 'Bagas', 'Nurul', 'Hendra', 'Tika', 'Fikri', 'Annisa', 'Dimas', 'Rani', 'Ilham', 'Wulan', 'Gilang', 'Fitri', 'Rehan', 'Aulia', 'Zaki', 'Salsabila', 'Reza', 'Mutiara', 'Farhan', 'Indah', 'Galih'];
 const LAST = ['Pratama', 'Rahmah', 'Putri', 'Prasetyo', 'Indah', 'Hidayat', 'Nugroho', 'Saputra', 'Permata', 'Santoso', 'Anggraini', 'Kirana', 'Kurnia', 'Lestari', 'Syahputra', 'Maharani', 'Ramadhan', 'Fadilah', 'Wijaya', 'Kusuma', 'Firmansyah', 'Utami', 'Setiawan', 'Aprilia', 'Harahap'];
-const JENIS = ['Mahasiswa', 'Mahasiswa', 'Mahasiswa', 'Umum', 'Dosen', 'Profesional'];
+// Prodi Fakultas Teknologi Informasi (kode fakultas 15) — digit prodi pada NIM (data contoh)
+const PRODI_FTI = [['1', 'Teknik Komputer'], ['2', 'Sistem Informasi'], ['3', 'Informatika']];
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 
 const dt = (date, time = '09:00') => `${date} ${time}:00`;
@@ -272,14 +273,14 @@ async function seed() {
     const nama = `${pick(FIRST)} ${pick(LAST)}`;
     if (usedNames.has(nama)) continue;
     usedNames.add(nama);
-    const jenis = pick(JENIS);
-    const slug = nama.toLowerCase().replace(/[^a-z]+/g, '.');
+    // NIM UNAND (Peraturan Rektor No. 14/2020 Pasal 10): TT + 1 (Sarjana) + 15 (FTI) + prodi + jalur + urut
+    const [kodeProdi, prodi] = pick(PRODI_FTI);
+    const nim = `${pick(['21', '22', '23', '24'])}115${kodeProdi}${1 + Math.floor(rand() * 3)}${String(peserta.length + 100).padStart(3, '0')}`;
     const id = await user({
-      role_id: roleId.peserta, nama, jenis_peserta: jenis,
-      email: `${slug}@${jenis === 'Mahasiswa' ? 'student.unand.ac.id' : 'email.com'}`,
+      role_id: roleId.peserta, nama, jenis_peserta: 'Mahasiswa',
+      email: null,
       telepon: `08${Math.floor(1e9 + rand() * 9e9)}`,
-      nim: jenis === 'Mahasiswa' ? `21${Math.floor(10000000 + rand() * 89999999)}` : null,
-      prodi: jenis === 'Mahasiswa' ? pick(['Sistem Informasi', 'Teknik Komputer', 'Informatika', 'Manajemen', 'Akuntansi', 'Ilmu Komunikasi']) : null,
+      nim, prodi,
     });
     peserta.push({ id, nama });
   }

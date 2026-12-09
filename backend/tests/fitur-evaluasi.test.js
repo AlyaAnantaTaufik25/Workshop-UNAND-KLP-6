@@ -44,7 +44,7 @@ test('ulasan: ditolak bila rating tidak valid, kegiatan belum selesai, atau pese
     assert.equal(r.status, 422);
   }
   const baru = await createPeserta('Peserta Tanpa Hadir', `nohadir.${Date.now()}@mail.test`);
-  const baruSesi = await login(baru.user.email, 'rahasia123');
+  const baruSesi = await login(baru.user.nim, 'rahasia123');
   const r = await api('PUT', `/feedback/reviews/${selesai.slug}`, { session: baruSesi, body: { rating: 5 } });
   assert.equal(r.status, 422);
   const humasReview = await api('PUT', `/feedback/reviews/${selesai.slug}`, { session: humas, body: { rating: 5 } });

@@ -134,7 +134,7 @@ export default function TemplateSertifikatMitra() {
       <div className="mitra-list-header">
         <div className="mitra-intro">
           <h2>Kelola Template</h2>
-          <p>Template sertifikat {currentMitra?.instansi || "instansi Anda"} — satu template bisa dipakai untuk banyak kegiatan yang sudah selesai.</p>
+          <p>Template sertifikat {currentMitra?.instansi || "instansi Anda"} — satu template hanya untuk satu kegiatan yang sudah selesai.</p>
         </div>
         <button className="mitra-btn" onClick={handleBukaTambah}>
           <Plus size={16} /> Tambah Template

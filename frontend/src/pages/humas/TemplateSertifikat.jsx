@@ -94,7 +94,7 @@ export default function TemplateSertifikat() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
           <div>
             <h2 className="humas-section-title">Kelola Template</h2>
-            <p className="humas-section-sub">Satu template bisa dipakai untuk banyak kegiatan. Pakai template setelah kegiatan selesai: kegiatan UNAND langsung diajukan ke Sekretariat Rektor, kegiatan bermitra dikirim ke mitra untuk ditandatangani pimpinannya.</p>
+            <p className="humas-section-sub">Satu template hanya untuk satu kegiatan. Pakai template setelah kegiatan selesai: kegiatan UNAND langsung diajukan ke Sekretariat Rektor, kegiatan bermitra dikirim ke mitra untuk ditandatangani pimpinannya.</p>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 10 }}>
             <button className="humas-tambah-btn" onClick={() => setFormTarget({})}>

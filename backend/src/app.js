@@ -113,6 +113,7 @@ const limiter = (max, windowMs, message) => rateLimit({
 });
 const prefix = config.app.apiPrefix;
 app.use(`${prefix}/auth/login`, limiter(parseInt(process.env.RATE_LIMIT_LOGIN, 10) || (isDev ? 300 : 30), 15 * 60 * 1000, 'Terlalu banyak percobaan masuk dari jaringan ini. Coba lagi dalam 15 menit.'));
+app.use(`${prefix}/auth/password-reset-request`, limiter(isDev ? 100 : 10, 60 * 60 * 1000, 'Terlalu banyak permintaan reset dari jaringan ini. Coba lagi nanti.'));
 app.use(`${prefix}/auth/reactivation-request`, limiter(isDev ? 100 : 10, 60 * 60 * 1000, 'Terlalu banyak permintaan aktivasi dari jaringan ini. Coba lagi nanti.'));
 app.use(`${prefix}/auth/register`, limiter(isDev ? 100 : 10, 60 * 60 * 1000, 'Terlalu banyak pendaftaran akun dari jaringan ini. Coba lagi nanti.'));
 app.use(prefix, limiter(parseInt(process.env.RATE_LIMIT_API, 10) || 1200, 60 * 1000, 'Terlalu banyak permintaan. Coba lagi sebentar lagi.'));

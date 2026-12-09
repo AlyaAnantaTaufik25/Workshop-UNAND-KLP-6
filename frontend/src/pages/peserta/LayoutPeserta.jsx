@@ -22,7 +22,7 @@ import { useProfileHover } from '../../components/ProfileHoverCard';
 
 const SECTIONS = [
   { items: [
-    { to: '/peserta/beranda', label: 'Beranda', icon: House },
+    { to: '/peserta/beranda', label: 'Dashboard', icon: House },
     { to: '/peserta/cari-workshop', label: 'Cari Workshop', icon: Search, match: ['/peserta/cari-workshop', '/peserta/workshop'] },
   ] },
   { title: 'Kegiatan Saya', items: [
@@ -32,7 +32,7 @@ const SECTIONS = [
 ];
 
 const navItems = [
-  { to: '/peserta/beranda', label: 'Beranda', icon: House },
+  { to: '/peserta/beranda', label: 'Dashboard', icon: House },
   { to: '/peserta/cari-workshop', label: 'Cari Workshop', icon: Search },
   { to: '/peserta/workshop-saya', label: 'Workshop Saya', icon: CalendarDays },
   { to: '/peserta/sertifikat', label: 'Sertifikat', icon: Award },
@@ -48,7 +48,7 @@ export default function LayoutPeserta() {
   const menuButtonRef = useRef();
   const sidebarRef = useRef();
   const { user, updateProfile } = useAuth();
-  const profile = { nama: user?.nama || '', email: user?.email || '', jenis: user?.jenis || 'Umum', telepon: user?.telepon || '', nim: user?.nim || '', prodi: user?.prodi || '' };
+  const profile = { nama: user?.nama || '', email: user?.email || '', jenis: 'Mahasiswa', telepon: user?.telepon || '', nim: user?.nim || '', prodi: user?.prodi || '' };
   const { hoverProps, hoverCard } = useProfileHover({ user, nama: profile.nama, roleLabel: 'Peserta', inisial: initials(profile.nama) });
   const [workshops, setWorkshops] = useState([]);
   const [registrations, setRegistrations] = useState([]);

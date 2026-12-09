@@ -335,6 +335,44 @@
 }
 .login-demo-chip:hover { border-color: #9cc7ad; background: #f3faf6; }
 .login-demo-chip.is-active { border-color: #14532d; background: #14532d; color: #fff; }
+/* Panel pilih akun uji coba: melayang di atas chip demo, tidak menambah tinggi halaman */
+.login-demo-wrap { position: relative; }
+.login-akun {
+  position: absolute; left: 0; right: 0; bottom: calc(100% - 10px); z-index: 20;
+  padding: 12px; border: 1px solid #dfe6e1; border-radius: 14px; background: #fff;
+  box-shadow: 0 18px 44px rgba(20, 83, 45, .18), 0 2px 6px rgba(0, 0, 0, .06);
+  animation: login-akun-masuk .16s ease-out;
+}
+@keyframes login-akun-masuk { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.login-akun-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.login-akun-head strong { font-size: 13px; color: #1f2d26; }
+.login-akun-tutup { display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 8px; background: transparent; color: #6b7a72; cursor: pointer; }
+.login-akun-tutup:hover { background: #f1f5f3; color: #14532d; }
+.login-akun-cari {
+  display: flex; align-items: center; gap: 8px; padding: 0 10px; height: 36px;
+  border: 1px solid #dfe6e1; border-radius: 10px; color: #8a978f; background: #fafcfb;
+}
+.login-akun-cari:focus-within { border-color: #2f855a; box-shadow: 0 0 0 3px rgba(47, 133, 90, .12); }
+.login-akun-cari input { flex: 1; min-width: 0; border: 0 !important; outline: 0 !important; box-shadow: none !important; padding: 0 !important; height: auto !important; background: transparent !important; font: inherit; font-size: 13px; color: #1f2d26; }
+.login-akun-spin { animation: login-akun-putar .8s linear infinite; }
+@keyframes login-akun-putar { to { transform: rotate(360deg); } }
+.login-akun-list { list-style: none; margin: 8px 0 0; padding: 0; max-height: 216px; overflow-y: auto; }
+.login-akun-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border: 0; border-radius: 10px;
+  background: transparent; text-align: left; cursor: pointer; font: inherit;
+}
+.login-akun-item:hover, .login-akun-item:focus-visible { background: #f3faf6; outline: none; }
+.login-akun-item.is-aktif { background: #e8f5ee; }
+.login-akun-avatar {
+  flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  background: #dcefe3; color: #14532d; font-size: 11px; font-weight: 700;
+}
+.login-akun-teks { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.login-akun-teks strong { font-size: 13px; color: #1f2d26; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.login-akun-teks small { font-size: 11.5px; color: #6b7a72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.login-akun-cek { flex: none; color: #15803d; }
+.login-akun-kosong { padding: 14px 8px; text-align: center; font-size: 12.5px; color: #8a978f; }
+.login-akun-catatan { margin: 8px 2px 0; font-size: 11.5px; line-height: 1.45; color: #7b8982; }
 @media (max-width: 900px) {
   :root .login-right { background: linear-gradient(180deg, #14532d 0, #1f7a43 190px, #f4f7f5 190px) !important; }
 }
@@ -362,6 +400,3 @@
 .login-logo-unand { width: 34px; height: auto; margin-left: 6px; padding-left: 14px; border-left: 1px solid rgba(255, 255, 255, .3); box-sizing: content-box; }
 .login-mobile-logo { border-radius: 10px; }
 .login-mobile-brand small { font-weight: 600; color: #4b6355; font-size: 12.5px; letter-spacing: 0; }
-.login-panduan { margin: 14px 0 0; text-align: center; font-size: 13px; color: #55625b; }
-.login-panduan a { color: #15803d; font-weight: 700; text-decoration: none; }
-.login-panduan a:hover { text-decoration: underline; }

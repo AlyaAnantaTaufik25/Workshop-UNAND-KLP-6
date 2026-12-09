@@ -8,6 +8,22 @@ class AuthRepository {
     this.db = pool;
   }
 
+  async findByNim(nim) {
+    const [rows] = await this.db.query(
+      `SELECT u.*, r.code AS role, r.name AS role_name
+       FROM users u JOIN roles r ON r.id = u.role_id WHERE u.nim = ? AND r.code = 'peserta'`,
+      [nim]
+    );
+    return rows[0] || null;
+  }
+
+  /** Cari akun dari isian "Email / NIM": 10 digit angka = NIM peserta, selain itu email */
+  async findByLogin(identitas) {
+    const id = String(identitas || '').trim().toLowerCase();
+    if (!id) return null;
+    return /^\d{10}$/.test(id) ? this.findByNim(id) : this.findByEmail(id);
+  }
+
   async findByEmail(email) {
     const [rows] = await this.db.query(
       `SELECT u.*, r.code AS role, r.name AS role_name

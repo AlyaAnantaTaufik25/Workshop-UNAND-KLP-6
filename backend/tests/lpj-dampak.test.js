@@ -46,7 +46,7 @@ test('dokumentasi: humas & mitra mengunggah foto, validasi berkas, hak hapus', a
   // Mitra tidak boleh menghapus foto Humas, dan tidak bisa mengakses kegiatan instansi lain
   assert.equal((await api('DELETE', `${url}/${daftarMitra[0].id}`, { session: mitra })).status, 403);
   assert.equal((await api('GET', `/workshops/${bukanMitra.id}/dokumentasi`, { session: mitra })).status, 403);
-  const peserta = await login('peserta@unand.ac.id').catch(() => null);
+  const peserta = await login('2111522017').catch(() => null);
   if (peserta) assert.equal((await api('GET', url, { session: peserta })).status, 403);
 
   // Foto masuk PDF LPJ (berkas jadi lebih besar dari tanpa foto) — cukup cek PDF valid & nama berkas LPJ

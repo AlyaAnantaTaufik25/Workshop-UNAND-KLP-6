@@ -41,10 +41,10 @@ export default function DashboardSekretariat() {
       />
 
       <div className="dash-grid-4">
-        <StatTile icon={Award} label="Perlu diproses" value={pipeline.menungguSekretariat} hint="diperiksa atau siap dikirim" to={sertifikat('menunggu-sekretariat')} />
-        <StatTile icon={PenLine} label="Menunggu TTD Rektor" value={pipeline.menungguRektor} hint="sudah diteruskan ke Rektor" to={sertifikat('menunggu-rektor')} />
-        <StatTile icon={FileSignature} label="Menunggu TTD Mitra" value={pipeline.menungguMitra} hint="kegiatan kerja sama" to={sertifikat('menunggu-mitra')} />
-        <StatTile icon={CheckCircle2} label="Sertifikat terkirim" value={summary.sertifikatTerbit} hint={`dari ${pipeline.diterbitkan} kegiatan`} to={sertifikat('diterbitkan')} />
+        <StatTile icon={Award} label="Perlu diproses" tone="kuning" value={pipeline.menungguSekretariat} hint="diperiksa atau siap dikirim" to={sertifikat('menunggu-sekretariat')} />
+        <StatTile icon={PenLine} label="Menunggu TTD Rektor" tone="ungu" value={pipeline.menungguRektor} hint="sudah diteruskan ke Rektor" to={sertifikat('menunggu-rektor')} />
+        <StatTile icon={FileSignature} label="Menunggu TTD Mitra" tone="biru" value={pipeline.menungguMitra} hint="kegiatan kerja sama" to={sertifikat('menunggu-mitra')} />
+        <StatTile icon={CheckCircle2} label="Sertifikat terkirim" tone="hijau" value={summary.sertifikatTerbit} hint={`dari ${pipeline.diterbitkan} kegiatan`} to={sertifikat('diterbitkan')} />
       </div>
 
       <div className="dash-grid-2">

@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
 import { X, Download, FileSpreadsheet, Upload, CheckCircle2, AlertTriangle, LoaderCircle, Info } from 'lucide-react';
-import { partnersApi, usersApi } from '../../../api';
+import { usersApi } from '../../../api';
 import { downloadUserTemplate, parseUserFile } from '../../../utils/userImport';
 
 // Ketentuan inti (lengkapnya ada di sheet Petunjuk pada template)
-const KETENTUAN = ['Email harus unik', 'Mahasiswa wajib isi NIM', 'Akun mitra dibuat dari menu Mitra', 'Maks. 500 baris', 'Sandi awal: password123'];
+const KETENTUAN = ['Peserta wajib NIM 10 digit', 'Email wajib untuk Sekretariat/Rektor', 'Akun mitra dibuat dari menu Mitra', 'Maks. 500 baris', 'Sandi awal: password123'];
 import './impor-pengguna.css';
 
 /**
@@ -26,9 +26,7 @@ export default function ImporPenggunaModal({ onClose, onDone }) {
     setBusy('template');
     setError('');
     try {
-      const partners = await partnersApi.list().catch(() => []);
-      const list = (Array.isArray(partners) ? partners : partners?.items || []).map(p => p.nama || p.name).filter(Boolean);
-      await downloadUserTemplate(list);
+      await downloadUserTemplate();
     } catch (err) {
       setError(err.message || 'Template gagal dibuat.');
     } finally {
@@ -102,7 +100,7 @@ export default function ImporPenggunaModal({ onClose, onDone }) {
                   <span className="ip-flow-no">1</span>
                   <span className="ip-template-icon"><FileSpreadsheet size={22} /></span>
                   <strong>Unduh template</strong>
-                  <p>Isi data di sheet <b>Data Pengguna</b>. Pilihan peran & instansi sudah tersedia.</p>
+                  <p>Isi data di sheet <b>Data Pengguna</b>. Pilihan peran sudah tersedia.</p>
                   <button type="button" className="ui-btn ui-btn--secondary" onClick={unduhTemplate} disabled={!!busy}>
                     {busy === 'template' ? <LoaderCircle size={15} className="ip-spin" /> : <Download size={15} />}Unduh Template
                   </button>
@@ -129,10 +127,10 @@ export default function ImporPenggunaModal({ onClose, onDone }) {
                 <summary>Lihat contoh pengisian</summary>
                 <div className="ip-table-wrap">
                   <table className="ip-table">
-                    <thead><tr><th>Nama Lengkap *</th><th>Email *</th><th>Peran *</th><th>Jenis Peserta</th><th>NIM</th><th>Instansi Mitra</th></tr></thead>
+                    <thead><tr><th>Nama Lengkap *</th><th>Peran *</th><th>NIM</th><th>Email</th><th>Program Studi</th></tr></thead>
                     <tbody>
-                      <tr><td>Rahmat Hidayat</td><td>rahmat.hidayat@student.unand.ac.id</td><td>Peserta</td><td>Mahasiswa</td><td>2211522001</td><td>—</td></tr>
-                      <tr><td>Siti Aminah</td><td>siti.aminah@gmail.com</td><td>Peserta</td><td>Umum</td><td>—</td><td>—</td></tr>
+                      <tr><td>Rahmat Hidayat</td><td>Peserta</td><td>2211522001</td><td>—</td><td>Sistem Informasi</td></tr>
+                      <tr><td>Rini Marlina</td><td>Sekretariat Rektor</td><td>—</td><td>rini.marlina@unand.ac.id</td><td>—</td></tr>
                     </tbody>
                   </table>
                 </div>
@@ -152,13 +150,13 @@ export default function ImporPenggunaModal({ onClose, onDone }) {
               )}
               <div className="ip-table-wrap ip-result">
                 <table className="ip-table">
-                  <thead><tr><th>Baris</th><th>Nama</th><th>Email</th><th>Keterangan</th></tr></thead>
+                  <thead><tr><th>Baris</th><th>Nama</th><th>NIM / Email</th><th>Keterangan</th></tr></thead>
                   <tbody>
                     {daftar.map(r => (
-                      <tr key={`${r.baris}-${r.email}`} className={r.ok ? '' : 'is-bad'}>
+                      <tr key={`${r.baris}-${r.nim || r.email}`} className={r.ok ? '' : 'is-bad'}>
                         <td>{r.baris}</td>
                         <td>{r.nama || '—'}</td>
-                        <td>{r.email || '—'}</td>
+                        <td>{r.nim || r.email || '—'}</td>
                         <td>{r.ok
                           ? <span className="ip-tag ip-tag--ok"><CheckCircle2 size={13} />{step === 'selesai' ? 'Dibuat' : 'Valid'}</span>
                           : <span className="ip-tag ip-tag--bad"><AlertTriangle size={13} />{r.alasan}</span>}</td>

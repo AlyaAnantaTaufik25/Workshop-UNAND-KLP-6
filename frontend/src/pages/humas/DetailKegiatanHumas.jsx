@@ -68,7 +68,7 @@ export default function DetailKegiatanHumas() {
   const [cari, setCari] = useState('');
   const { data: kegiatan, loading, error, reload } = useApi(() => workshopsApi.get(id), [id]);
   const q = cari.trim().toLowerCase();
-  const cocok = p => !q || p.nama.toLowerCase().includes(q) || (p.email || '').toLowerCase().includes(q);
+  const cocok = p => !q || p.nama.toLowerCase().includes(q) || (p.email || '').toLowerCase().includes(q) || (p.nim || '').includes(q);
   const pesertaFiltered = (kegiatan?.peserta || []).filter(cocok);
   const { pageItems: pesertaPage, pager: pesertaPager } = usePagination(pesertaFiltered, 15);
   const hariAktif = selectedDay || kegiatan?.tanggalMulai;
@@ -236,8 +236,9 @@ export default function DetailKegiatanHumas() {
           name: 'Peserta', numbered: true,
           columns: [
             { header: 'Nama Peserta', key: 'nama' },
-            { header: 'Email', key: 'email' },
-            { header: 'Jenis Peserta', key: 'jenis' },
+            { header: 'NIM', key: 'nim', value: p => p.nim || '-' },
+            { header: 'Program Studi', key: 'prodi', value: p => p.prodi || '-' },
+            { header: 'Email', key: 'email', value: p => p.email || '-' },
             { header: 'Status Pendaftaran', key: 'statusPendaftaran' },
             { header: 'Status Kehadiran', key: 'statusHadir', value: p => hadirConfig[p.statusHadir]?.label || p.statusHadir },
             { header: 'Rombongan', key: 'rombongan', value: p => p.rombongan ? `${p.rombongan.nama}${p.rombongan.ketua ? ` (ketua: ${p.rombongan.ketua})` : ''}` : '-' },
@@ -459,8 +460,8 @@ export default function DetailKegiatanHumas() {
                 <thead>
                   <tr>
                     <th>Nama Peserta</th>
-                    <th>Jenis Peserta</th>
-                    <th>Email</th>
+                    <th>NIM</th>
+                    <th>Program Studi</th>
                     <th>Status Pendaftaran</th>
                     <th>Status Kehadiran</th>
                     <th>Syarat Sertifikat</th>
@@ -476,8 +477,8 @@ export default function DetailKegiatanHumas() {
                     pesertaPage.map(p => (
                       <tr key={p.id}>
                         <td><span className="table-name-bold">{p.nama}</span><div><LabelPendaftaran peserta={p} adaForm={adaForm} /></div></td>
-                        <td>{p.jenis}</td>
-                        <td className="ui-cell-muted">{p.email}</td>
+                        <td style={{ fontVariantNumeric: 'tabular-nums' }}>{p.nim || '—'}</td>
+                        <td className="ui-cell-muted">{p.prodi || '—'}</td>
                         <td>
                           <span className={p.registrationStatus === 'dibatalkan' ? 'humas-badge humas-badge-selesai' : 'humas-badge humas-badge-publik'}>
                             ● {p.statusPendaftaran}
@@ -537,9 +538,9 @@ export default function DetailKegiatanHumas() {
                 </div>
   
                 <div className="kelola-absensi-stats-grid">
-                  <div className="kelola-absensi-stat-card"><span className="kelola-absensi-stat-num">{current.belum}</span><span className="kelola-absensi-stat-label">Belum Absen</span></div>
-                  <div className="kelola-absensi-stat-card"><span className="kelola-absensi-stat-num">{current.pending}</span><span className="kelola-absensi-stat-label">Menunggu Verifikasi</span></div>
-                  <div className="kelola-absensi-stat-card"><span className="kelola-absensi-stat-num">{current.hadir}</span><span className="kelola-absensi-stat-label">Hadir</span></div>
+                  <div className="kelola-absensi-stat-card tone-merah"><span className="kelola-absensi-stat-num">{current.belum}</span><span className="kelola-absensi-stat-label">Belum Absen</span></div>
+                  <div className="kelola-absensi-stat-card tone-kuning"><span className="kelola-absensi-stat-num">{current.pending}</span><span className="kelola-absensi-stat-label">Menunggu Verifikasi</span></div>
+                  <div className="kelola-absensi-stat-card tone-hijau"><span className="kelola-absensi-stat-num">{current.hadir}</span><span className="kelola-absensi-stat-label">Hadir</span></div>
                 </div>
   
                 <div className="ui-table-toolbar" style={{ marginTop: 16 }}>

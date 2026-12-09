@@ -10,6 +10,9 @@ const { asyncHandler } = require('../../utils/http.util');
 router.post('/login', validate(v.login), asyncHandler(c.login));
 // Akun nonaktif: minta Humas meninjau & mengaktifkan kembali (butuh email + kata sandi yang benar)
 router.post('/reactivation-request', validate(v.login), asyncHandler(c.requestReactivation));
+router.post('/password-reset-request', asyncHandler(c.requestPasswordReset));
+// Uji coba: daftar akun per peran untuk dipilih di halaman login (mati di production kecuali DEMO_LOGIN=true)
+router.get('/akun-demo', asyncHandler(c.akunDemo));
 // Daftar akun mandiri dinonaktifkan: akun peserta dibuat oleh Humas (Kelola Pengguna)
 router.post('/logout', optionalAuth, asyncHandler(c.logout));
 router.get('/me', authenticate, asyncHandler(c.me));

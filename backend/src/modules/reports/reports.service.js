@@ -85,17 +85,17 @@ class ReportsService {
         ORDER BY t.updated_at DESC`
     );
     const [aktivasi] = await pool.query(
-      `SELECT u.id, u.nama, u.email, MAX(a.created_at) AS diminta
+      `SELECT u.id, u.nama, u.email, u.nim, MAX(a.created_at) AS diminta
          FROM audit_logs a JOIN users u ON u.id = a.entity_id
         WHERE a.action = 'auth.reactivation_request' AND a.created_at > NOW() - INTERVAL 7 DAY AND u.status <> 'Aktif'
-        GROUP BY u.id, u.nama, u.email ORDER BY diminta DESC`
+        GROUP BY u.id, u.nama, u.email, u.nim ORDER BY diminta DESC`
     );
     return {
       menungguPersetujuan,
       linkBelumAda,
       mitraTanpaAkun: mitra.map((p) => ({ id: p.id, nama: p.nama, jenis: p.jenis, jumlahAkun: Number(p.akun) })),
       templateBelumDikirim: template.map((t) => ({ id: t.id, nama: t.nama, kegiatan: t.kegiatan, workshopId: t.workshop_id })),
-      permintaanAktivasi: aktivasi.map((u) => ({ id: u.id, nama: u.nama, email: u.email, tanggal: formatTanggal(toISODate(u.diminta)) })),
+      permintaanAktivasi: aktivasi.map((u) => ({ id: u.id, nama: u.nama, email: u.email, nim: u.nim || '', tanggal: formatTanggal(toISODate(u.diminta)) })),
     };
   }
 
@@ -297,10 +297,10 @@ ReportsService.prototype.evaluations = async function evaluations(user) {
   const dinilai = kegiatan.filter((k) => k.jumlahUlasan);
   const totalUlasan = dinilai.reduce((n, k) => n + k.jumlahUlasan, 0);
   const [komentar] = await pool.query(
-    `SELECT rv.rating, rv.komentar, rv.updated_at, w.nama, u.nama AS peserta FROM workshop_reviews rv
+    `SELECT rv.id, rv.rating, rv.komentar, rv.updated_at, w.nama, w.slug, u.nama AS peserta FROM workshop_reviews rv
        JOIN workshops w ON w.id = rv.workshop_id JOIN users u ON u.id = rv.user_id
       WHERE rv.komentar IS NOT NULL AND rv.komentar <> '' ${partner ? 'AND (w.partner_id = ? OR w.partner2_id = ?)' : ''}
-      ORDER BY rv.updated_at DESC LIMIT 8`,
+      ORDER BY rv.updated_at DESC LIMIT 60`,
     partner ? [partner, partner] : []
   );
   return {
@@ -308,11 +308,13 @@ ReportsService.prototype.evaluations = async function evaluations(user) {
       totalUlasan,
       kegiatanDinilai: dinilai.length,
       rataRata: totalUlasan ? avg1(dinilai.reduce((n, k) => n + k.rataRata * k.jumlahUlasan, 0) / totalUlasan) : null,
-      tingkatRespons: (() => { const h = kegiatan.reduce((n, k) => n + k.jumlahHadir, 0); return h ? Math.round((totalUlasan / h) * 100) : 0; })(),
+      // Respons dihitung dari kegiatan yang sudah dinilai (kegiatan lama tanpa ulasan tidak menurunkan angka)
+      hadirDinilai: dinilai.reduce((n, k) => n + k.jumlahHadir, 0),
+      tingkatRespons: (() => { const h = dinilai.reduce((n, k) => n + k.jumlahHadir, 0); return h ? Math.min(100, Math.round((totalUlasan / h) * 100)) : 0; })(),
     },
     kegiatan,
     pemateri,
-    komentarTerbaru: komentar.map((c) => ({ rating: c.rating, komentar: c.komentar, kegiatan: c.nama, peserta: c.peserta, tanggal: c.updated_at })),
+    komentarTerbaru: komentar.map((c) => ({ id: c.id, rating: c.rating, komentar: c.komentar, kegiatan: c.nama, kegiatanId: c.slug, peserta: c.peserta, tanggal: c.updated_at })),
   };
 };
 

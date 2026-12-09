@@ -11,8 +11,8 @@ export const ROLE_HOME = {
   peserta: '/peserta/beranda',
   humas: '/humas/ringkasan',
   sekretariat: '/sekretariat/dashboard',
-  mitra: '/mitra/kegiatan-kerja-sama',
-  rektor: '/rektor/pengajuan',
+  mitra: '/mitra/dashboard',
+  rektor: '/rektor/dashboard',
 };
 
 export function AuthProvider({ children }) {

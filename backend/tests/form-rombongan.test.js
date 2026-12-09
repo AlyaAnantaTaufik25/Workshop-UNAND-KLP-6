@@ -32,7 +32,7 @@ before(async () => {
   });
   assert.equal(res.status, 201, res.body.message);
   w = res.body.data;
-  for (const [k, nama, nim] of [['ketua', 'Ketua Hima', '2111001'], ['a', 'Anggota A', '2111002'], ['b', 'Anggota B', '2111003'], ['c', 'Anggota C', '2111004'], ['d', 'Anggota D', '2111005']]) {
+  for (const [k, nama, nim] of [['ketua', 'Ketua Hima', '2211598001'], ['a', 'Anggota A', '2211598002'], ['b', 'Anggota B', '2211598003'], ['c', 'Anggota C', '2211598004'], ['d', 'Anggota D', '2211598005']]) {
     p[k] = await createPeserta(nama, `${k}.rombongan@example.com`, 'rahasia123', { jenis: 'Mahasiswa', nim });
   }
 });
@@ -88,16 +88,16 @@ test('daftar: jawaban wajib, pilihan & berkas divalidasi; humas melihat jawaban 
 test('rombongan: ketua mendaftarkan anggota lewat email/NIM; kuota penuh ditolak; anggota melengkapi form', async () => {
   const res = await sebagai(p.ketua.token, 'POST', '/registrations/rombongan', {
     workshopId: w.slug, namaRombongan: 'HIMA Sistem Informasi', ikutSertakanSaya: true,
-    anggota: ['a.rombongan@example.com', '2111003', 'c.rombongan@example.com', 'd.rombongan@example.com', 'tidakada@example.com'],
+    anggota: ['a.rombongan@example.com', '2211598003', 'c.rombongan@example.com', 'd.rombongan@example.com', 'tidakada@example.com'],
   });
   assert.equal(res.status, 201, res.body.message);
   const st = Object.fromEntries(res.body.data.hasil.map((h) => [h.kunci, h.status]));
   // Kuota 3: D sudah terdaftar (1) → ketua & A dapat kursi, B & C ditolak (kuota penuh, tanpa waiting list)
-  assert.equal(st['ketua.rombongan@example.com'], 'terdaftar');
+  assert.equal(st['2211598001'], 'terdaftar');
   assert.equal(st['a.rombongan@example.com'], 'terdaftar');
-  assert.equal(st['2111003'], 'gagal');
+  assert.equal(st['2211598003'], 'gagal');
   assert.equal(st['c.rombongan@example.com'], 'gagal');
-  assert.match(res.body.data.hasil.find((h) => h.kunci === '2111003').pesan, /penuh/i);
+  assert.match(res.body.data.hasil.find((h) => h.kunci === '2211598003').pesan, /penuh/i);
   assert.equal(st['d.rombongan@example.com'], 'sudah-terdaftar');
   assert.equal(st['tidakada@example.com'], 'tidak-ditemukan');
   assert.equal(res.body.data.perluLengkapiForm, true);

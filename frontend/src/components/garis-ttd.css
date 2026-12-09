@@ -1,0 +1,6 @@
+/* Garis panduan tanda tangan (overlay di atas kanvas) */
+.ttd-kanvas-wrap { position: relative; }
+.garis-ttd { position: absolute; left: 6%; right: 6%; bottom: 26%; pointer-events: none; }
+.garis-ttd-garis { display: block; border-bottom: 1.5px solid #94a3b8; }
+.garis-ttd-x { position: absolute; left: 0; bottom: 4px; font-size: 20px; line-height: 1; color: #94a3b8; font-weight: 600; }
+.garis-ttd-ket { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); font-size: 11.5px; color: #94a3b8; white-space: nowrap; }

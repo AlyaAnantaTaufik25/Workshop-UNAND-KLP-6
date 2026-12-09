@@ -40,7 +40,7 @@ test('daftar akun mandiri dinonaktifkan; akun dari Humas login mobile dengan tok
 });
 
 test('login mobile: token dikembalikan di body; role non-peserta terlihat agar bisa ditolak aplikasi', async () => {
-  const ok = await mobile('POST', '/auth/login', { body: { email: 'peserta@unand.ac.id', password: PASSWORD } });
+  const ok = await mobile('POST', '/auth/login', { body: { email: '2111522017', password: PASSWORD } });
   assert.equal(ok.status, 200);
   assert.ok(ok.body.data.token);
   assert.equal(ok.body.data.user.role, 'peserta');
@@ -49,7 +49,7 @@ test('login mobile: token dikembalikan di body; role non-peserta terlihat agar b
   assert.equal(humas.status, 200);
   assert.equal(humas.body.data.user.role, 'humas');
 
-  const wrong = await mobile('POST', '/auth/login', { body: { email: 'peserta@unand.ac.id', password: 'salah-sekali' } });
+  const wrong = await mobile('POST', '/auth/login', { body: { email: '2111522017', password: 'salah-sekali' } });
   assert.equal(wrong.status, 401);
   assert.equal(wrong.body.success, false);
 });
@@ -155,7 +155,7 @@ test('notifikasi dapat dibaca dan ditandai dibaca dari mobile', async () => {
 });
 
 test('sertifikat: daftar milik saya, unduh PDF dengan Bearer, verifikasi publik', async () => {
-  const login = await mobile('POST', '/auth/login', { body: { email: 'peserta@unand.ac.id', password: PASSWORD } });
+  const login = await mobile('POST', '/auth/login', { body: { email: '2111522017', password: PASSWORD } });
   const demo = login.body.data.token;
   const list = await mobile('GET', '/certificates/my', { token: demo });
   assert.equal(list.status, 200);

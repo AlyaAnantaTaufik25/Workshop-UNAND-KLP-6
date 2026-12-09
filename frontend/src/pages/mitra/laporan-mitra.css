@@ -1,0 +1,40 @@
+/* ── Laporan Mitra: ringkas & padat ── */
+.lm { gap: 16px !important; }
+.lm-toast { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 10px; border: 1px solid #b9cec0; background: var(--mitra-tint, #f0f8f3); color: var(--mitra-green, #14532d); font-size: 13px; font-weight: 600; }
+
+/* Lima angka utama dalam satu baris */
+.lm-kpi { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.lm-kpi .dash-stat { min-height: 0 !important; padding: 12px 14px !important; gap: 12px; }
+.lm-kpi .dash-stat-icon { width: 36px; height: 36px; border-radius: 10px; }
+.lm-kpi .dash-stat-value { font-size: 22px !important; line-height: 1.15; }
+.lm-kpi .dash-stat-hint { font-size: 11.5px; }
+
+/* Kartu grafik bertab: grafik di dalamnya tanpa bingkai kartu ganda */
+.lm-panel { background: #fff; border: 1px solid #e3e9e5; border-radius: 16px; box-shadow: 0 1px 3px rgba(20, 39, 28, .05); overflow: hidden; }
+.lm-tabs { display: flex; gap: 4px; padding: 8px 10px 0; border-bottom: 1px solid #edf1ee; overflow-x: auto; }
+.lm-tabs button { flex: none; padding: 9px 14px 10px; border: 0; border-bottom: 2px solid transparent; background: none; font: inherit; font-size: 13px; font-weight: 600; color: #66736c; cursor: pointer; }
+.lm-tabs button:hover { color: #14532d; }
+.lm-tabs button[aria-selected='true'] { color: #14532d; border-bottom-color: #14532d; }
+.lm-tab-body { padding: 16px 18px 18px; display: grid; gap: 14px; }
+:root .lm-tab-body > .dash-card,
+:root .lm-tab-body .rw,
+:root .lm-tab-body > section { border: 0 !important; box-shadow: none !important; background: transparent !important; padding: 0 !important; margin: 0 !important; }
+.lm-tab-body .dash-card-head { margin-bottom: 8px; }
+
+/* Tabel: angka rata kanan, mode & jenis di bawah nama, meter kehadiran */
+.lm-tabel .lm-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lm-tabel th.lm-num { text-align: right; }
+.lm-tabel td { padding-top: 10px !important; padding-bottom: 10px !important; }
+.lm-mode { display: block; margin-top: 2px; font-size: 11.5px; color: #7a8780; }
+.lm-periode { white-space: nowrap; font-size: 12.5px; color: #4b5a52; }
+.lm-hijau { color: #15803d; font-weight: 700; }
+.lm-merah { color: #c2410c; font-weight: 600; }
+.lm-kuning { color: #b45309; font-weight: 600; }
+.lm-redup { color: #a3ada7; }
+.lm-meter { display: inline-block; vertical-align: middle; width: 90px; height: 6px; border-radius: 99px; background: #edf1ee; overflow: hidden; }
+.lm-meter i { display: block; height: 100%; border-radius: 99px; background: #22a05a; }
+.lm-persen { margin-left: 8px; font-size: 12px; font-weight: 700; color: #33433a; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 1100px) { .lm-kpi { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .lm-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.lm-kosong { margin: 0; padding: 22px; border: 1px dashed #d5ddd8; border-radius: 12px; text-align: center; font-size: 13.5px; color: #66736c; background: #fafcfb; }

@@ -22,6 +22,16 @@ class AuthController {
     return successResponse(res, data.pesan, data);
   };
 
+  akunDemo = async (req, res) => {
+    const data = await this.service.akunDemo(req.query || {});
+    return successResponse(res, 'OK', data);
+  };
+
+  requestPasswordReset = async (req, res) => {
+    const data = await this.service.requestPasswordReset(req.body || {});
+    return successResponse(res, data.pesan, data);
+  };
+
   register = async (req, res) => {
     const data = await this.service.register(req.body);
     res.cookie(SESSION_COOKIE, data.token, sessionCookieOptions());

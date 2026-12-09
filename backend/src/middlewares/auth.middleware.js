@@ -7,13 +7,13 @@ const { setContextUser } = require('../utils/requestContext');
 async function loadUser(token) {
   const decoded = jwt.verify(token, config.jwt.secret);
   const [rows] = await pool.query(
-    `SELECT u.id, u.nama, u.email, u.status, u.partner_id, r.code AS role
+    `SELECT u.id, u.nama, u.email, u.nim, u.status, u.partner_id, r.code AS role
      FROM users u JOIN roles r ON r.id = u.role_id WHERE u.id = ?`,
     [decoded.sub]
   );
   const user = rows[0];
   if (!user || user.status !== 'Aktif') return null;
-  return { id: user.id, nama: user.nama, email: user.email, role: user.role, partnerId: user.partner_id };
+  return { id: user.id, nama: user.nama, email: user.email, nim: user.nim || null, role: user.role, partnerId: user.partner_id };
 }
 
 const SESSION_COOKIE = 'wu_session';

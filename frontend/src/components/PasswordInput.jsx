@@ -14,6 +14,8 @@ export default function PasswordInput({ className = '', wrapperClassName = '', .
       <button
         type="button"
         className="ui-pw-toggle"
+        // Jangan ambil fokus dari kolom sandi: kursor & keyboard tetap di input
+        onMouseDown={e => e.preventDefault()}
         onClick={() => setShow(v => !v)}
         aria-label={show ? 'Sembunyikan' : 'Tampilkan'}
         aria-pressed={show}

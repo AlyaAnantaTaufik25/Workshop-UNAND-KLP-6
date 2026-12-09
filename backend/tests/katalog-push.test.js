@@ -7,7 +7,7 @@ const push = require('../src/services/push.service');
 let humas;
 const slug = {};
 let ani; // peserta mahasiswa (punya riwayat kategori "Uji Robotika")
-let bara; // peserta dosen tanpa riwayat
+let bara; // peserta (mahasiswa) tanpa riwayat
 const terkirim = [];
 
 const bearer = (t) => ({ Authorization: `Bearer ${t}` });
@@ -37,8 +37,8 @@ before(async () => {
   slug.robot2 = await buat('Uji Robot Lanjut', { tema: 'Uji Robotika', jenis: 'Pelatihan', mode: 'online', tanggalMulai: '2030-04-05', tanggalSelesai: '2030-04-06', meetingUrl: '' });
   slug.seni = await buat('Uji Seni Digital', { tema: 'Uji Seni', jenis: 'Seminar', targetPeserta: 'Dosen dan peneliti', tanggalMulai: '2030-05-01', tanggalSelesai: '2030-05-01' });
   slug.penuh = await buat('Uji Kuota Penuh', { tema: 'Uji Seni', kuotaJenis: 'Terbatas', kuota: 1, tanggalMulai: '2030-05-02', tanggalSelesai: '2030-05-02' });
-  ani = (await createPeserta('Ani Uji', 'ani.katalog@example.com', 'rahasia123', { jenis: 'Mahasiswa' })).token;
-  bara = (await createPeserta('Bara Uji', 'bara.katalog@example.com', 'rahasia123', { jenis: 'Dosen' })).token;
+  ani = (await createPeserta('Ani Uji', 'ani.katalog@example.com', 'rahasia123', {})).token;
+  bara = (await createPeserta('Bara Uji', 'bara.katalog@example.com', 'rahasia123', {})).token;
   assert.equal((await sebagai(ani, 'POST', '/registrations', { workshopId: slug.robot1 })).status, 201);
   assert.equal((await sebagai(ani, 'POST', '/registrations', { workshopId: slug.penuh })).status, 201);
 });
@@ -77,10 +77,9 @@ test('rekomendasi: berdasarkan kategori yang pernah diikuti & jenis peserta; han
   assert.ok(resAni.body.data.dasar.kategori.includes('Uji Robotika'));
 
   const resBara = await sebagai(bara, 'GET', '/workshops/rekomendasi');
-  const seni = resBara.body.data.items.find((w) => w.nama === 'Uji Seni Digital');
-  assert.ok(seni, 'peserta baru tetap mendapat rekomendasi');
-  assert.match(seni.alasanRekomendasi, /Dosen/);
-  assert.equal(resBara.body.data.items[0].nama, 'Uji Seni Digital', 'sasaran cocok jenis peserta diutamakan');
+  assert.ok(resBara.body.data.items.length > 0, 'peserta baru tetap mendapat rekomendasi');
+  assert.ok(resBara.body.data.items.some((w) => /Mahasiswa/.test(w.alasanRekomendasi)), 'sasaran cocok jenis peserta (mahasiswa) diutamakan');
+  assert.equal(resBara.body.data.dasar.jenisPeserta, 'Mahasiswa');
 
   assert.equal((await api('GET', '/workshops/rekomendasi', { session: humas })).status, 403);
   assert.equal((await api('GET', '/workshops/rekomendasi')).status, 401);

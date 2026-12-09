@@ -4,6 +4,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronLeft, LogOut, X } from 'lucide-react';
 import SertaLogo from './SertaLogo';
 import SertaMenu from './SertaMenu';
+import TurPengenalan from './tur/TurPengenalan';
 import { useAuth } from '../context/AuthContext';
 import { reportsApi } from '../api';
 import { dialog } from './Dialog';
@@ -98,6 +99,7 @@ export default function Sidebar({ className = '', ariaLabel, portal, sections, o
         </button>,
         document.body,
       )}
+      <TurPengenalan />
       {tip && createPortal(
         <div className="ui-sb-tip" role="tooltip" style={{ top: tip.top, left: tip.left }}>
           {tip.label}{tip.extra && <em>{tip.extra}</em>}

@@ -338,6 +338,8 @@ class CertificatesService {
         const t = await repo.template(body.templateId);
         if (!t) throw notFound('Template tidak ditemukan');
         if (t.partner_id && !isPartnerOf(w, t.partner_id)) throw badRequest('Template mitra lain tidak dapat dipakai');
+        const lain = await this.kegiatanLainPemakai(t, w.id);
+        if (lain) throw unprocessable(`Template sudah dipakai untuk "${lain.nama}". Satu template hanya untuk satu kegiatan.`);
         await repo.updateRow('certificate_submissions', id, { template_id: t.id, ...nomorTemplate(t) });
         // Tandai template dipakai; template sebelumnya kembali tersedia bila tidak dipakai pengajuan lain
         if (sub.template_id && sub.template_id !== t.id) {
@@ -362,8 +364,20 @@ class CertificatesService {
    * Sekretariat, kegiatan bermitra → dikirim ke mitra); mitra memakai template instansinya sendiri
    * untuk kegiatan instansinya. Pengajuan yang sudah ditandatangani/diproses tidak bisa diganti.
    */
-  async alasanTidakBisaPakai(t, w, sub, user) {
+  /** Kegiatan lain yang sudah memakai template ini (satu template = satu kegiatan), atau null */
+  async kegiatanLainPemakai(t, workshopId) {
+    if (!t || t.is_library) return null;
+    const [[lain]] = await repo.db.query(
+      `SELECT w.id, w.nama FROM certificate_submissions s JOIN workshops w ON w.id = s.workshop_id
+        WHERE s.template_id = ? AND s.workshop_id <> ? ORDER BY s.id LIMIT 1`, [t.id, workshopId || 0]
+    );
+    return lain || null;
+  }
+
+  async alasanTidakBisaPakai(t, w, sub, user, pemakaiLain) {
     if (w.status !== 'selesai') return 'Kegiatan belum selesai';
+    const lain = pemakaiLain !== undefined ? pemakaiLain : await this.kegiatanLainPemakai(t, w.id);
+    if (lain && Number(lain.id) !== Number(w.id)) return `Template sudah dipakai untuk "${lain.nama}"`;
     if (sub && sub.status === 'diterbitkan') return 'Sertifikat sudah diterbitkan';
     if (sub && (sub.mitra_signed_at || sub.mitra2_signed_at || sub.rektor_signed_at)) return 'Sertifikat sudah ditandatangani';
     if (user.role === 'mitra') {
@@ -399,12 +413,19 @@ class CertificatesService {
         ORDER BY w.tanggal_selesai DESC, w.id DESC LIMIT 300`,
       user.role === 'mitra' ? [user.partnerId || -1, user.partnerId || -1] : []
     );
+    // Satu template hanya untuk satu kegiatan: bila sudah terpakai, hanya kegiatan itu yang ditawarkan
+    const pemakai = await this.kegiatanLainPemakai(t, 0);
     const hasil = [];
     for (const w of rows) {
+      if (pemakai && Number(pemakai.id) !== Number(w.id)) continue;
+      // Sertifikat yang sudah diterbitkan/ditandatangani tidak ditampilkan
+      if (w.sub_status === 'diterbitkan' || w.mitra_signed_at || w.mitra2_signed_at || w.rektor_signed_at) continue;
       const sub = w.sub_id ? { status: w.sub_status, mitra_signed_at: w.mitra_signed_at, mitra2_signed_at: w.mitra2_signed_at, rektor_signed_at: w.rektor_signed_at } : null;
       const alasan = Number(w.template_id) === Number(t.id) && sub && sub.status !== 'draf' && sub.status !== 'ditolak-sekretariat' && sub.status !== 'menunggu-mitra'
         ? 'Sudah memakai template ini'
-        : await this.alasanTidakBisaPakai(t, w, sub, user);
+        : await this.alasanTidakBisaPakai(t, w, sub, user, pemakai);
+      // Hanya kegiatan yang dapat dipilih yang ditampilkan
+      if (alasan) continue;
       hasil.push({
         id: w.id, nama: w.nama, tanggal: formatTanggal(w.tanggal_mulai), bermitra: Boolean(w.partner_id),
         templateSaatIni: w.template_id ? (Number(w.template_id) === Number(t.id) ? 'Template ini' : (w.template_nama || 'Template lain')) : null,
@@ -427,7 +448,7 @@ class CertificatesService {
     if (user.role === 'humas' && t.partner_id) throw forbidden();
     const ids = [...new Set((Array.isArray(body?.workshopIds) ? body.workshopIds : []).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
     if (!ids.length) throw badRequest('Pilih minimal satu kegiatan');
-    if (ids.length > 50) throw badRequest('Maksimal 50 kegiatan sekaligus');
+    if (ids.length > 1 && !t.is_library) throw badRequest('Satu template hanya dapat dipakai untuk satu kegiatan');
     const results = [];
     for (const wid of ids) {
       const [[w]] = await repo.db.query('SELECT id, nama, status, partner_id, partner2_id FROM workshops WHERE id = ?', [wid]);

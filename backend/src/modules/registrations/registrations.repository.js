@@ -47,7 +47,7 @@ class RegistrationsRepository {
     if (partnerId) { where.push('(w.partner_id = ? OR w.partner2_id = ?)'); params.push(partnerId, partnerId); }
     if (workshopId) { where.push('w.id = ?'); params.push(workshopId); }
     const [regs] = await this.db.query(
-      `SELECT r.*, u.nama, u.email, u.jenis_peserta, w.nama AS workshop_nama, w.jenis AS workshop_jenis
+      `SELECT r.*, u.nama, u.email, u.nim, u.prodi, u.jenis_peserta, w.nama AS workshop_nama, w.jenis AS workshop_jenis
        FROM registrations r JOIN users u ON u.id = r.user_id JOIN workshops w ON w.id = r.workshop_id
        ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
        ORDER BY w.tanggal_mulai DESC, r.registered_at`,

@@ -4,7 +4,7 @@ import TambahKegiatanModal from '../humas/components/TambahKegiatanModal';
 import { workshopsApi } from '../../api';
 import { toast } from '../../components/Dialog';
 
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Search, SearchX, CalendarDays, Clock, CheckCircle2, Plus, List, Building2 } from 'lucide-react';
 import KalenderKegiatan from '../../components/KalenderKegiatan';
 import KalenderRuangan from '../humas/components/KalenderRuangan';
@@ -16,7 +16,9 @@ import { STATUS_PELAKSANAAN } from './statusPelaksanaan';
 
 export default function KegiatanKerjaSama() {
   const { mitraKegiatan, currentMitra, reload } = usePortalData();
-  const [showTambah, setShowTambah] = useState(false);
+  // ?tambah=1 (mis. dari tombol "Ajukan kegiatan" di dashboard) langsung membuka form tambah
+  const [params, setParams] = useSearchParams();
+  const [showTambah, setShowTambah] = useState(() => params.get('tambah') === '1');
   const [tanggalBaru, setTanggalBaru] = useState('');
   const [tampilan, setTampilan] = useUrlState('tampilan');
   const navigate = useNavigate();
@@ -63,7 +65,7 @@ export default function KegiatanKerjaSama() {
           mitraBaru
           instansiSaya={currentMitra?.instansi || ''}
           tanggalAwal={tanggalBaru}
-          onClose={() => { setShowTambah(false); setTanggalBaru(''); }}
+          onClose={() => { setShowTambah(false); setTanggalBaru(''); if (params.has('tambah')) { const n = new URLSearchParams(params); n.delete('tambah'); setParams(n, { replace: true }); } }}
           onSave={async payload => {
             const k = await workshopsApi.create(payload);
             await reload();
@@ -90,7 +92,7 @@ export default function KegiatanKerjaSama() {
 
       <div className="mitra-stats-grid">
         <div
-          className="mitra-stat-box"
+          className="mitra-stat-box tone-biru"
           onClick={() => setFilterStatus('')}
           style={{
             cursor: 'pointer',
@@ -108,7 +110,7 @@ export default function KegiatanKerjaSama() {
         </div>
 
         <div
-          className="mitra-stat-box"
+          className="mitra-stat-box tone-kuning"
           onClick={() => setFilterStatus(filterStatus === 'berlangsung' ? '' : 'berlangsung')}
           style={{
             cursor: 'pointer',
@@ -126,7 +128,7 @@ export default function KegiatanKerjaSama() {
         </div>
 
         <div
-          className="mitra-stat-box"
+          className="mitra-stat-box tone-hijau"
           onClick={() => setFilterStatus(filterStatus === 'selesai' ? '' : 'selesai')}
           style={{
             cursor: 'pointer',

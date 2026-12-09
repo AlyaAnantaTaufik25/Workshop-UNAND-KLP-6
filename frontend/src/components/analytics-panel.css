@@ -172,3 +172,9 @@
 .an-panel .rh-col.is-hover { background: rgba(16, 41, 27, .04); }
 .an-panel .rh-col.is-hover .rh-col-value { color: #10291b; }
 .an-panel .rh-bars-track i { background: linear-gradient(90deg, color-mix(in srgb, var(--acc) 65%, white), var(--acc)); }
+/* Kolom samping dashboard: "Perlu tindakan" mendapat ruang terbanyak; kartu daftar di bawahnya
+   hanya setinggi isinya (mis. "Tidak ada kegiatan terdekat" cukup satu baris) */
+@media (min-width: 1000px) and (min-height: 640px) {
+  .dash-board-side > .dash-taskpanel { flex: 1 1 0; }
+  .dash-board-side > .dash-listcard { flex: 0 1 auto; max-height: 40%; }
+}

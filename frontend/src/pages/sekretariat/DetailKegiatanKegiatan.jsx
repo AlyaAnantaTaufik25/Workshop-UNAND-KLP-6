@@ -25,7 +25,7 @@ function usePesertaKegiatan(w) {
   const { presensiData } = usePortalData();
   return presensiData
     .filter(p => p.kegiatanId === w.id)
-    .map(p => ({ id: p.id, nama: p.namaPeserta, jenis: p.jenis, kegiatan: w.nama, statusPendaftaran: 'Terdaftar', waktu: p.waktuPresensi, status: LABEL_HADIR[p.statusKehadiran] || 'Belum hadir', statusKehadiran: LABEL_HADIR[p.statusKehadiran] || 'Belum hadir' }));
+    .map(p => ({ id: p.id, nama: p.namaPeserta, nim: p.nim, prodi: p.prodi, kegiatan: w.nama, statusPendaftaran: 'Terdaftar', waktu: p.waktuPresensi, status: LABEL_HADIR[p.statusKehadiran] || 'Belum hadir', statusKehadiran: LABEL_HADIR[p.statusKehadiran] || 'Belum hadir' }));
 }
 
 // ── Tab: Informasi ───────────────────────────────────────────
@@ -119,10 +119,10 @@ function TabRekap({ w }) {
   const tampil = peserta.filter(p => p.nama.toLowerCase().includes(cari.trim().toLowerCase()));
   const { pageItems, pager } = usePagination(tampil, 15);
   const cards = [
-    { label: 'Total pendaftar', value: total, icon: Users },
-    { label: 'Peserta hadir', value: hadir, icon: Check },
-    { label: 'Belum / tidak hadir', value: total - hadir, icon: UserX },
-    { label: 'Tingkat kehadiran', value: `${total ? Math.round((hadir / total) * 100) : 0}%`, icon: Percent },
+    { label: 'Total pendaftar', value: total, icon: Users, tone: 'biru' },
+    { label: 'Peserta hadir', value: hadir, icon: Check, tone: 'hijau' },
+    { label: 'Belum / tidak hadir', value: total - hadir, icon: UserX, tone: 'merah' },
+    { label: 'Tingkat kehadiran', value: `${total ? Math.round((hadir / total) * 100) : 0}%`, icon: Percent, tone: 'ungu' },
   ];
 
   return (
@@ -131,9 +131,9 @@ function TabRekap({ w }) {
         {cards.map(c => {
           const IconComponent = c.icon;
           return (
-            <div className="rekap-stat-card" key={c.label}>
+            <div className={`rekap-stat-card tone-${c.tone || 'hijau'}`} key={c.label}>
               <div className="rekap-stat-top">
-                <div className="rekap-stat-icon-box"><IconComponent size={18} color="var(--green-700)" /></div>
+                <div className="rekap-stat-icon-box"><IconComponent size={18} /></div>
                 <span className="rekap-stat-label">{c.label}</span>
               </div>
               <div className="rekap-stat-value">{c.value}</div>

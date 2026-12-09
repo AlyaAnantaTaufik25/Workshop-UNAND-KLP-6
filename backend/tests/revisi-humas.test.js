@@ -32,12 +32,13 @@ test('akun mitra hanya dibuat dari Kelola Mitra (email instansi) & tampil di daf
   const akun = cv.akun.find((a) => a.email === 'mitra.siti@example.com');
   assert.ok(akun?.utama, 'akun instansi tampil di daftar mitra');
 
-  // Peserta tidak bisa diubah menjadi mitra; mitra diubah ke peserta → tautan instansi dilepas
+  // Peserta tidak bisa diubah menjadi mitra; akun mitra hanya dapat diubah status akunnya dari Kelola Pengguna
   const [pes] = await query("SELECT id FROM users WHERE email = 'peserta@unand.ac.id'");
   assert.equal((await api('PUT', `/users/${pes.id}`, { session: humas, body: { role: 'Mitra', partnerId: semenId } })).status, 422);
-  const ubah = await api('PUT', `/users/${akun.id}`, { session: humas, body: { role: 'Peserta' } });
+  const ubah = await api('PUT', `/users/${akun.id}`, { session: humas, body: { role: 'Peserta', nim: '2211599041' } });
   assert.equal(ubah.status, 200, ubah.body.message);
-  assert.equal(ubah.body.data.partnerId, null);
+  assert.equal(ubah.body.data.roleCode, 'mitra', 'peran akun mitra tidak berubah');
+  assert.equal(ubah.body.data.partnerId, p.body.data.id);
 
   // Akun Humas tidak dikelola dari Kelola Pengguna oleh akun lain (hanya ada satu akun Humas)
   const [h] = await query("SELECT u.id FROM users u JOIN roles r ON r.id = u.role_id WHERE r.code = 'humas' LIMIT 1");

@@ -1,0 +1,24 @@
+/* TimeInput dengan pemilih jam (ikon jam dapat diklik) */
+.ti-wrap { position: relative; display: block; }
+.ti-wrap > .form-input { width: 100%; padding-right: 38px; }
+.ti-btn {
+  position: absolute; top: 0; bottom: 0; right: 6px; margin: auto 0;
+  width: 28px; height: 28px; display: grid; place-items: center;
+  border: 0; border-radius: 7px; background: transparent; color: #66736c; cursor: pointer;
+}
+.ti-btn:hover, .ti-btn[aria-expanded="true"] { background: #edf7ef; color: #166534; }
+.ti-btn:focus-visible { outline: 2px solid #16a34a; outline-offset: 1px; }
+.ti-pop {
+  position: absolute; z-index: 40; top: calc(100% + 6px); right: 0;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  width: 150px; padding: 8px; border-radius: 12px; background: #fff;
+  border: 1px solid #e2e8f0; box-shadow: 0 12px 28px rgba(15, 23, 42, .14);
+}
+.ti-kolom { display: flex; flex-direction: column; gap: 2px; max-height: 210px; overflow-y: auto; scrollbar-width: thin; }
+.ti-judul { position: sticky; top: 0; background: #fff; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #94a3b8; padding: 2px 6px 4px; }
+.ti-kolom button {
+  border: 0; border-radius: 7px; background: transparent; padding: 6px 0; font-size: 13px;
+  font-variant-numeric: tabular-nums; color: #1f2937; cursor: pointer;
+}
+.ti-kolom button:hover { background: #f1f5f9; }
+.ti-kolom button.is-aktif { background: #166534; color: #fff; font-weight: 700; }

@@ -1,5 +1,5 @@
 /**
- * Template dipakai banyak kegiatan, hanya untuk kegiatan yang SUDAH SELESAI.
+ * Satu template hanya untuk satu kegiatan, dan hanya untuk kegiatan yang SUDAH SELESAI.
  * Kegiatan UNAND: Humas "Pakai untuk kegiatan" → langsung diajukan ke Sekretariat → tolak (catatan) / terima → Rektor.
  */
 const { test, before, after } = require('node:test');
@@ -44,16 +44,18 @@ test('template berdiri sendiri; daftar kegiatan yang bisa dipakai hanya kegiatan
   assert.equal(await statusPengajuan(belum.id), undefined, 'tidak ada pengajuan untuk kegiatan yang belum selesai');
 });
 
-test('satu template dipakai untuk dua kegiatan UNAND sekaligus → keduanya diajukan ke Sekretariat', async () => {
-  const res = await pakai(template.id, [workshop.id, workshop2.id]);
+test('satu template untuk satu kegiatan UNAND → langsung diajukan ke Sekretariat; kegiatan lain ditolak', async () => {
+  assert.equal((await pakai(template.id, [workshop.id, workshop2.id])).status, 400, 'tidak bisa sekaligus dua kegiatan');
+  const res = await pakai(template.id, [workshop.id]);
   assert.equal(res.status, 200, res.body.message);
-  assert.equal(res.body.data.berhasil, 2);
-  assert.equal(res.body.data.template.pemakaian.length, 2);
-  for (const wid of [workshop.id, workshop2.id]) {
-    const s = await statusPengajuan(wid);
-    assert.equal(s.status, 'menunggu-sekretariat');
-    assert.equal(s.template_id, template.id);
-  }
+  assert.equal(res.body.data.berhasil, 1);
+  assert.equal(res.body.data.template.pemakaian.length, 1);
+  const s1 = await statusPengajuan(workshop.id);
+  assert.equal(s1.status, 'menunggu-sekretariat');
+  assert.equal(s1.template_id, template.id);
+  const kedua = await pakai(template.id, [workshop2.id]);
+  assert.equal(kedua.body.data.results[0].ok, false);
+  assert.match(kedua.body.data.results[0].message, /sudah dipakai/);
   const s = await statusPengajuan();
   submissionId = s.id;
   const [notif] = await query("SELECT id FROM notifications WHERE role_code = 'sekretariat' AND link = ?", [`/sekretariat/sertifikat/${s.id}`]);
@@ -96,7 +98,7 @@ test('Humas mengajukan ulang → Sekretariat menerima → Rektor menandatangani'
   assert.equal(ttd.status, 200, ttd.body.message);
   assert.equal((await statusPengajuan()).status, 'siap-dikirim');
 
-  // Template yang sudah ditandatangani tetap bisa dipakai untuk kegiatan selesai lain, tapi desainnya terkunci
+  // Template yang sudah ditandatangani desainnya terkunci
   const edit = await api('PUT', `/certificates/templates/${template.id}`, { session: humas, body: { nama: 'Ubah' } });
   assert.equal(edit.status, 422);
 });

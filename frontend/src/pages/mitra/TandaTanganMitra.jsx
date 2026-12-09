@@ -216,7 +216,7 @@ export default function TandaTanganMitra() {
 
       {/* Ringkasan Statistik (3 Cards dengan Ikon Formal) */}
       <div className="mitra-stats-grid">
-        <div className="mitra-stat-box">
+        <div className="mitra-stat-box tone-kuning">
           <div className="mitra-stat-top">
             <p className="mitra-stat-title">Menunggu TTD</p>
             <div className="mitra-stat-icon ix-347542b" >
@@ -226,7 +226,7 @@ export default function TandaTanganMitra() {
           <p className="mitra-stat-val ix-b3a24dc" >{countMenungguTtd}</p>
         </div>
 
-        <div className="mitra-stat-box">
+        <div className="mitra-stat-box tone-hijau">
           <div className="mitra-stat-top">
             <p className="mitra-stat-title">Sudah Ditandatangani</p>
             <div className="mitra-stat-icon ix-d21faf7" >
@@ -236,7 +236,7 @@ export default function TandaTanganMitra() {
           <p className="mitra-stat-val ix-71d61ad" >{countSudahTtd}</p>
         </div>
 
-        <div className="mitra-stat-box">
+        <div className="mitra-stat-box tone-biru">
           <div className="mitra-stat-top">
             <p className="mitra-stat-title">Diproses UNAND</p>
             <div className="mitra-stat-icon ix-950cb80" >

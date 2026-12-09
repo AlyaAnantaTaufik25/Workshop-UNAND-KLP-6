@@ -59,9 +59,9 @@ export default function WorkshopSaya() {
   entries.sort((first, second) => Number(Boolean(actionable(second))) - Number(Boolean(actionable(first))));
   const filtered = entries.filter(item => (!filter || item.status === filter) && (!mode || item.workshop.mode === mode));
   const counts = [
-    { label: 'Terdaftar', status: 'registered', tone: 'green', icon: CalendarCheck },
-    { label: 'Selesai', status: 'completed', tone: 'blue', icon: Check },
-    { label: 'Dibatalkan', status: 'cancelled', tone: 'gray', icon: CalendarX },
+    { label: 'Terdaftar', status: 'registered', tone: 'biru', icon: CalendarCheck },
+    { label: 'Selesai', status: 'completed', tone: 'hijau', icon: Check },
+    { label: 'Dibatalkan', status: 'cancelled', tone: 'merah', icon: CalendarX },
   ];
   const startRegistration = (id, action = 'register') => setRegistrationAction({ id, action });
 
@@ -70,7 +70,7 @@ export default function WorkshopSaya() {
       <h2>Workshop dan kegiatan Anda</h2>
       <p>Daftar workshop yang Anda ikuti, lengkapi formulir, dan isi presensi sesuai jadwal kegiatan.</p>
     </section>
-    <div className="peserta-stat-grid">{counts.map(item => <button key={item.status} className={`peserta-stat peserta-stat--${item.tone}${filter === item.status ? ' is-selected' : ''}`} aria-pressed={filter === item.status} onClick={() => setFilter(filter === item.status ? '' : item.status)}><i className="peserta-stat-icon" aria-hidden="true"><item.icon size={18} /></i><span>{item.label}</span><strong>{entries.filter(entry => entry.status === item.status).length}</strong></button>)}</div>
+    <div className="peserta-stat-grid">{counts.map(item => <button key={item.status} className={`peserta-stat tone-${item.tone}${filter === item.status ? ' is-selected' : ''}`} aria-pressed={filter === item.status} onClick={() => setFilter(filter === item.status ? '' : item.status)}><i className="peserta-stat-icon" aria-hidden="true"><item.icon size={18} /></i><span>{item.label}</span><strong>{entries.filter(entry => entry.status === item.status).length}</strong></button>)}</div>
     <div className="peserta-section-line peserta-my-workshop-heading">
       <h2>Daftar workshop <span className="peserta-count" aria-live="polite">{filtered.length}</span></h2>
       <div className="peserta-workshop-filters">

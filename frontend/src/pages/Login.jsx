@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ROLE_HOME, useAuth } from '../context/AuthContext';
 import UnandLogo from '../components/UnandLogo';
 import SertaLogo from '../components/SertaLogo';
@@ -10,24 +10,29 @@ import {
 import { dialog } from '../components/Dialog';
 import { authApi } from '../api';
 
-const HUMAS_EMAIL = 'humas@unand.ac.id';
 import PasswordInput from '../components/PasswordInput';
+import PilihAkunDemo from '../components/PilihAkunDemo';
 
 const roles = [
   { key: 'peserta',            label: 'Peserta',            icon: User,      path: '/peserta/cari-workshop' },
   { key: 'humas',              label: 'Humas',              icon: Building2, path: '/humas/ringkasan' },
   { key: 'sekretariat', label: 'Sekretariat Rektor', icon: FileText,  path: '/sekretariat/kegiatan' },
-  { key: 'mitra',              label: 'Mitra',              icon: Users,     path: '/mitra/kegiatan-kerja-sama' },
-  { key: 'rektor',             label: 'Rektor',             icon: Landmark,  path: '/rektor/pengajuan' },
+  { key: 'mitra',              label: 'Mitra',              icon: Users,     path: '/mitra/dashboard' },
+  { key: 'rektor',             label: 'Rektor',             icon: Landmark,  path: '/rektor/dashboard' },
 ];
 
 const DEMO_PASSWORD = 'password123';
+// Peserta (mahasiswa UNAND) masuk memakai NIM; peran lain memakai email
+const NIM_DEMO = '2111522017';
+const akunDemo = roleKey => (roleKey === 'peserta' ? NIM_DEMO : `${roleKey}@unand.ac.id`);
 const TAHUN = new Date().getFullYear();
 
 export default function Login() {
-  const [email, setEmail]       = useState('peserta@unand.ac.id');
+  const [email, setEmail]       = useState(NIM_DEMO);
   const [password, setPassword] = useState(DEMO_PASSWORD);
   const [selectedRole, setSelectedRole] = useState('peserta');
+  // Panel pilih akun uji coba (peran yang sedang dibuka, '' = tertutup)
+  const [panelRole, setPanelRole] = useState('');
   const [error, setError]       = useState('');
   const [loading, setLoading]   = useState(false);
   // Akun nonaktif: tawarkan pengiriman permintaan peninjauan ke Humas
@@ -48,19 +53,27 @@ export default function Login() {
 
   if (user) return <Navigate to={targetFor(user.role)} replace />;
 
-  // Lupa kata sandi: reset dilakukan oleh Humas UNAND (tidak lewat email otomatis)
+  // Lupa kata sandi: permintaan reset dikirim langsung ke Humas UNAND (notifikasi di SERTA),
+  // tanpa membuka aplikasi email
   const lupaSandi = async () => {
-    const ok = await dialog.confirm({
+    const isian = await dialog.prompt({
       title: 'Lupa kata sandi?',
-      message: 'Hubungi Humas UNAND untuk mereset kata sandi. Setelah direset, masuk dengan kata sandi bawaan dari Humas, lalu Anda akan diminta membuat kata sandi baru.',
-      confirmText: 'Hubungi Humas',
-      cancelText: 'Tutup',
+      message: 'Peserta: masukkan NIM. Pengguna lain: masukkan email akun. Permintaan reset dikirim ke Humas UNAND; setelah direset, masuk dengan kata sandi bawaan dari Humas lalu buat kata sandi baru.',
+      label: 'Email / NIM',
+      placeholder: 'mis. 2311522008 atau nama@unand.ac.id',
+      defaultValue: email.trim(),
+      multiline: false,
+      confirmText: 'Kirim permintaan',
+      cancelText: 'Batal',
       tone: 'info',
     });
-    if (!ok) return;
-    const subjek = encodeURIComponent('Permohonan reset kata sandi akun SERTA UNAND');
-    const isi = encodeURIComponent(`Halo Humas UNAND,\n\nMohon bantu reset kata sandi akun saya.\nEmail akun: ${email || '(isi email akun Anda)'}\nNama lengkap: \n\nTerima kasih.`);
-    window.location.href = `mailto:${HUMAS_EMAIL}?subject=${subjek}&body=${isi}`;
+    if (!isian) return;
+    try {
+      const res = await authApi.requestPasswordReset(isian.trim());
+      await dialog.alert({ title: 'Permintaan terkirim', message: res?.pesan || 'Permintaan reset kata sandi sudah dikirim ke Humas UNAND.', tone: 'success' });
+    } catch (err) {
+      await dialog.alert({ title: 'Permintaan belum terkirim', message: err.message, tone: 'danger' });
+    }
   };
 
   const handleLogin = async (e) => {
@@ -94,12 +107,20 @@ export default function Login() {
     }
   };
 
-  // Akses cepat demo: isi otomatis akun demo sesuai role
+  // Akses cepat demo: isi akun utama peran tsb, lalu buka daftar akun lain untuk dipilih
   const handleDemoSelect = (roleKey) => {
+    if (panelRole === roleKey) { setPanelRole(''); return; }
     setSelectedRole(roleKey);
-    setEmail(`${roleKey}@unand.ac.id`);
+    setEmail(akunDemo(roleKey));
     setPassword(DEMO_PASSWORD);
     setError('');
+    setPanelRole(roleKey);
+  };
+  const pilihAkun = (akun) => {
+    setEmail(akun.identitas);
+    setPassword(DEMO_PASSWORD);
+    setError('');
+    setPanelRole('');
   };
 
   return (
@@ -134,11 +155,13 @@ export default function Login() {
 
           <form onSubmit={handleLogin}>
             <div className="form-group">
-              <label className="form-label">Email</label>
+              <label className="form-label" htmlFor="login-identitas">Email / NIM</label>
               <input
+                id="login-identitas"
                 className="form-input"
-                type="email"
-                placeholder="nama@email.com"
+                type="text"
+                autoComplete="username"
+                placeholder="NIM (peserta) atau email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
               />
@@ -177,9 +200,8 @@ export default function Login() {
             </button>
           </form>
 
-          <p className="login-panduan">Baru memakai SERTA? <Link to="/panduan">Lihat tata cara pemakaian</Link></p>
-
-          {/* Akses cepat akun demo */}
+          {/* Akses cepat akun demo — panel pilih akun melayang di atas chip (tidak menggeser halaman) */}
+          <div className="login-demo-wrap">
           <div className="login-demo" role="group" aria-label="Akun demo">
             <span className="login-demo-title">Demo</span>
             {roles.map(role => {
@@ -187,11 +209,23 @@ export default function Login() {
               return (
                 <button type="button" key={role.key}
                   className={`login-demo-chip${selectedRole === role.key ? ' is-active' : ''}`}
-                  onClick={() => handleDemoSelect(role.key)} title={`Isi akun demo ${role.label}`}>
+                  aria-expanded={panelRole === role.key}
+                  onClick={() => handleDemoSelect(role.key)} title={`Pilih akun uji coba ${role.label}`}>
                   <Icon size={13} />{role.key === 'sekretariat' ? 'Sekretariat' : role.label}
                 </button>
               );
             })}
+          </div>
+          {panelRole && (
+            <PilihAkunDemo
+              key={panelRole}
+              role={panelRole}
+              label={roles.find(r => r.key === panelRole)?.label || panelRole}
+              terpilih={email.trim()}
+              onPilih={pilihAkun}
+              onTutup={() => setPanelRole('')}
+            />
+          )}
           </div>
         </div>
       </div>

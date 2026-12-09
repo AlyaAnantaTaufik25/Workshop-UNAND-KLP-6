@@ -3,19 +3,24 @@ import { Search, Plus, Pencil, X, UserX, UserCheck, Inbox, KeyRound, FileSpreads
 import ImporPenggunaModal from './components/ImporPenggunaModal';
 import { dialog } from '../../components/Dialog';
 import useCrud from '../../hooks/useCrud';
-import { usersApi, partnersApi } from '../../api';
-import useApi from '../../hooks/useApi';
+import { usersApi } from '../../api';
 import { PageLoader, ErrorNotice } from '../../components/RequireRole';
 import Pagination, { IconAction } from '../../components/Pagination';
 import Select from '../../components/Select';
 import useUrlState from '../../hooks/useUrlState';
 import useDebouncedValue from '../../hooks/useDebouncedValue';
+import { cekNim } from '../../utils/nim';
 
 const roleOptions = ['Peserta', 'Humas', 'Sekretariat Rektor', 'Mitra', 'Rektor'];
 // Akun Humas hanya satu (akun institusi) — tidak bisa dipilih saat menambah/mengubah akun
 // Akun mitra dibuat otomatis dari menu Mitra (email instansi) — tidak dibuat dari sini
 const roleInputOptions = roleOptions.filter(r => r !== 'Humas' && r !== 'Mitra');
-const defaultForm = { nama: '', email: '', role: 'Peserta', status: 'Aktif', partnerId: '' };
+const defaultForm = { nama: '', email: '', nim: '', prodi: '', role: 'Peserta', status: 'Aktif', partnerId: '' };
+// Peserta = mahasiswa UNAND → masuk memakai NIM 10 digit (Peraturan Rektor UNAND No. 14/2020 Pasal 10)
+/** Identitas singkat untuk pesan konfirmasi: NIM untuk peserta, email untuk peran lain */
+const identitas = p => (p.roleCode === 'peserta' && p.nim ? `NIM ${p.nim}` : p.email);
+/** Nama tampilan: akun mitra memakai nama instansinya */
+const namaAkun = p => (p.roleCode === 'mitra' && p.instansi ? p.instansi : p.nama);
 
 export default function KelolaPengguna() {
   const [search, setSearchRaw]          = useUrlState('q');
@@ -37,11 +42,57 @@ export default function KelolaPengguna() {
   const [form, setForm]                 = useState(defaultForm);
 
   const set = (k, v) => setForm(prev => ({ ...prev, [k]: v }));
-  // Akun mitra wajib terhubung ke satu instansi mitra (hanya bisa mengakses data instansi tersebut)
-  const { data: partners } = useApi(() => partnersApi.list(), []);
-  const isMitra = form.role === 'Mitra';
-  const formValid = form.nama.trim() && form.email.trim() && form.role && form.status && (!isMitra || form.partnerId);
-  const payload = () => ({ ...form, partnerId: isMitra ? Number(form.partnerId) : null });
+  const isPeserta = form.role === 'Peserta';
+  const nimError = cekNim(form.nim);
+  const nimValid = !nimError;
+  const formValid = form.nama.trim() && form.role && form.status
+    && (isPeserta ? nimValid : form.email.trim());
+  const payload = () => {
+    const { nim, prodi, ...rest } = form;
+    return isPeserta
+      ? { ...rest, email: form.email.trim(), nim: nim.trim(), prodi: prodi.trim(), partnerId: null }
+      : { ...rest, partnerId: null };
+  };
+
+  // Isian identitas: peserta → NIM (wajib) + email opsional + prodi; peran lain → email (wajib)
+  const isianIdentitas = isPeserta ? (
+        <div className="form-group">
+          <label className="form-label">NIM <span className="req">*</span></label>
+          <input
+            className="form-input"
+            inputMode="numeric"
+            maxLength={10}
+            value={form.nim}
+            onChange={e => set('nim', e.target.value.replace(/\D/g, '').slice(0, 10))}
+            placeholder="mis. 2311522008"
+            aria-invalid={form.nim !== '' && !nimValid}
+          />
+          {form.nim !== '' && nimError && <span className="form-hint" style={{ color: 'var(--danger, #b42318)' }}>{nimError}.</span>}
+        </div>
+      ) : (
+        <div className="form-group">
+          <label className="form-label">Email <span className="req">*</span></label>
+          <input
+            className="form-input"
+            type="email"
+            value={form.email}
+            onChange={e => set('email', e.target.value)}
+            placeholder="email@unand.ac.id"
+          />
+        </div>
+      );
+  const isianPeserta = isPeserta && (
+    <div className="modal-grid-2">
+      <div className="form-group">
+        <label className="form-label">Email <span className="ui-cell-muted" style={{ fontWeight: 400 }}>(opsional)</span></label>
+        <input className="form-input" type="email" value={form.email} onChange={e => set('email', e.target.value)} placeholder="untuk kontak, bukan untuk masuk" />
+      </div>
+      <div className="form-group">
+        <label className="form-label">Program studi</label>
+        <input className="form-input" value={form.prodi} onChange={e => set('prodi', e.target.value)} placeholder="mis. Sistem Informasi" />
+      </div>
+    </div>
+  );
 
   const filtered = pengguna;
   const pg_filtered = pengguna;
@@ -50,14 +101,14 @@ export default function KelolaPengguna() {
   // Reset kata sandi ke bawaan; pengguna wajib membuat kata sandi baru saat masuk
   const handleResetSandi = async p => {
     const ok = await dialog.confirm({
-      title: `Reset kata sandi ${p.nama}?`,
+      title: `Reset kata sandi ${namaAkun(p)}?`,
       message: 'Kata sandi akan dikembalikan ke bawaan "password123". Saat masuk, pengguna wajib membuat kata sandi baru.',
       confirmText: 'Reset kata sandi',
       tone: 'warning',
     });
     if (!ok) return;
     if (await run(() => usersApi.resetPassword(p.id))) {
-      dialog.alert({ title: 'Kata sandi direset', message: `Beritahu ${p.nama} (${p.email}) untuk masuk dengan kata sandi bawaan "password123", lalu membuat kata sandi baru.`, tone: 'info' });
+      dialog.alert({ title: 'Kata sandi direset', message: `Beritahu ${namaAkun(p)} (${identitas(p)}) untuk masuk dengan kata sandi bawaan "password123", lalu membuat kata sandi baru.`, tone: 'info' });
     }
   };
 
@@ -70,7 +121,9 @@ export default function KelolaPengguna() {
     setEditPengguna(item);
     setForm({
       nama: item.nama,
-      email: item.email,
+      email: item.email || '',
+      nim: item.nim || '',
+      prodi: item.prodi || '',
       role: item.role,
       status: item.status,
       partnerId: item.partnerId ? String(item.partnerId) : '',
@@ -87,20 +140,28 @@ export default function KelolaPengguna() {
   };
 
   const handleSimpanEdit = async () => {
-    if (!editPengguna || !formValid) return;
+    if (!editPengguna) return;
+    if (editMitra) {
+      // Akun mitra: hanya status akun yang diubah dari sini
+      if (await update(editPengguna.id, { status: form.status })) { setEditPengguna(null); setForm(defaultForm); }
+      return;
+    }
+    if (!formValid) return;
     if (await update(editPengguna.id, payload())) {
       setEditPengguna(null);
       setForm(defaultForm);
     }
   };
 
+  const editMitra = editPengguna?.roleCode === 'mitra';
+
   const handleToggleStatus = async (id) => {
     const p = pengguna.find(item => item.id === id);
     if (!p) return;
     const nonaktifkan = p.status === 'Aktif';
     const ok = await dialog.confirm(nonaktifkan
-      ? { title: 'Nonaktifkan akun?', message: `${p.nama} (${p.email}) tidak akan bisa masuk sampai akunnya diaktifkan kembali.`, confirmText: 'Nonaktifkan', tone: 'danger' }
-      : { title: 'Aktifkan akun?', message: `${p.nama} (${p.email}) akan bisa masuk kembali.`, confirmText: 'Aktifkan' });
+      ? { title: 'Nonaktifkan akun?', message: `${namaAkun(p)} (${identitas(p)}) tidak akan bisa masuk sampai akunnya diaktifkan kembali.`, confirmText: 'Nonaktifkan', tone: 'danger' }
+      : { title: 'Aktifkan akun?', message: `${namaAkun(p)} (${identitas(p)}) akan bisa masuk kembali.`, confirmText: 'Aktifkan' });
     if (!ok) return;
     await run(() => usersApi.setStatus(id, nonaktifkan ? 'Nonaktif' : 'Aktif'));
   };
@@ -138,7 +199,7 @@ export default function KelolaPengguna() {
             <Search size={15} className="search-icon" />
             <input
               className="search-input"
-              placeholder="Cari data..."
+              placeholder="Cari nama, email, atau NIM..."
               value={search}
               onChange={e => setSearch(e.target.value)}
             />
@@ -155,7 +216,7 @@ export default function KelolaPengguna() {
             <thead>
               <tr>
                 <th>Nama Pengguna</th>
-                <th>Email</th>
+                <th>Email / NIM</th>
                 <th>Role</th>
                 <th>Status Akun</th>
                 <th>Tindakan</th>
@@ -170,14 +231,24 @@ export default function KelolaPengguna() {
               {pg_filtered.map(p => (
                 <tr key={p.id}>
                   <td>
-                    <span className="table-name-bold">{p.nama}</span>
+                    {/* Akun mitra = akun instansi; nama orangnya adalah penanggung jawab */}
+                    {p.roleCode === 'mitra' ? (
+                      <>
+                        <span className="table-name-bold">{p.instansi || p.nama}</span>
+                        <div className="ui-cell-muted">PJ: {p.penanggungJawab || p.nama}</div>
+                      </>
+                    ) : <span className="table-name-bold">{p.nama}</span>}
                   </td>
-                  <td style={{ color: 'var(--gray-500)', fontSize: '13px' }}>{p.email}</td>
+                  <td style={{ color: 'var(--gray-500)', fontSize: '13px' }}>
+                    {p.roleCode === 'peserta'
+                      ? <><span style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--gray-700)', fontWeight: 600 }}>NIM {p.nim || '—'}</span>{p.prodi && <div className="ui-cell-muted">{p.prodi}</div>}</>
+                      : p.email}
+                  </td>
                   <td>
                     {p.role}
-                    {p.roleCode === 'mitra' && (
-                      <div className={`ui-cell-muted pengguna-instansi${p.instansi ? '' : ' is-missing'}`}>
-                        <Building2 size={12} aria-hidden="true" /> {p.instansi || 'Belum terhubung ke instansi'}
+                    {p.roleCode === 'mitra' && !p.instansi && (
+                      <div className="ui-cell-muted pengguna-instansi is-missing">
+                        <Building2 size={12} aria-hidden="true" /> Belum terhubung ke instansi
                       </div>
                     )}
                   </td>
@@ -224,6 +295,24 @@ export default function KelolaPengguna() {
             </div>
 
             <div className="modal-body" style={{ gap: 14 }}>
+              {editMitra ? (
+                <>
+                  <div className="pengguna-mitra-ringkas">
+                    <div><span>Akun instansi</span><strong>{editPengguna.instansi || '—'}</strong></div>
+                    <div><span>Penanggung jawab</span><strong>{editPengguna.penanggungJawab || editPengguna.nama}</strong></div>
+                    {editPengguna.emailPenanggungJawab && <div><span>Email penanggung jawab</span><strong>{editPengguna.emailPenanggungJawab}</strong></div>}
+                    <div><span>Email login</span><strong>{editPengguna.email}</strong></div>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Status akun <span className="req">*</span></label>
+                    <Select className="form-input form-select" value={form.status} onChange={e => set('status', e.target.value)}>
+                      <option value="Aktif">Aktif</option>
+                      <option value="Nonaktif">Nonaktif</option>
+                    </Select>
+                    <span className="form-hint">Nama instansi, penanggung jawab, dan email akun mitra diubah di menu <b>Mitra</b>.</span>
+                  </div>
+                </>
+              ) : (<>
               <div className="modal-grid-2">
                 <div className="form-group">
                   <label className="form-label">Nama pengguna <span className="req">*</span></label>
@@ -233,16 +322,9 @@ export default function KelolaPengguna() {
                     onChange={e => set('nama', e.target.value)}
                   />
                 </div>
-                <div className="form-group">
-                  <label className="form-label">Email <span className="req">*</span></label>
-                  <input
-                    className="form-input"
-                    type="email"
-                    value={form.email}
-                    onChange={e => set('email', e.target.value)}
-                  />
-                </div>
+                {isianIdentitas}
               </div>
+              {isianPeserta}
               <div className="modal-grid-2">
                 <div className="form-group">
                   <label className="form-label">Role <span className="req">*</span></label>
@@ -268,16 +350,7 @@ export default function KelolaPengguna() {
                   </Select>
                 </div>
               </div>
-              {isMitra && (
-                <div className="form-group">
-                  <label className="form-label">Instansi mitra <span className="req">*</span></label>
-                  <Select className="form-input form-select" value={form.partnerId} onChange={e => set('partnerId', e.target.value)}>
-                    <option value="">Pilih instansi mitra…</option>
-                    {(partners || []).map(m => <option key={m.id} value={String(m.id)}>{m.nama} ({m.jenis})</option>)}
-                  </Select>
-                  <span className="form-hint">Akun ini hanya dapat mengakses kegiatan, presensi, dan sertifikat milik instansi yang dipilih.</span>
-                </div>
-              )}
+              </>)}
             </div>
 
             <div className="modal-footer" style={{ justifyContent: 'flex-end', gap: 10 }}>
@@ -292,7 +365,7 @@ export default function KelolaPengguna() {
                 type="button"
                 className="modal-btn modal-btn-publish"
                 onClick={handleSimpanEdit}
-                disabled={!formValid}
+                disabled={!editMitra && !formValid}
               >
                 Simpan Perubahan
               </button>
@@ -326,17 +399,9 @@ export default function KelolaPengguna() {
                     placeholder="Nama lengkap..."
                   />
                 </div>
-                <div className="form-group">
-                  <label className="form-label">Email <span className="req">*</span></label>
-                  <input
-                    className="form-input"
-                    type="email"
-                    value={form.email}
-                    onChange={e => set('email', e.target.value)}
-                    placeholder="email@unand.ac.id"
-                  />
-                </div>
+                {isianIdentitas}
               </div>
+              {isianPeserta}
               <div className="modal-grid-2">
                 <div className="form-group">
                   <label className="form-label">Role <span className="req">*</span></label>
@@ -361,16 +426,6 @@ export default function KelolaPengguna() {
                   </Select>
                 </div>
               </div>
-              {isMitra && (
-                <div className="form-group">
-                  <label className="form-label">Instansi mitra <span className="req">*</span></label>
-                  <Select className="form-input form-select" value={form.partnerId} onChange={e => set('partnerId', e.target.value)}>
-                    <option value="">Pilih instansi mitra…</option>
-                    {(partners || []).map(m => <option key={m.id} value={String(m.id)}>{m.nama} ({m.jenis})</option>)}
-                  </Select>
-                  <span className="form-hint">Akun ini hanya dapat mengakses kegiatan, presensi, dan sertifikat milik instansi yang dipilih.</span>
-                </div>
-              )}
             </div>
 
             <div className="modal-footer" style={{ justifyContent: 'flex-end', gap: 10 }}>

@@ -41,7 +41,7 @@ export default function RombonganDialog({ workshop, sudahTerdaftar, onClose }) {
   const kirim = async () => {
     if (saving) return;
     if (!nama.trim()) { setError('Isi nama rombongan, misalnya "HIMA Sistem Informasi".'); return; }
-    if (!anggota.length && !ikut) { setError('Masukkan minimal satu email atau NIM anggota.'); return; }
+    if (!anggota.length && !ikut) { setError('Masukkan minimal satu NIM anggota.'); return; }
     if (anggota.length > 30) { setError('Maksimal 30 anggota per pengiriman.'); return; }
     setSaving(true);
     setError('');
@@ -73,8 +73,8 @@ export default function RombonganDialog({ workshop, sudahTerdaftar, onClose }) {
 
       <div className="rb-form">
         <label className="rb-field"><span>Nama rombongan</span><input value={nama} maxLength={120} onChange={e => setNama(e.target.value)} placeholder="HIMA Sistem Informasi" disabled={saving} /></label>
-        <label className="rb-field"><span>Email atau NIM anggota</span>
-          <textarea rows={5} value={teks} onChange={e => setTeks(e.target.value)} placeholder={'2111522001\nanggota@student.unand.ac.id\n…'} disabled={saving} />
+        <label className="rb-field"><span>NIM anggota</span>
+          <textarea rows={5} value={teks} onChange={e => setTeks(e.target.value)} placeholder={'2111522001\n2311522008\n…'} disabled={saving} />
           <small>Satu per baris (atau pisahkan dengan koma). {anggota.length ? `${anggota.length} anggota` : ''}{anggota.length > 30 ? ' — maksimal 30' : ''}</small>
         </label>
         {!sudahTerdaftar && <label className="peserta-checkbox"><input type="checkbox" checked={ikut} onChange={e => setIkut(e.target.checked)} disabled={saving} /><span>Daftarkan saya juga sebagai anggota rombongan</span></label>}
@@ -86,7 +86,7 @@ export default function RombonganDialog({ workshop, sudahTerdaftar, onClose }) {
         <h4><Users size={16} />Rombongan saya{rombongan?.nama ? `: ${rombongan.nama}` : ''}</h4>
         {rombongan === undefined ? <p className="rb-kosong"><LoaderCircle size={15} className="peserta-spin" />Memuat…</p>
           : !rombongan?.anggota?.length ? <p className="rb-kosong">Belum ada anggota yang Anda daftarkan pada kegiatan ini.</p>
-            : <table><thead><tr><th>Nama</th><th>Email</th><th>Status</th></tr></thead><tbody>{rombongan.anggota.map(a => <tr key={a.registrationId}><td>{a.nama}{a.ketua && <small className="rb-ketua">ketua</small>}</td><td>{a.email}</td><td>{STATUS_ANGGOTA[a.status] || a.status}</td></tr>)}</tbody></table>}
+            : <table><thead><tr><th>Nama</th><th>NIM</th><th>Status</th></tr></thead><tbody>{rombongan.anggota.map(a => <tr key={a.registrationId}><td>{a.nama}{a.ketua && <small className="rb-ketua">ketua</small>}</td><td>{a.nim || a.email || '—'}</td><td>{STATUS_ANGGOTA[a.status] || a.status}</td></tr>)}</tbody></table>}
       </section>
     </div>
     <footer>

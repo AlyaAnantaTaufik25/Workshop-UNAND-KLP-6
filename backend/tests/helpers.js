@@ -72,17 +72,36 @@ async function login(email, password = PASSWORD) {
   const m = /wu_session=([^;]+)/.exec(cookie);
   return m[1];
 }
-const loginAs = (role) => login(`${role}@unand.ac.id`);
+// Peserta (mahasiswa) masuk memakai NIM; peran lain memakai email
+const NIM_DEMO = '2111522017';
+const loginAs = (role) => login(role === 'peserta' ? NIM_DEMO : `${role}@unand.ac.id`);
+
+let nimUrut = 0;
+/**
+ * NIM uji 10 digit yang unik per pemanggilan & sesuai struktur Pasal 10
+ * (awalan tahun 9x agar tidak bentrok dengan data contoh 21–24).
+ */
+const nimBasis = Date.now() % 12000000;
+const nimUji = () => {
+  const k = nimBasis + nimUrut++;
+  const urut = String(1 + (k % 999)).padStart(3, '0');
+  const jalur = 1 + (Math.floor(k / 999) % 9);
+  const prodi = 1 + (Math.floor(k / 8991) % 9);
+  const fak = String(1 + (Math.floor(k / 80919) % 15)).padStart(2, '0');
+  const th = Math.floor(k / 1213785) % 10;
+  return `9${th}1${fak}${prodi}${jalur}${urut}`;
+};
 
 /** Buat akun peserta lewat Humas (pengganti daftar mandiri) lalu masuk gaya mobile → { user, token } */
 async function createPeserta(nama, email, password = 'rahasia123', extra = {}) {
   const humas = await loginAs('humas');
-  const res = await api('POST', '/users', { session: humas, body: { nama, email, password, role: 'peserta', status: 'Aktif', ...extra } });
+  const body = { nama, email, password, role: 'peserta', status: 'Aktif', nim: nimUji(), ...extra };
+  const res = await api('POST', '/users', { session: humas, body });
   if (res.status !== 201) throw new Error(`Gagal membuat peserta: ${res.body.message}`);
-  const lg = await api('POST', '/auth/login', { origin: null, body: { email, password } });
+  const lg = await api('POST', '/auth/login', { origin: null, body: { email: body.nim, password } });
   return { user: lg.body.data.user, token: lg.body.data.token };
 }
 
 const query = async (sql, params = []) => (await pool.query(sql, params))[0];
 
-module.exports = { setup, teardown, api, login, loginAs, createPeserta, query, PASSWORD, PIN, ORIGIN };
+module.exports = { setup, teardown, api, login, loginAs, createPeserta, query, nimUji, NIM_DEMO, PASSWORD, PIN, ORIGIN };

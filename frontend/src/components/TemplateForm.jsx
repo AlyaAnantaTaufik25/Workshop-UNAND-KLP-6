@@ -86,7 +86,7 @@ export default function TemplateForm({ initial = {}, penerbit, aturNomor = true,
 
       <form className="tf-card" onSubmit={submit} noValidate>
         <section className="tf-section">
-          <div className="tf-section-head"><span className="tf-step">1</span><div><h3>Informasi umum</h3><p>Identitas template. Satu template bisa dipakai banyak kegiatan lewat tombol "Pakai untuk kegiatan".</p></div></div>
+          <div className="tf-section-head"><span className="tf-step">1</span><div><h3>Informasi umum</h3><p>Identitas template. Satu template hanya untuk satu kegiatan, dipasang lewat tombol "Pakai untuk kegiatan".</p></div></div>
           <div className="tf-grid">
             <label className="tf-field">
               <span>Nama template <i>*</i></span>

@@ -13,10 +13,10 @@ class UsersRepository {
     const where = [];
     const params = [];
     if (role) { where.push('(r.code = ? OR r.name = ?)'); params.push(role, role); }
-    if (search) { where.push('(u.nama LIKE ? OR u.email LIKE ?)'); params.push(`%${search}%`, `%${search}%`); }
+    if (search) { where.push('(u.nama LIKE ? OR u.email LIKE ? OR u.nim LIKE ? OR p.nama LIKE ?)'); params.push(...Array(4).fill(`%${search}%`)); }
     const sqlWhere = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const [rows] = await this.db.query(
-      `SELECT u.*, r.code AS role, r.name AS role_name, p.nama AS partner_nama
+      `SELECT u.*, r.code AS role, r.name AS role_name, p.nama AS partner_nama, p.penanggung_jawab AS partner_pj, p.email_pj AS partner_email_pj
        FROM users u JOIN roles r ON r.id = u.role_id LEFT JOIN partners p ON p.id = u.partner_id
        ${sqlWhere}
        ORDER BY FIELD(r.code, 'humas', 'sekretariat', 'rektor', 'mitra', 'peserta'), u.id
@@ -24,13 +24,13 @@ class UsersRepository {
       limit ? [...params, limit, offset] : params
     );
     if (!limit) return rows;
-    const [[{ total }]] = await this.db.query(`SELECT COUNT(*) AS total FROM users u JOIN roles r ON r.id = u.role_id ${sqlWhere}`, params);
+    const [[{ total }]] = await this.db.query(`SELECT COUNT(*) AS total FROM users u JOIN roles r ON r.id = u.role_id LEFT JOIN partners p ON p.id = u.partner_id ${sqlWhere}`, params);
     return { rows, total };
   }
 
   async findById(id) {
     const [rows] = await this.db.query(
-      `SELECT u.*, r.code AS role, r.name AS role_name, p.nama AS partner_nama
+      `SELECT u.*, r.code AS role, r.name AS role_name, p.nama AS partner_nama, p.penanggung_jawab AS partner_pj, p.email_pj AS partner_email_pj
        FROM users u JOIN roles r ON r.id = u.role_id LEFT JOIN partners p ON p.id = u.partner_id WHERE u.id = ?`,
       [id]
     );
@@ -58,7 +58,7 @@ class UsersRepository {
   }
 
   async rawById(id) {
-    const [rows] = await this.db.query('SELECT id, role_id, partner_id FROM users WHERE id = ?', [id]);
+    const [rows] = await this.db.query('SELECT id, role_id, partner_id, email, nim FROM users WHERE id = ?', [id]);
     return rows[0] || null;
   }
 

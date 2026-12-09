@@ -33,7 +33,8 @@ export function downloadRekapKegiatan(w, dataPeserta) {
       numbered: true,
       columns: [
         { header: 'Nama Peserta', key: 'nama', value: p => p.namaPeserta || p.nama },
-        { header: 'Jenis Peserta', key: 'jenis', value: p => p.jenis || '-' },
+        { header: 'NIM', key: 'nim', value: p => p.nim || '-' },
+        { header: 'Program Studi', key: 'prodi', value: p => p.prodi || '-' },
         { header: 'Status Pendaftaran', key: 'statusPendaftaran', value: p => p.statusPendaftaran || 'Terdaftar' },
         { header: 'Waktu Presensi', key: 'waktu', value: p => p.waktuPresensi || p.waktu || '-' },
         { header: 'Status Kehadiran', key: 'status', value: statusLabel },

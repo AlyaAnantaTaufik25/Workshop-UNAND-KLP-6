@@ -126,7 +126,7 @@ workshop-unand/
      `schema_migrations`. Perubahan skema baru = berkas baru (mis. `004_tambah_kolom_x.sql`); jangan mengubah
      berkas migrasi yang sudah di-push. Berkas `.js` dipakai untuk migrasi data (`exports.up = async (conn) => {}`).
    - Akun demo hasil seed (kata sandi semua `password123`, PIN TTE Rektor/Mitra `123456`):
-     `peserta@unand.ac.id`, `humas@unand.ac.id`, `sekretariat@unand.ac.id`, `mitra@unand.ac.id`, `rektor@unand.ac.id`
+     peserta NIM `2111522017`, `humas@unand.ac.id`, `sekretariat@unand.ac.id`, `mitra@unand.ac.id`, `rektor@unand.ac.id`
    - Pastikan konfigurasi di `backend/.env` telah sesuai:
      ```env
      DB_HOST=127.0.0.1
@@ -250,7 +250,7 @@ Frontend memakai **React 19 + Vite + React Router**.
    ```env
    VITE_API_BASE_URL=http://localhost:5000/api/v1
    ```
-3. Akun demo (setelah `npm run db:seed` di backend): `peserta|humas|sekretariat|mitra|rektor@unand.ac.id`, kata sandi `password123`, PIN TTE `123456`.
+3. Akun demo (setelah `npm run db:seed` di backend): peserta NIM `2111522017`; `humas|sekretariat|mitra|rektor@unand.ac.id`, kata sandi `password123`, PIN TTE `123456`.
 
 ### Pemeriksaan kualitas
 

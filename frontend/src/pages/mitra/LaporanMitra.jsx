@@ -1,8 +1,9 @@
-import DampakMitra from './DampakMitra';
+import { useDampakMitra, ProfilPeserta, SebaranUlasan } from './DampakMitra';
+import './laporan-mitra.css';
 import EvaluationReport from '../../components/EvaluationReport';
 import RentangWaktu, { resolveRentang, dalamRentang, labelBulan } from '../../components/RentangWaktu';
 import { useState } from 'react';
-import { TrendChart, KomposisiBar } from '../../components/Dashboard';
+import { TrendChart, KomposisiBar, StatTile } from '../../components/Dashboard';
 import JenisBars from '../../components/JenisBars';
 import { usePortalData } from '../../context/PortalData';
 import { usePagination } from '../../components/Pagination';
@@ -18,6 +19,8 @@ import {
   Users,
   UserCheck,
   UserX,
+  Briefcase,
+  Award,
 } from 'lucide-react';
 import useUrlState from '../../hooks/useUrlState';
 import { PERIODE_OPTIONS, inPeriode, periodeLabel } from '../../utils/periode';
@@ -25,7 +28,9 @@ import { PERIODE_OPTIONS, inPeriode, periodeLabel } from '../../utils/periode';
 const jenisOptions = ['Workshop', 'Seminar', 'Kuliah Umum'];
 
 export default function LaporanMitra() {
-  const { mitraKegiatan } = usePortalData();
+  const { mitraKegiatan, currentMitra } = usePortalData();
+  const { data: dampak } = useDampakMitra();
+  const [tab, setTab] = useUrlState('grafik', 'tren');
   const [search, setSearch] = useUrlState('q');
   const [filterJenis, setFilterJenis] = useUrlState('jenis');
   const [filterKegiatan, setFilterKegiatan] = useUrlState('kegiatan');
@@ -438,233 +443,152 @@ export default function LaporanMitra() {
     setTimeout(() => setExportToast(''), 3500);
   };
 
+  const pesertaUnik = dampak?.ringkasan?.pesertaUnik;
+  const persenHadir = totalPendaftar ? Math.round((totalHadir / totalPendaftar) * 100) : 0;
+  const adaFilter = Boolean(search || filterJenis || filterKegiatan || filterTanggal || filterBulan || filterRentang);
+  const TAB = [
+    { key: 'tren', label: 'Tren bulanan' },
+    { key: 'jenis', label: 'Per jenis' },
+    { key: 'komposisi', label: 'Status kehadiran' },
+    { key: 'profil', label: 'Profil peserta' },
+    { key: 'ulasan', label: 'Ulasan' },
+  ];
+
   return (
-    <div className="mitra-stack">
-      {/* Header Halaman */}
+    <div className="mitra-stack lm">
+      {/* Judul + ekspor */}
       <div className="mitra-list-header">
         <div className="mitra-intro">
           <h2>Laporan Kegiatan</h2>
-          <p>Rekapitulasi partisipasi dan kehadiran seluruh kegiatan kerja sama mitra PT Semen Padang.</p>
+          <p>Rekap partisipasi, kehadiran, dan ulasan kegiatan kerja sama {currentMitra?.instansi || 'instansi Anda'}.</p>
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
-          <button
-            type="button"
-            className="mitra-export-btn mitra-export-excel"
-            onClick={handleExportExcel}
-            title="Unduh rekapitulasi laporan dalam format Excel (.xlsx)"
-          >
-            <FileSpreadsheet size={15} /> Ekspor Excel
+          <button type="button" className="mitra-export-btn mitra-export-excel" onClick={handleExportExcel} title="Unduh rekap laporan (.xlsx)">
+            <FileSpreadsheet size={15} /> Excel
           </button>
-          <button
-            type="button"
-            className="mitra-export-btn mitra-export-pdf"
-            onClick={handleExportPDF}
-            title="Cetak atau simpan laporan ke PDF resmi"
-          >
-            <FileText size={15} /> Ekspor PDF
+          <button type="button" className="mitra-export-btn mitra-export-pdf" onClick={handleExportPDF} title="Cetak atau simpan laporan ke PDF">
+            <FileText size={15} /> PDF
           </button>
         </div>
       </div>
 
-      <DampakMitra />
+      {exportToast && <div className="lm-toast"><CheckCircle2 size={16} /> {exportToast}</div>}
 
-      {exportToast && (
-        <div
-          style={{
-            background: 'var(--mitra-tint)',
-            border: '1px solid #b9cec0',
-            color: 'var(--mitra-green)',
-            padding: '10px 16px',
-            borderRadius: 8,
-            fontSize: 13,
-            fontWeight: 600,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-          }}
-        >
-          <CheckCircle2 size={16} /> {exportToast}
-        </div>
-      )}
-
-      {/* Ringkasan Kartu Statistik */}
-      <div className="mitra-stats-grid">
-        <div className="mitra-stat-box">
-          <div className="mitra-stat-top">
-            <p className="mitra-stat-title">Total Pendaftar</p>
-            <div className="mitra-stat-icon" style={{ background: '#EBF5EE', color: '#14532d' }}>
-              <Users size={18} />
-            </div>
-          </div>
-          <p className="mitra-stat-val">{totalPendaftar}</p>
-        </div>
-
-        <div className="mitra-stat-box">
-          <div className="mitra-stat-top">
-            <p className="mitra-stat-title">Peserta Hadir</p>
-            <div className="mitra-stat-icon" style={{ background: '#DCFCE7', color: '#15803d' }}>
-              <UserCheck size={18} />
-            </div>
-          </div>
-          <p className="mitra-stat-val">{totalHadir}</p>
-        </div>
-
-        <div className="mitra-stat-box">
-          <div className="mitra-stat-top">
-            <p className="mitra-stat-title">Tidak Hadir</p>
-            <div className="mitra-stat-icon" style={{ background: '#FFEDD5', color: '#C2410C' }}>
-              <UserX size={18} />
-            </div>
-          </div>
-          <p className="mitra-stat-val" style={{ color: '#c2410c' }}>{totalBelum}</p>
-        </div>
-      </div>
-
-      {/* ── FILTER BAR LENGKAP: Search, Semua Jenis, Semua Kegiatan, Tanggal ── */}
+      {/* Filter (berlaku untuk angka, grafik, dan tabel di bawah) */}
       <div className="mitra-filterbar">
-        {/* Tempat Mencari */}
         <label className="mitra-searchbox">
           <Search size={18} />
-          <input
-            type="search"
-            placeholder="Cari nama kegiatan..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-          />
+          <input type="search" placeholder="Cari nama kegiatan..." value={search} onChange={e => setSearch(e.target.value)} />
         </label>
-
-        {/* Filter Semua Jenis */}
         <Select value={filterJenis} onChange={e => setFilterJenis(e.target.value)}>
           <option value="">Semua jenis</option>
-          {jenisOptions.map(j => (
-            <option key={j} value={j}>{j}</option>
-          ))}
+          {jenisOptions.map(j => <option key={j} value={j}>{j}</option>)}
         </Select>
-
-        {/* Filter Semua Kegiatan */}
-        <Select
-          value={filterKegiatan}
-          onChange={e => setFilterKegiatan(e.target.value)}
-          style={{ maxWidth: 220 }}
-        >
+        <Select value={filterKegiatan} onChange={e => setFilterKegiatan(e.target.value)} style={{ maxWidth: 220 }}>
           <option value="">Semua kegiatan</option>
-          {mitraKegiatan.map(k => (
-            <option key={k.id} value={k.nama}>{k.nama}</option>
-          ))}
+          {mitraKegiatan.map(k => <option key={k.id} value={k.nama}>{k.nama}</option>)}
         </Select>
-
-        {/* Filter Periode */}
         <Select className="filter-select" value={filterTanggal} onChange={e => setFilterTanggal(e.target.value)} style={{ minWidth: 160 }} aria-label="Filter periode">
           {PERIODE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
         </Select>
-
-        {(search || filterJenis || filterKegiatan || filterTanggal || filterBulan || filterRentang) && (
-          <button
-            type="button"
-            className="mitra-btn mitra-btn--secondary"
-            onClick={resetFilter}
-            style={{ minHeight: 42, padding: '0 14px' }}
-          >
+        {adaFilter && (
+          <button type="button" className="mitra-btn mitra-btn--secondary" onClick={() => { resetFilter(); setFilterBulan(''); setFilterRentang(''); }} style={{ minHeight: 42, padding: '0 14px' }}>
             Reset
           </button>
         )}
       </div>
 
-      {/* ── GRAFIK INTERAKTIF: klik kolom bulan / baris jenis untuk memfilter tabel ── */}
-      <RentangWaktu value={filterRentang} onChange={v => { setFilterRentang(v); setFilterBulan(''); }} bulanData={mitraKegiatan.map(k => (k.isoTanggal || '').slice(0, 7)).filter(Boolean)} />
-      <div className="laporan-charts--mitra">
-        <TrendChart data={trendData} subtitle={rentang ? `Per bulan pelaksanaan · ${labelBulan(rentang.dari)} – ${labelBulan(rentang.sampai)}` : 'Per bulan pelaksanaan, 12 bulan terakhir yang ada datanya'} selected={filterBulan} onSelect={setFilterBulan} />
-        <JenisBars data={jenisData} selected={filterJenis} onSelect={setFilterJenis} />
+      {/* Angka utama — satu baris */}
+      <div className="lm-kpi">
+        <StatTile icon={Briefcase} tone="biru" label="Kegiatan" value={filtered.length} hint={`${filtered.filter(k => k.status === 'selesai').length} selesai`} />
+        <StatTile icon={Users} tone="ungu" label="Pendaftar" value={totalPendaftar} hint={pesertaUnik != null && !adaFilter ? `${pesertaUnik.toLocaleString('id-ID')} orang berbeda` : 'total pendaftaran'} />
+        <StatTile icon={UserCheck} tone="hijau" label="Hadir" value={totalHadir} hint={`${persenHadir}% dari pendaftar`} />
+        <StatTile icon={UserX} tone="merah" label="Tidak hadir" value={totalBelum} hint={totalMenunggu ? `${totalMenunggu} menunggu verifikasi` : 'belum absen / tidak hadir'} />
+        <StatTile icon={Award} tone="kuning" label="Sertifikat terbit" value={dampak?.ringkasan?.sertifikat ?? 0} hint={dampak?.ringkasan?.rataRating != null ? `rating ${String(dampak.ringkasan.rataRating).replace('.', ',')} / 5` : 'belum ada ulasan'} />
       </div>
-      <KomposisiBar
-        title="Komposisi status kehadiran"
-        subtitle={`Dari ${totalPendaftar.toLocaleString('id-ID')} pendaftar${filterBulan ? ` · ${perBulan[filterBulan]?.label || filterBulan}` : ''}${filterJenis ? ` · ${filterJenis}` : ''}`}
-        parts={[
-          { key: 'hadir', label: 'Hadir', value: totalHadir, color: '#1a7f45' },
-          { key: 'menunggu', label: 'Menunggu verifikasi', value: totalMenunggu, color: '#fbb315', ink: '#0b0b0b' },
-          { key: 'ditolak', label: 'Bukti ditolak', value: totalDitolak, color: '#dc3c3d' },
-          { key: 'belum', label: 'Tidak hadir / belum absen', value: totalBelum, color: '#9aa7a0', ink: '#0b0b0b' },
-        ]}
-      />
 
-      {/* ── DATA TABLE LAPORAN (URUTAN KOLOM SESUAI PERMINTAAN) ── */}
+      {/* Grafik dalam satu kartu bertab */}
+      <section className="lm-panel">
+        <div className="lm-tabs" role="tablist" aria-label="Pilih grafik">
+          {TAB.map(t => (
+            <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}>{t.label}</button>
+          ))}
+        </div>
+        <div className="lm-tab-body" role="tabpanel">
+          {tab === 'tren' && (
+            <>
+              <RentangWaktu value={filterRentang} onChange={v => { setFilterRentang(v); setFilterBulan(''); }} bulanData={mitraKegiatan.map(k => (k.isoTanggal || '').slice(0, 7)).filter(Boolean)} />
+              <TrendChart data={trendData} subtitle={rentang ? `Per bulan pelaksanaan · ${labelBulan(rentang.dari)} – ${labelBulan(rentang.sampai)}` : 'Per bulan pelaksanaan, 12 bulan terakhir. Klik kolom bulan untuk memfilter tabel.'} selected={filterBulan} onSelect={setFilterBulan} />
+            </>
+          )}
+          {tab === 'jenis' && <JenisBars data={jenisData} selected={filterJenis} onSelect={setFilterJenis} />}
+          {tab === 'komposisi' && (
+            <KomposisiBar
+              title="Komposisi status kehadiran"
+              subtitle={`Dari ${totalPendaftar.toLocaleString('id-ID')} pendaftar${filterBulan ? ` · ${perBulan[filterBulan]?.label || filterBulan}` : ''}${filterJenis ? ` · ${filterJenis}` : ''}`}
+              parts={[
+                { key: 'hadir', label: 'Hadir', value: totalHadir, color: '#1a7f45' },
+                { key: 'menunggu', label: 'Menunggu verifikasi', value: totalMenunggu, color: '#fbb315', ink: '#0b0b0b' },
+                { key: 'ditolak', label: 'Bukti ditolak', value: totalDitolak, color: '#dc3c3d' },
+                { key: 'belum', label: 'Tidak hadir / belum absen', value: totalBelum, color: '#9aa7a0', ink: '#0b0b0b' },
+              ]}
+            />
+          )}
+          {tab === 'profil' && <ProfilPeserta data={dampak} />}
+          {tab === 'ulasan' && (dampak && !dampak.ringkasan?.totalUlasan
+            ? <p className="lm-kosong">Belum ada ulasan. Peserta yang hadir dapat menilai kegiatan setelah kegiatan selesai — hasilnya akan muncul di sini.</p>
+            : (
+              <>
+                <SebaranUlasan data={dampak} />
+                <EvaluationReport />
+              </>
+            ))}
+        </div>
+      </section>
+
+      {/* Tabel rekap per kegiatan */}
       <div className="mitra-table-card">
-        <table className="mitra-table">
+        <table className="mitra-table lm-tabel">
           <thead>
             <tr>
               <th>Kegiatan</th>
-              <th>Jenis Pelaksanaan</th>
               <th>Periode</th>
-              <th style={{ textAlign: 'center' }}>Pendaftar</th>
-              <th style={{ textAlign: 'center' }}>Hadir</th>
-              <th style={{ textAlign: 'center' }}>Tidak hadir</th>
-              <th style={{ textAlign: 'center' }}>Menunggu Verifikasi</th>
-              <th style={{ textAlign: 'center' }}>Ditolak</th>
+              <th className="lm-num">Pendaftar</th>
+              <th className="lm-num">Hadir</th>
+              <th className="lm-num">Tidak hadir</th>
+              <th className="lm-num">Menunggu</th>
+              <th className="lm-num">Ditolak</th>
+              <th style={{ width: 150 }}>Kehadiran</th>
             </tr>
           </thead>
           <tbody>
             {filtered.length === 0 ? (
-              <tr>
-                <td colSpan={8}>
-                  <div className="mitra-empty">
-                    <SearchX size={36} />
-                    <p>Tidak ada data laporan kegiatan yang cocok dengan filter.</p>
-                  </div>
-                </td>
-              </tr>
-            ) : (
-              pg_filtered.map(k => (
+              <tr><td colSpan={8}><div className="mitra-empty"><SearchX size={36} /><p>Tidak ada kegiatan yang cocok dengan filter.</p></div></td></tr>
+            ) : pg_filtered.map(k => {
+              const p = k.pendaftar ? Math.round(((k.hadir || 0) / k.pendaftar) * 100) : 0;
+              return (
                 <tr key={k.id}>
-                  {/* 1. Kegiatan */}
                   <td>
                     <span className="mitra-activity-title">{k.nama}</span>
+                    <small className="lm-mode">{k.jenis} · {k.mode === 'online' ? 'Online' : 'Offline'}</small>
                   </td>
-
-                  {/* 2. Jenis Pelaksanaan (hanya offline atau online) */}
+                  <td className="lm-periode">{k.tanggal}</td>
+                  <td className="lm-num"><b>{k.pendaftar ?? 0}</b></td>
+                  <td className="lm-num lm-hijau">{k.hadir ?? 0}</td>
+                  <td className={`lm-num${k.belumAbsen ? ' lm-merah' : ' lm-redup'}`}>{k.belumAbsen ?? 0}</td>
+                  <td className={`lm-num${k.menungguVerifikasi ? ' lm-kuning' : ' lm-redup'}`}>{k.menungguVerifikasi ?? 0}</td>
+                  <td className={`lm-num${k.ditolak ? ' lm-merah' : ' lm-redup'}`}>{k.ditolak ?? 0}</td>
                   <td>
-                    <span className={`mitra-mode-badge mitra-mode-badge--${k.mode || 'offline'}`}>
-                      <i></i> {k.mode === 'online' ? 'Online' : 'Offline'}
-                    </span>
-                  </td>
-
-                  {/* 3. Periode (sama artinya dengan tanggal) */}
-                  <td style={{ whiteSpace: 'nowrap', fontSize: '13px' }}>
-                    {k.tanggal}
-                  </td>
-
-                  {/* 4. Pendaftar */}
-                  <td style={{ textAlign: 'center', fontWeight: 600 }}>
-                    {k.pendaftar}
-                  </td>
-
-                  {/* 5. Hadir */}
-                  <td style={{ textAlign: 'center', fontWeight: 700, color: '#15803d' }}>
-                    {k.hadir ?? 0}
-                  </td>
-
-                  {/* 6. Belum Absen / Tidak hadir */}
-                  <td style={{ textAlign: 'center', fontWeight: 600, color: k.belumAbsen > 0 ? '#c2410c' : 'var(--mitra-muted)' }}>
-                    {k.belumAbsen ?? 0}
-                  </td>
-
-                  {/* 7. Menunggu Verifikasi */}
-                  <td style={{ textAlign: 'center', fontWeight: 600, color: k.menungguVerifikasi > 0 ? '#b45309' : 'var(--mitra-muted)' }}>
-                    {k.menungguVerifikasi ?? 0}
-                  </td>
-
-                  {/* 8. Ditolak */}
-                  <td style={{ textAlign: 'center', fontWeight: 600, color: k.ditolak > 0 ? '#dc2626' : 'var(--mitra-muted)' }}>
-                    {k.ditolak ?? 0}
+                    <span className="lm-meter" aria-label={`Kehadiran ${p}%`}><i style={{ width: `${p}%` }} /></span>
+                    <small className="lm-persen">{p}%</small>
                   </td>
                 </tr>
-              ))
-            )}
+              );
+            })}
           </tbody>
         </table>
-          {pager_filtered}
+        {pager_filtered}
       </div>
-
-      <div style={{ marginTop: 22 }}><EvaluationReport /></div>
     </div>
   );
 }

@@ -22,11 +22,10 @@ const ROLE_CONFIG = {
     locked: true,
     personal: [
       { key: 'nama', label: 'Nama lengkap', full: true, icon: UserRound, hint: 'Tercetak persis seperti ini pada sertifikat.' },
+      { key: 'nim', label: 'NIM', icon: IdCard, hint: 'Dipakai untuk masuk ke SERTA.' },
+      { key: 'prodi', label: 'Program studi', icon: GraduationCap },
       { key: 'email', label: 'Email', icon: Mail },
       { key: 'telepon', label: 'Nomor HP', icon: Phone },
-      { key: 'jenis', label: 'Jenis peserta', icon: BadgeCheck },
-      { key: 'nim', label: 'NIM', when: f => f.jenis === 'Mahasiswa', icon: IdCard },
-      { key: 'prodi', label: 'Program studi', when: f => f.jenis === 'Mahasiswa', full: true, icon: GraduationCap },
     ],
   },
   humas: {
@@ -335,7 +334,7 @@ export default function ProfilePage({ role, stats }) {
   if (!user) return null;
   const subtitle = role === 'mitra'
     ? `${user.jabatan || 'Penanggung jawab'} · ${user.instansi}`
-    : role === 'peserta' ? `Peserta ${user.jenis || 'Umum'}${user.prodi ? ` · ${user.prodi}` : ''}`
+    : role === 'peserta' ? `Mahasiswa${user.nim ? ` · NIM ${user.nim}` : ''}${user.prodi ? ` · ${user.prodi}` : ''}`
       : role === 'humas' ? 'Administrator' : user.jabatan || user.roleLabel;
 
   const saveBar = (

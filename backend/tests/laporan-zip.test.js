@@ -44,9 +44,9 @@ test('ZIP berisi seluruh sertifikat terbit kegiatan (berkas PDF valid)', async (
 
 test('unduhan peserta tercatat & kirim ulang hanya ke yang belum mengunduh (jeda 1 jam)', async () => {
   await query('UPDATE certificates SET diunduh_at = NULL, dikirim_ulang_at = NULL WHERE workshop_id = ?', [w.id]);
-  const [c] = await query('SELECT c.code, u.email FROM certificates c JOIN users u ON u.id = c.user_id WHERE c.workshop_id = ? LIMIT 1', [w.id]);
-  await query("UPDATE users SET status = 'Aktif', password_hash = (SELECT p FROM (SELECT password_hash AS p FROM users WHERE email = 'peserta@unand.ac.id') x) WHERE email = ?", [c.email]);
-  const pemilik = await login(c.email);
+  const [c] = await query('SELECT c.code, u.id, u.nim FROM certificates c JOIN users u ON u.id = c.user_id WHERE c.workshop_id = ? LIMIT 1', [w.id]);
+  await query("UPDATE users SET status = 'Aktif', password_hash = (SELECT p FROM (SELECT password_hash AS p FROM users WHERE email = 'peserta@unand.ac.id') x) WHERE id = ?", [c.id]);
+  const pemilik = await login(c.nim);
   assert.equal((await unduh(`/certificates/issued/${c.code}/pdf`, pemilik)).status, 200);
 
   const daftar = await api('GET', `/certificates/workshop/${w.id}`, { session: humas });

@@ -44,14 +44,29 @@ function targetStatusPendaftaran(row, now = new Date()) {
   return 'dibuka';
 }
 
-/** Waktu selesai sesi terakhir menurut jadwal (Date, WIB) atau null */
-function akhirJadwal(row) {
-  const { jadwalSesi } = require('../../utils/format.util');
-  const sesi = jadwalSesi(row);
-  if (!sesi.length) return null;
-  const last = sesi[sesi.length - 1];
-  const d = new Date(`${last.tanggal}T${last.selesai || '23:59'}:00+07:00`);
-  return Number.isNaN(d.getTime()) ? null : d;
+/**
+ * Jadwal yang sudah lewat tidak dapat dipakai (dibuat/diubah). Saat mengedit, sesi yang sudah dimulai
+ * boleh dipertahankan selama tanggal & jam mulainya tidak diubah (jam selesainya hanya boleh
+ * diubah ke waktu yang belum lewat). Jadwal yang tidak berubah sama sekali selalu lolos.
+ */
+function pastikanJadwalBelumLewat(lama, baru, now = new Date()) {
+  const { jadwalSesi, formatTanggal } = require('../../utils/format.util');
+  const sesiBaru = jadwalSesi(baru);
+  const sesiLama = lama ? jadwalSesi(lama) : [];
+  const kunci = (x) => `${x.tanggal} ${x.mulai || ''}-${x.selesai || ''}`;
+  if (lama && sesiBaru.map(kunci).join('|') === sesiLama.map(kunci).join('|')) return;
+  const waktu = (tgl, jam, def) => new Date(`${tgl}T${jam || def}:00+07:00`);
+  for (const x of sesiBaru) {
+    if (waktu(x.tanggal, x.mulai, '00:00') > now) continue;
+    const sama = sesiLama.find((y) => y.tanggal === x.tanggal && y.mulai === x.mulai);
+    if (sama && waktu(sama.tanggal, sama.mulai, '00:00') <= now) {
+      if (x.selesai !== sama.selesai && waktu(x.tanggal, x.selesai, '23:59') <= now) {
+        throw badRequest(`Jam selesai sesi ${x.ke} (${formatTanggal(x.tanggal)}) sudah lewat. Pilih jam yang akan datang.`);
+      }
+      continue;
+    }
+    throw badRequest(`Jadwal sesi ${x.ke} (${formatTanggal(x.tanggal)}${x.mulai ? ` pukul ${x.mulai}` : ''}) sudah lewat. Pilih tanggal & jam yang akan datang.`);
+  }
 }
 
 /** Label kolom untuk riwayat perubahan kegiatan */
@@ -506,6 +521,7 @@ class WorkshopsService {
     if (!data.nama) throw badRequest('Judul kegiatan wajib diisi');
     if (!data.tanggal_mulai) throw badRequest('Tanggal mulai wajib diisi');
     if (String(data.tanggal_mulai) < todayWIB()) throw badRequest('Tanggal mulai kegiatan tidak boleh tanggal yang sudah lewat');
+    pastikanJadwalBelumLewat(null, data);
     let slug = slugify(data.nama);
     let i = 2;
     while (await this.repository.slugExists(slug)) slug = `${slugify(data.nama)}-${i++}`;
@@ -553,6 +569,7 @@ class WorkshopsService {
     if (!data.nama) throw badRequest('Judul kegiatan wajib diisi');
     if (!data.tanggal_mulai) throw badRequest('Tanggal mulai wajib diisi');
     if (String(data.tanggal_mulai) < todayWIB()) throw badRequest('Tanggal mulai kegiatan tidak boleh tanggal yang sudah lewat');
+    pastikanJadwalBelumLewat(null, data);
     let slug = slugify(data.nama);
     let i = 2;
     while (await this.repository.slugExists(slug)) slug = `${slugify(data.nama)}-${i++}`;
@@ -850,14 +867,8 @@ class WorkshopsService {
     const mitraBaru = !row.partner_id && data.partner_id;
     if (mitraBaru && row.status === 'draft' && data.status && data.status !== 'dibatalkan') data.status = 'draft';
     if (['location_id', 'mode', 'tanggal_mulai', 'tanggal_selesai', 'tanggal_list', 'jadwal_sesi', 'waktu_mulai', 'waktu_selesai'].some((k) => data[k] !== undefined)) {
+      if (data.status !== 'dibatalkan') pastikanJadwalBelumLewat(row, { ...row, ...data });
       await this.pastikanRuanganTersedia({ ...row, ...data }, row.id);
-      // Jadwal dimajukan → status "selesai" otomatis tetap menunggu jam selesai semula
-      const akhirLama = akhirJadwal(row);
-      const akhirBaru = akhirJadwal({ ...row, ...data });
-      if (akhirLama && akhirBaru && akhirBaru < akhirLama && akhirLama > new Date()) {
-        const tersimpan = row.batas_selesai ? new Date(row.batas_selesai) : null;
-        data.batas_selesai = tersimpan && tersimpan > akhirLama ? tersimpan : akhirLama;
-      }
     }
     await this.repository.update(row.id, data);
     const perubahan = bandingkanKolom(row, data);
@@ -931,7 +942,7 @@ class WorkshopsService {
   async autoCompleteFinished(now = new Date()) {
     const { jadwalSesi } = require('../../utils/format.util');
     const [rows] = await this.repository.db.query(
-      `SELECT id, nama, status, tanggal_mulai, tanggal_selesai, tanggal_list, jadwal_sesi, waktu_mulai, waktu_selesai, batas_selesai
+      `SELECT id, nama, status, tanggal_mulai, tanggal_selesai, tanggal_list, jadwal_sesi, waktu_mulai, waktu_selesai
          FROM workshops WHERE status IN ('publik', 'berlangsung') AND tanggal_mulai <= ?`,
       [new Date(now.getTime() + 7 * 3600000).toISOString().slice(0, 10)]
     );
@@ -942,9 +953,8 @@ class WorkshopsService {
       const sesi = jadwalSesi(r);
       if (!sesi.length) continue;
       const awal = new Date(`${sesi[0].tanggal}T${sesi[0].mulai || '00:00'}:00+07:00`);
-      let akhir = new Date(`${sesi[sesi.length - 1].tanggal}T${sesi[sesi.length - 1].selesai || '23:59'}:00+07:00`);
-      // Jam pernah dimajukan: selesai mengikuti jam selesai semula
-      if (r.batas_selesai && new Date(r.batas_selesai) > akhir) akhir = new Date(r.batas_selesai);
+      // Selesai tepat pada jam selesai sesi terakhir yang tampil di jadwal
+      const akhir = new Date(`${sesi[sesi.length - 1].tanggal}T${sesi[sesi.length - 1].selesai || '23:59'}:00+07:00`);
       if (now >= akhir) selesai.push(r);
       else if (r.status === 'publik' && now >= awal) mulai.push(r);
     }

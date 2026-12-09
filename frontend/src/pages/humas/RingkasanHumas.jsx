@@ -86,8 +86,8 @@ export default function RingkasanHumas() {
       key: 'aktivasi', icon: UserCog, optional: true, title: 'Permintaan aktivasi akun', unit: 'akun nonaktif',
       total: dash?.tasks?.permintaanAktivasi?.total || 0, items: dash?.tasks?.permintaanAktivasi?.items || [],
       renderItem: item => (
-        <Link to={`/humas/kelola-pengguna?q=${encodeURIComponent(item.email)}`} className="dash-item-link">
-          <span className="dash-item-main"><strong>{item.nama}</strong><small>{item.email} · {item.tanggal}</small></span>
+        <Link to={`/humas/kelola-pengguna?q=${encodeURIComponent(item.nim || item.email)}`} className="dash-item-link">
+          <span className="dash-item-main"><strong>{item.nama}</strong><small>{item.nim ? `NIM ${item.nim}` : item.email} · {item.tanggal}</small></span>
         </Link>
       ),
     },
@@ -133,10 +133,10 @@ export default function RingkasanHumas() {
         />
 
         <div className="dash-grid-4">
-          <StatTile icon={Briefcase} label="Total kegiatan" value={totalKegiatan} hint={summary ? `${summary.kegiatanBerlangsung} sedang berlangsung` : null} to="/humas/kelola-kegiatan" />
-          <StatTile icon={Users} label="Total pendaftar" value={totalPendaftar} hint={summary ? `${summary.kegiatanAkanDatang} kegiatan akan datang` : null} to="/humas/laporan" />
-          <StatTile icon={UserCheck} label="Peserta hadir" value={pesertaHadir} hint={`dari ${totalPendaftar.toLocaleString('id-ID')} pendaftar`} to="/humas/laporan" />
-          <StatTile icon={Award} label="Sertifikat terbit" value={summary?.sertifikatTerbit ?? 0} hint={summary ? `${summary.menungguTtd} pengajuan menunggu TTE` : null} />
+          <StatTile icon={Briefcase} label="Total kegiatan" tone="biru" value={totalKegiatan} hint={summary ? `${summary.kegiatanBerlangsung} sedang berlangsung` : null} to="/humas/kelola-kegiatan" />
+          <StatTile icon={Users} label="Total pendaftar" tone="ungu" value={totalPendaftar} hint={summary ? `${summary.kegiatanAkanDatang} kegiatan akan datang` : null} to="/humas/laporan" />
+          <StatTile icon={UserCheck} label="Peserta hadir" tone="hijau" value={pesertaHadir} hint={`dari ${totalPendaftar.toLocaleString('id-ID')} pendaftar`} to="/humas/laporan" />
+          <StatTile icon={Award} label="Sertifikat terbit" tone="kuning" value={summary?.sertifikatTerbit ?? 0} hint={summary ? `${summary.menungguTtd} pengajuan menunggu TTE` : null} />
         </div>
 
         <div className="dash-board-main">

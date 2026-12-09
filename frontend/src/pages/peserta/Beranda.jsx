@@ -70,10 +70,10 @@ export default function BerandaPeserta() {
       />
 
       <div className="dash-grid-4">
-        <StatTile icon={CalendarCheck2} label="Workshop terdaftar" value={terdaftar.length} hint="Kursi sudah dikonfirmasi" to="/peserta/workshop-saya" />
-        <StatTile icon={ClipboardCheck} label="Presensi dibuka" value={bisaPresensi.size} hint="Bisa diisi sekarang" to="/peserta/workshop-saya" />
-        <StatTile icon={CheckCircle2} label="Workshop selesai" value={selesai.length} hint="Telah diikuti" to="/peserta/workshop-saya" />
-        <StatTile icon={Award} label="Sertifikat" value={certificates.length} hint="Siap diunduh" to="/peserta/sertifikat" />
+        <StatTile icon={CalendarCheck2} label="Workshop terdaftar" tone="biru" value={terdaftar.length} hint="Kursi sudah dikonfirmasi" to="/peserta/workshop-saya" />
+        <StatTile icon={ClipboardCheck} label="Presensi dibuka" tone="kuning" value={bisaPresensi.size} hint="Bisa diisi sekarang" to="/peserta/workshop-saya" />
+        <StatTile icon={CheckCircle2} label="Workshop selesai" tone="hijau" value={selesai.length} hint="Telah diikuti" to="/peserta/workshop-saya" />
+        <StatTile icon={Award} label="Sertifikat" tone="ungu" value={certificates.length} hint="Siap diunduh" to="/peserta/sertifikat" />
       </div>
 
       <div className="dash-board-main">

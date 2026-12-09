@@ -74,3 +74,54 @@ test('logout menghapus cookie sesi', async () => {
   assert.equal(res.status, 200);
   assert.match(res.headers.get('set-cookie'), /wu_session=;/);
 });
+
+test('lupa kata sandi: permintaan reset masuk ke notifikasi Humas, tidak membocorkan email, maks. sekali sehari', async () => {
+  assert.equal((await api('POST', '/auth/password-reset-request', { body: { email: 'bukan-email' } })).status, 400);
+  const asing = await api('POST', '/auth/password-reset-request', { body: { email: 'tidak.ada@example.com' } });
+  assert.equal(asing.status, 200);
+  const ada = await api('POST', '/auth/password-reset-request', { body: { email: '2111522017' } });
+  assert.equal(ada.status, 200);
+  assert.equal(ada.body.data.pesan, asing.body.data.pesan, 'jawaban sama untuk email terdaftar & tidak terdaftar');
+  const notif = await query("SELECT deskripsi, link FROM notifications WHERE role_code = 'humas' AND judul = 'Permintaan Reset Kata Sandi' ORDER BY id DESC");
+  assert.equal(notif.length, 1);
+  assert.match(notif[0].deskripsi, /NIM 2111522017/);
+  assert.match(notif[0].link, /kelola-pengguna\?q=/);
+  await api('POST', '/auth/password-reset-request', { body: { email: '2111522017' } });
+  const lagi = await query("SELECT id FROM notifications WHERE role_code = 'humas' AND judul = 'Permintaan Reset Kata Sandi'");
+  assert.equal(lagi.length, 1, 'tidak mengirim ulang dalam 24 jam');
+});
+
+test('peserta (mahasiswa) masuk memakai NIM, bukan email', async () => {
+  const nim = await api('POST', '/auth/login', { body: { email: '2111522017', password: PASSWORD } });
+  assert.equal(nim.status, 200, nim.body.message);
+  assert.equal(nim.body.data.user.nim, '2111522017');
+  assert.equal(nim.body.data.user.jenis, 'Mahasiswa');
+  const identitas = await api('POST', '/auth/login', { body: { identitas: '2111522017', password: PASSWORD } });
+  assert.equal(identitas.status, 200, 'klien baru boleh mengirim field identitas');
+  const email = await api('POST', '/auth/login', { body: { email: 'peserta@unand.ac.id', password: PASSWORD } });
+  assert.equal(email.status, 401);
+  assert.match(email.body.message, /NIM/);
+  const salah = await api('POST', '/auth/login', { body: { email: '2111522099', password: PASSWORD } });
+  assert.equal(salah.status, 401);
+  assert.match(salah.body.message, /Email\/NIM atau kata sandi salah/);
+  // Peran lain tetap memakai email
+  assert.equal((await api('POST', '/auth/login', { body: { email: 'humas@unand.ac.id', password: PASSWORD } })).status, 200);
+});
+
+test('uji coba: daftar akun per peran untuk halaman login (tanpa kata sandi)', async () => {
+  const pes = await api('GET', '/auth/akun-demo?role=peserta&q=Nadia');
+  assert.equal(pes.status, 200);
+  assert.equal(pes.body.data.aktif, true);
+  const nadia = pes.body.data.items.find((a) => a.identitas === '2111522017');
+  assert.ok(nadia, 'peserta ditampilkan dengan NIM');
+  assert.deepEqual(Object.keys(nadia).sort(), ['id', 'identitas', 'keterangan', 'nama']);
+  const mitra = await api('GET', '/auth/akun-demo?role=mitra');
+  assert.ok(mitra.body.data.items.some((a) => a.identitas === 'mitra@unand.ac.id' && a.keterangan));
+  assert.equal((await api('GET', '/auth/akun-demo?role=admin')).status, 400);
+  process.env.DEMO_LOGIN = 'false';
+  try {
+    const mati = await api('GET', '/auth/akun-demo?role=peserta');
+    assert.equal(mati.body.data.aktif, false);
+    assert.equal(mati.body.data.items.length, 0);
+  } finally { delete process.env.DEMO_LOGIN; }
+});

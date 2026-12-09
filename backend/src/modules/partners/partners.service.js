@@ -14,6 +14,7 @@ function serialize(p) {
     nama: p.nama,
     jenis: p.jenis,
     penanggungJawab: p.penanggung_jawab || '',
+    emailPenanggungJawab: p.email_pj || '',
     email: p.email || '',
     kontak: p.kontak || '',
     bidangUsaha: p.bidang_usaha || '',
@@ -29,8 +30,12 @@ function serialize(p) {
 
 function toColumns(body) {
   const data = {};
-  const map = { nama: 'nama', jenis: 'jenis', penanggungJawab: 'penanggung_jawab', email: 'email', kontak: 'kontak', bidangUsaha: 'bidang_usaha', alamat: 'alamat' };
+  const map = { nama: 'nama', jenis: 'jenis', penanggungJawab: 'penanggung_jawab', emailPenanggungJawab: 'email_pj', email: 'email', kontak: 'kontak', bidangUsaha: 'bidang_usaha', alamat: 'alamat' };
   for (const [k, col] of Object.entries(map)) if (body[k] !== undefined) data[col] = body[k] === '' ? null : String(body[k]).trim();
+  if (data.email_pj) {
+    data.email_pj = data.email_pj.toLowerCase();
+    if (!emailValid(data.email_pj)) throw badRequest('Format email penanggung jawab tidak valid');
+  }
   if (data.jenis && !['Internal', 'Eksternal'].includes(data.jenis)) throw badRequest("Jenis mitra harus 'Internal' atau 'Eksternal'");
   if (data.email !== undefined) {
     data.email = data.email ? data.email.toLowerCase() : null;
@@ -84,6 +89,7 @@ class PartnersService {
       id = res.insertId;
       const [[role]] = await conn.query("SELECT id FROM roles WHERE code = 'mitra'");
       await conn.query('INSERT INTO users SET ?', [{
+        // Penanggung jawab hanya kontak untuk Humas; nama penandatangan sertifikat diatur mitra sendiri (Profil)
         nama: data.nama, email: data.email, role_id: role.id, status: 'Aktif', partner_id: id,
         telepon: data.kontak || null, jabatan: 'Akun instansi',
         password_hash: await bcrypt.hash(DEFAULT_PASSWORD, 10), must_change_password: 1,

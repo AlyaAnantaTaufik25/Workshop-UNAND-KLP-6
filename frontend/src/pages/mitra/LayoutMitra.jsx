@@ -1,7 +1,7 @@
 import AvatarFace from '../../components/Avatar';
 import { Suspense } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { Briefcase, FileText, Pencil, BarChart3 } from 'lucide-react';
+import { Briefcase, FileText, Pencil, BarChart3, LayoutDashboard } from 'lucide-react';
 import './mitra.css';
 import { usePortalData } from '../../context/PortalData';
 import useNotifications from '../../hooks/useNotifications';
@@ -15,6 +15,9 @@ import { useProfileHover } from '../../components/ProfileHoverCard';
 
 const SECTIONS = [
   { items: [
+    { to: '/mitra/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  ] },
+  { title: 'Kelola', items: [
     { to: '/mitra/kegiatan-kerja-sama', label: 'Kegiatan Kerja Sama', icon: Briefcase },
   ] },
   { title: 'Sertifikat', items: [
@@ -26,6 +29,7 @@ const SECTIONS = [
 
 
 const pageTitles = {
+  '/mitra/dashboard':            'Dashboard',
   '/mitra/kegiatan-kerja-sama':  'Kegiatan Kerja Sama',
   '/mitra/template-sertifikat':  'Kelola Template',
   '/mitra/tanda-tangan':         'Tanda Tangan',

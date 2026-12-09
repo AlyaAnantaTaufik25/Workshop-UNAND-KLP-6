@@ -6,13 +6,11 @@
 /** Kolom template — urutan & judul harus sama dengan yang dibaca parseUserFile */
 export const IMPORT_COLUMNS = [
   { key: 'nama', header: 'Nama Lengkap *', width: 30, note: 'Wajib. Nama sesuai identitas, dipakai di sertifikat.' },
-  { key: 'email', header: 'Email *', width: 32, note: 'Wajib & unik. Dipakai untuk masuk.' },
   { key: 'peran', header: 'Peran *', width: 20, note: 'Peserta, Sekretariat Rektor, atau Rektor. Akun mitra dibuat dari menu Mitra.' },
-  { key: 'jenis', header: 'Jenis Peserta', width: 16, note: 'Khusus Peserta: Mahasiswa, Umum, Dosen, atau Profesional.' },
-  { key: 'nim', header: 'NIM', width: 16, note: 'Wajib bila Jenis Peserta = Mahasiswa.' },
-  { key: 'prodi', header: 'Program Studi', width: 24, note: 'Opsional (mahasiswa/dosen).' },
-  { key: 'instansi', header: 'Instansi Mitra', width: 32, note: 'Tidak dipakai — akun mitra dibuat dari menu Mitra. Biarkan kosong.' },
-  { key: 'jabatan', header: 'Jabatan', width: 24, note: 'Opsional (mitra / pimpinan).' },
+  { key: 'nim', header: 'NIM', width: 16, note: 'Wajib untuk Peserta: NIM UNAND 10 digit (mis. 2311522008) = tahun masuk + jenjang + fakultas 01–15 + prodi + jalur + nomor urut. Dipakai peserta untuk masuk.' },
+  { key: 'email', header: 'Email', width: 32, note: 'Wajib untuk Sekretariat Rektor & Rektor (dipakai untuk masuk). Opsional untuk Peserta.' },
+  { key: 'prodi', header: 'Program Studi', width: 24, note: 'Opsional (peserta).' },
+  { key: 'jabatan', header: 'Jabatan', width: 24, note: 'Opsional (pimpinan / staf).' },
   { key: 'telepon', header: 'Telepon', width: 18, note: 'Opsional. Tulis sebagai teks, mis. 081234567890.' },
   { key: 'status', header: 'Status', width: 12, note: 'Aktif (bawaan) atau Nonaktif.' },
 ];
@@ -20,18 +18,19 @@ export const IMPORT_COLUMNS = [
 export const IMPORT_RULES = [
   'Gunakan template resmi; jangan mengubah urutan atau judul kolom.',
   'Isi data mulai baris ke-2 pada sheet "Data Pengguna". Kolom bertanda * wajib diisi.',
-  'Email harus unik — email yang sudah terdaftar atau ganda di berkas akan dilewati.',
+  'Peserta adalah mahasiswa UNAND dan masuk memakai NIM: NIM wajib 10 digit, unik, dan mengikuti struktur Pasal 10 Peraturan Rektor UNAND No. 14/2020: 2 digit tahun masuk, kode jenjang (1 = Sarjana), kode fakultas 01–15, kode prodi, kode jalur masuk, dan 3 digit nomor urut.',
+  'Sekretariat Rektor & Rektor masuk memakai email: email wajib dan unik.',
+  'NIM/email yang sudah terdaftar atau ganda di berkas akan dilewati.',
   'Peran Humas tidak dapat diimpor (akun Humas hanya satu).',
   'Akun mitra tidak diimpor — dibuat otomatis saat menambah instansi di menu Mitra (memakai email instansi).',
-  'Peserta Mahasiswa wajib mengisi NIM.',
   'Maksimal 500 pengguna per berkas, format .xlsx.',
   'Semua akun baru memakai kata sandi bawaan "password123" dan wajib menggantinya saat pertama masuk.',
 ];
 
 const CONTOH = [
-  { nama: 'Rahmat Hidayat', email: 'rahmat.hidayat@student.unand.ac.id', peran: 'Peserta', jenis: 'Mahasiswa', nim: '2211522001', prodi: 'Sistem Informasi', instansi: '', jabatan: '', telepon: '081234567801', status: 'Aktif' },
-  { nama: 'Siti Aminah', email: 'siti.aminah@gmail.com', peran: 'Peserta', jenis: 'Umum', nim: '', prodi: '', instansi: '', jabatan: '', telepon: '081234567802', status: 'Aktif' },
-  { nama: 'Dr. Budi Santoso', email: 'budi.santoso@unand.ac.id', peran: 'Peserta', jenis: 'Dosen', nim: '', prodi: 'Teknik Informatika', instansi: '', jabatan: '', telepon: '', status: 'Aktif' },
+  { nama: 'Rahmat Hidayat', peran: 'Peserta', nim: '2211522001', email: '', prodi: 'Sistem Informasi', jabatan: '', telepon: '081234567801', status: 'Aktif' },
+  { nama: 'Siti Aminah', peran: 'Peserta', nim: '2311521014', email: 'siti.aminah@student.unand.ac.id', prodi: 'Teknik Komputer', jabatan: '', telepon: '081234567802', status: 'Aktif' },
+  { nama: 'Rini Marlina', peran: 'Sekretariat Rektor', nim: '', email: 'rini.marlina@unand.ac.id', prodi: '', jabatan: 'Staf Sekretariat Rektor', telepon: '', status: 'Aktif' },
 ];
 
 const GREEN = 'FF14532D';
@@ -62,7 +61,7 @@ async function saveWorkbook(wb, fileName) {
 }
 
 /** Unduh template .xlsx: sheet data (dengan pilihan dropdown), contoh pengisian, dan petunjuk */
-export async function downloadUserTemplate(instansiList = []) {
+export async function downloadUserTemplate() {
   const { default: ExcelJS } = await import('exceljs');
   const wb = new ExcelJS.Workbook();
   wb.creator = 'SERTA UNAND';
@@ -78,9 +77,7 @@ export async function downloadUserTemplate(instansiList = []) {
     data.dataValidations.add(`${ref}2:${ref}501`, { type: 'list', allowBlank: true, formulae: [values], showErrorMessage: true, errorTitle: 'Pilihan tidak valid', error: 'Pilih dari daftar yang tersedia.' });
   };
   list(col('peran'), '"Peserta,Sekretariat Rektor,Rektor"');
-  list(col('jenis'), '"Mahasiswa,Umum,Dosen,Profesional"');
   list(col('status'), '"Aktif,Nonaktif"');
-  if (instansiList.length) list(col('instansi'), `Petunjuk!$B$${15}:$B$${14 + instansiList.length}`);
   data.getColumn(col('telepon')).numFmt = '@';
   data.getColumn(col('nim')).numFmt = '@';
 
@@ -108,10 +105,6 @@ export async function downloadUserTemplate(instansiList = []) {
     p.getCell(`B${4 + i}`).value = rule;
     p.getCell(`B${4 + i}`).alignment = { wrapText: true };
   });
-  p.getCell('B14').value = 'Daftar instansi mitra terdaftar (salin persis untuk kolom "Instansi Mitra")';
-  p.getCell('B14').font = { bold: true };
-  instansiList.forEach((nama, i) => { p.getCell(`B${15 + i}`).value = nama; });
-  if (!instansiList.length) p.getCell('B15').value = '(Belum ada instansi mitra terdaftar)';
 
   // Buka sheet data saat berkas dibuka
   wb.views = [{ activeTab: 0 }];
@@ -145,7 +138,7 @@ export async function parseUserFile(file) {
     const found = IMPORT_COLUMNS.find(col => norm(col.header) === norm(c.value));
     if (found) headerMap[found.key] = i;
   });
-  if (!headerMap.nama || !headerMap.email) throw new Error('Judul kolom tidak sesuai template. Unduh ulang template lalu salin data Anda.');
+  if (!headerMap.nama || !headerMap.peran || !headerMap.nim) throw new Error('Judul kolom tidak sesuai template. Unduh ulang template lalu salin data Anda.');
   const rows = [];
   ws.eachRow((row, n) => {
     if (n === 1) return;

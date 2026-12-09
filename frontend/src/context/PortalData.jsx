@@ -63,7 +63,7 @@ export function PortalDataProvider({ role, children }) {
     // Presensi lintas kegiatan (peserta terkonfirmasi saja)
     const presensiData = registrations
       .filter(r => ['terdaftar', 'selesai'].includes(r.registrationStatus))
-      .map(r => ({ id: r.id, namaPeserta: r.nama, kegiatan: r.kegiatan, kegiatanId: r.kegiatanId, waktuPresensi: r.waktuPresensi, statusKehadiran: r.statusHadir, jenis: r.jenis }));
+      .map(r => ({ id: r.id, namaPeserta: r.nama, kegiatan: r.kegiatan, kegiatanId: r.kegiatanId, waktuPresensi: r.waktuPresensi, statusKehadiran: r.statusHadir, jenis: r.jenis, nim: r.nim || '', prodi: r.prodi || '' }));
 
     // Detail per kegiatan untuk portal mitra
     const mitraDetailData = Object.fromEntries(workshops.map(w => [w.id, {

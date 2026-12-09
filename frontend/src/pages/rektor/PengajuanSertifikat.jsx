@@ -7,9 +7,7 @@ import Select from '../../components/Select';
 import PageHeader from '../../components/PageHeader';
 import useUrlState from '../../hooks/useUrlState';
 import { sertStatusLabel as ttdLabel, sertStatusClass as ttdClass } from '../sekretariat/utils/sertifikatStatus';
-import RoleHero from '../../components/RoleHero';
 import '../../components/analytics-panel.css';
-import { Landmark, PenLine } from 'lucide-react';
 import { useState } from 'react';
 import RingkasanAntrean, { UsiaAntrean } from './RingkasanAntrean';
 import { BATAS_HARI, usiaHari } from './antrean';
@@ -19,14 +17,13 @@ import { PenTool } from 'lucide-react';
 
 
 export default function PengajuanSertifikat() {
-  const { sertifikatData, currentRektor, reload } = usePortalData();
+  const { sertifikatData, reload } = usePortalData();
   // TTE massal: pilih beberapa pengajuan yang menunggu tanda tangan Rektor
   const [pilih, setPilih] = useState(() => new Set());
   const [batchOpen, setBatchOpen] = useState(false);
   const bisaDipilih = s => s.statusTandaTangan === 'menunggu-rektor';
   const togglePilih = id => setPilih(prev => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const terpilih = sertifikatData.filter(s => pilih.has(s.id) && bisaDipilih(s));
-  const sudahTtd = sertifikatData.filter(s => ['siap-dikirim', 'diterbitkan'].includes(s.statusTandaTangan)).length;
   const navigate = useNavigate();
   const [search, setSearch]                 = useUrlState('q');
   const [filterJenis, setFilterJenis]       = useUrlState('jenis');
@@ -52,28 +49,6 @@ export default function PengajuanSertifikat() {
 
   return (
     <div>
-      <RoleHero
-        theme="humas"
-        compact
-        icon={Landmark}
-        eyebrow="Pimpinan Universitas"
-        title={`Selamat datang, ${currentRektor?.nama || 'Rektor'}`}
-        subtitle={menungguSaya
-          ? `${menungguSaya} pengajuan sertifikat sudah diperiksa Sekretariat Rektor dan menunggu tanda tangan Anda.`
-          : 'Semua pengajuan sertifikat sudah Anda tandatangani.'}
-        stats={[
-          { label: 'Menunggu tanda tangan', value: menungguSaya },
-          { label: 'Sudah ditandatangani', value: sudahTtd },
-          { label: 'Total pengajuan', value: sertifikatData.length },
-        ]}
-        aside={menungguSaya > 0 && (
-          <nav className="rh-actions" aria-label="Pintasan Rektor">
-            <button type="button" className="rh-action is-primary" onClick={() => setFilterStatus(filterStatus === 'menunggu-rektor' ? '' : 'menunggu-rektor')}>
-              <PenLine size={15} />{filterStatus === 'menunggu-rektor' ? 'Tampilkan semua' : 'Tampilkan yang menunggu'}
-            </button>
-          </nav>
-        )}
-      />
       <PageHeader
         title="Pengajuan Sertifikat"
         description="Semua pengajuan sertifikat yang sudah diteruskan Sekretariat Rektor."

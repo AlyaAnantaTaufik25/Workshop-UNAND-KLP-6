@@ -58,11 +58,11 @@ test('tautan rapat: peserta terdaftar baru menerima tautan mulai H-1', async () 
 test('tautan rapat: peserta yang belum terdaftar tidak menerima tautan; staf selalu menerima', async () => {
   await query('UPDATE workshops SET tanggal_mulai = ?, tanggal_selesai = ? WHERE id = ?', [ymd(1), ymd(1), online.id]);
   const [lain] = await query(
-    `SELECT u.email FROM users u JOIN roles r ON r.id = u.role_id WHERE r.code = 'peserta'
+    `SELECT u.nim FROM users u JOIN roles r ON r.id = u.role_id WHERE r.code = 'peserta'
      AND u.id NOT IN (SELECT user_id FROM registrations WHERE workshop_id = ? AND status IN ('terdaftar','selesai')) LIMIT 1`, [online.id]
   );
   const { login } = require('./helpers');
-  const orangLain = await login(lain.email);
+  const orangLain = await login(lain.nim);
   assert.equal((await api('GET', `/workshops/${online.slug}`, { session: orangLain })).body.data.meetingUrl, null);
   assert.equal((await api('GET', `/workshops/${online.slug}`, { session: humas })).body.data.meetingUrl, LINK);
 });
@@ -91,7 +91,7 @@ test('template yang dipilih saat "Ajukan sertifikat" ditandai dipakai dan tidak 
   const [cek] = await query('SELECT template_id FROM certificate_submissions WHERE id = ?', [sub.body.data.id]);
   assert.equal(cek.template_id, tplId);
 
-  // Template yang sama boleh dipakai kegiatan selesai lainnya (satu template untuk banyak kegiatan)
+  // Satu template hanya untuk satu kegiatan: kegiatan selesai lain ditolak
   const [w2] = await query(
     `SELECT w.id FROM workshops w WHERE w.partner_id IS NULL AND w.status <> 'draft' AND w.id <> ?
      AND NOT EXISTS (SELECT 1 FROM certificate_submissions s WHERE s.workshop_id = w.id) LIMIT 1`, [w.id]
@@ -99,7 +99,8 @@ test('template yang dipilih saat "Ajukan sertifikat" ditandai dipakai dan tidak 
   if (w2) {
     await query("UPDATE workshops SET status = 'selesai' WHERE id = ?", [w2.id]);
     const res = await api('POST', '/certificates/submissions', { session: humas, body: { workshopId: w2.id, templateId: tplId } });
-    assert.equal(res.status, 201, res.body.message);
+    assert.equal(res.status, 422, res.body.message);
+    assert.match(res.body.message, /satu kegiatan/);
   }
 });
 

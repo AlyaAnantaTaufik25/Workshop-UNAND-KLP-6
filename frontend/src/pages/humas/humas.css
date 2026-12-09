@@ -2357,10 +2357,18 @@
 .kg-sesi-tabel th { text-align: left; font-weight: 600; color: #4b5563; padding: 6px; border-bottom: 1px solid #e5e7eb; }
 .kg-sesi-tabel td { padding: 5px 6px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
 .kg-sesi-tabel td:first-child { width: 40px; font-weight: 700; color: #14532d; }
-.kg-sesi-tabel td:nth-child(3), .kg-sesi-tabel td:nth-child(4) { width: 92px; }
+.kg-sesi-tabel td:nth-child(3), .kg-sesi-tabel td:nth-child(4) { width: 108px; }
 .kg-sesi-tabel .form-input { padding: 6px 8px; font-size: 12.5px; }
+.kg-sesi-tabel .ti-wrap > .form-input { padding-right: 32px; }
+.kg-sesi-tabel .ti-btn { right: 3px; width: 24px; height: 24px; }
 .kg-bentrok { margin-top: 10px; border: 1px solid #fecaca; background: #fef2f2; color: #7f1d1d; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; }
 .kg-bentrok strong { display: block; color: #b91c1c; margin-bottom: 4px; }
 .kg-bentrok p { margin: 0 0 4px; }
 .kg-bentrok ul { margin: 0; padding-left: 18px; }
 :where(.role-humas) .humas-mode-uji-badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 700; letter-spacing: .03em; }
+
+/* Edit akun mitra: ringkasan akun instansi (hanya status yang diubah di sini) */
+.pengguna-mitra-ringkas { display: grid; gap: 8px; padding: 12px 14px; border-radius: 10px; background: var(--gray-50, #f8fafc); border: 1px solid var(--gray-200, #e5e7eb); }
+.pengguna-mitra-ringkas > div { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+.pengguna-mitra-ringkas span { color: var(--gray-500, #6b7280); }
+.pengguna-mitra-ringkas strong { color: var(--gray-800, #1f2937); text-align: right; overflow-wrap: anywhere; }

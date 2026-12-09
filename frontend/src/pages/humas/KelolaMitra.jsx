@@ -10,7 +10,7 @@ import Select from '../../components/Select';
 import BackButton from '../../components/BackButton';
 import useUrlState from '../../hooks/useUrlState';
 
-const defaultForm = { nama: '', jenis: 'Eksternal', email: '', kontak: '' };
+const defaultForm = { nama: '', jenis: 'Eksternal', penanggungJawab: '', emailPenanggungJawab: '', email: '', kontak: '' };
 
 /** Daftar akun pengguna mitra yang terhubung ke instansi (dibuat di Kelola Pengguna) */
 function DaftarAkun({ akun = [], ringkas = false }) {
@@ -48,6 +48,17 @@ function FormMitra({ form, set }) {
       </div>
       <div className="modal-grid-2">
         <div className="form-group">
+          <label className="form-label">Penanggung jawab mitra <span className="req">*</span></label>
+          <input className="form-input" value={form.penanggungJawab} onChange={e => set('penanggungJawab', e.target.value)} placeholder="Nama lengkap..." />
+        </div>
+        <div className="form-group">
+          <label className="form-label">Email penanggung jawab <span className="req">*</span></label>
+          <input className="form-input" type="email" value={form.emailPenanggungJawab} onChange={e => set('emailPenanggungJawab', e.target.value)} placeholder="nama@instansi.com" />
+        </div>
+      </div>
+      <small className="ui-cell-muted" style={{ fontSize: 11.5, marginTop: -8, display: 'block' }}>Penanggung jawab adalah orang yang dapat dihubungi Humas terkait kerja sama ini. Nama penandatangan sertifikat diatur oleh mitra sendiri saat menandatangani.</small>
+      <div className="modal-grid-2">
+        <div className="form-group">
           <label className="form-label">Email instansi <span className="req">*</span></label>
           <input className="form-input" type="email" value={form.email} onChange={e => set('email', e.target.value)} placeholder="humas@instansi.com" />
         </div>
@@ -58,8 +69,8 @@ function FormMitra({ form, set }) {
       </div>
       <p className="mitra-detail-note" style={{ margin: 0 }}>
         Email instansi otomatis menjadi <b>akun login mitra</b> (kata sandi awal <code>password123</code>, wajib diganti
-        saat pertama masuk). Akun ini melekat pada instansi, jadi tetap bisa dipakai walau penanggung jawab atau
-        jabatan berganti. Mengubah email instansi ikut mengubah email akun tersebut.
+        saat pertama masuk). Akun ini melekat pada instansi, jadi tetap bisa dipakai walau penanggung jawab
+        berganti. Mengubah email instansi ikut mengubah email akun tersebut.
       </p>
     </>
   );
@@ -76,10 +87,14 @@ export default function KelolaMitra() {
   const [form, setForm]             = useState(defaultForm);
 
   const set = (k, v) => setForm(prev => ({ ...prev, [k]: v }));
+  const emailOk = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
+  const formLengkap = form.nama.trim() && form.jenis && form.penanggungJawab.trim()
+    && emailOk(form.emailPenanggungJawab || '') && form.email.trim();
 
   const q = search.toLowerCase();
   const filtered = mitra.filter(m =>
     m.nama.toLowerCase().includes(q) ||
+    (m.penanggungJawab || '').toLowerCase().includes(q) ||
     (m.akun || []).some(a => a.nama.toLowerCase().includes(q) || a.email.toLowerCase().includes(q))
   );
   const { pageItems: pg_filtered, pager: pager_filtered } = usePagination(filtered, 10);
@@ -87,11 +102,11 @@ export default function KelolaMitra() {
   const handleBukaTambah = () => { setForm(defaultForm); setShowModal(true); };
   const handleBukaEdit = (item) => {
     setEditMitra(item);
-    setForm({ nama: item.nama, jenis: item.jenis, email: item.email, kontak: item.kontak });
+    setForm({ nama: item.nama, jenis: item.jenis, penanggungJawab: item.penanggungJawab || item.akun?.[0]?.nama || '', emailPenanggungJawab: item.emailPenanggungJawab || '', email: item.email, kontak: item.kontak });
   };
 
   const handleSimpanTambah = async () => {
-    if (!form.nama.trim() || !form.jenis) return;
+    if (!formLengkap) return;
     const hasil = await create(form);
     if (!hasil) return;
     setForm(defaultForm); setShowModal(false);
@@ -129,7 +144,7 @@ export default function KelolaMitra() {
         <div className="modal-body" style={{ gap: 16 }}><FormMitra form={form} set={set} /></div>
         <div className="modal-footer" style={{ justifyContent: 'flex-end', gap: 10 }}>
           <button type="button" className="modal-btn modal-btn-batal" onClick={onClose}>Batal</button>
-          <button type="button" className="modal-btn modal-btn-publish" onClick={onSave} disabled={!form.nama.trim() || !form.email.trim()}>Simpan</button>
+          <button type="button" className="modal-btn modal-btn-publish" onClick={onSave} disabled={!formLengkap}>Simpan</button>
         </div>
       </div>
     </div>
@@ -239,6 +254,13 @@ export default function KelolaMitra() {
               <div className="mitra-detail-row">
                 <span className="mitra-detail-label">Jenis Mitra</span>
                 <span className="mitra-detail-value">{detailMitra.jenis}</span>
+              </div>
+              <div className="mitra-detail-row">
+                <span className="mitra-detail-label">Penanggung jawab</span>
+                <span className="mitra-detail-value">
+                  {detailMitra.penanggungJawab || '-'}
+                  {detailMitra.emailPenanggungJawab && <span className="ui-cell-muted" style={{ display: 'block', fontSize: 12 }}>{detailMitra.emailPenanggungJawab}</span>}
+                </span>
               </div>
               <div className="mitra-detail-row">
                 <span className="mitra-detail-label">Email instansi</span>

@@ -6,7 +6,6 @@ import Login from './pages/Login';
 
 // Halaman dimuat per role/per halaman agar bundle awal kecil
 const VerifikasiSertifikat = lazy(() => import('./pages/VerifikasiSertifikat'));
-const Panduan = lazy(() => import('./pages/panduan/Panduan'));
 const LayoutPeserta = lazy(() => import('./pages/peserta/LayoutPeserta'));
 const BerandaPeserta = lazy(() => import('./pages/peserta/Beranda'));
 const CariWorkshop = lazy(() => import('./pages/peserta/CariWorkshop'));
@@ -23,6 +22,7 @@ const DetailKegiatanKegiatan = lazy(() => import('./pages/sekretariat/DetailKegi
 const DetailKegiatan = lazy(() => import('./pages/sekretariat/DetailKegiatan'));
 const Profil = lazy(() => import('./pages/sekretariat/Profil'));
 const LayoutRektor = lazy(() => import('./components/LayoutRektor'));
+const DashboardRektor = lazy(() => import('./pages/rektor/DashboardRektor'));
 const PengajuanSertifikat = lazy(() => import('./pages/rektor/PengajuanSertifikat'));
 const DetailPengajuanRektor = lazy(() => import('./pages/rektor/DetailPengajuanRektor'));
 const RiwayatTandaTangan = lazy(() => import('./pages/rektor/RiwayatTandaTangan'));
@@ -30,6 +30,7 @@ const DetailRiwayatRektor = lazy(() => import('./pages/rektor/DetailRiwayatRekto
 const ProfilRektor = lazy(() => import('./pages/rektor/ProfilRektor'));
 const LayoutHumas = lazy(() => import('./components/LayoutHumas'));
 const LayoutMitra = lazy(() => import('./pages/mitra/LayoutMitra'));
+const DashboardMitra = lazy(() => import('./pages/mitra/DashboardMitra'));
 const KegiatanKerjaSama = lazy(() => import('./pages/mitra/KegiatanKerjaSama'));
 const DetailKegiatanMitra = lazy(() => import('./pages/mitra/DetailKegiatanMitra'));
 const TemplateSertifikatMitra = lazy(() => import('./pages/mitra/TemplateSertifikatMitra'));
@@ -63,8 +64,6 @@ function App() {
         {/* Publik: verifikasi keaslian sertifikat (tujuan QR di PDF) */}
         <Route path="/verifikasi" element={<VerifikasiSertifikat />} />
         <Route path="/verifikasi/*" element={<VerifikasiSertifikat />} />
-        {/* Publik: tata cara pemakaian sistem per peran */}
-        <Route path="/panduan" element={<Panduan />} />
         <Route path="/peserta" element={<RequireRole role="peserta"><LayoutPeserta /></RequireRole>}>
           <Route index element={<Navigate to="beranda" replace />} />
           <Route path="beranda" element={<BerandaPeserta />} />
@@ -91,7 +90,8 @@ function App() {
 
         {/* ── ROLE: REKTOR ── */}
         <Route path="/rektor" element={<RequireRole role="rektor"><PortalDataProvider role="rektor"><LayoutRektor /></PortalDataProvider></RequireRole>}>
-          <Route index element={<Navigate to="pengajuan" replace />} />
+          <Route index element={<Navigate to="dashboard" replace />} />
+          <Route path="dashboard" element={<DashboardRektor />} />
           <Route path="pengajuan" element={<PengajuanSertifikat />} />
           <Route path="pengajuan/:id" element={<DetailPengajuanRektor />} />
           <Route path="riwayat" element={<RiwayatTandaTangan />} />
@@ -115,7 +115,8 @@ function App() {
 
         {/* ── ROLE: MITRA ── */}
         <Route path="/mitra" element={<RequireRole role="mitra"><PortalDataProvider role="mitra"><LayoutMitra /></PortalDataProvider></RequireRole>}>
-          <Route index element={<Navigate to="kegiatan-kerja-sama" replace />} />
+          <Route index element={<Navigate to="dashboard" replace />} />
+          <Route path="dashboard" element={<DashboardMitra />} />
           <Route path="kegiatan-kerja-sama" element={<KegiatanKerjaSama />} />
           <Route path="kegiatan-kerja-sama/:id" element={<DetailKegiatanMitra />} />
           <Route path="peserta" element={<Navigate to="/mitra/kegiatan-kerja-sama" replace />} />

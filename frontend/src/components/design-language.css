@@ -601,3 +601,33 @@ a.mitra-back-btn,
 .ui-skel-split { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; }
 .ui-skel.ui-skel-panel { display: block; height: 260px; border-radius: 16px; }
 @media (max-width: 900px) { .ui-skel-cards--4 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .ui-skel-split { grid-template-columns: 1fr; } }
+
+/* ── 4b. Warna pembeda kartu statistik ───────────────────────
+   Tiap kartu punya warna sesuai artinya (biru = total/terdaftar, kuning = menunggu/berlangsung,
+   hijau = selesai/hadir, merah = batal/tidak hadir, ungu = lainnya): ikon, garis aksen, dan angka. */
+.tone-biru   { --tone-fg: #1d5fa8; --tone-bg: #e8f1fb; --tone-line: #4f8fd6; --tone-val: #17467c; }
+.tone-kuning { --tone-fg: #a15c07; --tone-bg: #fdf1d8; --tone-line: #e5a50a; --tone-val: #7c4a06; }
+.tone-hijau  { --tone-fg: #15803d; --tone-bg: #e3f6ea; --tone-line: #22a05a; --tone-val: #14532d; }
+.tone-merah  { --tone-fg: #b42318; --tone-bg: #fde8e8; --tone-line: #ef6b62; --tone-val: #8f1d14; }
+.tone-ungu   { --tone-fg: #6d3fc0; --tone-bg: #f0e9fd; --tone-line: #9a72e0; --tone-val: #4f2a93; }
+
+:root :is(.dash-stat, .mitra-stat-box, .peserta-stat, .rekap-stat-card, .kelola-absensi-stat-card):is(.tone-biru, .tone-kuning, .tone-hijau, .tone-merah, .tone-ungu) {
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--ui-shadow), inset 4px 0 0 var(--tone-line) !important;
+}
+:root :is(.dash-stat, .mitra-stat-box, .peserta-stat, .rekap-stat-card):is(.tone-biru, .tone-kuning, .tone-hijau, .tone-merah, .tone-ungu)
+  :is(.dash-stat-icon, .mitra-stat-icon, .peserta-stat-icon, .rekap-stat-icon-box) {
+  background: var(--tone-bg) !important;
+  color: var(--tone-fg) !important;
+}
+:root :is(.dash-stat, .mitra-stat-box, .peserta-stat, .rekap-stat-card, .kelola-absensi-stat-card):is(.tone-biru, .tone-kuning, .tone-hijau, .tone-merah, .tone-ungu)
+  :is(.dash-stat-value, .mitra-stat-val, strong, .rekap-stat-value, .kelola-absensi-stat-num) {
+  color: var(--tone-val) !important;
+}
+/* Kartu filter yang sedang dipilih: bingkai ikut warna kartunya */
+:root .peserta-stat.is-selected:is(.tone-biru, .tone-kuning, .tone-hijau, .tone-merah, .tone-ungu) {
+  border-color: var(--tone-line) !important;
+  box-shadow: inset 4px 0 0 var(--tone-line), inset 0 0 0 1px var(--tone-line) !important;
+  background: color-mix(in srgb, var(--tone-bg) 45%, #fff) !important;
+}

@@ -78,7 +78,7 @@ export default function DetailKegiatanMitra() {
   };
   const barisHari = peserta.map(p => {
     const { att, status } = statusHari(p, hari);
-    return { id: p.id, nama: p.nama, jenis: p.jenis || '-', waktu: att && att.status !== 'tidak-hadir' ? att.waktu : null, metode: att?.metode || null, status, attendanceId: att?.id || null, buktiUrl: att?.fileUrl || null, fileName: att?.fileName || '', alasan: att?.alasanTolak || '', kehadiran: p.kehadiran };
+    return { id: p.id, nama: p.nama, nim: p.nim || '-', waktu: att && att.status !== 'tidak-hadir' ? att.waktu : null, metode: att?.metode || null, status, attendanceId: att?.id || null, buktiUrl: att?.fileUrl || null, fileName: att?.fileName || '', alasan: att?.alasanTolak || '', kehadiran: p.kehadiran };
   });
   const q = cari.trim().toLowerCase();
   // Yang belum absen paling atas, lalu bukti yang menunggu verifikasi
@@ -202,7 +202,7 @@ export default function DetailKegiatanMitra() {
       numbered: true,
       columns: [
         { header: 'Nama Peserta', key: 'nama' },
-        { header: 'Jenis Peserta', key: 'jenis', value: p => p.jenis || '-' },
+        { header: 'NIM', key: 'nim', value: p => p.nim || '-' },
         { header: 'Status Pendaftaran', key: 'statusPendaftaran', value: p => p.statusPendaftaran || 'Terdaftar' },
         ...hariList.map((d, i) => ({
           header: hariList.length > 1 ? `Hari ${i + 1} (${formatHariPendek(d)})` : 'Status Kehadiran',
@@ -389,12 +389,12 @@ export default function DetailKegiatanMitra() {
             )}
             <div className="mitra-rekap-stats">
               {[
-                { label: 'Total pendaftar', value: totalPendaftar, icon: Users },
-                { label: 'Peserta hadir', value: pesertaHadir, icon: UserCheck },
-                { label: 'Belum / tidak hadir', value: Math.max(0, totalPendaftar - pesertaHadir), icon: UserX },
-                { label: 'Tingkat kehadiran', value: `${persenHadir}%`, icon: Percent },
-              ].map(({ label, value, icon: Icon }) => (
-                <div key={label} className="mitra-stat-box">
+                { label: 'Total pendaftar', value: totalPendaftar, icon: Users, tone: 'biru' },
+                { label: 'Peserta hadir', value: pesertaHadir, icon: UserCheck, tone: 'hijau' },
+                { label: 'Belum / tidak hadir', value: Math.max(0, totalPendaftar - pesertaHadir), icon: UserX, tone: 'merah' },
+                { label: 'Tingkat kehadiran', value: `${persenHadir}%`, icon: Percent, tone: 'ungu' },
+              ].map(({ label, value, icon: Icon, tone }) => (
+                <div key={label} className={`mitra-stat-box tone-${tone}`}>
                   <div className="mitra-stat-top">
                     <p className="mitra-stat-title">{label}</p>
                     <div className="mitra-stat-icon" style={{ background: '#EBF5EE', color: '#14532d' }}><Icon size={18} /></div>
@@ -429,7 +429,7 @@ export default function DetailKegiatanMitra() {
                 <thead>
                   <tr>
                     <th>Nama Peserta</th>
-                    <th>Jenis Peserta</th>
+                    <th>NIM</th>
                     <th>Waktu Presensi</th>
                     <th>Cara Presensi</th>
                     <th>Status Kehadiran</th>
@@ -444,7 +444,7 @@ export default function DetailKegiatanMitra() {
                   ) : pageItems.map(p => (
                     <tr key={p.id}>
                       <td><span className="mitra-activity-title">{p.nama}</span><div><LabelPendaftaran peserta={infoDaftar[p.id]} adaForm={adaForm} /></div></td>
-                      <td>{p.jenis}</td>
+                      <td style={{ fontVariantNumeric: 'tabular-nums' }}>{p.nim}</td>
                       <td style={{ color: p.waktu ? '#111827' : 'var(--mitra-muted)', fontSize: 13 }}>{p.waktu || '—'}</td>
                       <td style={{ fontSize: 13 }}>{p.metode ? METODE[p.metode] || p.metode : '—'}</td>
                       <td>

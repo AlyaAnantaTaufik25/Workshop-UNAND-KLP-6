@@ -110,7 +110,7 @@ export function TaskPanel({ title = 'Perlu tindakan', subtitle, tasks = [], maxI
 }
 
 /** Kartu angka utama */
-export function StatTile({ label, value, hint, icon: Icon, to }) {
+export function StatTile({ label, value, hint, icon: Icon, to, tone }) {
   const body = (
     <>
       {Icon && <span className="dash-stat-icon"><Icon size={18} /></span>}
@@ -121,7 +121,8 @@ export function StatTile({ label, value, hint, icon: Icon, to }) {
       </div>
     </>
   );
-  return to ? <Link to={to} className="dash-card dash-stat is-link">{body}</Link> : <div className="dash-card dash-stat">{body}</div>;
+  const cls = `dash-card dash-stat${tone ? ` tone-${tone}` : ''}`;
+  return to ? <Link to={to} className={`${cls} is-link`}>{body}</Link> : <div className={cls}>{body}</div>;
 }
 
 /** Alur sertifikat: tiga tahap berurutan dengan ikon + label (bukan warna saja) */

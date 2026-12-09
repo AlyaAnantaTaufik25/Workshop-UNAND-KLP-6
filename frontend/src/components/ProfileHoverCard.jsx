@@ -1,16 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowRight, Briefcase, Mail, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Briefcase, Building2, IdCard, Mail } from 'lucide-react';
 import AvatarFace from './Avatar';
 import './ProfileHoverCard.css';
 
-const LEBAR = 276;
+const LEBAR = 260;
 const JARAK = 8;
 
 /**
  * Kartu pratinjau profil saat kursor diarahkan ke tombol profil di topbar.
  */
-export function ProfileHoverCard({ user, anchor, nama, roleLabel, inisial }) {
+export function ProfileHoverCard({ user, anchor, nama, roleLabel, inisial, onMasuk, onKeluar, onBuka }) {
   const ref = useRef(null);
   const [pos, setPos] = useState(null);
 
@@ -30,50 +30,41 @@ export function ProfileHoverCard({ user, anchor, nama, roleLabel, inisial }) {
   const tampilRole = roleLabel || user?.roleLabel || user?.role || '';
   const jabatan = user?.jabatan && user.jabatan !== tampilRole ? user.jabatan : null;
   const email = user?.email || '';
+  const nim = user?.nim || '';
+  const instansi = user?.instansi && user.instansi !== tampilNama ? user.instansi : null;
 
   return createPortal(
     <div
       ref={ref}
       className={`phc${pos ? ' is-tampil' : ''}`}
-      role="tooltip"
+      role="dialog"
+      aria-label={`Profil ${tampilNama}`}
       style={{ left: pos?.left ?? -9999, top: pos?.top ?? 0 }}
+      onMouseEnter={onMasuk}
+      onMouseLeave={onKeluar}
     >
       <div className="phc-head">
         <span className="phc-avatar">
           <AvatarFace user={user} inisial={inisial} />
         </span>
         <div className="phc-id">
-          <strong>{tampilNama}</strong>
-          {tampilRole && (
-            <span className="phc-role">
-              <ShieldCheck size={11} aria-hidden="true" />
-              {tampilRole}
-            </span>
-          )}
+          <strong title={tampilNama}>{tampilNama}</strong>
+          {tampilRole && <span className="phc-role">{tampilRole}</span>}
         </div>
       </div>
 
-      {(email || jabatan) && (
+      {(nim || email || jabatan || instansi) && (
         <div className="phc-body">
-          {email && (
-            <div className="phc-row">
-              <Mail size={13} aria-hidden="true" />
-              <span>{email}</span>
-            </div>
-          )}
-          {jabatan && (
-            <div className="phc-row">
-              <Briefcase size={13} aria-hidden="true" />
-              <span>{jabatan}</span>
-            </div>
-          )}
+          {nim && <p title={`NIM ${nim}`}><IdCard size={13} aria-hidden="true" />NIM {nim}</p>}
+          {email && <p title={email}><Mail size={13} aria-hidden="true" />{email}</p>}
+          {instansi && <p title={instansi}><Building2 size={13} aria-hidden="true" />{instansi}</p>}
+          {jabatan && <p title={jabatan}><Briefcase size={13} aria-hidden="true" />{jabatan}</p>}
         </div>
       )}
 
-      <div className="phc-foot">
-        <span>Buka halaman profil</span>
-        <ArrowRight size={13} aria-hidden="true" />
-      </div>
+      <button type="button" className="phc-foot" onClick={onBuka}>
+        Lihat profil <ArrowRight size={14} aria-hidden="true" />
+      </button>
     </div>,
     document.body,
   );
@@ -86,8 +77,10 @@ export function ProfileHoverCard({ user, anchor, nama, roleLabel, inisial }) {
 export function useProfileHover(info = {}) {
   const [anchor, setAnchor] = useState(null);
   const timer = useRef(null);
+  const tombol = useRef(null);
 
   const onMouseEnter = (e) => {
+    tombol.current = e.currentTarget;
     const rect = e.currentTarget.getBoundingClientRect();
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setAnchor(rect), 180);
@@ -97,21 +90,32 @@ export function useProfileHover(info = {}) {
     clearTimeout(timer.current);
     setAnchor(null);
   };
+  // Beri jeda saat kursor keluar, agar sempat berpindah dari tombol ke kartu tanpa kartu hilang
+  const tutupNanti = () => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setAnchor(null), 220);
+  };
+  const tahan = () => clearTimeout(timer.current);
+  // Klik "Buka halaman profil" = klik tombol profil di topbar (tujuan sama)
+  const buka = () => { tutup(); tombol.current?.click(); };
 
   useEffect(() => {
     if (!anchor) return undefined;
+    const esc = (e) => { if (e.key === 'Escape') tutup(); };
     window.addEventListener('scroll', tutup, true);
     window.addEventListener('resize', tutup);
+    window.addEventListener('keydown', esc);
     return () => {
       window.removeEventListener('scroll', tutup, true);
       window.removeEventListener('resize', tutup);
+      window.removeEventListener('keydown', esc);
     };
   }, [anchor]);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
   return {
-    hoverProps: { onMouseEnter, onMouseLeave: tutup, onClickCapture: tutup },
-    hoverCard: anchor ? <ProfileHoverCard {...info} anchor={anchor} /> : null,
+    hoverProps: { onMouseEnter, onMouseLeave: tutupNanti, onClickCapture: tutup },
+    hoverCard: anchor ? <ProfileHoverCard {...info} anchor={anchor} onMasuk={tahan} onKeluar={tutupNanti} onBuka={buka} /> : null,
   };
 }

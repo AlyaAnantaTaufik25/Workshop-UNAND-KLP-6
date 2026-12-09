@@ -7,14 +7,15 @@ import './feedback.css';
 import './pakai-template.css';
 
 /**
- * Pakai satu template untuk satu/lebih kegiatan yang SUDAH SELESAI.
+ * Pakai satu template untuk SATU kegiatan yang sudah selesai (satu template = satu kegiatan).
+ * Daftar hanya berisi kegiatan yang sertifikatnya belum diterbitkan & dapat dipilih.
  * Humas: kegiatan UNAND langsung diajukan ke Sekretariat Rektor; kegiatan bermitra dikirim ke mitra.
  * Mitra: template dipasang pada pengajuan sertifikat kegiatan instansinya.
  */
 export default function PakaiTemplateModal({ template, peran = 'humas', onClose, onDone }) {
   const [daftar, setDaftar] = useState(null);
   const [error, setError] = useState('');
-  const [pilih, setPilih] = useState(() => new Set());
+  const [pilih, setPilih] = useState(null);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -29,15 +30,15 @@ export default function PakaiTemplateModal({ template, peran = 'humas', onClose,
   const kata = q.trim().toLowerCase();
   const tampil = (daftar || []).filter(w => !kata || w.nama.toLowerCase().includes(kata));
   const bisa = (daftar || []).filter(w => w.bisa);
-  const ubah = id => setPilih(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   const simpan = async () => {
-    if (!pilih.size) return setError('Pilih minimal satu kegiatan.');
+    if (!pilih) return setError('Pilih satu kegiatan.');
     setBusy(true); setError('');
     try {
-      const res = await certificatesApi.pakaiTemplate(template.id, [...pilih]);
+      const res = await certificatesApi.pakaiTemplate(template.id, [pilih]);
       const gagal = res.results.filter(r => !r.ok);
-      toast(`Template dipakai untuk ${res.berhasil} kegiatan${gagal.length ? `, ${gagal.length} dilewati (${gagal[0].message})` : ''}.`, { tone: gagal.length ? 'warning' : 'success' });
+      if (gagal.length) toast(`Template tidak dapat dipakai: ${gagal[0].message}`, { tone: 'warning' });
+      else toast(`Template dipakai untuk "${res.results[0]?.nama || 'kegiatan'}".`, { tone: 'success' });
       onDone?.();
       onClose();
     } catch (err) {
@@ -55,13 +56,13 @@ export default function PakaiTemplateModal({ template, peran = 'humas', onClose,
     <FbModal
       wide
       title={`Pakai template: ${template.nama}`}
-      subtitle={`Satu template bisa dipakai untuk banyak kegiatan. Hanya kegiatan yang sudah selesai yang dapat diberi template. ${keterangan}`}
+      subtitle={`Satu template hanya untuk satu kegiatan. Yang ditampilkan hanya kegiatan selesai yang sertifikatnya belum diterbitkan. ${keterangan}`}
       onClose={onClose}
       busy={busy}
       footer={<>
-        <span className="pt-ringkas">{pilih.size} dipilih · {bisa.length} kegiatan tersedia</span>
+        <span className="pt-ringkas">{pilih ? '1 dipilih' : 'Belum dipilih'} · {bisa.length} kegiatan tersedia</span>
         <button type="button" className="fb-btn fb-btn--ghost" onClick={onClose} disabled={busy}>Batal</button>
-        <button type="button" className="fb-btn" onClick={simpan} disabled={busy || !pilih.size}>
+        <button type="button" className="fb-btn" onClick={simpan} disabled={busy || !pilih}>
           {busy ? <LoaderCircle size={15} className="fb-spin" /> : <CalendarCheck size={15} />}
           {peran === 'mitra' ? 'Pakai template' : 'Pakai & kirim'}
         </button>
@@ -72,13 +73,13 @@ export default function PakaiTemplateModal({ template, peran = 'humas', onClose,
         <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Cari kegiatan selesai…" aria-label="Cari kegiatan" />
       </label>
       {daftar === null ? <p className="fb-empty">Memuat kegiatan…</p>
-        : tampil.length === 0 ? <p className="fb-empty">{daftar.length ? 'Tidak ada kegiatan yang cocok.' : 'Belum ada kegiatan yang selesai.'}</p>
+        : tampil.length === 0 ? <p className="fb-empty">{daftar.length ? 'Tidak ada kegiatan yang cocok.' : 'Tidak ada kegiatan selesai yang sertifikatnya belum diterbitkan.'}</p>
           : (
             <ul className="pt-list">
               {tampil.map(w => (
                 <li key={w.id} className={w.bisa ? '' : 'is-off'}>
                   <label>
-                    <input type="checkbox" checked={pilih.has(w.id)} disabled={!w.bisa || busy} onChange={() => ubah(w.id)} />
+                    <input type="radio" name="pt-kegiatan" checked={pilih === w.id} disabled={!w.bisa || busy} onChange={() => setPilih(w.id)} />
                     <span className="pt-info">
                       <strong>{w.nama}</strong>
                       <small>

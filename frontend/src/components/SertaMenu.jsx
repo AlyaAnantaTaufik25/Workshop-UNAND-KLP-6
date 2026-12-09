@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link } from 'react-router-dom';
-import { BookOpenText, CircleHelp } from 'lucide-react';
+import { Compass } from 'lucide-react';
+import { EVENT_TUR } from './tur/langkahTur';
 import SertaLogo from './SertaLogo';
-import { useAuth } from '../context/AuthContext';
 import { systemApi } from '../api';
 import './serta-menu.css';
 
@@ -11,17 +10,15 @@ const VERSI = '1.0';
 
 /**
  * Logo + nama sistem di sidebar. Kursor diarahkan (atau diketuk di layar sentuh) →
- * kartu "Tentang SERTA" & pusat bantuan: tata cara pemakaian, FAQ, serta status koneksi server.
+ * kartu "Tentang SERTA": info sistem, tombol mengulang tur pengenalan, dan status koneksi server.
  */
 export default function SertaMenu({ children }) {
-  const { user } = useAuth();
   const ref = useRef(null);
   const panelRef = useRef(null);
   const timer = useRef(null);
   const [pos, setPos] = useState(null);
   const [server, setServer] = useState('cek'); // cek | ok | gagal
 
-  const peran = user?.role || 'peserta';
   const buka = () => {
     clearTimeout(timer.current);
     const r = ref.current?.getBoundingClientRect();
@@ -73,10 +70,11 @@ export default function SertaMenu({ children }) {
           <p className="sm-tagline">“Ikut serta, hadir, tersertifikasi.”</p>
           <p className="sm-desc">Satu sistem untuk pendaftaran kegiatan, presensi QR &amp; lokasi, dan sertifikat elektronik bertanda tangan digital Universitas Andalas.</p>
 
-          <p className="sm-label">Bantuan</p>
+          <p className="sm-label">Pengenalan</p>
           <nav className="sm-menu">
-            <Link to={`/panduan?peran=${peran}`} onClick={() => setPos(null)}><BookOpenText size={16} /><span>Tata cara pemakaian<small>Langkah demi langkah sesuai peran Anda</small></span></Link>
-            <Link to={`/panduan?peran=${peran}#faq`} onClick={() => setPos(null)}><CircleHelp size={16} /><span>Pertanyaan umum<small>Jawaban untuk kendala yang sering terjadi</small></span></Link>
+            <button type="button" onClick={() => { setPos(null); window.dispatchEvent(new Event(EVENT_TUR)); }}>
+              <Compass size={16} /><span>Ulangi tur pengenalan<small>Tunjukkan lagi fungsi setiap menu</small></span>
+            </button>
           </nav>
 
           <div className="sm-foot">

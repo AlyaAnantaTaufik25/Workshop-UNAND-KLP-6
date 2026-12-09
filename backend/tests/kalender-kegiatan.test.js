@@ -51,7 +51,7 @@ test('kalender kegiatan: semua mode per sesi dengan gedung/ruangan; validasi ren
   const sek = await api('GET', `/workshops/kalender${RENTANG}`, { session: sekretariat });
   assert.equal(sek.status, 200);
   assert.ok(sek.body.data.kegiatan.some((k) => k.nama === 'Rapat Internal Rahasia'));
-  const peserta = await login('peserta@unand.ac.id').catch(() => null);
+  const peserta = await login('2111522017').catch(() => null);
   if (peserta) assert.equal((await api('GET', `/workshops/kalender${RENTANG}`, { session: peserta })).status, 403);
 });
 

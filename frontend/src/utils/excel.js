@@ -57,6 +57,24 @@ function cellValue(col, raw) {
   return String(raw);
 }
 
+/** Nada warna teks untuk kolom status (Hadir = hijau, Tidak hadir/Ditolak = merah, Menunggu = kuning) */
+const TONE = {
+  ok: 'FF15803D',
+  bad: 'FFB42318',
+  warn: 'FFB45309',
+};
+function statusTone(value) {
+  const v = String(value || '').toLowerCase();
+  if (!v || v === '-') return null;
+  if (/tidak|ditolak|batal|gagal|belum|nonaktif|kedaluwarsa/.test(v)) return TONE.bad;
+  if (/menunggu|proses|antre|tertunda|draf/.test(v)) return TONE.warn;
+  if (/hadir|terdaftar|selesai|terbit|lulus|aktif|valid|disetujui|diterima|dikirim/.test(v)) return TONE.ok;
+  return null;
+}
+const isStatusCol = col => col.status ?? /status|kehadiran/i.test(col.header);
+const numericType = col => col.type === 'number' || col.type === 'percent' || col.type === 'index';
+const rawOf = (col, row) => (typeof col.value === 'function' ? col.value(row) : row[col.key]);
+
 function buildSheet(wb, sheet, meta, usedNames) {
   const columns = [
     ...(sheet.numbered ? [{ header: 'No', key: '__no', type: 'index', width: 6 }] : []),
@@ -64,6 +82,7 @@ function buildSheet(wb, sheet, meta, usedNames) {
   ];
   const ncol = columns.length;
   const last = colLetter(ncol);
+  const rows = sheet.rows || [];
   const ws = wb.addWorksheet(safeSheetName(sheet.name, usedNames), {
     views: [{ showGridLines: false }],
     pageSetup: {
@@ -75,29 +94,69 @@ function buildSheet(wb, sheet, meta, usedNames) {
     headerFooter: { oddFooter: `&L&8${meta.title}&R&8Halaman &P dari &N` },
   });
 
-  // ── Kop laporan
+  // ── Lebar kolom dihitung lebih dulu (dipakai untuk menata blok keterangan)
+  // +3 ruang untuk tombol filter di header agar judul kolom tidak tertutup
+  const widths = columns.map(col => {
+    if (col.width) return col.width;
+    const longest = rows.reduce((m, row) => {
+      const v = col.type === 'index' ? String(rows.length) : String(rawOf(col, row) ?? '');
+      return Math.max(m, ...v.split('\n').map(x => x.length));
+    }, String(col.header).length + 3);
+    const isNum = col.type === 'number' || col.type === 'percent';
+    return Math.min(isNum ? 18 : 48, Math.max(isNum ? 12 : 14, longest + 3));
+  });
+  widths.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+
+  // ── Kop laporan (rata tengah selebar tabel)
   let r = 1;
   const merged = (text, font, height) => {
-    ws.mergeCells(`A${r}:${last}${r}`);
+    if (ncol > 1) ws.mergeCells(`A${r}:${last}${r}`);
     const cell = ws.getCell(`A${r}`);
     cell.value = text;
     cell.font = { name: FONT, ...font };
-    cell.alignment = { vertical: 'middle', horizontal: 'left' };
+    cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
     if (height) ws.getRow(r).height = height;
     r += 1;
   };
-  merged('UNIVERSITAS ANDALAS', { size: 10, bold: true, color: { argb: C.brand } }, 16);
-  merged(meta.title, { size: 15, bold: true, color: { argb: C.text } }, 24);
-  if (meta.subtitle) merged(meta.subtitle, { size: 10, color: { argb: C.muted } });
+  merged('UNIVERSITAS ANDALAS', { size: 11, bold: true, color: { argb: C.brand } }, 18);
+  merged(meta.title, { size: 16, bold: true, color: { argb: C.text } }, 26);
+  if (meta.subtitle) merged(meta.subtitle, { size: 10, color: { argb: C.muted } }, 16);
+  // Garis pemisah kop (pita hijau tipis)
+  for (let i = 1; i <= ncol; i += 1) {
+    ws.getRow(r).getCell(i).border = { bottom: { style: 'medium', color: { argb: C.brand } } };
+  }
+  ws.getRow(r).height = 6;
+  r += 2;
+
+  // ── Blok keterangan: label (lebar cukup, tanpa melebarkan kolom "No") + nilai, dalam kotak lembut
   const info = [...(meta.info || []), ['Dicetak', meta.printedAt]];
-  info.forEach(([label, value]) => {
+  let labelSpan = 1;
+  for (let acc = widths[0]; acc < 16 && labelSpan < ncol - 1; labelSpan += 1) acc += widths[labelSpan];
+  const L = colLetter(labelSpan);
+  const V = colLetter(Math.min(labelSpan + 1, ncol));
+  info.forEach(([label, value], idx) => {
+    if (labelSpan > 1) ws.mergeCells(`A${r}:${L}${r}`);
+    if (ncol > labelSpan + 1) ws.mergeCells(`${V}${r}:${last}${r}`);
     const a = ws.getCell(`A${r}`);
     a.value = label;
-    a.font = { name: FONT, size: 10, color: { argb: C.muted } };
-    if (ncol > 2) ws.mergeCells(`B${r}:${last}${r}`);
-    const b = ws.getCell(`B${r}`);
-    b.value = `: ${value}`;
+    a.font = { name: FONT, size: 10, bold: true, color: { argb: C.muted } };
+    a.alignment = { vertical: 'middle', indent: 1 };
+    const b = ws.getCell(`${V}${r}`);
+    b.value = ncol > 1 ? `: ${value}` : `${label}: ${value}`;
     b.font = { name: FONT, size: 10, color: { argb: C.text } };
+    b.alignment = { vertical: 'middle', wrapText: true };
+    const top = idx === 0, bottom = idx === info.length - 1;
+    for (let i = 1; i <= ncol; i += 1) {
+      const cell = ws.getRow(r).getCell(i);
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: C.brandSoft } };
+      cell.border = {
+        ...(top ? { top: thin(C.borderStrong) } : {}),
+        ...(bottom ? { bottom: thin(C.borderStrong) } : {}),
+        ...(i === 1 ? { left: thin(C.borderStrong) } : {}),
+        ...(i === ncol ? { right: thin(C.borderStrong) } : {}),
+      };
+    }
+    ws.getRow(r).height = 18;
     r += 1;
   });
   r += 1; // baris kosong
@@ -110,39 +169,46 @@ function buildSheet(wb, sheet, meta, usedNames) {
     cell.value = col.header;
     cell.font = { name: FONT, size: 10.5, bold: true, color: { argb: C.white } };
     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: C.brand } };
-    cell.alignment = { vertical: 'middle', horizontal: col.type === 'number' || col.type === 'percent' || col.type === 'index' ? 'center' : 'left', wrapText: true, indent: col.type === 'text' || !col.type ? 1 : 0 };
-    cell.border = { top: thin(C.brand), bottom: thin(C.brand), left: thin(C.brand), right: thin(C.brand) };
+    cell.alignment = { vertical: 'middle', horizontal: numericType(col) ? 'center' : 'left', wrapText: true, indent: numericType(col) ? 0 : 1 };
+    cell.border = { top: thin(C.brand), bottom: thin(C.brand), left: thin(C.white), right: thin(C.white) };
   });
-  hr.height = 30;
+  hr.height = 32;
   r += 1;
 
   // ── Isi
   const firstData = r;
-  const rows = sheet.rows || [];
   if (!rows.length) {
-    ws.mergeCells(`A${r}:${last}${r}`);
+    if (ncol > 1) ws.mergeCells(`A${r}:${last}${r}`);
     const cell = ws.getCell(`A${r}`);
     cell.value = sheet.emptyText || 'Tidak ada data untuk filter yang dipilih';
     cell.font = { name: FONT, size: 10, italic: true, color: { argb: C.muted } };
     cell.alignment = { horizontal: 'center', vertical: 'middle' };
     cell.border = { top: thin(C.border), bottom: thin(C.border), left: thin(C.border), right: thin(C.border) };
-    ws.getRow(r).height = 22;
+    ws.getRow(r).height = 24;
     r += 1;
   }
   rows.forEach((row, idx) => {
     const xr = ws.getRow(r);
+    let lines = 1;
     columns.forEach((col, i) => {
       const cell = xr.getCell(i + 1);
-      cell.value = col.type === 'index' ? idx + 1 : cellValue(col, typeof col.value === 'function' ? col.value(row) : row[col.key]);
-      const numeric = col.type === 'number' || col.type === 'percent' || col.type === 'index';
-      cell.font = { name: FONT, size: 10, color: { argb: C.text }, ...(col.bold ? { bold: true } : {}) };
+      const value = col.type === 'index' ? idx + 1 : cellValue(col, rawOf(col, row));
+      cell.value = value;
+      const numeric = numericType(col);
+      const tone = isStatusCol(col) ? statusTone(value) : null;
+      cell.font = { name: FONT, size: 10, color: { argb: tone || C.text }, ...(col.bold || (tone && tone !== TONE.ok) ? { bold: true } : {}) };
       cell.alignment = { vertical: 'middle', horizontal: col.align || (numeric ? 'center' : 'left'), wrapText: !numeric, indent: numeric ? 0 : 1 };
       if (col.type === 'number') cell.numFmt = '#,##0';
       if (col.type === 'percent') cell.numFmt = '0.0%';
       cell.border = { top: thin(C.border), bottom: thin(C.border), left: thin(C.border), right: thin(C.border) };
       if (idx % 2 === 1) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: C.zebra } };
+      if (!numeric) {
+        const perLine = Math.max(1, Math.floor(widths[i] * 1.25) - 2); // Calibri 10 ≈ 1,25 karakter per satuan lebar
+        lines = Math.max(lines, String(value).split('\n').reduce((n, part) => n + Math.max(1, Math.ceil(part.length / perLine)), 0));
+      }
     });
-    xr.height = 20;
+    // Tinggi baris mengikuti teks terpanjang yang terbungkus
+    xr.height = Math.min(120, 20 + (lines - 1) * 13);
     r += 1;
   });
   const lastData = r - 1;
@@ -150,15 +216,15 @@ function buildSheet(wb, sheet, meta, usedNames) {
   // ── Total (rumus SUM agar tetap benar bila data diedit di Excel)
   if (sheet.totals && rows.length) {
     const tr = ws.getRow(r);
-    const labelSpan = Math.max(1, columns.findIndex(c => c.type === 'number' || c.type === 'percent'));
-    if (labelSpan > 1) ws.mergeCells(`A${r}:${colLetter(labelSpan)}${r}`);
+    const labelSpanTotal = Math.max(1, columns.findIndex(c => c.type === 'number' || c.type === 'percent'));
+    if (labelSpanTotal > 1) ws.mergeCells(`A${r}:${colLetter(labelSpanTotal)}${r}`);
     columns.forEach((col, i) => {
       const cell = tr.getCell(i + 1);
       if (i === 0) cell.value = 'TOTAL';
       if (col.type === 'number') {
-        const L = colLetter(i + 1);
-        const result = rows.reduce((s, row) => s + (Number(typeof col.value === 'function' ? col.value(row) : row[col.key]) || 0), 0);
-        cell.value = { formula: `SUM(${L}${firstData}:${L}${lastData})`, result };
+        const Lc = colLetter(i + 1);
+        const result = rows.reduce((s, row) => s + (Number(rawOf(col, row)) || 0), 0);
+        cell.value = { formula: `SUM(${Lc}${firstData}:${Lc}${lastData})`, result };
         cell.numFmt = '#,##0';
       }
       cell.font = { name: FONT, size: 10.5, bold: true, color: { argb: C.brand } };
@@ -167,20 +233,16 @@ function buildSheet(wb, sheet, meta, usedNames) {
       cell.border = { top: { style: 'medium', color: { argb: C.borderStrong } }, bottom: thin(C.borderStrong), left: thin(C.border), right: thin(C.border) };
     });
     tr.height = 22;
+    r += 1;
   }
 
-  // ── Lebar kolom: pakai width eksplisit, atau sesuaikan dengan isi (dibatasi)
-  columns.forEach((col, i) => {
-    if (col.width) { ws.getColumn(i + 1).width = col.width; return; }
-    const longest = rows.reduce((m, row) => {
-      const v = col.type === 'index' ? String(rows.length) : String(typeof col.value === 'function' ? col.value(row) : row[col.key] ?? '');
-      return Math.max(m, ...v.split('\n').map(x => x.length));
-    }, String(col.header).length);
-    const isNum = col.type === 'number' || col.type === 'percent';
-    ws.getColumn(i + 1).width = Math.min(isNum ? 16 : 48, Math.max(isNum ? 11 : 12, longest + 3));
-  });
-  // Kolom A juga menampung label kop: jangan terlalu sempit
-  if ((ws.getColumn(1).width || 0) < 12 && info.length) ws.getColumn(1).width = 12;
+  // ── Catatan kaki
+  r += 1;
+  if (ncol > 1) ws.mergeCells(`A${r}:${last}${r}`);
+  const foot = ws.getCell(`A${r}`);
+  foot.value = `${rows.length} baris data · Dokumen ini dihasilkan otomatis oleh SERTA UNAND (Sistem E-Registrasi & Tanda tangan Andalas).`;
+  foot.font = { name: FONT, size: 9, italic: true, color: { argb: C.muted } };
+  foot.alignment = { horizontal: 'left', vertical: 'middle' };
 
   ws.views = [{ state: 'frozen', ySplit: headerRow, showGridLines: false }];
   if (rows.length) ws.autoFilter = { from: { row: headerRow, column: 1 }, to: { row: lastData, column: ncol } };

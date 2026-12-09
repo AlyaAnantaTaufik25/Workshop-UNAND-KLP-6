@@ -316,9 +316,9 @@ export default function Laporan() {
 
       {/* Summary Cards */}
       <div className="laporan-summary-row" style={{ marginBottom: 20 }}>
-        <StatTile icon={Users} label="Pendaftar" value={totalPendaftar} />
-        <StatTile icon={UserCheck} label="Hadir (tercatat)" value={totalHadir} />
-        <StatTile icon={UserX} label="Belum absen / tidak hadir" value={totalBelum} />
+        <StatTile icon={Users} label="Pendaftar" tone="biru" value={totalPendaftar} />
+        <StatTile icon={UserCheck} label="Hadir (tercatat)" tone="hijau" value={totalHadir} />
+        <StatTile icon={UserX} label="Belum absen / tidak hadir" tone="merah" value={totalBelum} />
       </div>
 
       {/* Grafik */}

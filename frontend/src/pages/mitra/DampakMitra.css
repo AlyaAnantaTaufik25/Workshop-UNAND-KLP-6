@@ -65,3 +65,9 @@
   .dm-pair { grid-template-columns: 1fr 64px; }
   .dm-pair-label { grid-column: 1 / -1; }
 }
+
+/* Tab Profil peserta & Ulasan di halaman Laporan Mitra */
+.dm-dua { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.dm-dua h4 { margin: 0; font-size: 14px; color: #14271c; }
+@media (max-width: 860px) { .dm-dua { grid-template-columns: 1fr; } }
+.dm-ulasan h4 { margin: 0; font-size: 14px; color: #14271c; }

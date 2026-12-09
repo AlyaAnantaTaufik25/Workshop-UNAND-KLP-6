@@ -168,9 +168,9 @@ class RegistrationsService {
     const adaWajib = form.some((q) => q.wajib);
     const hasil = [];
     const daftar = [];
-    if (body.ikutSertakanSaya) daftar.push({ kunci: user.email, u: { id: user.id, nama: user.nama, email: user.email, status: 'Aktif' }, ketua: true });
+    if (body.ikutSertakanSaya) daftar.push({ kunci: user.nim || user.email, u: { id: user.id, nama: user.nama, email: user.email, status: 'Aktif' }, ketua: true });
     for (const k of kunci) {
-      const u = akun.find((a) => a.email.toLowerCase() === k || String(a.nim || '').toLowerCase() === k);
+      const u = akun.find((a) => String(a.email || '').toLowerCase() === k || String(a.nim || '').toLowerCase() === k);
       if (!u) { hasil.push({ kunci: k, status: 'tidak-ditemukan', pesan: 'Belum punya akun peserta — minta dibuatkan akun ke Humas' }); continue; }
       if (u.status !== 'Aktif') { hasil.push({ kunci: k, nama: u.nama, status: 'gagal', pesan: 'Akun tidak aktif' }); continue; }
       if (u.id === user.id) { if (!body.ikutSertakanSaya) daftar.push({ kunci: k, u, ketua: true }); continue; }
@@ -204,12 +204,12 @@ class RegistrationsService {
     const [[g]] = await this.repository.db.query('SELECT id, nama FROM registration_groups WHERE workshop_id = ? AND ketua_user_id = ?', [w.id, user.id]);
     if (!g) return null;
     const [anggota] = await this.repository.db.query(
-      `SELECT r.id, r.status, r.queue_no, u.nama, u.email FROM registrations r JOIN users u ON u.id = r.user_id
+      `SELECT r.id, r.user_id, r.status, r.queue_no, u.nama, u.email, u.nim FROM registrations r JOIN users u ON u.id = r.user_id
         WHERE r.group_id = ? ORDER BY r.status = 'dibatalkan', u.nama`, [g.id]
     );
     return {
       id: g.id, nama: g.nama,
-      anggota: anggota.map((a) => ({ registrationId: a.id, nama: a.nama, email: a.email, status: a.status, antrean: a.queue_no || null, ketua: a.email === user.email })),
+      anggota: anggota.map((a) => ({ registrationId: a.id, nama: a.nama, email: a.email, nim: a.nim || '', status: a.status, antrean: a.queue_no || null, ketua: a.user_id === user.id })),
     };
   }
 

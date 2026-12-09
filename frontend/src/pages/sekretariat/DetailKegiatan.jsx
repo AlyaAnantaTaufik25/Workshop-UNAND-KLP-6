@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Check, Send, Forward, Save, X, PenLine } from 'lucide-react';
+import { Check, CircleCheck, Send, Forward, Save, X, PenLine } from 'lucide-react';
 import BackButton from '../../components/BackButton';
 import SubmissionPdfPreview from '../../components/SubmissionPdfPreview';
 import '../../components/feedback.css';
@@ -283,7 +283,16 @@ export default function DetailKegiatan() {
                 </>
               )}
               {status === 'diterbitkan' && (
-                <p className="btn-terbitkan-note">Sertifikat sudah dikirim ke peserta{sert.waktuDikirim ? ` pada ${sert.waktuDikirim}` : ''}.</p>
+                <div className="sk-terkirim-box" role="status">
+                  <span className="sk-terkirim-ikon" aria-hidden="true"><CircleCheck size={22} /></span>
+                  <div>
+                    <p className="sk-terkirim-title">Sertifikat sudah dikirim</p>
+                    <p className="sk-terkirim-text">
+                      {sert.jumlahSertifikat ? <><b>{sert.jumlahSertifikat} peserta</b> telah menerima sertifikat.</> : 'Seluruh peserta yang memenuhi syarat telah menerima sertifikat.'}
+                    </p>
+                    {sert.waktuDikirim && <p className="sk-terkirim-waktu">{sert.waktuDikirim}</p>}
+                  </div>
+                </div>
               )}
             </div>
           </div>
