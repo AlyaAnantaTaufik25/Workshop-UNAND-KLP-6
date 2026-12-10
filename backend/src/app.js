@@ -170,12 +170,19 @@ if (serveFrontend) {
   // Aset ber-hash dari Vite: cache lama; berkas lain (logo, favicon) cache singkat
   app.use('/assets', express.static(path.join(FRONTEND_DIST, 'assets'), { maxAge: '1y', immutable: true, index: false, fallthrough: false }));
   // PWA: service worker & manifest selalu diperiksa ulang agar versi baru cepat terdeteksi
-  app.get(['/sw.js', '/manifest.webmanifest', /^\/workbox-[\w-]+\.js$/], (req, res, next) => {
-    res.set('Cache-Control', 'no-cache');
-    if (req.path === '/sw.js') res.set('Service-Worker-Allowed', '/');
-    next();
-  });
-  app.use(express.static(FRONTEND_DIST, { index: false, maxAge: '1h' }));
+  // (diatur lewat setHeaders karena express.static menimpa Cache-Control dari middleware sebelumnya;
+  //  tanpa ini Cloudflare & browser menahan sw.js lama sampai berjam-jam)
+  const PWA_FILES = /^(sw\.js|manifest\.webmanifest|workbox-[\w-]+\.js|index\.html)$/;
+  app.use(express.static(FRONTEND_DIST, {
+    index: false,
+    maxAge: '1h',
+    setHeaders: (res, filePath) => {
+      const nama = path.basename(filePath);
+      if (!PWA_FILES.test(nama)) return;
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+      if (nama === 'sw.js') res.setHeader('Service-Worker-Allowed', '/');
+    },
+  }));
   // Aplikasi satu halaman: rute selain API & unggahan → index.html
   const indexHtml = path.join(FRONTEND_DIST, 'index.html');
   app.get(/^(?!\/(api|uploads)(\/|$)).*/, (req, res, next) => {

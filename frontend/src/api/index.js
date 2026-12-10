@@ -12,7 +12,6 @@ export const authApi = {
   /** Lupa kata sandi: permintaan reset dikirim ke Humas sebagai notifikasi */
   requestPasswordReset: email => client.post('/auth/password-reset-request', { email }),
   /** Uji coba: daftar akun aktif per peran untuk dipilih di halaman login */
-  akunDemo: (role, q) => client.get('/auth/akun-demo', { params: { role, q } }),
   me: () => client.get('/auth/me'),
   session: () => client.get('/auth/session'),
   updateMe: data => client.put('/auth/me', data),

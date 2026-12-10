@@ -109,6 +109,8 @@ test('peserta (mahasiswa) masuk memakai NIM, bukan email', async () => {
 });
 
 test('uji coba: daftar akun per peran untuk halaman login (tanpa kata sandi)', async () => {
+  // .env server publik mematikan fitur ini (DEMO_LOGIN=false); tes menyalakannya sendiri
+  process.env.DEMO_LOGIN = 'true';
   const pes = await api('GET', '/auth/akun-demo?role=peserta&q=Nadia');
   assert.equal(pes.status, 200);
   assert.equal(pes.body.data.aktif, true);

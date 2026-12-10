@@ -4,35 +4,16 @@ import { ROLE_HOME, useAuth } from '../context/AuthContext';
 import UnandLogo from '../components/UnandLogo';
 import SertaLogo from '../components/SertaLogo';
 import './login.css';
-import {
-  User, Building2, FileText, Landmark, Users
-} from 'lucide-react';
 import { dialog } from '../components/Dialog';
 import { authApi } from '../api';
 
 import PasswordInput from '../components/PasswordInput';
-import PilihAkunDemo from '../components/PilihAkunDemo';
 
-const roles = [
-  { key: 'peserta',            label: 'Peserta',            icon: User,      path: '/peserta/cari-workshop' },
-  { key: 'humas',              label: 'Humas',              icon: Building2, path: '/humas/ringkasan' },
-  { key: 'sekretariat', label: 'Sekretariat Rektor', icon: FileText,  path: '/sekretariat/kegiatan' },
-  { key: 'mitra',              label: 'Mitra',              icon: Users,     path: '/mitra/dashboard' },
-  { key: 'rektor',             label: 'Rektor',             icon: Landmark,  path: '/rektor/dashboard' },
-];
-
-const DEMO_PASSWORD = 'password123';
-// Peserta (mahasiswa UNAND) masuk memakai NIM; peran lain memakai email
-const NIM_DEMO = '2111522017';
-const akunDemo = roleKey => (roleKey === 'peserta' ? NIM_DEMO : `${roleKey}@unand.ac.id`);
 const TAHUN = new Date().getFullYear();
 
 export default function Login() {
-  const [email, setEmail]       = useState(NIM_DEMO);
-  const [password, setPassword] = useState(DEMO_PASSWORD);
-  const [selectedRole, setSelectedRole] = useState('peserta');
-  // Panel pilih akun uji coba (peran yang sedang dibuka, '' = tertutup)
-  const [panelRole, setPanelRole] = useState('');
+  const [email, setEmail]       = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError]       = useState('');
   const [loading, setLoading]   = useState(false);
   // Akun nonaktif: tawarkan pengiriman permintaan peninjauan ke Humas
@@ -105,22 +86,6 @@ export default function Login() {
       setKirim({ busy: false, info: '' });
       setError(err.message || 'Permintaan belum terkirim. Coba lagi.');
     }
-  };
-
-  // Akses cepat demo: isi akun utama peran tsb, lalu buka daftar akun lain untuk dipilih
-  const handleDemoSelect = (roleKey) => {
-    if (panelRole === roleKey) { setPanelRole(''); return; }
-    setSelectedRole(roleKey);
-    setEmail(akunDemo(roleKey));
-    setPassword(DEMO_PASSWORD);
-    setError('');
-    setPanelRole(roleKey);
-  };
-  const pilihAkun = (akun) => {
-    setEmail(akun.identitas);
-    setPassword(DEMO_PASSWORD);
-    setError('');
-    setPanelRole('');
   };
 
   return (
@@ -200,33 +165,6 @@ export default function Login() {
             </button>
           </form>
 
-          {/* Akses cepat akun demo — panel pilih akun melayang di atas chip (tidak menggeser halaman) */}
-          <div className="login-demo-wrap">
-          <div className="login-demo" role="group" aria-label="Akun demo">
-            <span className="login-demo-title">Demo</span>
-            {roles.map(role => {
-              const Icon = role.icon;
-              return (
-                <button type="button" key={role.key}
-                  className={`login-demo-chip${selectedRole === role.key ? ' is-active' : ''}`}
-                  aria-expanded={panelRole === role.key}
-                  onClick={() => handleDemoSelect(role.key)} title={`Pilih akun uji coba ${role.label}`}>
-                  <Icon size={13} />{role.key === 'sekretariat' ? 'Sekretariat' : role.label}
-                </button>
-              );
-            })}
-          </div>
-          {panelRole && (
-            <PilihAkunDemo
-              key={panelRole}
-              role={panelRole}
-              label={roles.find(r => r.key === panelRole)?.label || panelRole}
-              terpilih={email.trim()}
-              onPilih={pilihAkun}
-              onTutup={() => setPanelRole('')}
-            />
-          )}
-          </div>
         </div>
       </div>
     </div>
