@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { STATUS_KEGIATAN, STATUS_INFO } from './statusKegiatan';
 import LinkBelumDiisi from '../../components/LinkBelumDiisi';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Search, Plus, Eye, Pencil, Trash2, ClipboardCheck, Inbox, List, CalendarDays } from 'lucide-react';
+import { Search, Plus, Eye, Pencil, Trash2, ClipboardCheck, Inbox, List, CalendarDays, Video, Landmark, Building2 } from 'lucide-react';
 import KalenderKegiatan from '../../components/KalenderKegiatan';
 import { usePagination, IconAction } from '../../components/Pagination';
 import TambahKegiatanModal from './components/TambahKegiatanModal';
@@ -10,6 +10,7 @@ import useKegiatan from './useKegiatan';
 import { PageLoader, ErrorNotice } from '../../components/RequireRole';
 import { dialog } from '../../components/Dialog';
 import Select from '../../components/Select';
+import { Chip, ProgresKuota, SelNama } from '../../components/SelTabel';
 import useUrlState from '../../hooks/useUrlState';
 
 const statusConfig = STATUS_KEGIATAN;
@@ -111,7 +112,7 @@ export default function KelolaKegiatan() {
                 <th>Kegiatan</th>
                 <th>Tanggal</th>
                 <th>Penyelenggara</th>
-                <th style={{ textAlign: 'center' }}>Pendaftar / Kuota</th>
+                <th>Pendaftar / Kuota</th>
                 <th>Status</th>
                 <th>Tindakan</th>
               </tr>
@@ -127,24 +128,15 @@ export default function KelolaKegiatan() {
                 return (
                   <tr key={k.id}>
                     <td className="ui-cell-name">
-                      <span
-                        className="table-name-bold humas-link"
-                        style={{ cursor: 'pointer' }}
-                        onClick={() => navigate(`/humas/kelola-kegiatan/${k.id}`)}
-                      >
-                        {k.nama}
-                      </span>
-                      <div className="ui-cell-muted" style={{ marginTop: 3 }}>
-                        {k.jenis} · {k.jenisPelaksanaan}{k.mode !== 'online' && k.lokasi ? ` · ${k.lokasi}` : ''}
-                      </div>
-                      <LinkBelumDiisi kegiatan={k} />
+                      <SelNama nama={k.nama} ikon={k.mode === 'online' ? Video : CalendarDays}
+                        sub={`${k.jenis} · ${k.jenisPelaksanaan}${k.mode !== 'online' && k.lokasi ? ` · ${k.lokasi}` : ''}`}
+                        onClick={() => navigate(`/humas/kelola-kegiatan/${k.id}`)}>
+                        <LinkBelumDiisi kegiatan={k} />
+                      </SelNama>
                     </td>
                     <td className="ui-nowrap">{k.tanggal}</td>
-                    <td className="ui-cell-muted" style={{ minWidth: 140 }}>{k.penyelenggara}</td>
-                    <td className="ui-nowrap" style={{ textAlign: 'center' }}>
-                      <strong style={{ color: k.pendaftar > 0 ? 'var(--green-700)' : 'inherit' }}>{k.pendaftar}</strong>
-                      <span className="ui-cell-muted"> / {k.kuota ?? '∞'}</span>
-                    </td>
+                    <td style={{ minWidth: 150 }}><Chip tone={k.penyelenggara === 'Universitas Andalas' ? 'hijau' : 'biru'} ikon={k.penyelenggara === 'Universitas Andalas' ? Landmark : Building2}>{k.penyelenggara}</Chip></td>
+                    <td className="ui-nowrap"><ProgresKuota isi={k.pendaftar} kuota={k.kuota} /></td>
                     <td className="ui-nowrap"><span className={cfg.className} title={STATUS_INFO[k.status]}>● {cfg.label}</span></td>
                     <td>
                       <div className="ui-row-actions">

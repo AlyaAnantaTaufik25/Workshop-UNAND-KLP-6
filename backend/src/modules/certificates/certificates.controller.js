@@ -12,7 +12,6 @@ class CertificatesController {
   // Template
   listTemplates = async (req, res) => successResponse(res, 'Daftar template sertifikat', await this.service.listTemplates(req.user, req.query));
   createTemplate = async (req, res) => successResponse(res, 'Template berhasil ditambahkan', await this.service.createTemplate(req.body, req.user), 201);
-  ubahNamaPenerima = async (req, res) => successResponse(res, 'Nama di sertifikat disimpan', await this.service.ubahNamaPenerima(req.params.id, req.body, req.user));
 
   updateTemplateLayout = async (req, res) => successResponse(res, 'Posisi isian template diperbarui', await this.service.updateTemplateLayout(req.params.id, req.body, req.user));
 

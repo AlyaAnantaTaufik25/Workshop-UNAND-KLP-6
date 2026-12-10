@@ -187,7 +187,7 @@
 .peserta-notification-popover a { display: flex; align-items: flex-start; gap: 12px; color: var(--peserta-green); }
 .peserta-notification-popover strong { font-size: 12px; }
 .peserta-notification-popover p, .peserta-notification-popover small { color: var(--peserta-muted); font-size: 11px; }
-.peserta-toast { position: fixed; right: 24px; bottom: 24px; z-index: 300; display: flex; align-items: center; gap: 15px; max-width: min(460px, calc(100vw - 32px)); padding: 12px 16px; border: 1px solid #b9cec0; border-radius: 8px; background: #f2fcf4; color: var(--peserta-green); box-shadow: 0 5px 24px #15261c26; font-size: 13px; }
+.peserta-toast { position: fixed; inset: 20px 0 auto; margin: 0 auto; width: fit-content; z-index: 300; display: flex; align-items: center; gap: 15px; max-width: min(460px, calc(100vw - 32px)); padding: 12px 16px; border: 1px solid #b9cec0; border-radius: 8px; background: #f2fcf4; color: var(--peserta-green); box-shadow: 0 5px 24px #15261c26; font-size: 13px; }
 .peserta-skip { position: fixed; top: -60px; left: 20px; z-index: 400; padding: 8px 15px; background: white; color: var(--peserta-green); }
 .peserta-skip:focus { top: 10px; }
 @media (max-width: 1050px) {
@@ -251,7 +251,7 @@
   .peserta-certificate-preview { min-height: 350px; padding: 18px 12px; }
   .peserta-certificate-brand { font-size: 10px; }
   .peserta-certificate-preview h2 { font-size: 23px; }
-  .peserta-toast { right: 16px; bottom: 16px; }
+  .peserta-toast { width: calc(100vw - 32px); }
 }
 @media (prefers-reduced-motion: reduce) { .peserta-sidebar { transition: none; } }
 @media print {

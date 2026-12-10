@@ -127,9 +127,8 @@ export const certificatesApi = {
   submissions: () => client.get('/certificates/submissions'),
   submission: id => client.get(`/certificates/submissions/${id}`),
   /** Mitra penerbit: nama yang dicetak di sertifikat per penerima ([{ userId, nama }]) */
-  ubahNamaPenerima: (id, items) => client.put(`/certificates/submissions/${id}/nama-penerima`, { items }),
   submit: data => client.post('/certificates/submissions', data),
-  sign: (id, pin, signature, stamp, posisi) => client.post(`/certificates/submissions/${id}/sign`, { pin, signature, stamp, posisi }),
+  sign: (id, pin, signature, stamp, posisi, penandatangan = {}) => client.post(`/certificates/submissions/${id}/sign`, { pin, signature, stamp, posisi, ...penandatangan }),
   signBatch: (ids, pin, signature, stamp, posisi) => client.post('/certificates/submissions/sign-batch', { ids, pin, signature, stamp, posisi }),
   /** Sekretariat: teruskan ke Rektor (opsional sekaligus simpan nomor/template) & kirim ke peserta */
   // Humas mengajukan template kegiatan UNAND ke Sekretariat Rektor; Sekretariat menolak dengan catatan

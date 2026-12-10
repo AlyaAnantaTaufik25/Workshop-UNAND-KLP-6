@@ -5,12 +5,14 @@ import GarisTtd from '../../../components/GarisTtd';
 /* ------------------------------------------------------------------ */
 /* Canvas Tanda Tangan — mendukung Pen & Eraser, expose via ref        */
 /* ------------------------------------------------------------------ */
-export const SignatureCanvas = forwardRef(({ tool, lineWidth, color }, ref) => {
+export const SignatureCanvas = forwardRef(({ tool, lineWidth, color, onKosongChange }, ref) => {
   const canvasRef = useRef(null);
   const isDrawing = useRef(false);
   const lastPos = useRef({ x: 0, y: 0 });
   // Keterangan "Tanda tangan di atas garis" disembunyikan setelah mulai menggambar
   const [kosong, setKosong] = useState(true);
+  // Beri tahu induk (mis. stempel baru aktif setelah ada tanda tangan)
+  useEffect(() => { onKosongChange?.(kosong); }, [kosong, onKosongChange]);
 
   const getPos = (e) => {
     const canvas = canvasRef.current;

@@ -43,8 +43,8 @@ function slotTandaTangan(c, sub) {
     const butuhMitra = Number(sub.perlu_mitra) === 1 || Boolean(sub.mitra_signed_at);
     const butuhMitra2 = Boolean(sub.partner2_id || c.partner2_nama || sub.partner2_nama) && (butuhMitra || Boolean(sub.mitra2_signed_at));
     const butuhRektor = Number(sub.perlu_rektor) === 1 || Boolean(sub.rektor_signed_at);
-    if (butuhMitra) slots.push({ signed: Boolean(sub.mitra_signed_at), jabatan: `Pimpinan ${c.partner_nama || sub.partner_nama || 'Mitra'}`, nama: sub.mitra_signed_at ? sub.mitra_signer || '' : '', ttd: sub.mitra_signed_at ? storage.readBuffer(sub.mitra_signature) : null, stempel: sub.mitra_signed_at ? storage.readBuffer(sub.mitra_stamp) : null, posisi: normalizePosisiTtd(sub.mitra_ttd_posisi) });
-    if (butuhMitra2) slots.push({ signed: Boolean(sub.mitra2_signed_at), jabatan: `Pimpinan ${c.partner2_nama || sub.partner2_nama || 'Mitra'}`, nama: sub.mitra2_signed_at ? sub.mitra2_signer || '' : '', ttd: sub.mitra2_signed_at ? storage.readBuffer(sub.mitra2_signature) : null, stempel: sub.mitra2_signed_at ? storage.readBuffer(sub.mitra2_stamp) : null, posisi: normalizePosisiTtd(sub.mitra2_ttd_posisi) });
+    if (butuhMitra) slots.push({ signed: Boolean(sub.mitra_signed_at), jabatan: sub.mitra_jabatan || `Pimpinan ${c.partner_nama || sub.partner_nama || 'Mitra'}`, nama: sub.mitra_signed_at ? sub.mitra_signer || '' : '', ttd: sub.mitra_signed_at ? storage.readBuffer(sub.mitra_signature) : null, stempel: sub.mitra_signed_at ? storage.readBuffer(sub.mitra_stamp) : null, posisi: normalizePosisiTtd(sub.mitra_ttd_posisi) });
+    if (butuhMitra2) slots.push({ signed: Boolean(sub.mitra2_signed_at), jabatan: sub.mitra2_jabatan || `Pimpinan ${c.partner2_nama || sub.partner2_nama || 'Mitra'}`, nama: sub.mitra2_signed_at ? sub.mitra2_signer || '' : '', ttd: sub.mitra2_signed_at ? storage.readBuffer(sub.mitra2_signature) : null, stempel: sub.mitra2_signed_at ? storage.readBuffer(sub.mitra2_stamp) : null, posisi: normalizePosisiTtd(sub.mitra2_ttd_posisi) });
     if (butuhRektor) slots.push({ signed: Boolean(sub.rektor_signed_at), jabatan: 'Rektor Universitas Andalas', nama: sub.rektor_signed_at ? sub.rektor_signer || '' : '', ttd: sub.rektor_signed_at ? storage.readBuffer(sub.rektor_signature) : null, stempel: sub.rektor_signed_at ? storage.readBuffer(sub.rektor_stamp) : null, posisi: normalizePosisiTtd(sub.rektor_ttd_posisi) });
   }
   if (!slots.length) slots.push({ signed: true, jabatan: 'Universitas Andalas', nama: '', ttd: null, posisi: normalizePosisiTtd(null) });
@@ -99,12 +99,12 @@ async function buildDefaultPdf(c, sub) {
   const yTtd = 418;
   for (const s of slots) {
     doc.font('Helvetica').fontSize(10).fillColor('#33433a').text(s.jabatan, x, yTtd, { width: slotW, align: 'center' });
-    // Stempel di bawah tanda tangan, sedikit bergeser ke kiri (seperti cap basah)
     // Posisi TTD & stempel mengikuti pengaturan penandatangan (koordinat slot 190×100)
     const rx = slotW / 190;
     const kotak = (p, bw, bh) => ({ x: x + p.x * rx - (bw * p.s) / 2, y: yTtd + p.y - (bh * p.s) / 2, fit: [bw * p.s, bh * p.s] });
-    if (s.stempel) { try { const b = kotak(s.posisi.stempel, 62, 62); doc.opacity(0.85).image(s.stempel, b.x, b.y, { fit: b.fit, align: 'center', valign: 'center' }).opacity(1); } catch { doc.opacity(1); } }
+    // Tanda tangan digambar dulu, stempel di ATASNYA (seperti cap basah yang menimpa tanda tangan)
     if (s.ttd) { try { const b = kotak(s.posisi.ttd, 110, 48); doc.image(s.ttd, b.x, b.y, { fit: b.fit, align: 'center', valign: 'center' }); } catch { /* gambar tidak valid */ } }
+    if (s.ttd && s.stempel) { try { const b = kotak(s.posisi.stempel, 62, 62); doc.opacity(0.85).image(s.stempel, b.x, b.y, { fit: b.fit, align: 'center', valign: 'center' }).opacity(1); } catch { doc.opacity(1); } }
     doc.moveTo(x + 20, yTtd + 68).lineTo(x + slotW - 20, yTtd + 68).lineWidth(0.6).stroke('#8a9a90');
     doc.font('Helvetica-Bold').fontSize(10.5).fillColor('#10291b').text(s.nama || '', x, yTtd + 73, { width: slotW, align: 'center' });
     doc.font('Helvetica').fontSize(8).fillColor(MUTED).text(s.signed ? 'Ditandatangani secara elektronik' : 'Menunggu tanda tangan', x, yTtd + 88, { width: slotW, align: 'center' });
@@ -227,14 +227,16 @@ async function buildFromTemplate(tplBuf, c, sub, layout = null) {
       const j = safeText(regular, s.jabatan);
       const js = 10 * u * k;
       page.drawText(j, { x: x + (slotW - regular.widthOfTextAtSize(j, js)) / 2, y: top - js, size: js, font: regular, color: hex('#33433a') });
-      try {
-        const st = s.stempel ? await embedImage(pdf, s.stempel) : null;
-        if (st) { const p = s.posisi.stempel; const d = st.scaleToFit(62 * p.s * u * k, 62 * p.s * u * k); page.drawImage(st, { x: x + p.x * u * k - d.width / 2, y: top - p.y * u * k - d.height / 2, width: d.width, height: d.height, opacity: 0.85 }); }
-      } catch { /* stempel tidak valid */ }
+      // Tanda tangan dulu, stempel di atasnya
+      let adaTtd = false;
       try {
         const tt = s.ttd ? await embedImage(pdf, s.ttd) : null;
-        if (tt) { const p = s.posisi.ttd; const d = tt.scaleToFit(110 * p.s * u * k, 48 * p.s * u * k); page.drawImage(tt, { x: x + p.x * u * k - d.width / 2, y: top - p.y * u * k - d.height / 2, width: d.width, height: d.height }); }
+        if (tt) { const p = s.posisi.ttd; const d = tt.scaleToFit(110 * p.s * u * k, 48 * p.s * u * k); page.drawImage(tt, { x: x + p.x * u * k - d.width / 2, y: top - p.y * u * k - d.height / 2, width: d.width, height: d.height }); adaTtd = true; }
       } catch { /* tanda tangan tidak valid */ }
+      try {
+        const st = adaTtd && s.stempel ? await embedImage(pdf, s.stempel) : null;
+        if (st) { const p = s.posisi.stempel; const d = st.scaleToFit(62 * p.s * u * k, 62 * p.s * u * k); page.drawImage(st, { x: x + p.x * u * k - d.width / 2, y: top - p.y * u * k - d.height / 2, width: d.width, height: d.height, opacity: 0.85 }); }
+      } catch { /* stempel tidak valid */ }
       const lineY = top - 70 * u * k;
       page.drawLine({ start: { x: x + 20 * u * k, y: lineY }, end: { x: x + slotW - 20 * u * k, y: lineY }, thickness: 0.6 * u, color: hex('#8a9a90') });
       const n = safeText(bold, s.nama);

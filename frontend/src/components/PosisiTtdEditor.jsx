@@ -96,24 +96,26 @@ export default function PosisiTtdEditor({ ambilTtd, ttd, stempel, value, onChang
     </div>
   );
 
-  const act = aktif === 'stempel' && !stempel ? 'ttd' : aktif;
+  const adaStempel = Boolean(stempel && gambarTtd);
+  const act = aktif === 'stempel' && !adaStempel ? 'ttd' : aktif;
 
   return (
     <div className="pt">
       <div className="pt-head">
-        <strong><Move size={14} aria-hidden="true" /> Atur posisi tanda tangan{stempel ? ' & stempel' : ''}</strong>
+        <strong><Move size={14} aria-hidden="true" /> Atur posisi tanda tangan{adaStempel ? ' & stempel' : ''}</strong>
         <span>Pratinjau blok tanda tangan seperti tercetak di sertifikat. Geser gambar, lalu atur ukurannya.</span>
       </div>
       <div className="pt-slot" ref={slot}>
         <span className="pt-jabatan">{jabatan}</span>
-        {stempel && item('stempel', stempel, 'Stempel', Stamp)}
         {item('ttd', gambarTtd, 'Tanda tangan', PenLine)}
+        {/* Stempel di ATAS tanda tangan; hanya tampil bila tanda tangan sudah ada */}
+        {adaStempel && item('stempel', stempel, 'Stempel', Stamp)}
         <span className="pt-garis" aria-hidden="true" />
         <span className="pt-nama">{nama}</span>
         <span className="pt-ket">Ditandatangani secara elektronik</span>
       </div>
       <div className="pt-kontrol">
-        {stempel && (
+        {adaStempel && (
           <div className="pt-tab" role="tablist" aria-label="Pilih gambar">
             <button type="button" role="tab" aria-selected={act === 'ttd'} onClick={() => setAktif('ttd')}><PenLine size={13} />Tanda tangan</button>
             <button type="button" role="tab" aria-selected={act === 'stempel'} onClick={() => setAktif('stempel')}><Stamp size={13} />Stempel</button>

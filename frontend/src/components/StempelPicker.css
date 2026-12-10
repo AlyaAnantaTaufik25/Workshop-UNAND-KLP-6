@@ -13,3 +13,5 @@
 .stp-error { font-size: 12px; color: #b91c1c; }
 .stp-spin { animation: stp-putar 1s linear infinite; }
 @keyframes stp-putar { to { transform: rotate(360deg); } }
+.stp--terkunci .stp-btn:disabled { opacity: .55; cursor: not-allowed; }
+.stp--terkunci .stp-note { color: #92400e; }

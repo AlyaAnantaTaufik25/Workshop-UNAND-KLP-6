@@ -9,12 +9,10 @@ import {
   Send,
   Users,
   ChevronRight,
-  PencilLine,
 } from 'lucide-react';
 import { certificatesApi } from '../../../api';
 import SubmissionPdfPreview from '../../../components/SubmissionPdfPreview';
 import PenerimaModal from '../../../components/PenerimaModal';
-import NamaSertifikatModal from '../../../components/NamaSertifikatModal';
 import '../../../components/feedback.css';
 import { statusConfig } from './shared';
 import '../mitra-static.css';
@@ -31,14 +29,14 @@ function buildSteps(item) {
       label: `Tanda tangan ${item.namaMitra1 || 'Mitra 1'}`,
       done: mitra1Done,
       note: item.waktuTtdMitra
-        ? `Ditandatangani${item.penandatanganMitra ? ` oleh ${item.penandatanganMitra}` : ''} · ${item.waktuTtdMitra}`
+        ? `Ditandatangani${item.penandatanganMitra ? ` oleh ${item.penandatanganMitra}${item.jabatanMitra ? ` (${item.jabatanMitra})` : ''}` : ''} · ${item.waktuTtdMitra}`
         : 'Menunggu tanda tangan pimpinan mitra',
     });
     steps.push({
       label: `Tanda tangan ${item.namaMitra2 || 'Mitra 2'}`,
       done: mitra2Done,
       note: item.waktuTtdMitra2
-        ? `Ditandatangani${item.penandatanganMitra2 ? ` oleh ${item.penandatanganMitra2}` : ''} · ${item.waktuTtdMitra2}`
+        ? `Ditandatangani${item.penandatanganMitra2 ? ` oleh ${item.penandatanganMitra2}${item.jabatanMitra2 ? ` (${item.jabatanMitra2})` : ''}` : ''} · ${item.waktuTtdMitra2}`
         : 'Menunggu tanda tangan pimpinan mitra',
     });
   } else {
@@ -46,7 +44,7 @@ function buildSteps(item) {
       label: `Tanda tangan Pimpinan Mitra (${item.mitra})`,
       done: mitra1Done,
       note: item.waktuTtdMitra
-        ? `Ditandatangani${item.penandatanganMitra ? ` oleh ${item.penandatanganMitra}` : ''} · ${item.waktuTtdMitra}`
+        ? `Ditandatangani${item.penandatanganMitra ? ` oleh ${item.penandatanganMitra}${item.jabatanMitra ? ` (${item.jabatanMitra})` : ''}` : ''} · ${item.waktuTtdMitra}`
         : 'Menunggu tanda tangan Anda',
     });
   }
@@ -92,16 +90,14 @@ function buildSteps(item) {
 /** Tampilan dipisah dari TandaTanganMitra.jsx */
 export default function DetailView({ handlePratinjauPDF, setSignPinError, setSignPin, setSignPage, setTool, setViewMode, selectedItem, setStampImg, onTerbitkan, busyTerbit = false }) {
   const fetchKey = `${selectedItem.id}|${selectedItem.statusTandaTangan}`;
-  const [detailState, setDetailState] = useState({ key: '', penerima: [], bolehUbahNama: false });
+  const [detailState, setDetailState] = useState({ key: '', penerima: [] });
   const [showPenerima, setShowPenerima] = useState(false);
-  const [showNama, setShowNama] = useState(false);
-  const [versiNama, setVersiNama] = useState(0); // segarkan pratinjau PDF setelah nama diubah
 
   useEffect(() => {
     let off = false;
     certificatesApi.submission(selectedItem.id)
-      .then(res => { if (!off) setDetailState({ key: fetchKey, penerima: res?.penerima || [], bolehUbahNama: Boolean(res?.bolehUbahNama) }); })
-      .catch(() => { if (!off) setDetailState({ key: fetchKey, penerima: [], bolehUbahNama: false }); });
+      .then(res => { if (!off) setDetailState({ key: fetchKey, penerima: res?.penerima || [] }); })
+      .catch(() => { if (!off) setDetailState({ key: fetchKey, penerima: [] }); });
     return () => { off = true; };
   }, [fetchKey, selectedItem.id]);
 
@@ -155,10 +151,10 @@ export default function DetailView({ handlePratinjauPDF, setSignPinError, setSig
               </span>
             </div>
 
-            <SubmissionPdfPreview submissionId={selectedItem.id} refreshKey={`${selectedItem.statusTandaTangan}|${versiNama}`} />
+            <SubmissionPdfPreview submissionId={selectedItem.id} refreshKey={selectedItem.statusTandaTangan} />
 
             <p className="ix-cd6319f">
-              Pratinjau otomatis memakai akun peserta hadir (contoh: <strong>{penerima[0]?.nama || selectedItem.penerimaContoh || '-'}</strong>). Saat diterbitkan, nama setiap peserta terisi otomatis{detailState.bolehUbahNama ? ' — atau sesuai nama yang Anda isi lewat "Atur nama di sertifikat"' : ''}.
+              Pratinjau otomatis memakai akun peserta hadir (contoh: <strong>{penerima[0]?.nama || selectedItem.penerimaContoh || '-'}</strong>). Saat diterbitkan, nama setiap peserta terisi otomatis dari akunnya. Nama &amp; jabatan penandatangan instansi Anda diisi saat menandatangani.
             </p>
           </div>
 
@@ -170,17 +166,10 @@ export default function DetailView({ handlePratinjauPDF, setSignPinError, setSig
                   Penerima Sertifikat ({loadingPenerima ? selectedItem.jumlahSertifikat : penerima.length} Peserta)
                 </h3>
                 <p className="mitra-penerima-sub">
-                  {detailState.bolehUbahNama
-                    ? 'Nama di sertifikat memakai nama akun peserta, kecuali yang Anda isi sendiri (mis. dengan gelar).'
-                    : <>Nama penerima di sertifikat diambil otomatis dari akun pengguna yang terdaftar &amp; hadir valid.</>}
+                  Nama penerima di sertifikat diambil otomatis dari akun pengguna yang terdaftar &amp; hadir valid.
                 </p>
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {detailState.bolehUbahNama && penerima.length > 0 && (
-                <button type="button" className="mitra-btn mitra-btn--sm" onClick={() => setShowNama(true)}>
-                  <PencilLine size={14} /> Atur nama di sertifikat
-                </button>
-              )}
               {penerima.length > 0 && (
                 <button
                   type="button"
@@ -206,7 +195,7 @@ export default function DetailView({ handlePratinjauPDF, setSignPinError, setSig
                       <span>{p.email}</span>
                     </div>
                     <span className="mitra-penerima-tag">
-                      {p.nomor ? p.nomor : p.namaKustom ? 'Nama diisi mitra' : 'Otomatis dari akun'}
+                      {p.nomor ? p.nomor : 'Otomatis dari akun'}
                     </span>
                   </li>
                 ))}
@@ -385,14 +374,6 @@ export default function DetailView({ handlePratinjauPDF, setSignPinError, setSig
         </div>
       </div>
 
-      {showNama && (
-        <NamaSertifikatModal
-          submissionId={selectedItem.id}
-          penerima={penerima}
-          onClose={() => setShowNama(false)}
-          onSaved={res => { setDetailState({ key: fetchKey, penerima: res?.penerima || [], bolehUbahNama: Boolean(res?.bolehUbahNama) }); setVersiNama(v => v + 1); }}
-        />
-      )}
       {showPenerima && <PenerimaModal penerima={penerima} onClose={() => setShowPenerima(false)} />}
     </div>
   );

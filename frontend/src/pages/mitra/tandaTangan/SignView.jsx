@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   ArrowLeft,
   X,
@@ -16,7 +17,10 @@ import { siapkanGambarTandaTangan } from '../../../utils/gambarTtd';
 import { toast } from '../../../components/Dialog';
 
 /** Tampilan dipisah dari TandaTanganMitra.jsx */
-export default function SignView({ posisiTtd, setPosisiTtd, currentMitra, color, setSignPin, setLineWidth, signPinError, setTool, selectedItem, tool, canvasRef, handleProsesTTE, signPin, lineWidth, setColor, stampImg, setViewMode, setStampImg }) {
+export default function SignView({ penandatangan, setPenandatangan, posisiTtd, setPosisiTtd, currentMitra, color, setSignPin, setLineWidth, signPinError, setTool, selectedItem, tool, canvasRef, handleProsesTTE, signPin, lineWidth, setColor, stampImg, setViewMode, setStampImg }) {
+  // Stempel baru bisa dipakai setelah ada tanda tangan (manual / unggah)
+  const [adaTtd, setAdaTtd] = useState(false);
+  const stempelAktif = adaTtd ? stampImg : null;
   const isSignedMitra =
     selectedItem.statusTandaTangan === 'diterbitkan' ||
     selectedItem.statusTandaTangan === 'sudah-ditandatangani' ||
@@ -61,8 +65,33 @@ export default function SignView({ posisiTtd, setPosisiTtd, currentMitra, color,
               height="320px"
             />
             <p style={{ margin: '8px 0 0', fontSize: 12, color: '#4b5563', textAlign: 'center' }}>
-              Tanda tangan di bawah akan diterapkan ke seluruh sertifikat peserta dengan nama otomatis dari akun masing-masing.
+              Tanda tangan di bawah akan diterapkan ke seluruh sertifikat peserta. Nama peserta otomatis dari akun masing-masing.
             </p>
+          </div>
+
+          <div className="ix-f2053a4">
+            Penandatangan Sertifikat
+          </div>
+          <div className="mitra-penandatangan">
+            <label>
+              <span>Nama penandatangan <em aria-hidden="true">*</em></span>
+              <input
+                value={penandatangan.nama}
+                maxLength={150}
+                placeholder="mis. Ir. Budi Santoso, M.T."
+                onChange={(e) => setPenandatangan((p) => ({ ...p, nama: e.target.value }))}
+              />
+            </label>
+            <label>
+              <span>Jabatan <em aria-hidden="true">*</em></span>
+              <input
+                value={penandatangan.jabatan}
+                maxLength={150}
+                placeholder="mis. Direktur Utama"
+                onChange={(e) => setPenandatangan((p) => ({ ...p, jabatan: e.target.value }))}
+              />
+            </label>
+            <small>Dicetak di bawah tanda tangan pada sertifikat (lengkap dengan gelar). Isian ini diingat untuk penandatanganan berikutnya.</small>
           </div>
 
           <div className="ix-f2053a4">
@@ -72,10 +101,10 @@ export default function SignView({ posisiTtd, setPosisiTtd, currentMitra, color,
           {/* Canvas area */}
           <div style={{ padding: 16, background: '#f9fafb', position: 'relative' }}>
             <div style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', background: '#fff' }}>
-              <SignatureCanvas ref={canvasRef} tool={tool} lineWidth={lineWidth} color={color} />
-              {stampImg && (
+              <SignatureCanvas ref={canvasRef} tool={tool} lineWidth={lineWidth} color={color} onKosongChange={k => setAdaTtd(!k)} />
+              {stempelAktif && (
                 <img
-                  src={stampImg}
+                  src={stempelAktif}
                   alt="Stempel mitra"
                   style={{ position: 'absolute', left: 24, bottom: 20, width: 84, opacity: 0.85, pointerEvents: 'none' }}
                 />
@@ -123,18 +152,18 @@ export default function SignView({ posisiTtd, setPosisiTtd, currentMitra, color,
 
           {/* Stempel instansi (diingat di perangkat ini) */}
           <div style={{ padding: '10px 16px 0' }}>
-            <StempelPicker value={stampImg} onChange={setStampImg} label="Stempel" />
+            <StempelPicker value={stampImg} onChange={setStampImg} label="Stempel" terkunci={!adaTtd} />
           </div>
 
           {/* Pratinjau & atur posisi TTD + stempel sebelum disimpan */}
           <div style={{ padding: '12px 16px 0' }}>
             <PosisiTtdEditor
               ambilTtd={() => canvasRef.current?.getDataURL()}
-              stempel={stampImg}
+              stempel={stempelAktif}
               value={posisiTtd}
               onChange={setPosisiTtd}
-              jabatan={`Pimpinan ${currentMitra?.instansi || 'Mitra'}`}
-              nama={currentMitra?.nama || 'Pimpinan mitra'}
+              jabatan={penandatangan.jabatan.trim() || `Pimpinan ${currentMitra?.instansi || 'Mitra'}`}
+              nama={penandatangan.nama.trim() || 'Nama penandatangan'}
             />
           </div>
 
@@ -186,6 +215,10 @@ export default function SignView({ posisiTtd, setPosisiTtd, currentMitra, color,
               <div>
                 <span className="ix-1a8e419">Penerima</span>
                 <div className="ix-d057d00">{selectedItem.jumlahSertifikat} peserta hadir (nama otomatis dari akun)</div>
+              </div>
+              <div>
+                <span className="ix-1a8e419">Penandatangan</span>
+                <div className="ix-d057d00">{penandatangan.nama.trim() || '—'}{penandatangan.jabatan.trim() ? ` · ${penandatangan.jabatan.trim()}` : ''}</div>
               </div>
               <div>
                 <span className="ix-1a8e419">Status Tanda Tangan</span>

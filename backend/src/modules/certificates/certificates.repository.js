@@ -4,9 +4,12 @@ const notifier = require('../../services/notifier.service');
 
 const SUBMISSION_SELECT = `
   SELECT s.*, w.id AS w_id, w.slug, w.nama AS workshop_nama, w.jenis, w.sumber, w.penyelenggara, w.partner_id, w.partner2_id,
-         w.tanggal_mulai, w.tanggal_selesai, p.nama AS partner_nama, p2.nama AS partner2_nama, um2.nama AS mitra2_signer,
+         w.tanggal_mulai, w.tanggal_selesai, p.nama AS partner_nama, p2.nama AS partner2_nama,
+         p.ttd_nama AS partner_ttd_nama, p.ttd_jabatan AS partner_ttd_jabatan, p2.ttd_nama AS partner2_ttd_nama, p2.ttd_jabatan AS partner2_ttd_jabatan,
+         COALESCE(s.mitra2_ttd_nama, um2.nama) AS mitra2_signer, COALESCE(s.mitra2_ttd_jabatan, CONCAT('Pimpinan ', COALESCE(p2.nama, 'Mitra'))) AS mitra2_jabatan,
          t.nama AS template_nama, t.desain_key, t.warna_utama,
-         um.nama AS mitra_signer, ur.nama AS rektor_signer, uw.nama AS rektor_wakil, uv.nama AS verifier,
+         COALESCE(s.mitra_ttd_nama, um.nama) AS mitra_signer, COALESCE(s.mitra_ttd_jabatan, CONCAT('Pimpinan ', COALESCE(p.nama, 'Mitra'))) AS mitra_jabatan,
+         ur.nama AS rektor_signer, uw.nama AS rektor_wakil, uv.nama AS verifier,
          (SELECT COUNT(*) FROM registrations r
             WHERE r.workshop_id = w.id AND r.status IN ('terdaftar','selesai') AND ${lulusSql('w', 'r')}) AS jumlah_hadir,
          (SELECT COALESCE(sn.nama, u.nama) FROM registrations r JOIN users u ON u.id = r.user_id

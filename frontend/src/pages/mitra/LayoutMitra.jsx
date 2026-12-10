@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { Briefcase, FileText, Pencil, BarChart3, LayoutDashboard } from 'lucide-react';
 import './mitra.css';
+import '../../components/tabel-rapi.css';
 import { usePortalData } from '../../context/PortalData';
 import useNotifications from '../../hooks/useNotifications';
 import { useMobileNav } from '../../components/MobileNav';

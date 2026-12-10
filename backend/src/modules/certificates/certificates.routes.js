@@ -28,7 +28,6 @@ router.get('/templates/:id/file', auth('humas', 'mitra', 'sekretariat', 'rektor'
 // Pengajuan sertifikat & tanda tangan elektronik
 router.get('/submissions', auth('humas', 'mitra', 'sekretariat', 'rektor'), asyncHandler(c.listSubmissions));
 router.get('/submissions/:id/preview', auth('humas', 'mitra', 'sekretariat', 'rektor'), asyncHandler(c.submissionPreview));
-router.put('/submissions/:id/nama-penerima', auth('mitra'), asyncHandler(c.ubahNamaPenerima));
 router.get('/submissions/:id', auth('humas', 'mitra', 'sekretariat', 'rektor'), asyncHandler(c.getSubmission));
 router.post('/submissions', auth('humas'), validate(v.submission), asyncHandler(c.createSubmission));
 router.post('/submissions/sign-batch', auth('mitra', 'rektor'), asyncHandler(c.signBatch));

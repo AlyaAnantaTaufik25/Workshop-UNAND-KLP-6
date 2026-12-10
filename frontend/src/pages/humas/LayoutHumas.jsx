@@ -5,6 +5,7 @@ import { Home, Briefcase, Handshake, MapPin, Users, FileText, BarChart3, Chevron
 import { useCurrentUser } from '../../context/AuthContext';
 import useNotifications from '../../hooks/useNotifications';
 import './humas.css';
+import '../../components/tabel-rapi.css';
 import { useMobileNav } from '../../components/MobileNav';
 import Sidebar from '../../components/Sidebar';
 import { PageLoader } from '../../components/RequireRole';

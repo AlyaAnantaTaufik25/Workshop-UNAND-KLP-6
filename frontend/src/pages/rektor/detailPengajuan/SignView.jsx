@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Check,
   PenTool,
@@ -19,6 +20,9 @@ import { toast } from '../../../components/Dialog';
 
 /** Tampilan dipisah dari DetailPengajuanRektor.jsx */
 export default function SignView({ posisiTtd, setPosisiTtd, color, setSignPin, currentRektor, setLineWidth, signPinError, setTool, canvasRef, tool, signed, handleProsesTTE, sert, signPin, lineWidth, setColor, stampImg, signPage, setSignPage, setViewMode, setStampImg }) {
+  // Stempel baru bisa dipakai setelah ada tanda tangan (manual / unggah)
+  const [adaTtd, setAdaTtd] = useState(false);
+  const stempelAktif = adaTtd ? stampImg : null;
   return (
     <div>
 
@@ -78,13 +82,13 @@ export default function SignView({ posisiTtd, setPosisiTtd, color, setSignPin, c
 
               {/* Canvas Overlay tempat menggambar */}
               <div className="ix-806ccfc">
-                <SignatureCanvas ref={canvasRef} tool={tool} lineWidth={lineWidth} color={color} height="350px" />
+                <SignatureCanvas ref={canvasRef} tool={tool} lineWidth={lineWidth} color={color} height="350px" onKosongChange={k => setAdaTtd(!k)} />
               </div>
 
               {/* Stempel Overlay jika diupload */}
-              {stampImg && (
+              {stempelAktif && (
                 <img
-                  src={stampImg}
+                  src={stempelAktif}
                   alt="Stempel UNAND"
                   className="ix-2f1ca42"
                 />
@@ -191,14 +195,14 @@ export default function SignView({ posisiTtd, setPosisiTtd, color, setSignPin, c
 
           {/* Stempel resmi UNAND (diingat di perangkat ini) */}
           <div style={{ padding: '10px 16px 0' }}>
-            <StempelPicker value={stampImg} onChange={setStampImg} label="Stempel" />
+            <StempelPicker value={stampImg} onChange={setStampImg} label="Stempel" terkunci={!adaTtd} />
           </div>
 
           {/* Pratinjau & atur posisi TTD + stempel sebelum disimpan */}
           <div style={{ padding: '12px 16px 0' }}>
             <PosisiTtdEditor
               ambilTtd={() => canvasRef.current?.getDataURL()}
-              stempel={stampImg}
+              stempel={stempelAktif}
               value={posisiTtd}
               onChange={setPosisiTtd}
               jabatan="Rektor Universitas Andalas"

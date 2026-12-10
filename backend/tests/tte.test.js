@@ -42,10 +42,32 @@ test('stempel bukan PNG/JPG ditolak dengan pesan jelas (tidak diabaikan diam-dia
   assert.equal(s.status, 'menunggu-mitra', 'belum ditandatangani');
 });
 
+test('stempel tanpa tanda tangan ditolak (stempel hanya dipakai setelah ada TTD)', async () => {
+  const res = await api('POST', `/certificates/submissions/${submission.id}/sign`, { session: mitra, body: { pin: PIN, stamp: STAMP, namaPenandatangan: 'Ir. Budi Santoso' } });
+  assert.equal(res.status, 400);
+  assert.match(res.body.message, /Stempel hanya dapat dipakai setelah tanda tangan/);
+});
+
+test('nama penandatangan mitra wajib diisi (bukan nama peserta / akun)', async () => {
+  await query('UPDATE partners p JOIN workshops w ON w.partner_id = p.id SET p.ttd_nama = NULL, p.ttd_jabatan = NULL WHERE w.id = ?', [submission.workshop_id]);
+  const res = await api('POST', `/certificates/submissions/${submission.id}/sign`, { session: mitra, body: { pin: PIN, signature: SIGNATURE } });
+  assert.equal(res.status, 400);
+  assert.match(res.body.message, /Nama penandatangan wajib diisi/);
+  const pendek = await api('POST', `/certificates/submissions/${submission.id}/sign`, { session: mitra, body: { pin: PIN, signature: SIGNATURE, namaPenandatangan: 'ab' } });
+  assert.equal(pendek.status, 400);
+  const [s] = await query('SELECT status FROM certificate_submissions WHERE id = ?', [submission.id]);
+  assert.equal(s.status, 'menunggu-mitra');
+});
+
 test('Mitra menandatangani (+stempel) → Sekretariat; tanda tangan tersimpan di disk; audit dengan hash dokumen', async () => {
   const posisi = { ttd: { x: 120, y: 30, s: 1.4 }, stempel: { x: 999, y: -5, s: 9 } };
-  const res = await api('POST', `/certificates/submissions/${submission.id}/sign`, { session: mitra, body: { pin: PIN, signature: SIGNATURE, stamp: STAMP, posisi } });
+  const res = await api('POST', `/certificates/submissions/${submission.id}/sign`, { session: mitra, body: { pin: PIN, signature: SIGNATURE, stamp: STAMP, posisi, namaPenandatangan: '  Ir. Budi   Santoso, M.T. ', jabatanPenandatangan: 'Direktur Utama' } });
   assert.equal(res.status, 200, res.body.message);
+  assert.equal(res.body.data.penandatanganMitra, 'Ir. Budi Santoso, M.T.');
+  assert.equal(res.body.data.jabatanMitra, 'Direktur Utama');
+  // Isian diingat per instansi untuk tanda tangan berikutnya
+  const [pt] = await query('SELECT p.ttd_nama, p.ttd_jabatan FROM partners p JOIN workshops w ON w.partner_id = p.id WHERE w.id = ?', [submission.workshop_id]);
+  assert.deepEqual({ ...pt }, { ttd_nama: 'Ir. Budi Santoso, M.T.', ttd_jabatan: 'Direktur Utama' });
   const [s] = await query('SELECT status, mitra_signature, mitra_stamp, mitra_ttd_posisi FROM certificate_submissions WHERE id = ?', [submission.id]);
   // Posisi TTD & stempel tersimpan (dibatasi ke area slot)
   assert.deepEqual(JSON.parse(s.mitra_ttd_posisi), { ttd: { x: 120, y: 30, s: 1.4 }, stempel: { x: 190, y: 0, s: 2 } });
@@ -123,6 +145,7 @@ test('PDF sertifikat: pemilik boleh, peserta lain ditolak; verifikasi publik sah
   assert.equal(verify.body.data.valid, true);
   assert.match(verify.body.data.kodeKeaslian, /^[0-9A-F]{12}$/);
   assert.equal(verify.body.data.penandatangan.length, 2);
+  assert.ok(verify.body.data.penandatangan.some((p) => p.nama === 'Ir. Budi Santoso, M.T.' && p.peran === 'Direktur Utama'), 'nama & jabatan isian mitra tampil di verifikasi');
   assert.equal((await api('GET', '/certificates/verify/NOMOR-PALSU')).status, 404);
 });
 

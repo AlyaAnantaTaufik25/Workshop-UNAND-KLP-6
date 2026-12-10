@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Search, Plus, X, Eye, Pencil, Trash2, MapPin, Inbox, CalendarDays, List } from 'lucide-react';
+import { Search, Plus, X, Eye, Pencil, Trash2, MapPin, Inbox, CalendarDays, List, Building, DoorOpen } from 'lucide-react';
 import useCrud from '../../hooks/useCrud';
 import { locationsApi } from '../../api';
 import { PageLoader, ErrorNotice } from '../../components/RequireRole';
@@ -8,6 +8,7 @@ import { dialog } from '../../components/Dialog';
 import BackButton from '../../components/BackButton';
 import useUrlState from '../../hooks/useUrlState';
 import MapPicker from '../../components/MapPicker';
+import { Chip, SelNama } from '../../components/SelTabel';
 import KalenderRuangan from './components/KalenderRuangan';
 
 const defaultForm = {
@@ -184,10 +185,10 @@ export default function KelolaGedung() {
               ) : (
                 pg_filtered.map(g => (
                   <tr key={g.id}>
-                    <td>{g.gedung}</td>
-                    <td>{g.ruangan}</td>
-                    <td>{g.lokasi}</td>
-                    <td style={{ textAlign: 'center' }}>{g.radius}</td>
+                    <td><SelNama nama={g.gedung} ikon={Building} onClick={() => setDetailData(g)} /></td>
+                    <td><Chip tone="teal" ikon={DoorOpen}>{g.ruangan}</Chip></td>
+                    <td className="ui-cell-muted"><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><MapPin size={14} aria-hidden="true" />{g.lokasi}</span></td>
+                    <td style={{ textAlign: 'center' }}><span className="tr-angka">{g.radius}<small>m</small></span></td>
                     <td>
                       <div className="ui-row-actions">
                         <IconAction icon={Eye} label="Lihat detail" onClick={() => setDetailData(g)} />

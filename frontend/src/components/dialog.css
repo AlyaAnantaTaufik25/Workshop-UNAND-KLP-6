@@ -118,13 +118,47 @@
 /* ── Toast ── */
 .ui-toast-stack {
   position: fixed;
-  right: 24px;
-  bottom: 24px;
-  z-index: 2100;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2300;
   display: grid;
   gap: 10px;
-  max-width: min(420px, calc(100vw - 32px));
+  width: max-content;
+  max-width: min(480px, calc(100vw - 32px));
+  pointer-events: none;
 }
+.ui-toast-stack > * { pointer-events: auto; }
+/* Pop-up peringatan/galat: di atas modal mana pun, latar diburamkan */
+:root .ui-dialog-overlay.ui-notice-overlay {
+  z-index: 2200;
+  background: rgba(12, 26, 18, 0.5) !important;
+  backdrop-filter: blur(12px) saturate(1.1);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
+}
+.ui-notice {
+  max-width: 400px;
+  padding: 32px 28px 24px;
+  text-align: center;
+  border-radius: 20px;
+}
+:root .ui-dialog.ui-notice {
+  background: #ffffff !important;
+  box-shadow: 0 30px 80px -24px rgba(10, 30, 18, 0.65), 0 2px 8px rgba(10, 30, 18, 0.08) !important;
+}
+.ui-notice .ui-dialog-head { flex-direction: column; align-items: center; gap: 14px; padding-right: 0; }
+.ui-notice .ui-dialog-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 8px rgba(220, 38, 38, 0.06);
+}
+.ui-notice.ui-dialog--warning .ui-dialog-icon { box-shadow: 0 0 0 8px rgba(217, 119, 6, 0.07); }
+.ui-notice .ui-dialog-icon svg { width: 30px; height: 30px; }
+.ui-notice .ui-dialog-title { margin: 0; font-size: 18px; }
+.ui-notice .ui-dialog-message { margin-top: 8px; font-size: 14px; line-height: 1.6; color: #4a5750; }
+.ui-notice .ui-dialog-actions { margin-top: 24px; }
+.ui-notice .ui-dialog-btn { flex: none; width: 100%; height: 46px; min-height: 46px; font-size: 14px; }
 .ui-toast {
   display: flex;
   align-items: center;
@@ -137,7 +171,7 @@
   font-weight: 500;
   line-height: 1.45;
   box-shadow: 0 14px 34px -12px rgba(15, 42, 24, 0.55);
-  animation: motion-slide-up 320ms var(--ease-out, ease) backwards;
+  animation: motion-drop 320ms var(--ease-out, ease) backwards;
 }
 .ui-toast span { flex: 1; }
 .ui-toast button {
@@ -158,5 +192,5 @@
 .ui-toast--info { background: #1e3a8a; }
 
 @media (max-width: 480px) {
-  .ui-toast-stack { right: 16px; left: 16px; bottom: 16px; max-width: none; }
+  .ui-toast-stack { width: calc(100vw - 32px); }
 }

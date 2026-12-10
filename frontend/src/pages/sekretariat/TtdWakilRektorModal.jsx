@@ -48,7 +48,7 @@ export default function TtdWakilRektorModal({ sert, onClose, onDone }) {
     setError('');
     try {
       const signature = (await potongTtd(ttd).catch(() => null)) || ttd;
-      await certificatesApi.signWakilRektor(sert.id, { signature, stamp, posisi, mandat: mandat.trim(), setuju, password });
+      await certificatesApi.signWakilRektor(sert.id, { signature, stamp: ttd ? stamp : null, posisi, mandat: mandat.trim(), setuju, password });
       toast('Tanda tangan Rektor dibubuhkan atas nama Rektor. Sertifikat siap dikirim ke peserta.');
       onDone?.();
       onClose();
@@ -94,7 +94,7 @@ export default function TtdWakilRektorModal({ sert, onClose, onDone }) {
       </div>
       <div className="fb-field">
         Stempel Rektorat (opsional)
-        <StempelPicker value={stamp} onChange={setStamp} label="Stempel" />
+        <StempelPicker value={stamp} onChange={setStamp} label="Stempel" terkunci={!ttd} />
       </div>
       {ttd && (
         <PosisiTtdEditor ttd={ttd} stempel={stamp} value={posisi} onChange={setPosisi}

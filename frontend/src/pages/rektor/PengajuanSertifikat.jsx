@@ -1,6 +1,7 @@
 
 import { useNavigate } from 'react-router-dom';
-import { Search, Inbox } from 'lucide-react';
+import { Search, Inbox, Eye, FileBadge } from 'lucide-react';
+import { SelNama, Chip } from '../../components/SelTabel';
 import { usePortalData } from '../../context/PortalData';
 import { usePagination } from '../../components/Pagination';
 import Select from '../../components/Select';
@@ -86,7 +87,7 @@ export default function PengajuanSertifikat() {
               ? <><b>{terpilih.length}</b> pengajuan dipilih · {terpilih.reduce((n, s) => n + (s.jumlahSertifikat || 0), 0)} sertifikat</>
               : <>Pilih beberapa pengajuan untuk ditandatangani sekaligus dengan satu kali PIN.</>}
           </span>
-          <span style={{ display: 'flex', gap: 8 }}>
+          <span style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             <button type="button" className="fb-btn fb-btn--ghost" onClick={() => setPilih(terpilih.length === menungguSaya ? new Set() : new Set(sertifikatData.filter(bisaDipilih).map(s => s.id)))}>
               {terpilih.length === menungguSaya ? 'Batal pilih' : `Pilih semua menunggu (${menungguSaya})`}
             </button>
@@ -103,55 +104,46 @@ export default function PengajuanSertifikat() {
           <thead>
             <tr>
               <th style={{ width: 36 }}><span className="fb-sr-only">Pilih</span></th>
-              <th>NAMA KEGIATAN</th>
-              <th>JENIS</th>
-              <th>MITRA</th>
-              <th>SUMBER</th>
-              <th>JUMLAH SERTIFIKAT</th>
-              <th>STATUS TANDA TANGAN</th>
-              <th>TANGGAL PENGAJUAN</th>
-              <th>TINDAKAN</th>
+              <th>Kegiatan</th>
+              <th>Sumber</th>
+              <th>Sertifikat</th>
+              <th>Status Tanda Tangan</th>
+              <th>Tanggal Pengajuan</th>
+              <th>Tindakan</th>
             </tr>
           </thead>
           <tbody>
             {filteredSert.length === 0 && (
               <tr>
-                <td colSpan={9} className="ui-empty-cell"><div className="ui-empty"><Inbox size={30} aria-hidden="true" /><div className="ui-empty-text">Tidak ada data yang ditemukan.</div></div></td>
+                <td colSpan={7} className="ui-empty-cell"><div className="ui-empty"><Inbox size={30} aria-hidden="true" /><div className="ui-empty-text">Tidak ada data yang ditemukan.</div></div></td>
               </tr>
             )}
             {pg_filteredSert.map(s => (
               <tr key={s.id}>
-                <td>
+                <td className={`tr-pilih${bisaDipilih(s) ? '' : ' is-kosong'}`}>
                   {bisaDipilih(s) && (
                     <input type="checkbox" checked={pilih.has(s.id)} onChange={() => togglePilih(s.id)}
                       aria-label={`Pilih ${s.namaKegiatan} untuk ditandatangani`} style={{ width: 17, height: 17, accentColor: '#14532d', cursor: 'pointer' }} />
                   )}
                 </td>
-                <td><span className="table-name-bold">{s.namaKegiatan}</span></td>
-                <td>{s.jenis}</td>
-                <td>{s.mitra}</td>
-                <td>
-                  <span className={`source-tag ${s.sumber === 'UNAND' ? 'source-unand' : 'source-mitra'}`}>
-                    {s.sumber}
-                  </span>
+                <td className="tr-utama">
+                  <SelNama nama={s.namaKegiatan} ikon={FileBadge} sub={[s.jenis, s.mitra].filter(Boolean).join(' · ')} onClick={() => navigate(`/rektor/pengajuan/${s.id}`)} />
                 </td>
-                <td style={{ textAlign: 'center', fontWeight: 600, color: 'var(--green-700)' }}>
-                  {s.jumlahSertifikat}
-                </td>
+                <td><Chip tone={s.sumber === 'UNAND' ? 'hijau' : 'biru'}>{s.sumber}</Chip></td>
+                <td><span className="tr-angka">{s.jumlahSertifikat}<small>lembar</small></span></td>
                 <td>
-                  <span className={ttdClass[s.statusTandaTangan]}>
-                    {ttdLabel[s.statusTandaTangan]}
-                  </span>
-                  <UsiaAntrean item={s} now={now} />
+                  <div className="tr-status-tumpuk">
+                    <span className={ttdClass[s.statusTandaTangan]}>
+                      {ttdLabel[s.statusTandaTangan]}
+                    </span>
+                    <UsiaAntrean item={s} now={now} />
+                  </div>
                 </td>
                 <td style={{ whiteSpace: 'nowrap' }}>{s.tanggalPengajuan}</td>
                 <td>
-                  <span
-                    className="table-action-link"
-                    onClick={() => navigate(`/rektor/pengajuan/${s.id}`)}
-                  >
-                    Lihat Detail
-                  </span>
+                  <button type="button" className="table-action-link" onClick={() => navigate(`/rektor/pengajuan/${s.id}`)}>
+                    <Eye size={14} /> Detail
+                  </button>
                 </td>
               </tr>
             ))}

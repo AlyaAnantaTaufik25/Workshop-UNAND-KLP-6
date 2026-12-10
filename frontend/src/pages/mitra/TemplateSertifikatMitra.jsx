@@ -10,7 +10,10 @@ import {
   AlertTriangle,
   Move,
   CalendarCheck,
+  FileBadge,
+  Building2,
 } from 'lucide-react';
+import { SelNama, Chip } from '../../components/SelTabel';
 import { usePortalData } from '../../context/PortalData';
 import { certificatesApi } from '../../api';
 import { usePagination, IconAction } from '../../components/Pagination';
@@ -189,15 +192,10 @@ export default function TemplateSertifikatMitra() {
                 return (
                   <tr key={t.id}>
                     <td>
-                      <span
-                        className="mitra-activity-title"
-                        onClick={() => setPreviewItem(t)}
-                      >
-                        {t.nama}
-                      </span>
+                      <SelNama nama={t.nama} ikon={FileBadge} onClick={() => setPreviewItem(t)} />
                     </td>
                     <td><PemakaianTemplate pemakaian={t.pemakaian} judul={t.nama} /></td>
-                    <td>{t.penerbit}</td>
+                    <td><Chip tone="biru" ikon={Building2}>{t.penerbit}</Chip></td>
                     <td>
                       <span className={cfg.className}>
                         <i></i> {cfg.label}

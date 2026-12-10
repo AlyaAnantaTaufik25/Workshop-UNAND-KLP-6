@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Plus, Eye, Pencil, Trash2, X, Inbox, UserPlus } from 'lucide-react';
+import { Search, Plus, Eye, Pencil, Trash2, X, Inbox, UserPlus, Building2, Landmark } from 'lucide-react';
 import useCrud from '../../hooks/useCrud';
 import { partnersApi } from '../../api';
 import { PageLoader, ErrorNotice } from '../../components/RequireRole';
@@ -8,6 +8,7 @@ import { usePagination, IconAction } from '../../components/Pagination';
 import { dialog } from '../../components/Dialog';
 import Select from '../../components/Select';
 import BackButton from '../../components/BackButton';
+import { Chip, SelNama } from '../../components/SelTabel';
 import useUrlState from '../../hooks/useUrlState';
 
 const defaultForm = { nama: '', jenis: 'Eksternal', penanggungJawab: '', emailPenanggungJawab: '', email: '', kontak: '' };
@@ -20,8 +21,8 @@ function DaftarAkun({ akun = [], ringkas = false }) {
       {akun.map(a => (
         <li key={a.id}>
           <span className="mitra-akun-nama">{a.nama}</span>
-          {a.utama && <span className="humas-badge humas-badge-publik mitra-akun-off" title="Akun login email instansi">Akun instansi</span>}
-          {a.status !== 'Aktif' && <span className="humas-badge humas-badge-selesai mitra-akun-off">Nonaktif</span>}
+          {a.utama && <Chip tone="hijau" title="Akun login email instansi">Akun instansi</Chip>}
+          {a.status !== 'Aktif' && <Chip>Nonaktif</Chip>}
           {!ringkas && <span className="ui-cell-muted mitra-akun-email">{a.email}</span>}
         </li>
       ))}
@@ -202,9 +203,9 @@ export default function KelolaMitra() {
               {pg_filtered.map(m => (
                 <tr key={m.id}>
                   <td>
-                    <span className="table-name-bold humas-link" style={{ cursor: 'pointer' }} onClick={() => setDetailMitra(m)}>{m.nama}</span>
+                    <SelNama nama={m.nama} ikon={m.jenis === 'Internal' ? Landmark : Building2} onClick={() => setDetailMitra(m)} />
                   </td>
-                  <td>{m.jenis}</td>
+                  <td><Chip tone={m.jenis === 'Internal' ? 'hijau' : 'biru'}>{m.jenis}</Chip></td>
                   <td style={{ minWidth: 180 }}><DaftarAkun akun={m.akun} /></td>
                   <td style={{ fontSize: '12.5px' }}>
                     {m.email && <div>{m.email}</div>}

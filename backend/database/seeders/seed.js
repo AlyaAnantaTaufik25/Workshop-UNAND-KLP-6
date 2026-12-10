@@ -259,7 +259,7 @@ async function seed() {
   const humasDemo = await user({ role_id: roleId.humas, nama: 'Humas UNAND', email: 'humas@unand.ac.id', telepon: '0751 71181', jabatan: 'Administrator' });
   await user({ role_id: roleId.sekretariat, nama: 'Rini Marlina', email: 'sekretariat@unand.ac.id', telepon: '0812 5789 4321', jabatan: 'Staf Sekretariat Rektor', unit_kerja: 'Sekretariat Pimpinan UNAND', nip: '19840315 200812 2 001' });
   const mitraDemo = await user({ role_id: roleId.mitra, partner_id: partnerId.semen, nama: 'Ahmad Rizal', email: 'mitra@unand.ac.id', telepon: '0812 6789 4321', jabatan: 'Penanggung jawab instansi', pin_hash: pinHash });
-  const rektorDemo = await user({ role_id: roleId.rektor, nama: 'Prof. Andani Eka Putra', email: 'rektor@unand.ac.id', telepon: '0812 6789 4321', jabatan: 'Rektor Universitas Andalas', unit_kerja: 'Pimpinan Universitas Andalas', nip: '19720406 199903 1 002', pin_hash: pinHash });
+  const rektorDemo = await user({ role_id: roleId.rektor, nama: 'Dr. Efa Yonnedi, S.E., M.P.P.M., Akt., CA', email: 'rektor@unand.ac.id', telepon: '0812 6789 4321', jabatan: 'Rektor Universitas Andalas', unit_kerja: 'Pimpinan Universitas Andalas', nip: '19720406 199903 1 002', pin_hash: pinHash });
   await user({ role_id: roleId.mitra, partner_id: partnerId.nagari, nama: 'Dewi Anggraini', email: 'mitra.banknagari@unand.ac.id', jabatan: 'Penanggung jawab instansi', pin_hash: pinHash });
   await user({ role_id: roleId.mitra, partner_id: partnerId.telkom, nama: 'Yoga Pratama', email: 'mitra.telkom@unand.ac.id', jabatan: 'Penanggung jawab instansi', pin_hash: pinHash });
   // Mitra internal UNAND (fakultas) — contoh kegiatan 2 mitra: fakultas + mitra eksternal

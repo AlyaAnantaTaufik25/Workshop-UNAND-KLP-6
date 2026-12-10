@@ -1,0 +1,99 @@
+/* ============================================================
+   WORKSHOP SAYA (peserta) — tab status, grup kegiatan, kartu agenda
+   ============================================================ */
+
+/* ── Kartu ringkasan status (sekaligus filter) ── */
+.ws-ringkas { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+.ws-ringkas .mitra-stat-box { width: 100%; margin: 0; font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, transform .15s; }
+.ws-ringkas .mitra-stat-box:hover { transform: translateY(-1px); }
+.ws-ringkas .mitra-stat-box:focus-visible { outline: 2px solid var(--peserta-green); outline-offset: 2px; }
+:root .ws-ringkas .mitra-stat-box.is-aktif {
+  border-color: var(--tone-line) !important;
+  box-shadow: var(--ui-shadow), inset 4px 0 0 var(--tone-line), 0 0 0 1px var(--tone-line) !important;
+}
+
+/* ── Baris info + mode ── */
+.ws-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; }
+.ws-bar-info { font-size: 13px; color: var(--peserta-muted); }
+.ws-bar-info b { color: #10291b; }
+.ws-mode { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--peserta-line); border-radius: 11px; background: #fff; }
+.ws-mode button {
+  display: inline-flex; align-items: center; height: 32px; padding: 0 13px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--peserta-muted); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.ws-mode button:hover { background: #f3f7f4; color: var(--peserta-green); }
+.ws-mode button.is-aktif { background: var(--peserta-green); color: #fff; }
+
+/* ── Grup ── */
+.ws-grup { display: grid; gap: 12px; }
+.ws-grup-head { display: grid; gap: 2px; margin-top: 4px; }
+.ws-grup-head h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; font-weight: 800; color: #1f2a24; }
+.ws-grup-head h3 span { padding: 1px 8px; border-radius: 99px; background: var(--peserta-tint); color: var(--peserta-green); font-size: 11.5px; }
+.ws-grup-head p { margin: 0; font-size: 12.5px; color: var(--peserta-muted); }
+.ws-grup-head--aksi h3 { color: #b45309; }
+.ws-grup-head--aksi h3 svg { color: #f59e0b; }
+.ws-grup-head--aksi h3 span { background: #fef3c7; color: #b45309; }
+.ws-list { display: grid; gap: 12px; }
+
+/* ── Kartu ── */
+.ws-kartu {
+  --ws-aksen: #3b82f6;
+  position: relative; display: flex; gap: 18px; padding: 18px 20px 18px 24px;
+  border: 1px solid var(--peserta-line); border-radius: 14px; background: #fff;
+  box-shadow: 0 4px 16px -12px rgba(26, 54, 35, .3);
+  transition: box-shadow .2s ease, border-color .2s ease, transform .2s ease;
+}
+.ws-kartu::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 4px; border-radius: 0 4px 4px 0; background: var(--ws-aksen); }
+.ws-kartu:hover { border-color: #c5d6cb; box-shadow: 0 14px 30px -18px rgba(26, 54, 35, .45); transform: translateY(-1px); }
+.ws-kartu--completed { --ws-aksen: #22a05a; }
+.ws-kartu--cancelled { --ws-aksen: #d1d5db; background: #fbfbfa; }
+.ws-kartu--saved { --ws-aksen: #9ca3af; }
+.ws-kartu.is-aksi { --ws-aksen: #f59e0b; border-color: #f5d9a0; background: linear-gradient(90deg, #fffbeb, #fff 42%); }
+
+/* ubin kalender */
+.ws-ubin {
+  flex: none; display: grid; justify-items: center; align-content: start; width: 64px; overflow: hidden;
+  border: 1px solid #dfe6e1; border-radius: 12px; background: #fff; box-shadow: 0 2px 6px -3px rgba(0, 0, 0, .15);
+}
+.ws-ubin-bulan { width: 100%; padding: 4px 0; background: var(--ws-aksen); color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-align: center; text-transform: uppercase; }
+.ws-ubin strong { margin-top: 4px; font-size: 24px; font-weight: 800; line-height: 1.1; color: #1f2a24; font-variant-numeric: tabular-nums; }
+.ws-ubin small { margin-bottom: 6px; font-size: 10.5px; color: var(--peserta-muted); }
+.ws-kartu--cancelled .ws-ubin strong { color: #9ca3af; text-decoration: line-through; }
+
+.ws-isi { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 18px; }
+.ws-copy { flex: 1 1 340px; min-width: 0; display: grid; gap: 6px; }
+.ws-label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ws-mode-label { padding: 3px 9px; border-radius: 6px; font-size: 11.5px; font-weight: 700; }
+.ws-mode-label--online { background: #eef2ff; color: #3730a3; }
+.ws-mode-label--offline { background: #f1f5f2; color: #4a5750; }
+.ws-copy h3 { margin: 2px 0 0; font-size: 16px; font-weight: 700; line-height: 1.35; }
+.ws-copy h3 a { color: #14532d; text-decoration: none; }
+.ws-copy h3 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ws-kartu--cancelled .ws-copy h3 a { color: #6b7280; }
+.ws-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--peserta-muted); }
+.ws-meta li { display: inline-flex; align-items: center; gap: 5px; }
+.ws-meta svg { color: #8a9a90; flex: none; }
+
+.ws-aksi { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.ws-aksi .peserta-button { min-height: 38px; padding: 0 14px; font-size: 13px; white-space: nowrap; }
+
+@media (max-width: 760px) {
+  .ws-ringkas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  :root .ws-ringkas .mitra-stat-box { padding: 12px 14px !important; column-gap: 10px; }
+  :root .ws-ringkas .mitra-stat-val { font-size: 22px !important; }
+  .ws-bar { flex-direction: column; align-items: stretch; }
+  .ws-mode { width: 100%; }
+  .ws-mode button { flex: 1; justify-content: center; }
+  .ws { min-width: 0; }
+  .ws-bar { min-width: 0; }
+  /* kartu: ubin + info sejajar, tombol aksi selebar kartu di bawahnya */
+  .ws-kartu { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px 12px; padding: 16px 14px 14px 18px; }
+  .ws-isi { display: contents; }
+  .ws-copy { grid-column: 2; }
+  .ws-aksi { grid-column: 1 / -1; width: 100%; justify-content: stretch; padding-top: 10px; border-top: 1px dashed #e3e9e5; }
+  .ws-aksi > .peserta-button { flex: 1 1 calc(50% - 4px); justify-content: center; padding: 0 10px; }
+  .ws-ubin { width: 52px; }
+  .ws-ubin strong { font-size: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .ws-kartu { transition: none; } .ws-kartu:hover { transform: none; } }

@@ -1,0 +1,151 @@
+/* ============================================================
+   SERTIFIKAT PESERTA — gaya laci berkas:
+   tab penanda tahun → ruang laci → map berkas dengan lembar sertifikat menyembul
+   ============================================================ */
+.lc {
+  --lc-laci: #f4f0e6;
+  --lc-laci-garis: #ddd5c2;
+  --lc-map-belakang: #e8d49e;
+  --lc-map-depan: #f6e8bf;
+  --lc-map-tepi: #d9c182;
+}
+
+/* ── Pencarian ── */
+.lc-cari {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  padding: 12px; border: 1px solid var(--peserta-line); border-radius: 14px; background: #fff;
+}
+.lc-cari-kotak { flex: 1 1 300px; min-width: 0; }
+.lc-cari .ui-select, .lc-cari select { min-width: 180px; }
+
+/* ── Laci ── */
+.lc-laci { display: grid; }
+.lc-penanda { display: flex; gap: 4px; padding: 0 16px; overflow-x: auto; scrollbar-width: thin; position: relative; z-index: 1; }
+.lc-penanda-tab {
+  display: inline-flex; align-items: center; gap: 8px; flex: none;
+  height: 40px; margin-top: 6px; padding: 0 18px;
+  border: 1px solid var(--lc-laci-garis); border-bottom: 0; border-radius: 12px 12px 0 0;
+  background: #e9e3d4; color: #6b6250; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+  transition: background .15s, color .15s, margin .15s, height .15s;
+}
+.lc-penanda-tab span { padding: 1px 7px; border-radius: 99px; background: rgba(0, 0, 0, .07); font-size: 11px; font-variant-numeric: tabular-nums; }
+.lc-penanda-tab:hover:not(:disabled) { background: #efe9dc; color: #3f3a2e; }
+.lc-penanda-tab:disabled { opacity: .45; cursor: not-allowed; }
+.lc-penanda-tab.is-aktif {
+  height: 46px; margin-top: 0; margin-bottom: -1px;
+  background: var(--lc-laci); color: var(--peserta-green);
+}
+.lc-penanda-tab.is-aktif span { background: var(--peserta-green); color: #fff; }
+
+.lc-laci-isi {
+  position: relative; padding: 26px 22px 30px;
+  border: 1px solid var(--lc-laci-garis); border-radius: 16px;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, .045), transparent 26px),
+    repeating-linear-gradient(90deg, transparent 0 46px, rgba(120, 100, 60, .025) 46px 47px),
+    var(--lc-laci);
+  box-shadow: inset 0 10px 18px -14px rgba(60, 45, 15, .45), 0 10px 24px -18px rgba(60, 45, 15, .5);
+}
+/* bibir depan laci */
+.lc-laci-isi::after {
+  content: ''; position: absolute; left: 18px; right: 18px; bottom: -7px; height: 7px;
+  border-radius: 0 0 10px 10px; background: #e4dccb; border: 1px solid var(--lc-laci-garis); border-top: 0;
+}
+
+/* ── Map berkas ── */
+.lc-rak { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 30px 20px; }
+.lc-map { position: relative; padding-top: 24px; display: flex; flex-direction: column; }
+/* sisi belakang map */
+.lc-map::before {
+  content: ''; position: absolute; inset: 24px 0 0 0; border-radius: 4px 12px 12px 12px;
+  background: var(--lc-map-belakang); box-shadow: 0 1px 0 var(--lc-map-tepi) inset;
+}
+.lc-map-tab {
+  position: absolute; top: 0; left: 0; z-index: 0; display: flex; align-items: center; gap: 6px;
+  max-width: 72%; height: 26px; padding: 0 14px 2px;
+  border-radius: 10px 12px 0 0; background: var(--lc-map-belakang);
+  font-size: 11.5px; font-weight: 800; color: var(--peserta-green); letter-spacing: .02em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.lc-map-tab::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--peserta-accent); }
+.lc-map--mitra .lc-map-tab { color: #1e3a8a; }
+.lc-map--mitra .lc-map-tab::before { background: #2563eb; }
+
+/* lembar sertifikat yang menyembul */
+.lc-map-kertas {
+  position: relative; z-index: 1; display: block; height: 136px; margin: 10px 12px 0; overflow: hidden;
+  border-radius: 4px 4px 0 0; text-decoration: none;
+  transform: translateY(6px); transition: transform .25s ease;
+}
+.lc-map:hover .lc-map-kertas, .lc-map-kertas:focus-visible { transform: translateY(-10px); }
+.lc-map-kertas:focus-visible { outline: 2px solid var(--peserta-accent); outline-offset: 2px; }
+
+/* sisi depan map */
+.lc-map-depan {
+  position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; gap: 5px;
+  margin-top: -30px; padding: 18px 16px 16px;
+  border-radius: 4px 4px 12px 12px; background: var(--lc-map-depan);
+  box-shadow: 0 -4px 10px -6px rgba(90, 70, 20, .35), 0 8px 16px -12px rgba(90, 70, 20, .45);
+}
+.lc-map-depan::before { /* garis lipatan atas map */
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(255, 255, 255, .7);
+}
+.lc-map-depan h3 {
+  margin: 0; font-size: 14.5px; font-weight: 700; line-height: 1.4; color: #2b2615;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.8em;
+}
+.lc-map-meta { margin: 0; font-size: 12px; color: #6b6250; }
+.lc-map-nomor {
+  margin: 0; font-size: 11.5px; color: #554d3a; font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.lc-map-aksi { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: auto; padding-top: 10px; }
+.lc-map-aksi .peserta-button { justify-content: center; min-height: 38px; padding: 0 10px; font-size: 13px; }
+.lc-map-aksi .peserta-button--secondary { background: rgba(255, 255, 255, .75); }
+.lc-baru {
+  position: absolute; right: 12px; top: -12px; display: inline-flex; align-items: center; gap: 3px;
+  padding: 3px 8px; border-radius: 99px; background: #f59e0b; color: #fff; font-size: 10.5px; font-weight: 800;
+  box-shadow: 0 2px 6px rgba(180, 83, 9, .35);
+}
+
+/* ── Lembar sertifikat ── */
+.lc-lembar {
+  --lc-warna: #14532d; --lc-emas: #b08d3c;
+  position: relative; aspect-ratio: 1.414 / 1; padding: 6px; background: #fffdf8;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 -2px 8px -4px rgba(0, 0, 0, .2);
+}
+.lc-lembar--mitra { --lc-warna: #1e3a8a; }
+.lc-lembar-bingkai {
+  height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px;
+  padding: 10px 12px; text-align: center; overflow: hidden;
+  border: 2px solid var(--lc-warna); outline: 1px solid var(--lc-emas); outline-offset: -6px;
+}
+.lc-lembar-brand { display: flex; align-items: center; gap: 5px; max-width: 100%; color: var(--lc-warna); font-size: 8.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.lc-lembar-brand span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lc-lembar-logo { width: 13px; height: 13px; flex: none; }
+.lc-lembar-judul { margin-top: 3px; color: var(--lc-warna); font-size: 14px; font-weight: 800; letter-spacing: .28em; }
+.lc-lembar small { color: #6b7a72; font-size: 8px; }
+.lc-lembar-nama {
+  max-width: 100%; color: #10291b; font-family: Georgia, 'Times New Roman', serif; font-size: 13.5px; font-style: italic; font-weight: 700;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.lc-lembar-garis { width: 58%; height: 1px; margin: 2px 0; background: var(--lc-emas); }
+.lc-lembar-kegiatan { max-width: 92%; color: #33433a !important; font-size: 8.5px !important; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lc-lembar-segel {
+  position: absolute; right: 12px; bottom: 10px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #e7c873, var(--lc-emas)); color: #fff;
+  box-shadow: 0 2px 6px rgba(120, 90, 20, .35), inset 0 0 0 2px rgba(255, 255, 255, .45);
+}
+
+@media (max-width: 760px) {
+  .lc-cari .ui-select, .lc-cari select { flex: 1 1 140px; min-width: 0; }
+  .lc-penanda { padding: 0 8px; }
+  .lc-laci-isi { padding: 22px 14px 26px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lc-map-kertas { transition: none; }
+}
+@media (max-width: 480px) {
+  .lc-cari > :not(.lc-cari-kotak) { flex: 1 1 100%; }
+  .lc-cari .ui-select, .lc-cari select { width: 100%; }
+}

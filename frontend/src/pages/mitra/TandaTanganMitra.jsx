@@ -2,12 +2,15 @@ import { useState, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import {
   Search,
-  ArrowRight,
   CheckCircle2,
   Clock,
   SearchX,
   Building2,
+  FileBadge,
+  FileText,
+  Eye,
 } from 'lucide-react';
+import { SelNama, Chip } from '../../components/SelTabel';
 import { usePortalData } from '../../context/PortalData';
 import { certificatesApi } from '../../api';
 import { usePagination } from '../../components/Pagination';
@@ -53,6 +56,14 @@ export default function TandaTanganMitra() {
   const showToast = (msg) => toast(msg, { tone: /gagal|salah|tidak|ditolak/i.test(msg) ? 'error' : 'success' });
 
   const selectedItem = data.find((d) => d.id === selectedId) || data[0];
+
+  // Nama & jabatan penandatangan instansi (dicetak di sertifikat) — diisi mitra, awal = isian terakhir instansi
+  const [penandatangan, setPenandatangan] = useState({ nama: '', jabatan: '' });
+  useOnChange(viewMode === 'sign' ? selectedItem?.id : null, (id) => {
+    if (id == null) return;
+    const b = selectedItem?.penandatanganBawaan || {};
+    setPenandatangan({ nama: b.nama || '', jabatan: b.jabatan || `Pimpinan ${currentMitra?.instansi || 'Mitra'}` });
+  });
 
   // Hitungan Statistik — per kegiatan/batch
   // Sertifikat kegiatan bermitra diterbitkan sendiri oleh mitra setelah seluruh pimpinan mitra tanda tangan
@@ -123,12 +134,22 @@ export default function TandaTanganMitra() {
       setSignPinError('Harap gambar tanda tangan terlebih dahulu');
       return;
     }
+    const namaTtd = penandatangan.nama.replace(/\s+/g, ' ').trim();
+    const jabatanTtd = penandatangan.jabatan.replace(/\s+/g, ' ').trim();
+    if (namaTtd.length < 3) {
+      setSignPinError('Isi nama penandatangan (minimal 3 karakter)');
+      return;
+    }
+    if (jabatanTtd.length < 3) {
+      setSignPinError('Isi jabatan penandatangan (minimal 3 karakter)');
+      return;
+    }
     // PIN diverifikasi server; status lanjut ke Rektor atau langsung terbit
     // Status berikutnya ditentukan server: menunggu mitra lain, siap diterbitkan, atau ke Sekretariat
     let hasil;
     try {
       const raw = canvasRef.current?.getDataURL();
-      hasil = await certificatesApi.sign(selectedItem.id, signPin, (await potongTtd(raw).catch(() => null)) || raw, stampImg, posisiTtd);
+      hasil = await certificatesApi.sign(selectedItem.id, signPin, (await potongTtd(raw).catch(() => null)) || raw, stampImg, posisiTtd, { namaPenandatangan: namaTtd, jabatanPenandatangan: jabatanTtd });
     } catch (err) {
       setSignPinError(err.message);
       return;
@@ -152,7 +173,8 @@ export default function TandaTanganMitra() {
               ...d,
               statusTandaTangan: newStatus,
               waktuTtdMitra: waktuSekarang,
-              penandatanganMitra: currentMitra.nama || 'Ahmad Rizal',
+              penandatanganMitra: hasil?.penandatanganMitra || namaTtd,
+              jabatanMitra: hasil?.jabatanMitra || jabatanTtd,
               signatureImg: canvasRef.current?.getDataURL(),
             }
           : d
@@ -197,7 +219,7 @@ export default function TandaTanganMitra() {
   // TAMPILAN 3: HALAMAN TANDA TANGAN TEMPLATE (canvas + tools + PIN)
   // =========================================================================
   if (viewMode === 'sign' && selectedItem) {
-    return <SignView {...{ color, setSignPin, setLineWidth, signPinError, setTool, selectedItem, tool, canvasRef, handleProsesTTE, signPin, lineWidth, setColor, stampImg, signPage, setSignPage, setViewMode, setStampImg, posisiTtd, setPosisiTtd, currentMitra }} />;
+    return <SignView {...{ color, setSignPin, setLineWidth, signPinError, setTool, selectedItem, tool, canvasRef, handleProsesTTE, signPin, lineWidth, setColor, stampImg, signPage, setSignPage, setViewMode, setStampImg, posisiTtd, setPosisiTtd, currentMitra, penandatangan, setPenandatangan }} />;
   }
 
   // =========================================================================
@@ -323,21 +345,18 @@ export default function TandaTanganMitra() {
         <table className="mitra-table">
           <thead>
             <tr>
-              <th className="ix-edae378">No.</th>
-              <th>Nama Kegiatan</th>
-              <th>Jenis</th>
-              <th>Mitra</th>
+              <th>Kegiatan</th>
               <th>Sumber</th>
-              <th className="ix-36e6dcd">Jumlah Sertifikat</th>
-              <th className="ix-36e6dcd">Status Tanda Tangan</th>
+              <th>Sertifikat</th>
+              <th>Status Tanda Tangan</th>
               <th>Tanggal Pengajuan</th>
-              <th className="ix-9347349">Tindakan</th>
+              <th>Tindakan</th>
             </tr>
           </thead>
           <tbody>
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={9}>
+                <td colSpan={6}>
                   <div className="mitra-empty">
                     <SearchX size={36} />
                     <p>Tidak ada kegiatan yang cocok dengan filter pencarian.</p>
@@ -345,64 +364,24 @@ export default function TandaTanganMitra() {
                 </td>
               </tr>
             ) : (
-              pg_filtered.map((item, idx) => {
+              pg_filtered.map(item => {
                 const cfg = statusConfig[item.statusTandaTangan] ?? statusConfig['menunggu-ttd'];
                 return (
                   <tr key={item.id}>
-                    {/* 1. No */}
-                    <td className="ix-46d1f74">
-                      {idx + 1}
-                    </td>
-
-                    {/* 2. Nama Kegiatan */}
                     <td>
-                      <strong className="mitra-activity-title ix-0552d64" onClick={() => handleBukaDetail(item)}
-                      >
-                        {item.namaKegiatan}
-                      </strong>
-                      <div style={{ fontSize: 12, color: 'var(--mitra-muted)', marginTop: 2 }}>
-                        Template: {item.template || 'Belum dipilih'}
-                      </div>
+                      <SelNama nama={item.namaKegiatan} ikon={FileBadge} sub={[item.jenis, item.mitra].filter(Boolean).join(' · ')} onClick={() => handleBukaDetail(item)}>
+                        <span className="tr-nama-sub" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                          <FileText size={12} aria-hidden="true" /> {item.template && item.template !== '-' ? item.template : 'Template belum dipilih'}
+                        </span>
+                      </SelNama>
                     </td>
-
-                    {/* 3. Jenis */}
-                    <td className="ix-53519af">
-                      {item.jenis}
-                    </td>
-
-                    {/* 4. Mitra */}
-                    <td className="ix-fc674f8">
-                      {item.mitra}
-                    </td>
-
-                    {/* 5. Sumber */}
+                    <td><Chip tone={item.sumber === 'UNAND' ? 'hijau' : 'biru'}>{item.sumber}</Chip></td>
+                    <td><span className="tr-angka">{item.jumlahSertifikat}<small>lembar</small></span></td>
+                    <td><span className={cfg.className}>{cfg.label}</span></td>
+                    <td style={{ whiteSpace: 'nowrap' }}>{item.tanggalPengajuan}</td>
                     <td>
-                      <span className={`source-tag ${item.sumber === 'UNAND' ? 'source-unand' : 'source-mitra'}`}>
-                        {item.sumber}
-                      </span>
-                    </td>
-
-                    {/* 6. Jumlah Sertifikat */}
-                    <td className="ix-6746a68">
-                      {item.jumlahSertifikat}
-                    </td>
-
-                    {/* 7. Status */}
-                    <td className="ix-36e6dcd">
-                      <span className={cfg.className}>
-                        {cfg.label}
-                      </span>
-                    </td>
-
-                    {/* 8. Tanggal Pengajuan */}
-                    <td className="ix-2b68f42">
-                      {item.tanggalPengajuan}
-                    </td>
-
-                    {/* 9. Tindakan */}
-                    <td className="ix-36e6dcd">
-                      <button type="button" className="ui-row-action" onClick={() => handleBukaDetail(item)}>
-                        Lihat Detail <ArrowRight size={14} />
+                      <button type="button" className="table-action-link" onClick={() => handleBukaDetail(item)}>
+                        <Eye size={14} /> Detail
                       </button>
                     </td>
                   </tr>

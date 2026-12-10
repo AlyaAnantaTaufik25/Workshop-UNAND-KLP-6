@@ -9,6 +9,9 @@ import Pagination, { IconAction } from '../../components/Pagination';
 import Select from '../../components/Select';
 import useUrlState from '../../hooks/useUrlState';
 import useDebouncedValue from '../../hooks/useDebouncedValue';
+import { Chip, SelNama } from '../../components/SelTabel';
+
+const PERAN_TONE = { humas: 'hijau', sekretariat: 'teal', rektor: 'ungu', mitra: 'biru', peserta: 'abu' };
 import { cekNim } from '../../utils/nim';
 
 const roleOptions = ['Peserta', 'Humas', 'Sekretariat Rektor', 'Mitra', 'Rektor'];
@@ -232,20 +235,17 @@ export default function KelolaPengguna() {
                 <tr key={p.id}>
                   <td>
                     {/* Akun mitra = akun instansi; nama orangnya adalah penanggung jawab */}
-                    {p.roleCode === 'mitra' ? (
-                      <>
-                        <span className="table-name-bold">{p.instansi || p.nama}</span>
-                        <div className="ui-cell-muted">PJ: {p.penanggungJawab || p.nama}</div>
-                      </>
-                    ) : <span className="table-name-bold">{p.nama}</span>}
+                    {p.roleCode === 'mitra'
+                      ? <SelNama nama={p.instansi || p.nama} sub={`PJ: ${p.penanggungJawab || p.nama}`} />
+                      : <SelNama nama={p.nama} sub={p.roleCode === 'peserta' ? p.prodi : p.jabatan} />}
                   </td>
                   <td style={{ color: 'var(--gray-500)', fontSize: '13px' }}>
                     {p.roleCode === 'peserta'
-                      ? <><span style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--gray-700)', fontWeight: 600 }}>NIM {p.nim || '—'}</span>{p.prodi && <div className="ui-cell-muted">{p.prodi}</div>}</>
+                      ? <><span style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--gray-700)', fontWeight: 600 }}>NIM {p.nim || '—'}</span></>
                       : p.email}
                   </td>
                   <td>
-                    {p.role}
+                    <Chip tone={PERAN_TONE[p.roleCode] || 'abu'}>{p.role}</Chip>
                     {p.roleCode === 'mitra' && !p.instansi && (
                       <div className="ui-cell-muted pengguna-instansi is-missing">
                         <Building2 size={12} aria-hidden="true" /> Belum terhubung ke instansi
@@ -253,12 +253,7 @@ export default function KelolaPengguna() {
                     )}
                   </td>
                   <td>
-                    <span className={p.status === 'Aktif'
-                      ? 'humas-badge humas-badge-publik'
-                      : 'humas-badge humas-badge-selesai'
-                    }>
-                      {p.status}
-                    </span>
+                    <Chip tone={p.status === 'Aktif' ? 'hijau' : 'abu'}>● {p.status}</Chip>
                   </td>
                   <td>
                     {/* Akun Humas (administrator) tidak dapat diubah dari sini — kelola lewat menu Profil */}

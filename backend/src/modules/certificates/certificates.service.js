@@ -223,8 +223,6 @@ class CertificatesService {
     data.penerima = attendees.map((a) => ({
       userId: a.user_id, nama: a.nama, namaAkun: a.nama_akun, namaKustom: Boolean(Number(a.nama_kustom)), email: a.email, nomor: a.nomor || null,
     }));
-    // Mitra penerbit boleh mengisi nama di sertifikat sendiri (sebelum diterbitkan)
-    data.bolehUbahNama = this.bolehUbahNama(s, user);
     data.mitraSignature = storage.publicUrl(s.mitra_signature);
     data.rektorSignature = storage.publicUrl(s.rektor_signature);
     data.mitraStamp = storage.publicUrl(s.mitra_stamp);
@@ -232,49 +230,6 @@ class CertificatesService {
     data.mitra2Stamp = storage.publicUrl(s.mitra2_stamp);
     data.rektorStamp = storage.publicUrl(s.rektor_stamp);
     return data;
-  }
-
-  /** Hanya mitra penyelenggara pada kegiatan yang sertifikatnya diterbitkan mitra, sebelum terbit */
-  bolehUbahNama(s, user) {
-    return user.role === 'mitra' && terbitOlehMitra(s) && isPartnerOf(s, user.partnerId) && s.status !== 'diterbitkan';
-  }
-
-  /**
-   * Mitra mengisi nama yang dicetak di sertifikat untuk setiap penerima.
-   * items: [{ userId, nama }] — nama kosong / sama dengan nama akun = kembali ke nama akun.
-   */
-  async ubahNamaPenerima(id, body, user) {
-    const s = await this.getSubmissionRow(id, user);
-    if (user.role !== 'mitra' || !terbitOlehMitra(s) || !isPartnerOf(s, user.partnerId)) {
-      throw forbidden('Nama di sertifikat hanya dapat diisi mitra penyelenggara pada sertifikat yang diterbitkan mitra');
-    }
-    if (s.status === 'diterbitkan') throw unprocessable('Sertifikat sudah diterbitkan — nama tidak dapat diubah lagi');
-    const items = Array.isArray(body?.items) ? body.items : null;
-    if (!items || !items.length) throw badRequest('Daftar nama wajib diisi');
-    if (items.length > 5000) throw badRequest('Terlalu banyak data');
-    const peserta = new Map((await repo.attendeesOf(s.workshop_id)).map((a) => [Number(a.user_id), a]));
-    const galat = [];
-    const simpan = [];
-    const hapus = [];
-    for (const it of items) {
-      const a = peserta.get(Number(it?.userId));
-      if (!a) { galat.push(`Peserta #${it?.userId} bukan penerima sertifikat kegiatan ini`); continue; }
-      const nama = String(it.nama ?? '').replace(/\s+/g, ' ').trim();
-      if (!nama || nama === a.nama_akun) { hapus.push(a.user_id); continue; }
-      if (nama.length < 3 || nama.length > 150) { galat.push(`Nama untuk ${a.nama_akun} harus 3–150 karakter`); continue; }
-      simpan.push([s.workshop_id, a.user_id, nama, user.id]);
-    }
-    if (galat.length) throw badRequest(galat.slice(0, 5).join('; '));
-    if (simpan.length) {
-      await repo.db.query(
-        'INSERT INTO sertifikat_nama (workshop_id, user_id, nama, updated_by) VALUES ? ON DUPLICATE KEY UPDATE nama = VALUES(nama), updated_by = VALUES(updated_by)',
-        [simpan]
-      );
-    }
-    if (hapus.length) await repo.db.query('DELETE FROM sertifikat_nama WHERE workshop_id = ? AND user_id IN (?)', [s.workshop_id, hapus]);
-    await audit({ action: 'certificate.recipient_names', entity: 'certificate_submission', entityId: s.id,
-      description: `Mitra mengatur nama di sertifikat "${s.workshop_nama}" (${simpan.length} nama khusus)` });
-    return this.getSubmission(s.id, user);
   }
 
   /** Template awal pengajuan: desain bawaan; Humas/mitra memilih template lewat "Pakai untuk kegiatan" */
@@ -565,14 +520,16 @@ class CertificatesService {
     const rawSignature = body.signature ? String(body.signature).slice(0, 2_000_000) : null;
     // Hash dokumen yang ditandatangani: isi pengajuan + template + gambar tanda tangan
     const docHash = hashDocument({ submission: s.id, workshop: s.workshop_id, nama: s.workshop_nama, nomorSk: s.nomor_sk, template: s.template_id, peran: user.role, signature: rawSignature || '' });
+    if (body.stamp && !(rawSignature && rawSignature.startsWith('data:'))) throw badRequest('Stempel hanya dapat dipakai setelah tanda tangan dibuat atau diunggah');
     const signature = rawSignature && rawSignature.startsWith('data:') ? storage.saveDataUrl(rawSignature, 'signatures') : null;
     const stamp = simpanStempel(body.stamp);
     const posisi = JSON.stringify(normalizePosisiTtd(body.posisi));
     let data;
     if (user.role === 'mitra') {
       if (s.status !== 'menunggu-mitra') throw unprocessable('Pengajuan ini tidak sedang menunggu tanda tangan mitra');
-      data = this.dataTtdMitra(s, user, signature, stamp, posisi);
+      data = this.dataTtdMitra(s, user, signature, stamp, posisi, body);
       await this.notifyTtdMitra(s, user, data.status);
+      await this.ingatPenandatangan(user.partnerId, data);
     } else {
       if (s.status !== 'menunggu-rektor') throw unprocessable('Pengajuan ini tidak sedang menunggu tanda tangan Rektor');
       data = { status: 'siap-dikirim', rektor_signed_at: new Date(), rektor_signed_by: user.id, rektor_signature: signature, rektor_stamp: stamp, rektor_ttd_posisi: posisi };
@@ -628,14 +585,37 @@ class CertificatesService {
    *  - alur lama (perlu Rektor) → Sekretariat
    *  - kegiatan bermitra (terbit oleh mitra) → siap diterbitkan mitra
    */
-  dataTtdMitra(s, user, signature, stamp, posisi = null) {
+  dataTtdMitra(s, user, signature, stamp, posisi = null, body = {}) {
     const slot = partnerSlot(s, user.partnerId);
     if (!slot) throw forbidden();
     const p = slot === 1 ? 'mitra' : 'mitra2';
     if (s[`${p}_signed_at`]) throw unprocessable('Pimpinan instansi Anda sudah menandatangani sertifikat ini');
+    const { nama, jabatan } = this.bacaPenandatangan(s, slot, body);
     const lengkap = (slot === 1 || s.mitra_signed_at) && (!s.partner2_id || slot === 2 || s.mitra2_signed_at);
     const status = !lengkap ? 'menunggu-mitra' : s.perlu_rektor ? 'menunggu-sekretariat' : 'siap-dikirim';
-    return { status, [`${p}_signed_at`]: new Date(), [`${p}_signed_by`]: user.id, [`${p}_signature`]: signature, [`${p}_stamp`]: stamp, [`${p}_ttd_posisi`]: posisi || JSON.stringify(normalizePosisiTtd(null)) };
+    return { status, [`${p}_signed_at`]: new Date(), [`${p}_signed_by`]: user.id, [`${p}_ttd_nama`]: nama, [`${p}_ttd_jabatan`]: jabatan, [`${p}_signature`]: signature, [`${p}_stamp`]: stamp, [`${p}_ttd_posisi`]: posisi || JSON.stringify(normalizePosisiTtd(null)) };
+  }
+
+  /**
+   * Nama & jabatan penandatangan yang dicetak di sertifikat — diisi mitra saat tanda tangan
+   * (bukan nama akun mitra / nama peserta). Kosong → pakai isian terakhir instansi.
+   */
+  bacaPenandatangan(s, slot, body = {}) {
+    const rapikan = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
+    const pre = slot === 1 ? 'partner' : 'partner2';
+    const nama = rapikan(body.namaPenandatangan) || rapikan(s[`${pre}_ttd_nama`]);
+    const jabatan = rapikan(body.jabatanPenandatangan) || rapikan(s[`${pre}_ttd_jabatan`]) || `Pimpinan ${s[`${pre}_nama`] || 'Mitra'}`;
+    if (!nama) throw badRequest('Nama penandatangan wajib diisi');
+    if (nama.length < 3 || nama.length > 150) throw badRequest('Nama penandatangan harus 3–150 karakter');
+    if (jabatan.length < 3 || jabatan.length > 150) throw badRequest('Jabatan penandatangan harus 3–150 karakter');
+    return { nama, jabatan };
+  }
+
+  /** Isian penandatangan diingat per instansi untuk tanda tangan berikutnya */
+  async ingatPenandatangan(partnerId, data) {
+    const nama = data.mitra_ttd_nama || data.mitra2_ttd_nama;
+    const jabatan = data.mitra_ttd_jabatan || data.mitra2_ttd_jabatan;
+    if (partnerId && nama) await repo.db.query('UPDATE partners SET ttd_nama = ?, ttd_jabatan = ? WHERE id = ?', [nama, jabatan, partnerId]);
   }
 
   async notifyTtdMitra(s, user, status) {
@@ -663,6 +643,7 @@ class CertificatesService {
     if (ids.length > 50) throw badRequest('Maksimal 50 pengajuan sekali tanda tangan');
     await authService.verifyPin(user.id, body.pin);
     const rawSignature = body.signature ? String(body.signature).slice(0, 2_000_000) : null;
+    if (body.stamp && !(rawSignature && rawSignature.startsWith('data:'))) throw badRequest('Stempel hanya dapat dipakai setelah tanda tangan dibuat atau diunggah');
     const signature = rawSignature && rawSignature.startsWith('data:') ? storage.saveDataUrl(rawSignature, 'signatures') : null;
     const stamp = simpanStempel(body.stamp);
     const posisi = JSON.stringify(normalizePosisiTtd(body.posisi));
@@ -674,9 +655,9 @@ class CertificatesService {
         if (s.status !== menunggu) throw unprocessable(user.role === 'mitra' ? 'Tidak sedang menunggu tanda tangan mitra' : 'Tidak sedang menunggu tanda tangan Rektor');
         const docHash = hashDocument({ submission: s.id, workshop: s.workshop_id, nama: s.workshop_nama, nomorSk: s.nomor_sk, template: s.template_id, peran: user.role, signature: rawSignature || '' });
         const data = user.role === 'mitra'
-          ? this.dataTtdMitra(s, user, signature, stamp, posisi)
+          ? this.dataTtdMitra(s, user, signature, stamp, posisi, body)
           : { status: 'siap-dikirim', rektor_signed_at: new Date(), rektor_signed_by: user.id, rektor_signature: signature, rektor_stamp: stamp, rektor_ttd_posisi: posisi };
-        if (user.role === 'mitra') await this.notifyTtdMitra(s, user, data.status);
+        if (user.role === 'mitra') { await this.notifyTtdMitra(s, user, data.status); await this.ingatPenandatangan(user.partnerId, data); }
         await repo.updateRow('certificate_submissions', s.id, data);
         await audit({ action: 'certificate.sign', entity: 'certificate_submission', entityId: s.id, docHash,
           description: `TTE ${user.role === 'mitra' ? 'Mitra' : 'Rektor'} (massal) untuk "${s.workshop_nama}"${s.nomor_sk ? ` (SK ${s.nomor_sk})` : ''}`,
@@ -806,8 +787,8 @@ class CertificatesService {
       kodeKeaslian: authenticityCode(c),
       dipakaiBersama: Number((await repo.db.query('SELECT COUNT(*) AS n FROM certificates WHERE nomor = ?', [c.nomor]))[0][0].n),
       penandatangan: [
-        sub?.mitra_signed_at ? { peran: `Pimpinan ${c.partner_nama || 'Mitra'}`, nama: sub.mitra_signer, waktu: sub.mitra_signed_at } : null,
-        sub?.mitra2_signed_at ? { peran: `Pimpinan ${c.partner2_nama || 'Mitra'}`, nama: sub.mitra2_signer, waktu: sub.mitra2_signed_at } : null,
+        sub?.mitra_signed_at ? { peran: sub.mitra_jabatan || `Pimpinan ${c.partner_nama || 'Mitra'}`, nama: sub.mitra_signer, waktu: sub.mitra_signed_at } : null,
+        sub?.mitra2_signed_at ? { peran: sub.mitra2_jabatan || `Pimpinan ${c.partner2_nama || 'Mitra'}`, nama: sub.mitra2_signer, waktu: sub.mitra2_signed_at } : null,
         sub?.rektor_signed_at ? { peran: 'Rektor Universitas Andalas', nama: sub.rektor_signer, waktu: sub.rektor_signed_at, ...(sub.rektor_diwakilkan_by ? { diwakilkan: `Dibubuhkan a.n. Rektor oleh Sekretariat Rektor${sub.rektor_wakil ? ` (${sub.rektor_wakil})` : ''}` } : {}) } : null,
       ].filter(Boolean),
     };

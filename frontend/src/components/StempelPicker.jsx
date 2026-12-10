@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ShieldCheck, Trash2, LoaderCircle } from 'lucide-react';
+import { ShieldCheck, Trash2, LoaderCircle, Lock } from 'lucide-react';
 import { siapkanStempel } from '../utils/gambarTtd';
 import { useCurrentUser } from '../context/AuthContext';
 import './StempelPicker.css';
@@ -11,7 +11,7 @@ const kunciSimpan = id => `wu_stempel_${id || 'anon'}`;
  * Gambar diubah ke PNG berlatar transparan dan DIINGAT di perangkat ini, sehingga
  * penandatanganan berikutnya tidak perlu mengunggah ulang (bisa dihapus kapan saja).
  */
-export default function StempelPicker({ value, onChange, label = 'Stempel' }) {
+export default function StempelPicker({ value, onChange, label = 'Stempel', terkunci = false }) {
   const user = useCurrentUser();
   const input = useRef(null);
   const [busy, setBusy] = useState(false);
@@ -50,6 +50,20 @@ export default function StempelPicker({ value, onChange, label = 'Stempel' }) {
     try { localStorage.removeItem(kunciSimpan(user?.id)); } catch { /* abaikan */ }
   };
 
+  // Stempel hanya dapat dipakai setelah ada tanda tangan (digambar manual atau diunggah)
+  if (terkunci) {
+    return (
+      <div className="stp stp--terkunci">
+        <div className="stp-row">
+          <button type="button" className="stp-btn" disabled aria-describedby="stp-kunci"><Lock size={14} /> {`Unggah ${label.toLowerCase()}`}</button>
+        </div>
+        <small id="stp-kunci" className="stp-note">
+          Buat tanda tangan dulu (gambar manual atau unggah gambar). Stempel baru bisa dipakai setelah ada tanda tangan{value ? ' — stempel tersimpan akan dipasang otomatis' : ''}.
+        </small>
+      </div>
+    );
+  }
+
   return (
     <div className="stp">
       <div className="stp-row">
@@ -65,7 +79,7 @@ export default function StempelPicker({ value, onChange, label = 'Stempel' }) {
         <input ref={input} type="file" accept="image/png,image/jpeg,image/webp,image/*" hidden onChange={pilih} />
       </div>
       <small className="stp-note">
-        {value ? 'Stempel akan dibubuhkan di samping tanda tangan pada seluruh sertifikat & diingat di perangkat ini.' : 'Opsional. PNG/JPG hasil scan atau foto; latar putih otomatis dibuat transparan.'}
+        {value ? 'Stempel dibubuhkan di atas tanda tangan pada seluruh sertifikat & diingat di perangkat ini.' : 'Opsional. PNG/JPG hasil scan atau foto; latar putih otomatis dibuat transparan.'}
       </small>
       {error && <small className="stp-error" role="alert">{error}</small>}
     </div>

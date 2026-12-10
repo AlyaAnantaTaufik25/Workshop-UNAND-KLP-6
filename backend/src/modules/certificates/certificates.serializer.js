@@ -57,6 +57,13 @@ const SUBMISSION_LABEL = {
   diterbitkan: 'Terkirim ke Peserta',
 };
 
+/** Isian awal nama & jabatan penandatangan untuk instansi mitra yang sedang login (isian terakhirnya) */
+function penandatanganBawaan(s, partnerId) {
+  const pre = Number(s.partner_id) === Number(partnerId) ? 'partner' : Number(s.partner2_id) === Number(partnerId) ? 'partner2' : null;
+  if (!pre) return null;
+  return { nama: s[`${pre}_ttd_nama`] || '', jabatan: s[`${pre}_ttd_jabatan`] || `Pimpinan ${s[`${pre}_nama`] || 'Mitra'}` };
+}
+
 function serializeSubmission(s, role, partnerId = null) {
   // Mitra: "menunggu-ttd" bila pimpinan instansinya belum tanda tangan, "menunggu-mitra-lain" bila tinggal mitra lain
   let status = s.status;
@@ -96,9 +103,12 @@ function serializeSubmission(s, role, partnerId = null) {
     penerimaContoh: s.penerima_contoh || '-',
     waktuTtdMitra: s.mitra_signed_at ? formatTanggalJam(s.mitra_signed_at, ' WIB') : null,
     waktuTtdRektor: s.rektor_signed_at ? formatTanggalJam(s.rektor_signed_at, ' WIB') : null,
+    isoTtdRektor: toISOStringWIB(s.rektor_signed_at),
     penandatanganMitra: s.mitra_signer || null,
+    jabatanMitra: s.mitra_signed_at ? s.mitra_jabatan || null : null,
     waktuTtdMitra2: s.mitra2_signed_at ? formatTanggalJam(s.mitra2_signed_at, ' WIB') : null,
     penandatanganMitra2: s.mitra2_signer || null,
+    jabatanMitra2: s.mitra2_signed_at ? s.mitra2_jabatan || null : null,
     penandatanganRektor: s.rektor_signer || null,
     ttdRektorDiwakilkan: !!s.rektor_diwakilkan_by,
     pewakilRektor: s.rektor_wakil || null,
@@ -108,6 +118,7 @@ function serializeSubmission(s, role, partnerId = null) {
     waktuVerifikasi: s.verified_at ? formatTanggalJam(s.verified_at, ' WIB') : null,
     verifikator: s.verifier || null,
     statusLabel: SUBMISSION_LABEL[s.status] || s.status,
+    ...(role === 'mitra' && partnerId ? { penandatanganBawaan: penandatanganBawaan(s, partnerId) } : {}),
     nomorMode: s.nomor_mode || 'urut',
     nomorFormat: s.nomor_format || '',
     nomorAwal: Number(s.nomor_awal || 1),

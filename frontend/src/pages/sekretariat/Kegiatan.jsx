@@ -1,6 +1,7 @@
 
 import { useNavigate } from 'react-router-dom';
-import { Search, Inbox, List, CalendarDays } from 'lucide-react';
+import { Search, Inbox, List, CalendarDays, Video, MapPin, Eye, Landmark, Building2 } from 'lucide-react';
+import { Chip, ProgresKuota, SelNama } from '../../components/SelTabel';
 import KalenderKegiatan from '../../components/KalenderKegiatan';
 import { usePortalData } from '../../context/PortalData';
 import { usePagination } from '../../components/Pagination';
@@ -103,13 +104,10 @@ export default function Kegiatan() {
         <table className="data-table">
           <thead>
             <tr>
-              <th>Nama Kegiatan</th>
-              <th>Jenis</th>
-              <th>Tanggal</th>
+              <th>Kegiatan</th>
+              <th>Waktu &amp; Tempat</th>
               <th>Penyelenggara / Mitra</th>
-              <th>Lokasi</th>
-              <th>Pendaftar</th>
-              <th>Hadir</th>
+              <th>Hadir / Pendaftar</th>
               <th>Status Sertifikat</th>
               <th>Tindakan</th>
             </tr>
@@ -117,41 +115,38 @@ export default function Kegiatan() {
           <tbody>
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={9} className="ui-empty-cell"><div className="ui-empty"><Inbox size={30} aria-hidden="true" /><div className="ui-empty-text">Tidak ada data yang ditemukan.</div></div></td>
+                <td colSpan={6} className="ui-empty-cell"><div className="ui-empty"><Inbox size={30} aria-hidden="true" /><div className="ui-empty-text">Tidak ada data yang ditemukan.</div></div></td>
               </tr>
             )}
             {pg_filtered.map(w => (
               <tr key={w.id}>
                 <td>
-                  <span className="table-name-bold">{w.nama}</span>
-                </td>
-                <td>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', alignItems: 'flex-start' }}>
-                    <span>{w.jenis}</span>
-                    <span className={`mode-badge mode-badge--${w.mode || 'offline'}`}>
-                      {w.mode === 'online' ? 'Online' : 'Offline'}
+                  <SelNama nama={w.nama} ikon={w.mode === 'online' ? Video : CalendarDays} onClick={() => navigate(`/sekretariat/kegiatan/${w.id}`)}>
+                    <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 2 }}>
+                      <Chip>{w.jenis}</Chip>
+                      <Chip tone={w.mode === 'online' ? 'ungu' : 'teal'}>{w.mode === 'online' ? 'Online' : 'Offline'}</Chip>
                     </span>
+                  </SelNama>
+                </td>
+                <td style={{ minWidth: 190 }}>
+                  <div className="tr-nama-teks">
+                    <strong style={{ fontWeight: 600, color: '#10291b', whiteSpace: 'nowrap' }}>{w.tanggal}</strong>
+                    <span className="tr-nama-sub" style={{ display: 'inline-flex', alignItems: 'flex-start', gap: 5 }}><MapPin size={13} style={{ marginTop: 2, flex: 'none' }} aria-hidden="true" />{w.lokasi || '—'}</span>
                   </div>
                 </td>
-                <td style={{ whiteSpace: 'nowrap' }}>{w.tanggal}</td>
-                <td>{w.penyelenggara}</td>
-                <td>
-                  <span className="table-link" style={{ display: 'inline-block', minWidth: 150 }}>{w.lokasi}</span>
+                <td style={{ minWidth: 150 }}>
+                  <Chip tone={w.penyelenggara === 'Universitas Andalas' ? 'hijau' : 'biru'} ikon={w.penyelenggara === 'Universitas Andalas' ? Landmark : Building2}>{w.penyelenggara}</Chip>
                 </td>
-                <td style={{ textAlign: 'center' }}>{w.pendaftar}</td>
-                <td style={{ textAlign: 'center' }}>{w.hadir}</td>
+                <td><ProgresKuota hadir isi={w.hadir} kuota={w.pendaftar} /></td>
                 <td>
                   <span className={statusClass[w.statusSertifikat] || 'badge badge-gray'}>
                     {statusLabel[w.statusSertifikat] || 'Belum diajukan'}
                   </span>
                 </td>
                 <td>
-                  <span
-                    className="table-action-link"
-                    onClick={() => navigate(`/sekretariat/kegiatan/${w.id}`)}
-                  >
-                    Lihat Detail
-                  </span>
+                  <button type="button" className="table-action-link" onClick={() => navigate(`/sekretariat/kegiatan/${w.id}`)}>
+                    <Eye size={14} /> Detail
+                  </button>
                 </td>
               </tr>
             ))}

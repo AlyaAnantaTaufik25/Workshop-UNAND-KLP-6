@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Search, Plus, Eye, Pencil, Trash2, Inbox, Move, CalendarCheck } from 'lucide-react';
+import { Search, Plus, Eye, Pencil, Trash2, Inbox, Move, CalendarCheck, FileBadge } from 'lucide-react';
 import useApi from '../../hooks/useApi';
 import { certificatesApi } from '../../api';
 import { PageLoader, ErrorNotice } from '../../components/RequireRole';
@@ -13,6 +13,7 @@ import PemakaianTemplate from '../../components/PemakaianTemplate';
 import { aksiTemplate } from '../../utils/templateAksi';
 import '../../components/template-form.css';
 import Select from '../../components/Select';
+import { Chip, SelNama } from '../../components/SelTabel';
 import useUrlState from '../../hooks/useUrlState';
 
 const statusConfig = {
@@ -150,10 +151,10 @@ export default function TemplateSertifikat() {
                   return (
                     <tr key={t.id}>
                       <td>
-                        <span className="table-name-bold humas-link" style={{ cursor: 'pointer' }} onClick={() => setPreviewTemplate(t)}>{t.nama}</span>
+                        <SelNama nama={t.nama} ikon={FileBadge} onClick={() => setPreviewTemplate(t)} />
                       </td>
                       <td><PemakaianTemplate pemakaian={t.pemakaian} judul={t.nama} /></td>
-                      <td>{t.penerbit}</td>
+                      <td><Chip tone={t.penerbit === 'UNAND' ? 'hijau' : 'biru'}>{t.penerbit}</Chip></td>
                       <td><span className={cfg.className}>● {cfg.label}</span></td>
                       <td>
                         <div className="ui-row-actions">

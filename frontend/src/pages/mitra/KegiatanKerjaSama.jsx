@@ -5,7 +5,8 @@ import { workshopsApi } from '../../api';
 import { toast } from '../../components/Dialog';
 
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Search, SearchX, CalendarDays, Clock, CheckCircle2, Plus, List, Building2 } from 'lucide-react';
+import { Search, SearchX, CalendarDays, Clock, CheckCircle2, Plus, List, Building2, Video, MapPin, Landmark, Eye } from 'lucide-react';
+import { SelNama, Chip, ProgresKuota } from '../../components/SelTabel';
 import KalenderKegiatan from '../../components/KalenderKegiatan';
 import KalenderRuangan from '../humas/components/KalenderRuangan';
 import { usePortalData } from '../../context/PortalData';
@@ -185,13 +186,10 @@ export default function KegiatanKerjaSama() {
         <table className="mitra-table">
           <thead>
             <tr>
-              <th>Nama Kegiatan</th>
-              <th>Jenis</th>
-              <th>Tanggal</th>
+              <th>Kegiatan</th>
+              <th>Waktu &amp; Tempat</th>
               <th>Penyelenggara / Mitra</th>
-              <th>Lokasi</th>
-              <th style={{ textAlign: 'center' }}>Pendaftar</th>
-              <th style={{ textAlign: 'center' }}>Kuota</th>
+              <th>Pendaftar / Kuota</th>
               <th>Status</th>
               <th>Tindakan</th>
             </tr>
@@ -199,7 +197,7 @@ export default function KegiatanKerjaSama() {
           <tbody>
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={9}>
+                <td colSpan={6}>
                   <div className="mitra-empty">
                     <SearchX size={36} />
                     <p>Tidak ada kegiatan kerja sama yang cocok.</p>
@@ -207,55 +205,39 @@ export default function KegiatanKerjaSama() {
                 </td>
               </tr>
             ) : (
-              pg_filtered.map(k => (
+              pg_filtered.map(k => {
+                const st = STATUS_PELAKSANAAN[k.status] || STATUS_PELAKSANAAN.selesai;
+                const buka = () => navigate(`/mitra/kegiatan-kerja-sama/${k.id}`);
+                return (
                 <tr key={k.id}>
                   <td>
-                    <span
-                      className="mitra-activity-title"
-                      onClick={() => navigate(`/mitra/kegiatan-kerja-sama/${k.id}`)}
-                    >
-                      {k.nama}
-                    </span>
-                  </td>
-                  <td>
-                    <div>
-                      <span>{k.jenis}</span>
-                      <div>
-                        <span className={`mode-badge mode-badge--${k.mode || 'offline'}`}>
-                          {k.mode === 'online' ? 'Online' : 'Offline'}
-                        </span>
-                      </div>
+                    <SelNama nama={k.nama} ikon={k.mode === 'online' ? Video : CalendarDays} onClick={buka}>
+                      <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 2 }}>
+                        <Chip>{k.jenis}</Chip>
+                        <Chip tone={k.mode === 'online' ? 'ungu' : 'teal'}>{k.mode === 'online' ? 'Online' : 'Offline'}</Chip>
+                      </span>
                       <LinkBelumDiisi kegiatan={k} />
+                    </SelNama>
+                  </td>
+                  <td style={{ minWidth: 190 }}>
+                    <div className="tr-nama-teks">
+                      <strong style={{ fontWeight: 600, color: '#10291b' }}>{k.tanggal}</strong>
+                      <span className="tr-nama-sub" style={{ display: 'inline-flex', alignItems: 'flex-start', gap: 5 }}><MapPin size={13} style={{ marginTop: 2, flex: 'none' }} aria-hidden="true" />{k.lokasi || '—'}</span>
                     </div>
                   </td>
-                  <td style={{ whiteSpace: 'nowrap' }}>{k.tanggal}</td>
-                  <td>{k.penyelenggara}</td>
-                  <td style={{ minWidth: 150 }}>{k.lokasi}</td>
-                  <td style={{ textAlign: 'center', fontWeight: k.pendaftar > 0 ? 600 : 400 }}>
-                    {k.pendaftar}
+                  <td style={{ minWidth: 150 }}>
+                    <Chip tone={k.penyelenggara === 'Universitas Andalas' ? 'hijau' : 'biru'} ikon={k.penyelenggara === 'Universitas Andalas' ? Landmark : Building2}>{k.penyelenggara}</Chip>
                   </td>
-                  <td style={{ textAlign: 'center' }}>
-                    {k.kuota === null ? (
-                      <span style={{ color: '#66736c', fontSize: '12px', whiteSpace: 'nowrap' }}>Tanpa batas</span>
-                    ) : (
-                      k.kuota
-                    )}
-                  </td>
+                  <td><ProgresKuota isi={k.pendaftar} kuota={k.kuota} /></td>
+                  <td><span className={st[0]}>{st[1]}</span></td>
                   <td>
-                    <span className={(STATUS_PELAKSANAAN[k.status] || STATUS_PELAKSANAAN.selesai)[0]}>
-                      {(STATUS_PELAKSANAAN[k.status] || STATUS_PELAKSANAAN.selesai)[1]}
-                    </span>
-                  </td>
-                  <td>
-                    <button
-                      className="mitra-action-link"
-                      onClick={() => navigate(`/mitra/kegiatan-kerja-sama/${k.id}`)}
-                    >
-                      Lihat Detail
+                    <button type="button" className="table-action-link" onClick={buka}>
+                      <Eye size={14} /> Detail
                     </button>
                   </td>
                 </tr>
-              ))
+                );
+              })
             )}
           </tbody>
         </table>

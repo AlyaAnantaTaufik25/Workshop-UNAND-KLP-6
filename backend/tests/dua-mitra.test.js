@@ -195,14 +195,16 @@ test('sertifikat: TTD pimpinan kedua mitra lalu diterbitkan mitra (tanpa Sekreta
   assert.equal((await api('POST', `/certificates/templates/${tplSemen.id}/pakai`, { session: nagari, body: { workshopIds: [w.id] } })).status, 403);
   assert.equal(Number(s.perlu_rektor), 0);
 
-  const ttd1 = await api('POST', `/certificates/submissions/${id}/sign`, { session: semen, body: { pin: PIN, signature: SIGNATURE } });
+  // Penandatangan diisi masing-masing mitra (jabatan kosong → "Pimpinan <instansi>")
+  assert.equal((await api('GET', `/certificates/submissions/${id}`, { session: nagari })).body.data.penandatanganBawaan.jabatan, 'Pimpinan Bank Nagari');
+  const ttd1 = await api('POST', `/certificates/submissions/${id}/sign`, { session: semen, body: { pin: PIN, signature: SIGNATURE, namaPenandatangan: 'Ir. Direktur Semen', jabatanPenandatangan: 'Direktur Utama PT Semen Padang' } });
   assert.equal(ttd1.status, 200, ttd1.body.message);
   assert.equal(ttd1.body.data.status, 'menunggu-mitra', 'masih menunggu mitra kedua');
   assert.equal(ttd1.body.data.statusTandaTangan, 'menunggu-mitra-lain');
   assert.equal((await api('GET', `/certificates/submissions/${id}`, { session: nagari })).body.data.statusTandaTangan, 'menunggu-ttd');
   assert.equal((await api('POST', `/certificates/submissions/${id}/sign`, { session: semen, body: { pin: PIN, signature: SIGNATURE } })).status, 422, 'tidak bisa dua kali');
 
-  const ttd2 = await api('POST', `/certificates/submissions/${id}/sign`, { session: nagari, body: { pin: PIN, signature: SIGNATURE } });
+  const ttd2 = await api('POST', `/certificates/submissions/${id}/sign`, { session: nagari, body: { pin: PIN, signature: SIGNATURE, namaPenandatangan: 'Dr. Direktur Nagari' } });
   assert.equal(ttd2.status, 200, ttd2.body.message);
   assert.equal(ttd2.body.data.status, 'siap-dikirim');
 
@@ -210,30 +212,25 @@ test('sertifikat: TTD pimpinan kedua mitra lalu diterbitkan mitra (tanpa Sekreta
   assert.ok(!daftarSek.body.data.some((x) => x.id === id), 'tidak masuk Sekretariat');
   assert.equal((await api('POST', `/certificates/submissions/${id}/send`, { session: sekretariat })).status, 403);
 
-  // Mitra penerbit mengisi nama di sertifikat (berlaku untuk mitra saja)
+  // Mitra tidak dapat mengubah nama peserta di sertifikat (nama diambil dari akun peserta)
   const awal = await api('GET', `/certificates/submissions/${id}`, { session: nagari });
-  assert.equal(awal.body.data.bolehUbahNama, true);
-  assert.equal((await api('GET', `/certificates/submissions/${id}`, { session: humas })).body.data.bolehUbahNama, false);
-  assert.equal((await api('PUT', `/certificates/submissions/${id}/nama-penerima`, { session: humas, body: { items: [{ userId: u.id, nama: 'X Y Z' }] } })).status, 403);
-  assert.equal((await api('PUT', `/certificates/submissions/${id}/nama-penerima`, { session: nagari, body: { items: [{ userId: 999999, nama: 'Orang Lain' }] } })).status, 400);
-  assert.equal((await api('PUT', `/certificates/submissions/${id}/nama-penerima`, { session: nagari, body: { items: [{ userId: u.id, nama: 'ab' }] } })).status, 400);
-  const ubah = await api('PUT', `/certificates/submissions/${id}/nama-penerima`, { session: nagari, body: { items: [{ userId: u.id, nama: '  Dr. Peserta   Contoh, S.Kom. ' }] } });
-  assert.equal(ubah.status, 200, ubah.body.message);
-  const p1 = ubah.body.data.penerima.find((p) => p.userId === u.id);
-  assert.equal(p1.nama, 'Dr. Peserta Contoh, S.Kom.');
-  assert.equal(p1.namaKustom, true);
-  assert.notEqual(p1.namaAkun, p1.nama);
+  assert.equal(awal.body.data.bolehUbahNama, undefined);
+  assert.equal((await api('PUT', `/certificates/submissions/${id}/nama-penerima`, { session: nagari, body: { items: [{ userId: u.id, nama: 'Dr. Peserta Contoh' }] } })).status, 404);
 
   const kirim = await api('POST', `/certificates/submissions/${id}/send`, { session: nagari });
   assert.equal(kirim.status, 200, kirim.body.message);
   const [c] = await query('SELECT code, nama_penerima FROM certificates WHERE workshop_id = ? AND user_id = ?', [w.id, u.id]);
   assert.ok(c, 'sertifikat peserta terbit');
-  assert.equal(c.nama_penerima, 'Dr. Peserta Contoh, S.Kom.', 'nama di sertifikat sesuai isian mitra');
-  assert.equal((await api('PUT', `/certificates/submissions/${id}/nama-penerima`, { session: nagari, body: { items: [{ userId: u.id, nama: 'Nama Baru' }] } })).status, 422, 'terkunci setelah terbit');
+  const [akun] = await query('SELECT nama FROM users WHERE id = ?', [u.id]);
+  assert.equal(c.nama_penerima, akun.nama, 'nama di sertifikat = nama akun peserta');
   const pdf = await api('GET', `/certificates/issued/${c.code}/pdf`, { session: semen });
   assert.equal(pdf.status, 200);
   const verif = await api('GET', `/certificates/verify/${c.code}`);
   assert.equal(verif.body.data.penandatangan.length, 2, 'kedua pimpinan mitra tercatat sebagai penandatangan');
+  assert.deepEqual(verif.body.data.penandatangan.map((p) => [p.nama, p.peran]), [
+    ['Ir. Direktur Semen', 'Direktur Utama PT Semen Padang'],
+    ['Dr. Direktur Nagari', 'Pimpinan Bank Nagari'],
+  ]);
 });
 
 test('mitra tanpa akun aktif tidak dapat dipilih sebagai penyelenggara', async () => {

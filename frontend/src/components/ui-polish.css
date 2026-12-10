@@ -455,3 +455,11 @@ h1, h2, h3, .humas-section-title, .ringkasan-title, .humas-detail-title {
 .peserta-profile-form {
   max-width: 880px !important;
 }
+
+/* Ikon kalender bawaan input tanggal sejajar dengan ikon jam (pusat ikon ±20px dari tepi kanan) */
+input.form-input[type="date"],
+:where(.role-humas) .input-with-icon-wrap input.form-input[type="date"] { padding-right: 12px; }
+input.form-input[type="date"]::-webkit-calendar-picker-indicator {
+  margin: 0; padding: 0; width: 16px; height: 16px; cursor: pointer; opacity: .62;
+}
+input.form-input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 1; }
