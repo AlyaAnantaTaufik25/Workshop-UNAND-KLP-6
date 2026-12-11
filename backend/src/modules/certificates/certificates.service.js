@@ -355,7 +355,9 @@ class CertificatesService {
 
   /** Kegiatan selesai yang dapat diberi template ini (untuk dialog "Pakai untuk kegiatan") */
   async kegiatanUntukTemplate(templateId, user) {
-    const t = await this.getTemplate(templateId, user, { ubah: true });
+    // 'baru': template yang sedang dibuat (form Tambah Template) — belum dipakai kegiatan mana pun
+    const baru = String(templateId) === 'baru';
+    const t = baru ? { id: 0, is_library: 0 } : await this.getTemplate(templateId, user, { ubah: true });
     if (t.is_library) throw unprocessable('Template bawaan tidak dipakai dari sini');
     const [rows] = await repo.db.query(
       `SELECT w.id, w.nama, w.status, w.partner_id, w.partner2_id, w.tanggal_mulai, w.tanggal_selesai,
@@ -369,7 +371,7 @@ class CertificatesService {
       user.role === 'mitra' ? [user.partnerId || -1, user.partnerId || -1] : []
     );
     // Satu template hanya untuk satu kegiatan: bila sudah terpakai, hanya kegiatan itu yang ditawarkan
-    const pemakai = await this.kegiatanLainPemakai(t, 0);
+    const pemakai = baru ? null : await this.kegiatanLainPemakai(t, 0);
     const hasil = [];
     for (const w of rows) {
       if (pemakai && Number(pemakai.id) !== Number(w.id)) continue;

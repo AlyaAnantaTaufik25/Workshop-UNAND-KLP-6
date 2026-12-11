@@ -44,6 +44,18 @@ test('template berdiri sendiri; daftar kegiatan yang bisa dipakai hanya kegiatan
   assert.equal(await statusPengajuan(belum.id), undefined, 'tidak ada pengajuan untuk kegiatan yang belum selesai');
 });
 
+test('form Tambah Template: daftar kegiatan untuk template baru (sebelum template dibuat)', async () => {
+  const res = await api('GET', '/certificates/templates/baru/kegiatan', { session: humas });
+  assert.equal(res.status, 200, res.body.message);
+  const ids = res.body.data.map((w) => w.id);
+  assert.ok(ids.includes(workshop.id) && ids.includes(workshop2.id), 'kegiatan selesai ditawarkan');
+  const [belum] = await query("SELECT id FROM workshops WHERE status = 'publik' AND partner_id IS NULL LIMIT 1");
+  assert.ok(!ids.includes(belum.id), 'kegiatan yang belum selesai tidak ditawarkan');
+  const mitraRes = await api('GET', '/certificates/templates/baru/kegiatan', { session: mitra });
+  assert.equal(mitraRes.status, 200, mitraRes.body.message);
+  assert.ok(!mitraRes.body.data.some((w) => w.id === workshop.id), 'mitra hanya melihat kegiatan instansinya');
+});
+
 test('satu template untuk satu kegiatan UNAND → langsung diajukan ke Sekretariat; kegiatan lain ditolak', async () => {
   assert.equal((await pakai(template.id, [workshop.id, workshop2.id])).status, 400, 'tidak bisa sekaligus dua kegiatan');
   const res = await pakai(template.id, [workshop.id]);

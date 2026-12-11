@@ -32,3 +32,29 @@ export async function hapusKegiatan(k, { onSelesai } = {}) {
     return false;
   }
 }
+
+/** Arsip hanya untuk kegiatan yang sudah selesai atau dibatalkan */
+export const bisaDiarsipkan = k => ['selesai', 'dibatalkan'].includes(k?.status);
+
+/**
+ * Arsipkan kegiatan: disembunyikan dari daftar & katalog, tetapi data pendaftaran
+ * dan sertifikat peserta tetap utuh dan tetap dapat diverifikasi.
+ */
+export async function arsipkanKegiatan(k, { onSelesai } = {}) {
+  const ok = await dialog.confirm({
+    title: 'Arsipkan kegiatan?',
+    message: `"${k.nama}" akan disembunyikan dari daftar kegiatan dan katalog peserta. Data peserta, presensi, dan sertifikat tetap tersimpan dan sertifikat tetap dapat diverifikasi. Kegiatan dapat dipulihkan kapan saja dari menu Arsip.`,
+    confirmText: 'Arsipkan',
+    cancelText: 'Batal',
+  });
+  if (!ok) return false;
+  try {
+    await workshopsApi.arsipkan(k.id);
+    toast(`Kegiatan "${k.nama}" diarsipkan.`);
+    await onSelesai?.();
+    return true;
+  } catch (err) {
+    toast(err.message || 'Kegiatan gagal diarsipkan.', { tone: 'error' });
+    return false;
+  }
+}

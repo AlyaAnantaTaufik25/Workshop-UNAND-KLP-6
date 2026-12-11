@@ -57,6 +57,9 @@ class WorkshopsController {
 
   meetingLink = async (req, res) => successResponse(res, 'Link pertemuan diperbarui', await this.service.updateMeetingLink(req.params.id, req.body.meetingUrl, req.user));
 
+  arsipkan = async (req, res) => successResponse(res, 'Kegiatan diarsipkan', await this.service.arsipkan(req.params.id, req.user, true));
+  pulihkan = async (req, res) => successResponse(res, 'Kegiatan dipulihkan dari arsip', await this.service.arsipkan(req.params.id, req.user, false));
+
   remove = async (req, res) => {
     await this.service.remove(req.params.id, req.user);
     return successResponse(res, 'Kegiatan berhasil dihapus', null);

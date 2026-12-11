@@ -43,9 +43,11 @@ class WorkshopsRepository {
    *  - dari / sampai: rentang tanggal (YYYY-MM-DD), kegiatan yang beririsan dengan rentang
    *  - adaKuota     : hanya kegiatan yang kuotanya masih tersisa (atau tanpa batas)
    */
-  async findAll({ partnerId, publicOnly, status, search, tema, jenis, mode, dari, sampai, adaKuota } = {}) {
+  async findAll({ partnerId, publicOnly, status, search, tema, jenis, mode, dari, sampai, adaKuota, arsip = false } = {}) {
     const where = [];
     const params = [];
+    // Kegiatan diarsipkan disembunyikan dari daftar; arsip=true → hanya daftar arsip
+    where.push(arsip ? 'w.diarsipkan_at IS NOT NULL' : 'w.diarsipkan_at IS NULL');
     if (partnerId) { where.push(partnerSql('w')); params.push(...partnerParams(partnerId)); }
     // Draf & kegiatan yang menunggu persetujuan Humas belum tampil ke peserta / publik
     if (publicOnly) where.push("w.status NOT IN ('draft', 'diajukan', 'ditolak')");
@@ -71,12 +73,12 @@ class WorkshopsRepository {
   async kategori() {
     const [tema] = await this.db.query(
       `SELECT tema AS nama, COUNT(*) AS jumlah FROM workshops
-       WHERE tema IS NOT NULL AND tema <> '' AND status NOT IN ('draft','diajukan','ditolak')
+       WHERE tema IS NOT NULL AND tema <> '' AND status NOT IN ('draft','diajukan','ditolak') AND diarsipkan_at IS NULL
        GROUP BY tema ORDER BY jumlah DESC, tema`
     );
     const [jenis] = await this.db.query(
       `SELECT jenis AS nama, COUNT(*) AS jumlah FROM workshops
-       WHERE status NOT IN ('draft','diajukan','ditolak') GROUP BY jenis ORDER BY jumlah DESC, jenis`
+       WHERE status NOT IN ('draft','diajukan','ditolak') AND diarsipkan_at IS NULL GROUP BY jenis ORDER BY jumlah DESC, jenis`
     );
     return { tema, jenis };
   }

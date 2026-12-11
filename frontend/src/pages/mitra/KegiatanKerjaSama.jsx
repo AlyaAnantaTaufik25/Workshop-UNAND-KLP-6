@@ -5,8 +5,9 @@ import { workshopsApi } from '../../api';
 import { toast } from '../../components/Dialog';
 
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Search, SearchX, CalendarDays, Clock, CheckCircle2, Plus, List, Building2, Video, MapPin, Landmark, Eye, Trash2 } from 'lucide-react';
-import { hapusKegiatan, bisaDihapus, ALASAN_TIDAK_BISA_HAPUS } from '../../utils/hapusKegiatan';
+import { Search, SearchX, CalendarDays, Clock, CheckCircle2, Plus, List, Building2, Video, MapPin, Landmark, Eye, Trash2, Archive } from 'lucide-react';
+import { hapusKegiatan, bisaDihapus, arsipkanKegiatan, bisaDiarsipkan } from '../../utils/hapusKegiatan';
+import ArsipKegiatanModal from '../../components/ArsipKegiatanModal';
 import { SelNama, Chip, ProgresKuota } from '../../components/SelTabel';
 import KalenderKegiatan from '../../components/KalenderKegiatan';
 import KalenderRuangan from '../humas/components/KalenderRuangan';
@@ -22,6 +23,7 @@ export default function KegiatanKerjaSama() {
   const [params, setParams] = useSearchParams();
   const [showTambah, setShowTambah] = useState(() => params.get('tambah') === '1');
   const [tanggalBaru, setTanggalBaru] = useState('');
+  const [showArsip, setShowArsip] = useState(false);
   const [tampilan, setTampilan] = useUrlState('tampilan');
   const navigate = useNavigate();
   const [search, setSearch]             = useUrlState('q');
@@ -180,7 +182,11 @@ export default function KegiatanKerjaSama() {
           <option value="berlangsung">Berlangsung</option>
           <option value="selesai">Selesai</option>
         </Select>
+        <button type="button" className="btn-arsip-kegiatan" onClick={() => setShowArsip(true)} title="Kegiatan yang diarsipkan">
+          <Archive size={15} />Arsip
+        </button>
       </div>
+      {showArsip && <ArsipKegiatanModal onClose={() => setShowArsip(false)} onBerubah={reload} />}
 
       {/* ── DATA TABLE ── */}
       <div className="mitra-table-card">
@@ -236,7 +242,8 @@ export default function KegiatanKerjaSama() {
                       <button type="button" className="table-action-link" onClick={buka}>
                         <Eye size={14} /> Detail
                       </button>
-                      <IconAction icon={Trash2} tone="danger" label={bisaDihapus(k) ? 'Hapus kegiatan' : ALASAN_TIDAK_BISA_HAPUS} disabled={!bisaDihapus(k)} onClick={() => hapusKegiatan(k, { onSelesai: reload })} />
+                      {bisaDiarsipkan(k) && <IconAction icon={Archive} label="Arsipkan kegiatan" onClick={() => arsipkanKegiatan(k, { onSelesai: reload })} />}
+                      {bisaDihapus(k) && <IconAction icon={Trash2} tone="danger" label="Hapus kegiatan" onClick={() => hapusKegiatan(k, { onSelesai: reload })} />}
                     </div>
                   </td>
                 </tr>

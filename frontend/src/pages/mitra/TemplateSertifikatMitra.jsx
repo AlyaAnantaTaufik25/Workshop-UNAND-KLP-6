@@ -22,6 +22,7 @@ import Select from '../../components/Select';
 import useUrlState from '../../hooks/useUrlState';
 import useOnChange from '../../hooks/useOnChange';
 import TemplateForm from '../../components/TemplateForm';
+import { pakaiSetelahDibuat } from '../../utils/pakaiTemplate';
 import PdfPreviewModal from '../../components/PdfPreviewModal';
 import AturPosisiTemplate from '../../components/AturPosisiTemplate';
 import PakaiTemplateModal from '../../components/PakaiTemplateModal';
@@ -90,10 +91,14 @@ export default function TemplateSertifikatMitra() {
     setViewMode('form');
   };
 
-  const simpanForm = async (body) => {
-    if (isEdit && form.id) await certificatesApi.updateTemplate(form.id, body);
-    else await certificatesApi.createTemplate(body);
-    showToast(isEdit ? 'Perubahan template berhasil disimpan.' : 'Template sertifikat berhasil ditambahkan.');
+  const simpanForm = async (body, { workshopId } = {}) => {
+    if (isEdit && form.id) {
+      await certificatesApi.updateTemplate(form.id, body);
+      showToast('Perubahan template berhasil disimpan.');
+    } else {
+      const t = await certificatesApi.createTemplate(body);
+      await pakaiSetelahDibuat(t, workshopId);
+    }
     setViewMode('list');
     setForm(defaultForm);
     reload();

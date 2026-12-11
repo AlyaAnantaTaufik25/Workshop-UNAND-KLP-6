@@ -6,6 +6,7 @@ import { PageLoader, ErrorNotice } from '../../components/RequireRole';
 import { usePagination, IconAction } from '../../components/Pagination';
 import { dialog, toast } from '../../components/Dialog';
 import TemplateForm from '../../components/TemplateForm';
+import { pakaiSetelahDibuat } from '../../utils/pakaiTemplate';
 import PdfPreviewModal from '../../components/PdfPreviewModal';
 import AturPosisiTemplate from '../../components/AturPosisiTemplate';
 import PakaiTemplateModal from '../../components/PakaiTemplateModal';
@@ -60,10 +61,14 @@ export default function TemplateSertifikat() {
     berkasSaatIni: t.berkasNama || `${t.nama}.pdf`,
     tataLetak: t.tataLetak || null,
   });
-  const simpanForm = async (body) => {
-    if (formTarget?.id) await certificatesApi.updateTemplate(formTarget.id, body);
-    else await certificatesApi.createTemplate({ ...body, penerbit: 'UNAND' });
-    toast(formTarget?.id ? 'Perubahan template berhasil disimpan.' : 'Template sertifikat berhasil ditambahkan.');
+  const simpanForm = async (body, { workshopId } = {}) => {
+    if (formTarget?.id) {
+      await certificatesApi.updateTemplate(formTarget.id, body);
+      toast('Perubahan template berhasil disimpan.');
+    } else {
+      const t = await certificatesApi.createTemplate({ ...body, penerbit: 'UNAND' });
+      await pakaiSetelahDibuat(t, workshopId);
+    }
     setFormTarget(null);
     await reload();
   };

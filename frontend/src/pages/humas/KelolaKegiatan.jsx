@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { STATUS_KEGIATAN, STATUS_INFO } from './statusKegiatan';
 import LinkBelumDiisi from '../../components/LinkBelumDiisi';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { hapusKegiatan, bisaDihapus, ALASAN_TIDAK_BISA_HAPUS } from '../../utils/hapusKegiatan';
-import { Search, Plus, Eye, Pencil, Trash2, ClipboardCheck, Inbox, List, CalendarDays, Video, Landmark, Building2 } from 'lucide-react';
+import { hapusKegiatan, bisaDihapus, arsipkanKegiatan, bisaDiarsipkan } from '../../utils/hapusKegiatan';
+import ArsipKegiatanModal from '../../components/ArsipKegiatanModal';
+import { Search, Plus, Eye, Pencil, Trash2, ClipboardCheck, Inbox, List, CalendarDays, Video, Landmark, Building2, Archive } from 'lucide-react';
 import KalenderKegiatan from '../../components/KalenderKegiatan';
 import { usePagination, IconAction } from '../../components/Pagination';
 import TambahKegiatanModal from './components/TambahKegiatanModal';
@@ -25,6 +26,7 @@ export default function KelolaKegiatan() {
   const [filterJenis, setFilterJenis]   = useUrlState('jenis');
   const [filterStatus, setFilterStatus] = useUrlState('status');
   const [showTambah, setShowTambah]     = useState(false);
+  const [showArsip, setShowArsip]       = useState(false);
   const [editTarget, setEditTarget]     = useState(null);
   const [tampilan, setTampilan]         = useUrlState('tampilan');
   const [tanggalBaru, setTanggalBaru]   = useState('');
@@ -95,7 +97,11 @@ export default function KelolaKegiatan() {
             <option value="">Semua status</option>
             {Object.entries(STATUS_KEGIATAN).map(([key, cfg]) => <option key={key} value={key}>{cfg.label}</option>)}
           </Select>
+          <button type="button" className="btn-arsip-kegiatan" onClick={() => setShowArsip(true)} title="Kegiatan yang diarsipkan">
+            <Archive size={15} />Arsip
+          </button>
         </div>
+        {showArsip && <ArsipKegiatanModal onClose={() => setShowArsip(false)} onBerubah={reload} />}
 
 
         {/* Table */}
@@ -137,7 +143,8 @@ export default function KelolaKegiatan() {
                         <IconAction icon={Eye} label="Lihat detail" onClick={() => navigate(`/humas/kelola-kegiatan/${k.id}`)} />
                         {k.status !== 'selesai' && <IconAction icon={Pencil} label="Edit kegiatan" onClick={() => { setEditTarget(k); setShowTambah(true); }} />}
                         <IconAction icon={ClipboardCheck} label="Lihat presensi" onClick={() => navigate(`/humas/kelola-kegiatan/${k.id}?tab=presensi`)} />
-                        <IconAction icon={Trash2} tone="danger" label={bisaDihapus(k) ? 'Hapus kegiatan' : ALASAN_TIDAK_BISA_HAPUS} disabled={!bisaDihapus(k)} onClick={() => handleHapus(k)} />
+                        {bisaDiarsipkan(k) && <IconAction icon={Archive} label="Arsipkan kegiatan" onClick={() => arsipkanKegiatan(k, { onSelesai: reload })} />}
+                        {bisaDihapus(k) && <IconAction icon={Trash2} tone="danger" label="Hapus kegiatan" onClick={() => handleHapus(k)} />}
                       </div>
                     </td>
                   </tr>

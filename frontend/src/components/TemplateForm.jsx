@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, CheckCircle2, Eye, FileText, LoaderCircle, Upload } from 'lucide-react';
 import NomorSertifikatFields from './NomorSertifikatFields';
+import Select from './Select';
 import { certificatesApi, readFileAsDataUrl } from '../api';
 import PdfPreviewModal from './PdfPreviewModal';
 import { contohNomor, galatNomor } from '../utils/nomorSertifikat';
@@ -19,10 +20,23 @@ const MAX_MB = 5; // sama dengan batas server
  *  - initial: { id?, nama, nomorMode, nomorFormat, nomorAwal, berkasSaatIni? }
  *  - penerbit: nama instansi penerbit (hanya-baca)
  *  - aturNomor: false = penomoran tidak ditampilkan (Humas — nomor diisi Sekretariat Rektor)
- *  - onSubmit(body) → Promise; onCancel()
+ *  - onSubmit(body, { workshopId }) → Promise; onCancel()
+ *    workshopId: kegiatan selesai yang dipilih langsung di form (hanya saat tambah) — opsional
  */
 export default function TemplateForm({ initial = {}, penerbit, aturNomor = true, onSubmit, onCancel }) {
   const isEdit = Boolean(initial.id);
+  // Tambah template: pilih langsung kegiatan yang akan memakai template ini
+  const [kegiatanList, setKegiatanList] = useState(null);
+  const [workshopId, setWorkshopId] = useState('');
+  useEffect(() => {
+    if (isEdit) return undefined;
+    let off = false;
+    certificatesApi.kegiatanTemplate('baru')
+      .then(d => { if (!off) setKegiatanList((d || []).filter(w => w.bisa)); })
+      .catch(() => { if (!off) setKegiatanList([]); });
+    return () => { off = true; };
+  }, [isEdit]);
+  const kegiatanDipilih = (kegiatanList || []).find(w => String(w.id) === String(workshopId)) || null;
   const [form, setForm] = useState({
     nama: '', nomorMode: 'urut', nomorFormat: '', nomorAwal: 1, ...initial,
   });
@@ -68,7 +82,7 @@ export default function TemplateForm({ initial = {}, penerbit, aturNomor = true,
         ...(aturNomor ? { nomorMode: form.nomorMode, nomorFormat: form.nomorFormat, nomorAwal: form.nomorAwal } : {}),
         ...(layout ? { tataLetak: layout } : {}),
         ...(file ? { berkas: await readFileAsDataUrl(file), berkasNama: file.name } : {}),
-      });
+      }, { workshopId: workshopId ? Number(workshopId) : null });
     } catch (err) {
       setError(err.message || 'Template belum tersimpan.');
     } finally {
@@ -86,7 +100,7 @@ export default function TemplateForm({ initial = {}, penerbit, aturNomor = true,
 
       <form className="tf-card" onSubmit={submit} noValidate>
         <section className="tf-section">
-          <div className="tf-section-head"><span className="tf-step">1</span><div><h3>Informasi umum</h3><p>Identitas template. Satu template hanya untuk satu kegiatan, dipasang lewat tombol "Pakai untuk kegiatan".</p></div></div>
+          <div className="tf-section-head"><span className="tf-step">1</span><div><h3>Informasi umum</h3><p>{isEdit ? 'Identitas template. Satu template hanya untuk satu kegiatan, dipasang lewat tombol "Pakai untuk kegiatan".' : 'Identitas template dan kegiatan yang akan memakainya. Satu template hanya untuk satu kegiatan.'}</p></div></div>
           <div className="tf-grid">
             <label className="tf-field">
               <span>Nama template <i>*</i></span>
@@ -96,6 +110,40 @@ export default function TemplateForm({ initial = {}, penerbit, aturNomor = true,
               <span>Instansi penerbit</span>
               <input className="form-input" value={penerbit} readOnly />
             </label>
+            {!isEdit && (
+              <label className="tf-field tf-field--full">
+                <span>Untuk kegiatan</span>
+                <Select
+                  searchable
+                  className="form-input"
+                  value={workshopId}
+                  disabled={busy || kegiatanList === null}
+                  onChange={e => {
+                    const id = e.target.value;
+                    setWorkshopId(id);
+                    const w = (kegiatanList || []).find(k => String(k.id) === id);
+                    // Nama template otomatis mengikuti kegiatan bila belum diisi
+                    if (w && !form.nama.trim()) set('nama', `Template Sertifikat — ${w.nama}`);
+                  }}
+                >
+                  <option value="">{kegiatanList === null ? 'Memuat kegiatan…' : 'Pilih nanti (lewat tombol "Pakai untuk kegiatan")'}</option>
+                  {(kegiatanList || []).map(w => (
+                    <option key={w.id} value={w.id}>{w.nama} · {w.tanggal}</option>
+                  ))}
+                </Select>
+                <small className="tf-hint">
+                  {kegiatanList && !kegiatanList.length
+                    ? 'Belum ada kegiatan selesai yang sertifikatnya belum diproses. Template tetap bisa disimpan dan dipakai nanti.'
+                    : kegiatanDipilih
+                      ? (aturNomor
+                        ? 'Setelah disimpan, template langsung dipasang pada sertifikat kegiatan ini.'
+                        : kegiatanDipilih.bermitra
+                          ? 'Setelah disimpan, template langsung dikirim ke mitra untuk ditandatangani pimpinannya.'
+                          : 'Setelah disimpan, sertifikat kegiatan ini langsung diajukan ke Sekretariat Rektor.')
+                      : 'Hanya kegiatan yang sudah selesai dan sertifikatnya belum diproses.'}
+                </small>
+              </label>
+            )}
           </div>
         </section>
 
@@ -142,7 +190,7 @@ export default function TemplateForm({ initial = {}, penerbit, aturNomor = true,
               value={layout}
               onChange={setLayout}
               disabled={busy}
-              sample={{ nomor: contohNomor(form, 1), kegiatan: 'Nama Kegiatan' }}
+              sample={{ nomor: contohNomor(form, 1), kegiatan: kegiatanDipilih?.nama || 'Nama Kegiatan' }}
             />
           </Suspense>
         </section>
@@ -163,7 +211,7 @@ export default function TemplateForm({ initial = {}, penerbit, aturNomor = true,
           onClose={() => setPreview(false)}
           load={async () => certificatesApi.templatePreviewDraft({
             ...(file ? { berkas: await readFileAsDataUrl(file) } : { templateId: initial.id }),
-            tataLetak: layout, kegiatan: 'Nama Kegiatan',
+            tataLetak: layout, kegiatan: kegiatanDipilih?.nama || 'Nama Kegiatan',
             nomorMode: form.nomorMode, nomorFormat: form.nomorFormat, nomorAwal: form.nomorAwal,
           })}
         />

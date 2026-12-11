@@ -128,6 +128,8 @@ function serializeWorkshop(row) {
     diajukanHumasAt: row.diajukan_humas_at ? formatTanggalJam(row.diajukan_humas_at, ' WIB') : null,
     catatanRevisi: row.catatan_revisi || '',
     ditolakAt: row.ditolak_at ? formatTanggalJam(row.ditolak_at, ' WIB') : null,
+    diarsipkan: !!row.diarsipkan_at,
+    diarsipkanAt: row.diarsipkan_at ? formatTanggalJam(row.diarsipkan_at, ' WIB') : null,
 
     // Lokasi
     locationId: row.location_id,

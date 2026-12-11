@@ -38,6 +38,8 @@ export const workshopsApi = {
   setujuiMitra: id => client.post(`/workshops/${id}/setujui-mitra`),
   keputusan: (id, keputusan, catatan) => client.post(`/workshops/${id}/keputusan`, { keputusan, catatan }),
   remove: id => client.delete(`/workshops/${id}`),
+  arsipkan: id => client.post(`/workshops/${id}/arsip`),
+  pulihkan: id => client.post(`/workshops/${id}/pulihkan`),
   /** Humas / Mitra penyelenggara: laporan pertanggungjawaban kegiatan (PDF) */
   /** Kalender kegiatan Humas/Mitra (offline & online, tanda bentrok ruangan) — { dari, sampai } maks 62 hari */
   kalender: params => client.get('/workshops/kalender', { params }),

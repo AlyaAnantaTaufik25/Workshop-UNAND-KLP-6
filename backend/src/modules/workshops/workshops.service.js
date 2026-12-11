@@ -189,7 +189,10 @@ class WorkshopsService {
   }
 
   async list(user, query = {}) {
-    const rows = await this.repository.findAll({ ...this.scopeFor(user), status: query.status, search: query.search, ...filterKatalog(query) });
+    // Daftar arsip hanya untuk pengelola (Humas/Sekretariat/Mitra); peserta & publik tidak melihat arsip
+    const scope = this.scopeFor(user);
+    const arsip = !scope.publicOnly && ['1', 'true', 'ya'].includes(String(query.arsip || '').toLowerCase());
+    const rows = await this.repository.findAll({ ...scope, status: query.status, search: query.search, ...filterKatalog(query), arsip });
     const items = rows.map(serializeWorkshop);
     let bySlug = {};
     if (user && user.role === 'peserta') {
@@ -1221,6 +1224,29 @@ class WorkshopsService {
     const { audit } = require('../../services/audit.service');
     await audit({ action: 'workshop.delete', entity: 'workshop', entityId: row.id, user,
       description: `Menghapus kegiatan "${row.nama}" (status ${row.status}, ${regs.length} peserta terdaftar diberi tahu)` });
+  }
+
+  /**
+   * Arsipkan / pulihkan kegiatan (Humas: semua; Mitra: kegiatan instansinya).
+   * Hanya kegiatan yang sudah selesai atau dibatalkan. Data & sertifikat peserta tidak berubah:
+   * kegiatan hanya disembunyikan dari daftar kegiatan dan katalog.
+   */
+  async arsipkan(id, user, arsip = true) {
+    const row = await this.getRow(id, user);
+    if (arsip) {
+      if (row.diarsipkan_at) throw unprocessable('Kegiatan ini sudah diarsipkan.');
+      if (!['selesai', 'dibatalkan'].includes(row.status)) {
+        throw unprocessable('Hanya kegiatan yang sudah selesai atau dibatalkan yang dapat diarsipkan.');
+      }
+      await this.repository.update(row.id, { diarsipkan_at: new Date(), diarsipkan_by: user.id });
+    } else {
+      if (!row.diarsipkan_at) throw unprocessable('Kegiatan ini tidak sedang diarsipkan.');
+      await this.repository.update(row.id, { diarsipkan_at: null, diarsipkan_by: null });
+    }
+    const { audit } = require('../../services/audit.service');
+    await audit({ action: arsip ? 'workshop.archive' : 'workshop.unarchive', entity: 'workshop', entityId: row.id, user,
+      description: `${arsip ? 'Mengarsipkan' : 'Memulihkan dari arsip'} kegiatan "${row.nama}"` });
+    return serializeWorkshop(await this.repository.findOne(row.id));
   }
 }
 

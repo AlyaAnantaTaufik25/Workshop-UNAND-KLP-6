@@ -72,3 +72,44 @@ test('peserta & pengguna tanpa login tidak dapat menghapus kegiatan', async () =
   assert.equal((await api('DELETE', `/workshops/${w.id}`, { origin: null, headers: { Authorization: `Bearer ${tokenPeserta}` } })).status, 403);
   assert.equal((await api('DELETE', `/workshops/${w.id}`, { origin: null })).status, 401);
 });
+
+test('kegiatan bersertifikat dapat diarsipkan: hilang dari daftar, sertifikat tetap terverifikasi, dapat dipulihkan', async () => {
+  const [w] = await query(
+    `SELECT w.id, w.slug FROM workshops w
+      WHERE w.status = 'selesai' AND EXISTS (SELECT 1 FROM certificates c WHERE c.workshop_id = w.id) ORDER BY w.id LIMIT 1`
+  );
+  assert.ok(w, 'seed memiliki kegiatan selesai bersertifikat');
+  const [sert] = await query('SELECT nomor FROM certificates WHERE workshop_id = ? LIMIT 1', [w.id]).catch(() => [null]);
+
+  const arsip = await api('POST', `/workshops/${w.id}/arsip`, { session: humas });
+  assert.equal(arsip.status, 200, arsip.body.message);
+  assert.equal(arsip.body.data.diarsipkan, true);
+
+  const aktif = await api('GET', '/workshops', { session: humas });
+  assert.ok(!aktif.body.data.some((k) => k.id === w.id), 'tidak tampil di daftar aktif');
+  const publik = await api('GET', '/workshops', { origin: null });
+  assert.ok(!publik.body.data.some((k) => k.id === w.id), 'tidak tampil di katalog publik');
+  const daftarArsip = await api('GET', '/workshops?arsip=1', { session: humas });
+  assert.ok(daftarArsip.body.data.some((k) => k.id === w.id), 'tampil di daftar arsip');
+  // peserta tidak bisa melihat daftar arsip
+  const arsipPeserta = await api('GET', '/workshops?arsip=1', { origin: null, headers: { Authorization: `Bearer ${tokenPeserta}` } });
+  assert.ok(!arsipPeserta.body.data.some((k) => k.id === w.id));
+  // data sertifikat tetap utuh
+  assert.ok((await query('SELECT id FROM certificates WHERE workshop_id = ?', [w.id])).length > 0);
+  if (sert?.nomor) {
+    const v = await api('GET', `/certificates/verify/${encodeURIComponent(sert.nomor)}`, { origin: null });
+    assert.equal(v.status, 200, 'sertifikat masih dapat diverifikasi');
+  }
+
+  const pulih = await api('POST', `/workshops/${w.id}/pulihkan`, { session: humas });
+  assert.equal(pulih.status, 200, pulih.body.message);
+  assert.equal(pulih.body.data.diarsipkan, false);
+  assert.ok((await api('GET', '/workshops', { session: humas })).body.data.some((k) => k.id === w.id));
+});
+
+test('kegiatan yang belum selesai tidak dapat diarsipkan', async () => {
+  const [w] = await query("SELECT id FROM workshops WHERE status = 'publik' LIMIT 1");
+  const res = await api('POST', `/workshops/${w.id}/arsip`, { session: humas });
+  assert.equal(res.status, 422);
+  assert.match(res.body.message, /selesai atau dibatalkan/);
+});

@@ -120,3 +120,14 @@
   :root .role-rektor table.ui-cardable td.tr-utama::before { display: block; max-width: none; margin-bottom: 4px; font-size: 11px; }
   .tr-status-tumpuk { justify-items: end; text-align: right; }
 }
+
+/* Tombol "Arsip" di bilah filter kegiatan (Humas & Mitra) */
+:root .btn-arsip-kegiatan {
+  display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0;
+  height: 42px; padding: 0 16px; border-radius: 12px;
+  border: 1px solid #d7e3dc; background: rgba(255, 255, 255, .85);
+  color: #14532d; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+:root .btn-arsip-kegiatan:hover { background: #ecfdf3; border-color: #86c5a0; }
+:root .btn-arsip-kegiatan:focus-visible { outline: 2px solid #15803d; outline-offset: 2px; }
