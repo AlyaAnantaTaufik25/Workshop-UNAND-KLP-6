@@ -1171,10 +1171,56 @@ class WorkshopsService {
     return this.detail(row.id, user);
   }
 
+  /**
+   * Hapus kegiatan secara permanen (Humas: semua kegiatan; Mitra: kegiatan instansinya sendiri).
+   * Pendaftaran, presensi, dokumentasi, dan pengajuan sertifikat ikut terhapus (FK CASCADE).
+   * Ditolak bila sertifikat sudah diterbitkan — sertifikat yang dipegang peserta harus tetap
+   * dapat diverifikasi. Peserta terdaftar & pihak penyelenggara lain diberi tahu.
+   */
   async remove(id, user) {
     const row = await this.getRow(id, user);
-    if (row.status === 'selesai') throw unprocessable('Kegiatan yang sudah selesai tidak dapat dihapus.');
+    const db = this.repository.db;
+    const [[terbit]] = await db.query(
+      `SELECT (SELECT COUNT(*) FROM certificates WHERE workshop_id = ?) AS sertifikat,
+              (SELECT COUNT(*) FROM certificate_submissions WHERE workshop_id = ? AND status IN ('siap-dikirim', 'diterbitkan')) AS pengajuan`,
+      [row.id, row.id]
+    );
+    if (Number(terbit.sertifikat) > 0 || Number(terbit.pengajuan) > 0) {
+      throw unprocessable('Sertifikat kegiatan ini sudah diterbitkan, sehingga kegiatan tidak dapat dihapus agar sertifikat peserta tetap dapat diverifikasi.');
+    }
+    const [regs] = await db.query("SELECT user_id FROM registrations WHERE workshop_id = ? AND status IN ('terdaftar', 'selesai')", [row.id]);
+    const [fotos] = await db.query('SELECT file_path FROM workshop_photos WHERE workshop_id = ?', [row.id]);
+
     await this.repository.remove(row.id);
+
+    for (const f of fotos) { try { storage.removeFile(f.file_path); } catch { /* berkas sudah tidak ada */ } }
+    const notifier = require('../../services/notifier.service');
+    const oleh = user.role === 'humas' ? 'Humas UNAND' : 'penyelenggara';
+    // Kegiatan yang belum dipublikasikan belum terlihat peserta → tidak perlu pemberitahuan
+    if (!STATUS_BELUM_PUBLIK.includes(row.status) && row.status !== 'dibatalkan') {
+      for (const r of regs) {
+        await notifier.notify({ userId: r.user_id }, {
+          judul: 'Kegiatan Dihapus',
+          deskripsi: `${row.nama} telah dihapus oleh ${oleh} dan tidak lagi diselenggarakan. Mohon maaf atas ketidaknyamanannya.`,
+          link: '/peserta/workshop-saya',
+        });
+      }
+    }
+    // Pihak penyelenggara lain: mitra (bila dihapus Humas / mitra lain) & Humas (bila dihapus mitra)
+    for (const pid of partnersOf(row)) {
+      if (user.role === 'mitra' && Number(pid) === Number(user.partnerId)) continue;
+      await notifier.notify({ roleCode: 'mitra', partnerId: pid }, {
+        judul: 'Kegiatan Dihapus', deskripsi: `${row.nama} dihapus oleh ${oleh}`, link: '/mitra/kegiatan-kerja-sama',
+      });
+    }
+    if (user.role === 'mitra') {
+      await notifier.notify({ roleCode: 'humas' }, {
+        judul: 'Kegiatan Dihapus Mitra', deskripsi: `${row.nama} dihapus oleh mitra penyelenggara`, link: '/humas/kelola-kegiatan',
+      });
+    }
+    const { audit } = require('../../services/audit.service');
+    await audit({ action: 'workshop.delete', entity: 'workshop', entityId: row.id, user,
+      description: `Menghapus kegiatan "${row.nama}" (status ${row.status}, ${regs.length} peserta terdaftar diberi tahu)` });
   }
 }
 

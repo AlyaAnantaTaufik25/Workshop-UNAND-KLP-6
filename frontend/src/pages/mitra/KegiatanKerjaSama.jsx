@@ -5,12 +5,13 @@ import { workshopsApi } from '../../api';
 import { toast } from '../../components/Dialog';
 
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Search, SearchX, CalendarDays, Clock, CheckCircle2, Plus, List, Building2, Video, MapPin, Landmark, Eye } from 'lucide-react';
+import { Search, SearchX, CalendarDays, Clock, CheckCircle2, Plus, List, Building2, Video, MapPin, Landmark, Eye, Trash2 } from 'lucide-react';
+import { hapusKegiatan, bisaDihapus, ALASAN_TIDAK_BISA_HAPUS } from '../../utils/hapusKegiatan';
 import { SelNama, Chip, ProgresKuota } from '../../components/SelTabel';
 import KalenderKegiatan from '../../components/KalenderKegiatan';
 import KalenderRuangan from '../humas/components/KalenderRuangan';
 import { usePortalData } from '../../context/PortalData';
-import { usePagination } from '../../components/Pagination';
+import { usePagination, IconAction } from '../../components/Pagination';
 import Select from '../../components/Select';
 import useUrlState from '../../hooks/useUrlState';
 import { STATUS_PELAKSANAAN } from './statusPelaksanaan';
@@ -231,9 +232,12 @@ export default function KegiatanKerjaSama() {
                   <td><ProgresKuota isi={k.pendaftar} kuota={k.kuota} /></td>
                   <td><span className={st[0]}>{st[1]}</span></td>
                   <td>
-                    <button type="button" className="table-action-link" onClick={buka}>
-                      <Eye size={14} /> Detail
-                    </button>
+                    <div className="ui-row-actions">
+                      <button type="button" className="table-action-link" onClick={buka}>
+                        <Eye size={14} /> Detail
+                      </button>
+                      <IconAction icon={Trash2} tone="danger" label={bisaDihapus(k) ? 'Hapus kegiatan' : ALASAN_TIDAK_BISA_HAPUS} disabled={!bisaDihapus(k)} onClick={() => hapusKegiatan(k, { onSelesai: reload })} />
+                    </div>
                   </td>
                 </tr>
                 );

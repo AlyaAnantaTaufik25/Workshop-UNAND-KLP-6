@@ -32,6 +32,6 @@ router.patch('/:id/status', authenticate, authorizeRoles('humas', 'mitra'), asyn
 router.post('/:id/setujui-mitra', authenticate, authorizeRoles('mitra'), asyncHandler(c.setujuiMitra));
 router.post('/:id/keputusan', authenticate, authorizeRoles('humas'), asyncHandler(c.keputusanHumas));
 router.patch('/:id/meeting-link', authenticate, authorizeRoles('humas', 'mitra'), asyncHandler(c.meetingLink));
-router.delete('/:id', authenticate, authorizeRoles('humas'), asyncHandler(c.remove));
+router.delete('/:id', authenticate, authorizeRoles('humas', 'mitra'), asyncHandler(c.remove));
 
 module.exports = router;

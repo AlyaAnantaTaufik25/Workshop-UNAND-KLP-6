@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { STATUS_KEGIATAN, STATUS_INFO } from './statusKegiatan';
 import LinkBelumDiisi from '../../components/LinkBelumDiisi';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { hapusKegiatan, bisaDihapus, ALASAN_TIDAK_BISA_HAPUS } from '../../utils/hapusKegiatan';
 import { Search, Plus, Eye, Pencil, Trash2, ClipboardCheck, Inbox, List, CalendarDays, Video, Landmark, Building2 } from 'lucide-react';
 import KalenderKegiatan from '../../components/KalenderKegiatan';
 import { usePagination, IconAction } from '../../components/Pagination';
 import TambahKegiatanModal from './components/TambahKegiatanModal';
 import useKegiatan from './useKegiatan';
 import { PageLoader, ErrorNotice } from '../../components/RequireRole';
-import { dialog } from '../../components/Dialog';
 import Select from '../../components/Select';
 import { Chip, ProgresKuota, SelNama } from '../../components/SelTabel';
 import useUrlState from '../../hooks/useUrlState';
@@ -20,8 +20,7 @@ export default function KelolaKegiatan() {
   const [searchParams] = useSearchParams();
   const initialMitra = searchParams.get('mitra') || searchParams.get('q') || '';
 
-  const { kegiatan, loading, error, reload, save, remove } = useKegiatan();
-  const [actionError, setActionError]   = useState('');
+  const { kegiatan, loading, error, reload, save } = useKegiatan();
   const [search, setSearch]             = useState(initialMitra);
   const [filterJenis, setFilterJenis]   = useUrlState('jenis');
   const [filterStatus, setFilterStatus] = useUrlState('status');
@@ -42,11 +41,7 @@ export default function KelolaKegiatan() {
   // Simpan ke database; error ditampilkan di dalam modal
   const handleSave = (payload) => save(payload);
 
-  const handleHapus = async (id) => {
-    if (!(await dialog.confirm({ title: 'Hapus kegiatan?', message: 'Kegiatan beserta seluruh data pendaftaran, presensi, dan sertifikatnya akan dihapus permanen.', confirmText: 'Hapus Kegiatan', tone: 'danger' }))) return;
-    try { await remove(id); setActionError(''); }
-    catch (err) { setActionError(err.message); }
-  };
+  const handleHapus = (k) => hapusKegiatan(k, { onSelesai: reload });
 
   const { pageItems, pager } = usePagination(filtered, 10);
 
@@ -56,7 +51,6 @@ export default function KelolaKegiatan() {
     <>
       <div className="humas-list-page">
         <ErrorNotice error={error} onRetry={reload} />
-        {actionError && <ErrorNotice error={{ message: actionError }} />}
         {loading && !kegiatan.length && <PageLoader />}
 
         {/* Page heading + actions */}
@@ -143,7 +137,7 @@ export default function KelolaKegiatan() {
                         <IconAction icon={Eye} label="Lihat detail" onClick={() => navigate(`/humas/kelola-kegiatan/${k.id}`)} />
                         {k.status !== 'selesai' && <IconAction icon={Pencil} label="Edit kegiatan" onClick={() => { setEditTarget(k); setShowTambah(true); }} />}
                         <IconAction icon={ClipboardCheck} label="Lihat presensi" onClick={() => navigate(`/humas/kelola-kegiatan/${k.id}?tab=presensi`)} />
-                        {k.status !== 'selesai' && <IconAction icon={Trash2} label="Hapus kegiatan" tone="danger" onClick={() => handleHapus(k.id)} />}
+                        <IconAction icon={Trash2} tone="danger" label={bisaDihapus(k) ? 'Hapus kegiatan' : ALASAN_TIDAK_BISA_HAPUS} disabled={!bisaDihapus(k)} onClick={() => handleHapus(k)} />
                       </div>
                     </td>
                   </tr>
