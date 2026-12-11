@@ -58,7 +58,7 @@ export default function DetailKegiatanMitra() {
   const [qr, setQr] = useState(null);
 
   const kegiatan = mitraKegiatan.find(k => k.id === Number(id));
-  // Jawaban form pendaftaran & rombongan hanya ada di detail kegiatan (dimuat bila kegiatan memakai form)
+  // Jawaban form pendaftaran hanya ada di detail kegiatan (dimuat bila kegiatan memakai form)
   const adaForm = (kegiatan?.formPendaftaran || []).length > 0;
   const { data: detailServer } = useApi(() => (kegiatan ? workshopsApi.get(kegiatan.id) : Promise.resolve(null)), [kegiatan?.id, kegiatan?.pendaftar]);
   const infoDaftar = Object.fromEntries((detailServer?.peserta || []).map(p => [p.registrationId, p]));
@@ -115,9 +115,18 @@ export default function DetailKegiatanMitra() {
     });
     if (ok) await jalankan(() => workshopsApi.setujuiMitra(kegiatan.id), 'Berhasil! Persetujuan instansi Anda tersimpan.');
   };
-  // Absensi dibuka & ditutup oleh Humas; mitra melihat status, menampilkan QR, dan mencatat manual
+  // Absensi dibuka & ditutup oleh penyelenggara: Humas atau mitra; kolaborasi dua mitra → mitra pengusul saja
   const presensiAktif = ['publik', 'berlangsung', 'selesai'].includes(kegiatan.status);
   const absensiOpen = kegiatan.statusPresensi === 'dibuka';
+  const absensiOnline = kegiatan.mode === 'online';
+  const bolehKelolaAbsensi = !kegiatan.partner2Id || kegiatan.partnerId === currentMitra?.partnerId;
+  // Offline: dapat dibuka saat jadwal berlangsung; online: dibuka otomatis saat selesai, lalu buka/tutup manual
+  const bisaBukaAbsensi = absensiOnline ? kegiatan.status === 'selesai' : kegiatan.absensiBisaDibuka !== false && !kegiatan.jadwalBerakhir;
+  const toggleAbsensi = () => jalankan(async () => {
+    const buka = !absensiOpen;
+    await workshopsApi.setStatus(kegiatan.id, { statusPresensi: buka ? 'dibuka' : 'ditutup' });
+    if (!buka) setQr(null);
+  }, absensiOpen ? 'Absensi ditutup.' : 'Absensi dibuka.');
   const buatKode = () => jalankan(async () => {
     const aktif = await attendanceApi.currentQr(kegiatan.id);
     setQr(aktif || await attendanceApi.generateQr(kegiatan.id, kegiatan.mode === 'online' ? 120 : 30));
@@ -127,13 +136,24 @@ export default function DetailKegiatanMitra() {
   const ubahPelaksanaan = async status => {
     const selesai = status === 'selesai';
     const ok = await dialog.confirm({
-      title: selesai ? 'Nyatakan kegiatan selesai?' : 'Tandai kegiatan sedang berlangsung?',
+      title: selesai ? 'Kegiatan telah selesai?' : 'Tandai kegiatan sedang berlangsung?',
       message: selesai
-        ? `${kegiatan.mode === 'online' ? 'Absensi online sudah tertutup pada jam selesai kegiatan; ' : ''}sertifikat bisa disiapkan (unggah template, isi data, tanda tangan). Humas & mitra lain diberi notifikasi.`
+        ? (kegiatan.mode === 'online'
+          ? 'Status kegiatan menjadi "Selesai" dan absensi online (form unggah bukti per sesi) dibuka untuk peserta sampai ditutup penyelenggara. Humas & mitra lain diberi notifikasi.'
+          : 'Status kegiatan menjadi "Selesai" dan absensi ditutup. Humas & mitra lain diberi notifikasi.')
         : 'Status kegiatan berubah menjadi "Berlangsung".',
-      confirmText: selesai ? 'Ya, Selesai' : 'Tandai Berlangsung',
+      confirmText: selesai ? 'Ya, Kegiatan Selesai' : 'Tandai Berlangsung',
     });
-    if (ok) await jalankan(() => workshopsApi.setStatus(kegiatan.id, { status }), selesai ? 'Berhasil! Kegiatan dinyatakan selesai.' : 'Kegiatan ditandai berlangsung.');
+    if (!ok) return;
+    const berhasil = await jalankan(() => workshopsApi.setStatus(kegiatan.id, { status }), selesai ? 'Berhasil! Kegiatan dinyatakan selesai.' : 'Kegiatan ditandai berlangsung.');
+    if (selesai && berhasil !== false) {
+      const keTemplate = await dialog.confirm({
+        title: 'Kegiatan dinyatakan selesai',
+        message: 'Anda sekarang bisa mengajukan sertifikat untuk peserta di menu Kelola Template Sertifikat.',
+        confirmText: 'Buka Kelola Template', cancelText: 'Nanti',
+      });
+      if (keTemplate) navigate('/mitra/template-sertifikat');
+    }
   };
   const catatManual = async (p, status) => {
     const alasan = await mintaAlasanManual(dialog, p.nama, hari ? formatHari(hari) : '', status);
@@ -213,7 +233,6 @@ export default function DetailKegiatanMitra() {
           },
         })),
         ...(hariList.length > 1 ? [{ header: 'Jumlah Hari Hadir', key: 'jumlahHadir', type: 'number', value: p => hariList.filter(d => statusHari(p, d).status === 'hadir-valid').length }] : []),
-        { header: 'Rombongan', key: 'rombongan', value: p => infoDaftar[p.id]?.rombongan?.nama || '-' },
         ...(kegiatan.formPendaftaran || []).map(q => ({
           header: q.label, key: `q_${q.id}`,
           value: p => { const j = (infoDaftar[p.id]?.jawaban || []).find(x => x.questionId === q.id); return j ? (j.berkas ? `[Berkas] ${j.berkas.nama}` : j.jawaban || '-') : '-'; },
@@ -283,7 +302,7 @@ export default function DetailKegiatanMitra() {
             )}
             {['publik', 'berlangsung'].includes(kegiatan.status) && (
               <button type="button" className="mitra-btn mitra-btn--sm" disabled={busy} onClick={() => ubahPelaksanaan('selesai')}>
-                <Flag size={14} /> Nyatakan Selesai
+                <Flag size={14} /> Kegiatan Telah Selesai
               </button>
             )}
           </div>
@@ -364,23 +383,31 @@ export default function DetailKegiatanMitra() {
                   <div>
                     <h3 className="mitra-info-card-title" style={{ marginBottom: 4 }}>Presensi peserta</h3>
                     <span className={absensiOpen ? 'badge badge-green' : 'badge badge-gray'}>
-                      Absensi {absensiOpen ? 'dibuka Humas' : kegiatan.statusPresensi === 'ditutup' ? 'ditutup' : 'belum dibuka Humas'}
+                      Absensi {absensiOpen ? 'dibuka' : kegiatan.statusPresensi === 'ditutup' ? 'ditutup' : 'belum dibuka'}
                     </span>
                     <p className="mitra-presensi-note" style={{ margin: '6px 0 0' }}>
-                      {absensiOpen
-                        ? (kegiatan.mode === 'online'
-                          ? 'Tampilkan QR/kode di layar pertemuan. Peserta juga dapat mengunggah foto bukti; absensi ditutup otomatis pada jam selesai kegiatan.'
-                          : 'Tampilkan QR — kode berganti setiap 30 detik. Peserta memindai lalu lokasi GPS dicocokkan dengan gedung/ruangan; absensi ditutup otomatis pada jam selesai kegiatan.')
-                        : 'Absensi dibuka oleh Humas. Anda akan menerima notifikasi saat absensi dibuka.'}
+                      {absensiOnline
+                        ? 'Kegiatan online tanpa QR: absensi dibuka otomatis saat kegiatan dinyatakan selesai. Peserta mengisi form unggah bukti kehadiran per sesi dan langsung tercatat hadir; berkas bukti dapat dilihat di daftar peserta. Absensi tetap terbuka sampai ditutup.'
+                        : absensiOpen
+                          ? 'Tampilkan QR — kode berganti setiap 30 detik. Peserta memindai lalu lokasi GPS dicocokkan dengan gedung/ruangan; absensi ditutup otomatis pada jam selesai kegiatan.'
+                          : 'Absensi dapat dibuka saat jadwal kegiatan berlangsung.'}
+                      {!bolehKelolaAbsensi && ' Absensi kegiatan ini dibuka dan ditutup oleh mitra pengusul.'}
                     </p>
                   </div>
-                  {absensiOpen && !kodeAktif && (
-                    <button type="button" className="mitra-btn" disabled={busy} onClick={buatKode}>
-                      <QrCode size={15} /> Tampilkan QR Presensi
-                    </button>
-                  )}
+                  <div className="mitra-presensi-aksi">
+                    {bolehKelolaAbsensi && (absensiOpen || bisaBukaAbsensi) && (
+                      <button type="button" className={absensiOpen ? 'mitra-btn mitra-btn--secondary' : 'mitra-btn'} disabled={busy} onClick={toggleAbsensi}>
+                        {absensiOpen ? 'Tutup Absensi' : 'Buka Absensi'}
+                      </button>
+                    )}
+                    {!absensiOnline && absensiOpen && !kodeAktif && bolehKelolaAbsensi && (
+                      <button type="button" className="mitra-btn" disabled={busy} onClick={buatKode}>
+                        <QrCode size={15} /> Tampilkan QR Presensi
+                      </button>
+                    )}
+                  </div>
                 </div>
-                {absensiOpen && kodeAktif && (
+                {!absensiOnline && absensiOpen && kodeAktif && (
                   <div style={{ marginTop: 14 }}>
                     <QrPresensi qr={kodeAktif} workshopId={kegiatan.id} slug={kegiatan.slug} title={kegiatan.nama} online={kegiatan.mode === 'online'} onClose={() => setQr(null)} onRenew={buatKode} />
                   </div>

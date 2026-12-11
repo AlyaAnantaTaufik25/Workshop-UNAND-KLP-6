@@ -23,10 +23,6 @@ class RegistrationsController {
     return res.send(buffer);
   };
 
-  daftarRombongan = async (req, res) => successResponse(res, 'Pendaftaran rombongan diproses', await this.service.daftarRombongan(req.user, req.body), 201);
-
-  rombonganSaya = async (req, res) => successResponse(res, 'Rombongan saya', await this.service.rombonganSaya(req.user, req.params.workshopId));
-
   cancel = async (req, res) => successResponse(res, 'Pendaftaran dibatalkan', await this.service.cancel(req.user, req.params.id));
 
   my = async (req, res) => successResponse(res, 'Pendaftaran saya', await this.service.my(req.user));

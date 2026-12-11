@@ -57,12 +57,13 @@ export default function QrPresensi({ qr: qrAwal, workshopId, slug, title, onClos
   const gantiDetik = qr.gantiPada ? Math.max(0, Math.ceil((new Date(qr.gantiPada).getTime() - now) / 1000)) : null;
 
   useEffect(() => {
+    if (online) return undefined; // kegiatan online: cukup kode, tanpa gambar QR
     let alive = true;
     // Alamat publik (bukan localhost) agar QR bisa dibuka langsung dengan kamera HP
     alamatWeb().then(base => QRCode.toDataURL(presensiLink(slug, qr.token, base), { width: 640, margin: 1, errorCorrectionLevel: 'M', color: { dark: '#0f3d24', light: '#ffffff' } }))
       .then(url => { if (alive) setSrc(url); });
     return () => { alive = false; };
-  }, [slug, qr.token]);
+  }, [slug, qr.token, online]);
 
   useEffect(() => {
     if (!full) return undefined;
@@ -80,12 +81,12 @@ export default function QrPresensi({ qr: qrAwal, workshopId, slug, title, onClos
 
   const body = (
     <>
-      <div className={`qrp-image${expired ? ' is-expired' : ''}`}>
+      {!online && <div className={`qrp-image${expired ? ' is-expired' : ''}`}>
         {src ? <img src={src} alt={`QR presensi kode ${qr.token}`} /> : <span className="qrp-loading" />}
         {expired && <span className="qrp-expired-tag">Kedaluwarsa</span>}
-      </div>
+      </div>}
       <div className="qrp-info">
-        <span className="qrp-eyebrow">Kode cadangan</span>
+        <span className="qrp-eyebrow">{online ? 'Kode presensi' : 'Kode cadangan'}</span>
         <strong className="qrp-code">{qr.token}</strong>
         <span className={`qrp-timer${expired ? ' is-expired' : ''}`}>
           {expired ? 'Sesi absensi sudah berakhir' : <>Sesi berlaku <b>{label}</b> lagi</>}
@@ -93,11 +94,11 @@ export default function QrPresensi({ qr: qrAwal, workshopId, slug, title, onClos
         {!expired && gantiDetik !== null && (
           <span className="qrp-rotate" aria-live="polite">
             <span className="qrp-rotate-bar" style={{ width: `${Math.min(100, (gantiDetik / (qr.intervalDetik || 30)) * 100)}%` }} />
-            <span className="qrp-rotate-label">QR berganti dalam <b>{gantiDetik}s</b> · foto/tangkapan layar lama tidak berlaku</span>
+            <span className="qrp-rotate-label">{online ? 'Kode' : 'QR'} berganti dalam <b>{gantiDetik}s</b> · foto/tangkapan layar lama tidak berlaku</span>
           </span>
         )}
         <p className="qrp-hint">{online
-          ? <>Bagikan layar QR ini (atau sebutkan kodenya) di ruang Zoom. Peserta memasukkan kode atau memindai QR di halaman <em>Workshop Saya</em> — tanpa perlu lokasi.</>
+          ? <>Bagikan layar kode ini (atau sebutkan kodenya) di ruang Zoom/Meet. Peserta mengetik kode di halaman <em>Workshop Saya</em> — tanpa perlu lokasi.</>
           : <>Peserta memindai QR dengan kamera ponsel atau tombol <em>Pindai QR</em> di halaman Workshop Saya, lalu menyertakan lokasi.</>}</p>
       </div>
     </>
@@ -105,17 +106,17 @@ export default function QrPresensi({ qr: qrAwal, workshopId, slug, title, onClos
 
   return (
     <>
-      <div className="qrp-card">
+      <div className={`qrp-card${online ? ' is-online' : ''}`}>
         {body}
         <div className="qrp-actions">
-          <button type="button" className="qrp-btn" onClick={() => setFull(true)} disabled={!src}><Maximize2 size={15} />Layar penuh</button>
-          <button type="button" className="qrp-btn" onClick={download} disabled={!src}><Download size={15} />Unduh PNG</button>
+          <button type="button" className="qrp-btn" onClick={() => setFull(true)} disabled={!online && !src}><Maximize2 size={15} />Layar penuh</button>
+          {!online && <button type="button" className="qrp-btn" onClick={download} disabled={!src}><Download size={15} />Unduh PNG</button>}
           {expired && onRenew && <button type="button" className="qrp-btn qrp-btn--primary" onClick={onRenew}>Buat kode baru</button>}
           <button type="button" className="qrp-close" onClick={onClose} aria-label="Tutup kode"><X size={15} /></button>
         </div>
       </div>
       {full && (
-        <div className="qrp-full" role="dialog" aria-modal="true" aria-label="QR presensi layar penuh" onClick={() => setFull(false)}>
+        <div className={`qrp-full${online ? ' is-online' : ''}`} role="dialog" aria-modal="true" aria-label="QR presensi layar penuh" onClick={() => setFull(false)}>
           <div className="qrp-full-inner" onClick={e => e.stopPropagation()}>
             <p className="qrp-full-title">{title}</p>
             {body}

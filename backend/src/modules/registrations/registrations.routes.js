@@ -11,9 +11,6 @@ router.use(authenticate);
 
 router.post('/', authorizeRoles('peserta'), validate(v.register), asyncHandler(c.register));
 router.get('/my', authorizeRoles('peserta'), asyncHandler(c.my));
-// Pendaftaran rombongan (ketua mendaftarkan anggota lewat email/NIM)
-router.post('/rombongan', authorizeRoles('peserta'), asyncHandler(c.daftarRombongan));
-router.get('/rombongan/:workshopId', authorizeRoles('peserta'), asyncHandler(c.rombonganSaya));
 // Form pendaftaran kustom: lengkapi/ubah jawaban & unduh berkas jawaban (KTM, CV)
 router.put('/:id/jawaban', authorizeRoles('peserta'), asyncHandler(c.ubahJawaban));
 router.get('/:id/berkas/:questionId', authorizeRoles('peserta', 'humas', 'mitra'), asyncHandler(c.berkasJawaban));

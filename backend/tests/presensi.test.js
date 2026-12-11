@@ -85,8 +85,9 @@ test('bukti presensi online disimpan sebagai berkas di disk, bukan base64 di dat
      WHERE u.email = 'peserta@unand.ac.id' AND r.status = 'terdaftar' AND w.mode = 'online' AND w.status <> 'dibatalkan' LIMIT 1`
   );
   if (!w) return; // seed tanpa kegiatan online yang diikuti peserta demo
-  // Absensi online hanya terbuka sebelum jam selesai kegiatan → pastikan kegiatan masih berlangsung
-  await query("UPDATE workshops SET status_presensi = 'dibuka', tanggal_list = NULL, tanggal_selesai = GREATEST(tanggal_selesai, CURDATE()), waktu_selesai = '23:59:59' WHERE id = ?", [w.id]);
+  // Absensi online (form unggah bukti) dibuka setelah kegiatan dinyatakan selesai
+  const [awal] = await query('SELECT status, status_presensi, tanggal_mulai, tanggal_selesai, tanggal_list FROM workshops WHERE id = ?', [w.id]);
+  await query("UPDATE workshops SET status = 'selesai', status_presensi = 'dibuka', tanggal_list = NULL, tanggal_mulai = CURDATE(), tanggal_selesai = CURDATE() WHERE id = ?", [w.id]);
   await query(`DELETE a FROM attendances a JOIN registrations r ON r.id = a.registration_id JOIN users u ON u.id = r.user_id
                WHERE r.workshop_id = ? AND u.email = 'peserta@unand.ac.id'`, [w.id]);
   const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
@@ -95,6 +96,8 @@ test('bukti presensi online disimpan sebagai berkas di disk, bukan base64 di dat
   const [row] = await query(`SELECT a.file_data FROM attendances a JOIN registrations r ON r.id = a.registration_id
                              JOIN users u ON u.id = r.user_id WHERE r.workshop_id = ? AND u.email = 'peserta@unand.ac.id'`, [w.id]);
   assert.match(row.file_data, /^\/uploads\/presensi\//);
+  await query('UPDATE workshops SET status = ?, status_presensi = ?, tanggal_mulai = ?, tanggal_selesai = ?, tanggal_list = ? WHERE id = ?',
+    [awal.status, awal.status_presensi, awal.tanggal_mulai, awal.tanggal_selesai, awal.tanggal_list === null ? null : JSON.stringify(awal.tanggal_list), w.id]);
 });
 
 test('presensi manual oleh panitia: wajib alasan, peserta tidak boleh, tercatat metode manual + audit', async () => {

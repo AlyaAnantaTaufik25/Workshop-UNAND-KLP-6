@@ -110,25 +110,26 @@ test('mendaftar, membatalkan, lalu mendaftar ulang kegiatan', async () => {
   assert.ok(my.body.data.some((r) => r.workshopId === workshop.slug && r.status === 'registered'));
 });
 
-test('presensi online: unggah screenshot tercatat per hari pada attendanceDays', async () => {
-  // Absensi online hanya terbuka sebelum jam selesai kegiatan → pastikan kegiatan masih berlangsung
-  await query("UPDATE workshops SET mode = 'online', status_presensi = 'dibuka', tanggal_list = NULL, tanggal_mulai = LEAST(tanggal_mulai, CURDATE()), tanggal_selesai = GREATEST(tanggal_selesai, CURDATE()), waktu_selesai = '23:59:59' WHERE slug = ?", [workshop.slug]);
-  // Kegiatan online: check-in tanpa kode dari panitia ditolak (unggah bukti tetap tersedia)
+test('presensi online: setelah kegiatan selesai, form unggah bukti per sesi langsung hadir (tanpa verifikasi)', async () => {
+  const [awal] = await query('SELECT status, status_presensi FROM workshops WHERE slug = ?', [workshop.slug]);
+  await query("UPDATE workshops SET mode = 'online', status = 'selesai', status_presensi = 'dibuka', tanggal_list = NULL, tanggal_mulai = CURDATE(), tanggal_selesai = CURDATE() WHERE slug = ?", [workshop.slug]);
+  // Kegiatan online tidak memakai QR/kode → check-in ditolak
   const bypass = await mobile('POST', '/attendance/check-in', { token, body: { workshopId: workshop.slug } });
   assert.equal(bypass.status, 422);
-  assert.equal(bypass.body.errors[0].state, 'invalid-code');
+  assert.equal(bypass.body.errors[0].state, 'not-open');
   const res = await mobile('POST', '/attendance/upload', { token, body: { workshopId: workshop.slug, fileName: 'zoom.png', fileData: PNG_1PX } });
   assert.equal(res.status, 200, res.body.message);
   const mine = res.body.data.myRegistration;
   assert.equal(mine.attendanceDays.length, 1);
-  assert.equal(mine.attendanceDays[0].status, 'pending');
+  assert.equal(mine.attendanceDays[0].status, 'present');
   assert.equal(mine.attendanceDays[0].date, res.body.data.attendanceDate);
   assert.equal(mine.attendanceDays[0].fileName, 'zoom.png');
   assert.match(mine.attendanceDays[0].fileUrl, /\/uploads\//);
 
   const twice = await mobile('POST', '/attendance/upload', { token, body: { workshopId: workshop.slug, fileName: 'zoom.png', fileData: PNG_1PX } });
   assert.equal(twice.status, 422);
-  assert.equal(twice.body.errors[0].state, 'pending');
+  assert.equal(twice.body.errors[0].state, 'present');
+  await query('UPDATE workshops SET status = ? WHERE slug = ?', [awal.status, workshop.slug]);
 });
 
 test('presensi offline tanpa kode saat panitia memakai kode → ditolak dengan state invalid-code', async () => {

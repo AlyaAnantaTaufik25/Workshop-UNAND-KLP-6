@@ -38,7 +38,7 @@ export const LANGKAH_TUR = {
   peserta: nama => [
     awal(nama), logo,
     { target: menu('/peserta/beranda'), judul: 'Dashboard', isi: 'Ringkasan kegiatan Anda: agenda terdekat, presensi yang sedang dibuka, dan sertifikat yang siap diunduh.' },
-    { target: menu('/peserta/cari-workshop'), judul: 'Cari Workshop', isi: 'Temukan seminar, workshop, dan pelatihan. Buka detailnya lalu klik Daftar — bisa juga mendaftarkan rombongan.' },
+    { target: menu('/peserta/cari-workshop'), judul: 'Cari Workshop', isi: 'Temukan seminar, workshop, dan pelatihan. Buka detailnya lalu klik Daftar.' },
     { target: menu('/peserta/workshop-saya'), judul: 'Workshop Saya', isi: 'Kegiatan yang Anda ikuti. Isi presensi di sini saat acara: pindai QR panitia (offline) atau masukkan kode (online).' },
     { target: menu('/peserta/sertifikat'), judul: 'Sertifikat', isi: 'Sertifikat elektronik terbit di sini setelah kegiatan selesai. Unduh PDF-nya — setiap sertifikat punya QR untuk cek keaslian.' },
     lonceng, profil(), akhir,

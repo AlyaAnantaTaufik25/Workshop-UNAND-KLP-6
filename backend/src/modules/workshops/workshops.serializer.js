@@ -175,7 +175,6 @@ function serializeWorkshop(row) {
     jumlahSesi: jadwalSesi(row).length,
     // Pertanyaan tambahan form pendaftaran (tipe: teks|paragraf|pilihan|centang|ya-tidak|angka|berkas)
     formPendaftaran: (() => { try { const f = typeof row.form_pendaftaran === 'string' ? JSON.parse(row.form_pendaftaran) : row.form_pendaftaran; return Array.isArray(f) ? f : []; } catch { return []; } })(),
-    izinkanRombongan: row.izinkan_rombongan === undefined ? true : Boolean(Number(row.izinkan_rombongan)),
     // Mode uji presensi (per kegiatan, atau seluruh sistem lewat env MODE_UJI_LOKASI=true)
     abaikanLokasi: modeUjiLokasi(row),
     // Kegiatan online selesai → peserta dapat mengunggah bukti kehadiran (lihat onlineProofWindow)
@@ -185,6 +184,7 @@ function serializeWorkshop(row) {
     // Humas hanya dapat membuka absensi saat jadwal sedang berlangsung
     ...(() => {
       const j = attendanceOpenWindow(row);
+      if (row.mode === 'online') return { absensiBisaDibuka: false, absensiInfoBuka: 'Absensi kegiatan online dibuka otomatis setelah kegiatan dinyatakan selesai. Peserta mengisi form unggah bukti kehadiran per sesi.' };
       const bisa = j.boleh && !['selesai', 'dibatalkan', 'draft', 'diajukan', 'ditolak'].includes(row.status);
       return { absensiBisaDibuka: bisa, absensiInfoBuka: bisa ? null : (j.alasan || 'Absensi tidak dapat dibuka untuk status kegiatan ini.') };
     })(),
@@ -249,6 +249,7 @@ function serializeMyRegistration(reg, attendances = []) {
         status: ATT_FRONT[latest.status],
         method: latest.method,
         fileName: latest.file_name || undefined,
+        fileUrl: storage.publicUrl(latest.file_data) || undefined,
         submittedAt: toISOStringWIB(latest.submitted_at),
         reason: latest.alasan_tolak || undefined,
       },

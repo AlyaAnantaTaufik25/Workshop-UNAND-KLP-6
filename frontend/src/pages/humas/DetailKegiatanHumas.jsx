@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { STATUS_KEGIATAN } from './statusKegiatan';
 import BuktiPresensi from '../../components/BuktiPresensi';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { Pencil, CalendarDays, Clock, MapPin, Check, Download, QrCode, X, FileText, Search, Inbox, UserCheck, Video, Lock } from 'lucide-react';
+import { Pencil, CalendarDays, Clock, MapPin, Check, Download, QrCode, X, FileText, Search, Inbox, UserCheck, Video, Lock, Flag } from 'lucide-react';
 import { usePagination } from '../../components/Pagination';
 import TambahKegiatanModal from './components/TambahKegiatanModal';
 import useApi from '../../hooks/useApi';
@@ -111,6 +111,13 @@ export default function DetailKegiatanHumas() {
   const days = daftarHari;
   const day = hariTerpilih;
   const absensiOpen = kegiatan.statusPresensi === 'dibuka';
+  const absensiOnline = kegiatan.mode === 'online';
+  // Kolaborasi dua mitra: absensi dibuka & ditutup oleh mitra pengusul (bukan Humas)
+  const bolehKelolaAbsensi = !kegiatan.partner2Id;
+  // Online: absensi (form unggah bukti) dibuka otomatis saat kegiatan selesai, lalu ditutup/dibuka manual
+  const absensiTerkunci = !bolehKelolaAbsensi || (absensiOnline
+    ? kegiatan.status !== 'selesai'
+    : !absensiOpen && (kegiatan.jadwalBerakhir || kegiatan.absensiBisaDibuka === false));
   const pesertaAktif = (kegiatan.peserta || []).filter(p => ['terdaftar', 'selesai'].includes(p.registrationStatus));
   const adaForm = (kegiatan.formPendaftaran || []).length > 0;
 
@@ -194,6 +201,25 @@ export default function DetailKegiatanHumas() {
     catch (err) { toast(err.message, { tone: 'error' }); }
     finally { setBusyLaporan(false); }
   };
+  // Humas menyatakan kegiatan selesai (kegiatan UNAND / mitra bersama UNAND; kolaborasi 2 mitra oleh mitra)
+  const bisaSelesaikan = ['publik', 'berlangsung'].includes(kegiatan.status) && !kegiatan.partner2Id;
+  const nyatakanSelesai = async () => {
+    const ok = await dialog.confirm({
+      title: 'Kegiatan telah selesai?',
+      message: kegiatan.mode === 'online'
+        ? 'Status kegiatan menjadi "Selesai" dan absensi online (form unggah bukti per sesi) dibuka untuk peserta sampai Anda menutupnya. Kegiatan selesai tidak dapat diedit lagi.'
+        : 'Status kegiatan menjadi "Selesai" dan absensi ditutup. Kegiatan selesai tidak dapat diedit lagi.',
+      confirmText: 'Ya, Kegiatan Selesai',
+    });
+    if (!ok) return;
+    if (!(await run(() => workshopsApi.setStatus(kegiatan.id, { status: 'selesai' })))) return;
+    const keTemplate = await dialog.confirm({
+      title: 'Kegiatan dinyatakan selesai',
+      message: 'Anda sekarang bisa mengajukan sertifikat untuk peserta di menu Kelola Template Sertifikat.',
+      confirmText: 'Buka Kelola Template', cancelText: 'Nanti',
+    });
+    if (keTemplate) navigate('/humas/template-sertifikat');
+  };
   const publikasikan = async () => {
     const ok = await dialog.confirm({
       title: 'Terima & publikasikan kegiatan?',
@@ -241,7 +267,6 @@ export default function DetailKegiatanHumas() {
             { header: 'Email', key: 'email', value: p => p.email || '-' },
             { header: 'Status Pendaftaran', key: 'statusPendaftaran' },
             { header: 'Status Kehadiran', key: 'statusHadir', value: p => hadirConfig[p.statusHadir]?.label || p.statusHadir },
-            { header: 'Rombongan', key: 'rombongan', value: p => p.rombongan ? `${p.rombongan.nama}${p.rombongan.ketua ? ` (ketua: ${p.rombongan.ketua})` : ''}` : '-' },
             // Satu kolom per pertanyaan form pendaftaran kustom (berkas: nama berkas, diunduh lewat aplikasi)
             ...(kegiatan.formPendaftaran || []).map(q => ({
               header: q.label, key: `q_${q.id}`,
@@ -291,6 +316,11 @@ export default function DetailKegiatanHumas() {
               <button type="button" className="humas-edit-btn humas-laporan-btn" onClick={unduhLaporan} disabled={busyLaporan}
                 title="Laporan pertanggungjawaban: informasi kegiatan, peserta, kehadiran per hari, evaluasi, sertifikat">
                 <FileText size={14} /> {busyLaporan ? 'Menyiapkan…' : 'Unduh LPJ (PDF)'}
+              </button>
+            )}
+            {bisaSelesaikan && (
+              <button type="button" className="humas-edit-btn" onClick={nyatakanSelesai} disabled={busy}>
+                <Flag size={14} /> Kegiatan Telah Selesai
               </button>
             )}
             {bisaEdit && (
@@ -621,14 +651,18 @@ export default function DetailKegiatanHumas() {
                   ? <span className="badge-absensi-dibuka">● Absensi Dibuka</span>
                   : <span className="badge-absensi-ditutup">● Absensi {kegiatan.statusPresensi === 'ditutup' ? 'Ditutup' : 'Belum Dibuka'}</span>}
                 <p className="ka-side-desc">
-                  {kegiatan.mode === 'online'
-                    ? `Tampilkan QR / kode di layar Zoom. Peserta memasukkan kode dan langsung tercatat hadir; yang terkendala dapat mengunggah foto bukti. Absensi ditutup otomatis pada jam selesai kegiatan${kegiatan.waktuSelesai ? ` (${kegiatan.waktuSelesai} WIB)` : ''}.`
+                  {absensiOnline
+                    ? 'Kegiatan online tanpa QR. Absensi dibuka otomatis saat kegiatan dinyatakan selesai: peserta mengisi form unggah bukti kehadiran per sesi dan langsung tercatat hadir. Berkas bukti dapat dilihat di tabel. Absensi tetap terbuka sampai ditutup manual.'
                     : `Peserta memindai QR dinamis dan mengirim lokasi GPS; hadir otomatis bila berada dalam radius gedung/ruangan. Absensi ditutup otomatis pada jam selesai kegiatan${kegiatan.waktuSelesai ? ` (${kegiatan.waktuSelesai} WIB)` : ''}.`}
-                  {kelolaMitra && ' Mitra penyelenggara ikut memantau, mencatat presensi manual, dan memverifikasi bukti.'}
+                  {kelolaMitra && (absensiOnline ? ' Mitra penyelenggara ikut memantau dan dapat membuka/menutup absensi.' : ' Mitra penyelenggara ikut memantau, mencatat presensi manual, dan dapat membuka/menutup absensi.')}
                 </p>
-                {!absensiOpen && (kegiatan.jadwalBerakhir || kegiatan.absensiBisaDibuka === false) ? (
+                {absensiTerkunci ? (
                   <p className="ka-side-lock" role="status">
-                    <Lock size={14} aria-hidden="true" /> {kegiatan.jadwalBerakhir
+                    <Lock size={14} aria-hidden="true" /> {!bolehKelolaAbsensi
+                      ? 'Kegiatan kolaborasi dua mitra: absensi dibuka dan ditutup oleh mitra pengusul kegiatan.'
+                      : absensiOnline
+                      ? (kegiatan.absensiInfoBuka || 'Absensi kegiatan online dibuka otomatis setelah kegiatan dinyatakan selesai.')
+                      : kegiatan.jadwalBerakhir
                       ? 'Jadwal pelaksanaan kegiatan sudah lewat, sehingga absensi tidak berlaku lagi dan tidak dapat dibuka kembali.'
                       : kegiatan.absensiInfoBuka || 'Absensi hanya dapat dibuka saat jadwal kegiatan sedang berlangsung.'}
                   </p>
@@ -638,14 +672,14 @@ export default function DetailKegiatanHumas() {
                   </button>
                 )}
               </div>
-              {kodeAktif ? (
+              {absensiOnline ? null : kodeAktif ? (
                 <QrPresensi qr={kodeAktif} workshopId={kegiatan.id} slug={kegiatan.slug} title={kegiatan.nama} online={kegiatan.mode === 'online'} onClose={() => setQr(null)} onRenew={buatKode} />
               ) : (
                 <div className="ka-side-card ka-qr-empty">
                   <QrCode size={34} />
                   <strong>Belum ada kode presensi aktif</strong>
                   <span>{absensiOpen ? 'Buat kode untuk ditampilkan kepada peserta.' : kegiatan.jadwalBerakhir ? 'Kegiatan sudah lewat — kode presensi tidak dapat dibuat.' : kegiatan.absensiBisaDibuka === false ? 'Kode presensi dibuat otomatis saat absensi dibuka pada jadwal kegiatan.' : 'Buka absensi terlebih dahulu; kode dibuat otomatis.'}</span>
-                  {absensiOpen && (
+                  {absensiOpen && bolehKelolaAbsensi && (
                     <button type="button" className="btn-lihat-kehadiran" onClick={buatKode} disabled={busy}>
                       <QrCode size={14} style={{ verticalAlign: -2 }} /> Buat Kode Presensi
                     </button>

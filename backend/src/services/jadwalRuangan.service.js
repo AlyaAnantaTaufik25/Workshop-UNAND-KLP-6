@@ -125,13 +125,16 @@ async function kalenderKegiatan({ dari, sampai, user } = {}) {
   const out = [];
   for (const w of rows) {
     const milik = user?.role !== 'mitra' || isPartnerOf(w, user.partnerId);
-    const samar = !milik && STATUS_BELUM_PUBLIK.includes(w.status);
+    // Mitra hanya melihat data kegiatannya sendiri: kegiatan instansi lain disamarkan (ruangan terpakai saja),
+    // kegiatan online instansi lain tidak ditampilkan
+    if (!milik && w.mode === 'online') continue;
+    const samar = !milik;
     const sesi = jadwalSesi(w);
     for (const s of sesi) {
       if (s.tanggal < dari || s.tanggal > sampai) continue;
       out.push({
         workshopId: samar ? null : w.id, slug: samar ? null : w.slug,
-        nama: samar ? 'Kegiatan lain (belum dipublikasikan)' : w.nama,
+        nama: samar ? (STATUS_BELUM_PUBLIK.includes(w.status) ? 'Kegiatan lain (belum dipublikasikan)' : 'Ruangan terpakai (kegiatan lain)') : w.nama,
         jenis: samar ? null : w.jenis, status: samar ? 'terjadwal' : w.status,
         penyelenggara: samar ? null : (w.partner_nama || w.penyelenggara), milik,
         mode: w.mode, locationId: w.mode === 'offline' ? w.location_id : null,

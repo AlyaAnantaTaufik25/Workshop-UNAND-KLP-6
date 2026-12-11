@@ -58,9 +58,6 @@ export const registrationsApi = {
   ubahJawaban: (registrationId, jawaban) => client.put(`/registrations/${registrationId}/jawaban`, { jawaban }, { timeout: 120000 }),
   /** Berkas jawaban (KTM/CV) — privat, diunduh lewat sesi */
   berkas: (registrationId, questionId, nama) => downloadFile(`/registrations/${registrationId}/berkas/${encodeURIComponent(questionId)}`, nama || 'berkas'),
-  /** Pendaftaran rombongan: { workshopId, namaRombongan, anggota: [email|NIM], ikutSertakanSaya } */
-  daftarRombongan: data => client.post('/registrations/rombongan', data),
-  rombongan: workshopId => client.get(`/registrations/rombongan/${encodeURIComponent(workshopId)}`),
   cancel: registrationId => client.patch(`/registrations/${registrationId}/cancel`),
   my: () => client.get('/registrations/my'),
   list: params => client.get('/registrations', { params }),

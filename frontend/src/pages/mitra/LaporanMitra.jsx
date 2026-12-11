@@ -23,7 +23,6 @@ import {
   Award,
 } from 'lucide-react';
 import useUrlState from '../../hooks/useUrlState';
-import { PERIODE_OPTIONS, inPeriode, periodeLabel } from '../../utils/periode';
 
 const jenisOptions = ['Workshop', 'Seminar', 'Kuliah Umum'];
 
@@ -34,7 +33,6 @@ export default function LaporanMitra() {
   const [search, setSearch] = useUrlState('q');
   const [filterJenis, setFilterJenis] = useUrlState('jenis');
   const [filterKegiatan, setFilterKegiatan] = useUrlState('kegiatan');
-  const [filterTanggal, setFilterTanggal] = useUrlState('periode');
   // Bulan pelaksanaan (YYYY-MM) — dipilih dengan mengklik kolom grafik tren
   const [filterBulan, setFilterBulan] = useUrlState('bulan');
   // Rentang waktu grafik & laporan (lihat RentangWaktu)
@@ -48,8 +46,7 @@ export default function LaporanMitra() {
     const matchSearch = k.nama.toLowerCase().includes(q) || k.penyelenggara.toLowerCase().includes(q);
     const matchJenis = filterJenis ? k.jenis === filterJenis : true;
     const matchKegiatan = filterKegiatan ? k.nama === filterKegiatan : true;
-    const matchTanggal = inPeriode(k.isoTanggal, filterTanggal);
-    return matchSearch && matchJenis && matchKegiatan && matchTanggal && dalamRentang(k.isoTanggal, rentang);
+    return matchSearch && matchJenis && matchKegiatan && dalamRentang(k.isoTanggal, rentang);
   });
   const filtered = filterBulan ? sebelumBulan.filter(k => (k.isoTanggal || '').startsWith(filterBulan)) : sebelumBulan;
 
@@ -82,7 +79,6 @@ export default function LaporanMitra() {
     setSearch('');
     setFilterJenis('');
     setFilterKegiatan('');
-    setFilterTanggal('');
     setFilterBulan('');
     setFilterRentang('');
   };
@@ -97,8 +93,7 @@ export default function LaporanMitra() {
         info: [
           ['Jenis', filterJenis || 'Semua jenis'],
           ...(filterKegiatan ? [['Kegiatan', filterKegiatan]] : []),
-          ['Periode', periodeLabel(filterTanggal)],
-          ...(rentang ? [['Rentang', `${labelBulan(rentang.dari)} – ${labelBulan(rentang.sampai)}`]] : []),
+          ['Rentang waktu', rentang ? `${labelBulan(rentang.dari)} – ${labelBulan(rentang.sampai)}` : 'Semua waktu'],
           ...(filterBulan ? [['Bulan', perBulan[filterBulan]?.label || filterBulan]] : []),
           ...(search ? [['Pencarian', `"${search}"`]] : []),
           ['Jumlah kegiatan', `${filtered.length} kegiatan`],
@@ -445,7 +440,7 @@ export default function LaporanMitra() {
 
   const pesertaUnik = dampak?.ringkasan?.pesertaUnik;
   const persenHadir = totalPendaftar ? Math.round((totalHadir / totalPendaftar) * 100) : 0;
-  const adaFilter = Boolean(search || filterJenis || filterKegiatan || filterTanggal || filterBulan || filterRentang);
+  const adaFilter = Boolean(search || filterJenis || filterKegiatan || filterBulan || filterRentang);
   const TAB = [
     { key: 'tren', label: 'Tren bulanan' },
     { key: 'jenis', label: 'Per jenis' },
@@ -488,11 +483,8 @@ export default function LaporanMitra() {
           <option value="">Semua kegiatan</option>
           {mitraKegiatan.map(k => <option key={k.id} value={k.nama}>{k.nama}</option>)}
         </Select>
-        <Select className="filter-select" value={filterTanggal} onChange={e => setFilterTanggal(e.target.value)} style={{ minWidth: 160 }} aria-label="Filter periode">
-          {PERIODE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </Select>
         {adaFilter && (
-          <button type="button" className="mitra-btn mitra-btn--secondary" onClick={() => { resetFilter(); setFilterBulan(''); setFilterRentang(''); }} style={{ minHeight: 42, padding: '0 14px' }}>
+          <button type="button" className="mitra-btn mitra-btn--secondary" onClick={resetFilter} style={{ minHeight: 42, padding: '0 14px' }}>
             Reset
           </button>
         )}
@@ -515,9 +507,10 @@ export default function LaporanMitra() {
           ))}
         </div>
         <div className="lm-tab-body" role="tabpanel">
+          {/* Satu-satunya filter periode: berlaku untuk angka, semua grafik, tabel, dan ekspor */}
+          <RentangWaktu value={filterRentang} onChange={v => { setFilterRentang(v); setFilterBulan(''); }} bulanData={mitraKegiatan.map(k => (k.isoTanggal || '').slice(0, 7)).filter(Boolean)} />
           {tab === 'tren' && (
             <>
-              <RentangWaktu value={filterRentang} onChange={v => { setFilterRentang(v); setFilterBulan(''); }} bulanData={mitraKegiatan.map(k => (k.isoTanggal || '').slice(0, 7)).filter(Boolean)} />
               <TrendChart data={trendData} subtitle={rentang ? `Per bulan pelaksanaan · ${labelBulan(rentang.dari)} – ${labelBulan(rentang.sampai)}` : 'Per bulan pelaksanaan, 12 bulan terakhir. Klik kolom bulan untuk memfilter tabel.'} selected={filterBulan} onSelect={setFilterBulan} />
             </>
           )}

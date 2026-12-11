@@ -74,7 +74,7 @@
 .dash-board-side > * { min-height: 0; }
 .dash-board .dash-grid-4 > * { padding-top: 12px; padding-bottom: 12px; }
 @media (min-width: 1000px) and (min-height: 640px) {
-  .dash-board { height: calc(100dvh - 56px - 84px); min-height: 560px; }
+  .dash-board { height: clamp(560px, calc(100dvh - 56px - 84px), 860px); }
   .dash-board-main { flex: 1; min-height: 0; }
   .dash-board-main > .an-panel { min-height: 0; }
   .dash-board-side > * { flex: 1; overflow: hidden; }

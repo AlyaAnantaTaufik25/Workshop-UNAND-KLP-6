@@ -70,8 +70,12 @@ const record = (name, ok, detail = '') => {
   console.log(`${ok ? '  ✓' : '  ✗'} ${name}${detail ? ` — ${detail}` : ''}`);
 };
 
+// Peserta (mahasiswa) masuk memakai NIM; peran lain memakai email
+const NIM_PESERTA = '2111522017';
+const identitas = (role) => (role === 'peserta' ? NIM_PESERTA : `${role}@unand.ac.id`);
+
 async function apiLogin(role) {
-  const res = await fetch(`${API}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: `${role}@unand.ac.id`, password: PASSWORD }) });
+  const res = await fetch(`${API}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: identitas(role), password: PASSWORD }) });
   const body = await res.json();
   if (!body.success) throw new Error(`Login API ${role} gagal: ${body.message}`);
   return body.data;
@@ -84,6 +88,11 @@ async function apiGet(token, path) {
 async function contextFor(browser, role, viewport = { width: 1440, height: 900 }) {
   // bypassCSP: axe disuntikkan sebagai skrip inline (diblokir CSP produksi)
   const ctx = await browser.newContext({ viewport, bypassCSP: true });
+  // Tur pengenalan pengguna baru (TurPengenalan) menutupi halaman; anggap sudah dilihat
+  await ctx.addInitScript(() => {
+    const asli = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (k) { return String(k).startsWith('serta-tur-v1-') ? 'e2e' : asli.call(this, k); };
+  });
   if (role) {
     // Sesi berupa cookie httpOnly (sama seperti setelah login di browser)
     const { token } = await apiLogin(role);
@@ -133,7 +142,7 @@ async function run() {
     // Pengecekan sesi berjalan asinkron, lalu dialihkan ke halaman masuk
     await page.waitForURL(u => u.pathname === '/', { timeout: 10000 }).catch(() => {});
     record('Halaman terlindungi mengarahkan ke login', new URL(page.url()).pathname === '/', page.url());
-    await page.fill('input[type="email"]', 'peserta@unand.ac.id');
+    await page.fill('#login-identitas', NIM_PESERTA);
     await page.fill('input[type="password"]', PASSWORD);
     await Promise.all([page.waitForURL(u => u.pathname.startsWith('/peserta'), { timeout: 15000 }), page.locator('form button[type="submit"]').click()]);
     const after = new URL(page.url());
@@ -237,7 +246,7 @@ async function run() {
       await visit(page, errors, '/peserta/sertifikat');
       const [download] = await Promise.all([
         page.waitForEvent('download', { timeout: 15000 }).catch(() => null),
-        page.getByRole('button', { name: /Unduh PDF/ }).first().click(),
+        page.getByRole('button', { name: /^Unduh/ }).first().click(),
       ]);
       record('Tombol Unduh PDF mengunduh berkas', Boolean(download) && /\.pdf$/.test(download?.suggestedFilename() || ''), download?.suggestedFilename() || 'tidak ada unduhan');
       // Halaman verifikasi publik (tanpa login)
@@ -261,7 +270,7 @@ async function run() {
     const ctx = await contextFor(browser, null);
     const page = await ctx.newPage();
     await page.goto(BASE + '/', { waitUntil: 'load' });
-    await page.fill('input[type="email"]', 'humas@unand.ac.id');
+    await page.fill('#login-identitas', 'humas@unand.ac.id');
     await page.fill('input[type="password"]', PASSWORD);
     await Promise.all([page.waitForURL(u => u.pathname.startsWith('/humas'), { timeout: 15000 }), page.locator('form button[type="submit"]').click()]);
     const stored = await page.evaluate(() => JSON.stringify(localStorage) + document.cookie);

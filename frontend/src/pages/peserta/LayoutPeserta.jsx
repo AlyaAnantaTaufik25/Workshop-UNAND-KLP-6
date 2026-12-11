@@ -136,7 +136,7 @@ export default function LayoutPeserta() {
   const submitAttendance = async (workshopId, evidence) => {
     if (evidence.method === 'upload') {
       const fileData = await readFileAsDataUrl(evidence.file);
-      await attendanceApi.upload({ workshopId, fileName: evidence.fileName, fileData });
+      await attendanceApi.upload({ workshopId, tanggal: evidence.tanggal, fileName: evidence.fileName, fileData });
     } else {
       await attendanceApi.checkIn({ workshopId, code: evidence.code, latitude: evidence.location?.latitude, longitude: evidence.location?.longitude });
     }

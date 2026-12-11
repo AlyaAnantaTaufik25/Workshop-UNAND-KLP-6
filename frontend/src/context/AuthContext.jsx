@@ -1,7 +1,7 @@
 import { setPenggunaSentry } from '../sentry';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { authApi } from '../api';
-import { clearSession, readStoredUser, storeUser } from '../api/client';
+import { USER_KEY, clearSession, readStoredUser, storeUser } from '../api/client';
 
 const AuthContext = createContext(null);
 
@@ -20,6 +20,8 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => readStoredUser());
   // Monitoring error: kenali pengguna lewat id & peran saja
   useEffect(() => { setPenggunaSentry(user); }, [user]);
+  const userRef = useRef(user);
+  useEffect(() => { userRef.current = user; }, [user]);
   const [checking, setChecking] = useState(true);
 
   useEffect(() => {
@@ -34,6 +36,28 @@ export function AuthProvider({ children }) {
         clearSession(); setUser(null);
       })
       .finally(() => setChecking(false));
+  }, []);
+
+  // Sesi (cookie) dipakai bersama semua tab. Bila di tab lain pengguna masuk dengan akun lain
+  // atau keluar, tab ini ikut menyesuaikan — tanpa ini, permintaan dari tab lama terkirim dengan
+  // akun baru dan ditolak "Akses terlarang" (mis. tab Humas setelah login peserta di tab lain).
+  useEffect(() => {
+    const onStorage = e => {
+      if (e.key !== USER_KEY) return;
+      let baru = null;
+      try { baru = e.newValue ? JSON.parse(e.newValue) : null; } catch { /* abaikan */ }
+      const lama = userRef.current;
+      if (lama?.id === baru?.id && lama?.role === baru?.role) { if (baru) setUser(baru); return; }
+      if (lama) {
+        const pesan = baru
+          ? `Anda masuk sebagai ${baru.nama || baru.email} (${baru.role}) di tab lain. Halaman ini dialihkan ke akun tersebut.`
+          : 'Anda keluar dari akun di tab lain.';
+        import('../components/Dialog').then(m => m.toast(pesan, { tone: 'info', duration: 6000 }));
+      }
+      setUser(baru);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, []);
 
   const login = useCallback(async (email, password) => {

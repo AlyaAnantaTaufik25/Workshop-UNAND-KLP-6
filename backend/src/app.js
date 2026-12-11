@@ -134,6 +134,16 @@ app.use('/uploads', express.static(UPLOAD_ROOT, { maxAge: '7d', fallthrough: fal
   });
 }
 
+// Cache katalog dibuang setiap ada permintaan pengubah data (dibuang juga di awal agar
+// permintaan baca yang berjalan bersamaan tidak menyimpan data lama)
+const microCache = require('./utils/microCache.util');
+app.use(prefix, (req, res, next) => {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method) || /^\/auth(\/|$)/.test(req.path)) return next();
+  microCache.bersihkan();
+  res.on('finish', () => microCache.bersihkan());
+  return next();
+});
+
 // Real-time: setiap perubahan data yang berhasil disiarkan ke klien (SSE event "change")
 const realtime = require('./services/realtime.service');
 const NO_BROADCAST = /^\/(auth|notifications|health)(\/|$)/;

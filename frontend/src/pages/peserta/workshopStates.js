@@ -13,6 +13,7 @@ export const registrationStates = {
 export const attendanceStates = {
   'not-registered': { label: 'Belum terdaftar', tone: 'gray', title: 'Daftar workshop terlebih dahulu', description: 'Presensi hanya tersedia untuk peserta dengan pendaftaran terkonfirmasi.' },
   'not-open': { label: 'Belum dibuka', tone: 'blue', title: 'Presensi belum dimulai', description: 'Panitia belum membuka sesi presensi. Anda dapat kembali saat kegiatan dimulai.' },
+  'online-wait': { label: 'Setelah kegiatan', tone: 'blue', title: 'Absensi dibuka setelah kegiatan selesai', description: 'Ikuti kegiatan melalui tautan pertemuan. Setelah penyelenggara menyatakan kegiatan selesai, isi form absensi dengan mengunggah bukti kehadiran (mis. tangkapan layar Zoom/Meet) untuk setiap sesi.' },
   open: { label: 'Presensi dibuka', tone: 'green', title: 'Catat kehadiran Anda', description: 'Lengkapi presensi untuk sesi ini. Kehadiran akan diperiksa oleh panitia.', canSubmit: true },
   closed: { label: 'Presensi ditutup', tone: 'gray', title: 'Sesi presensi sudah ditutup', description: 'Bukti baru tidak dapat dikirim. Hubungi panitia jika Anda hadir tetapi belum sempat mengisi presensi.' },
   pending: { label: 'Menunggu verifikasi', tone: 'amber', title: 'Presensi berhasil dikirim', description: 'Bukti kehadiran sedang diperiksa oleh panitia. Anda tidak perlu mengirim presensi lagi.' },
@@ -46,22 +47,34 @@ export function getRegistrationState(workshop, registration) {
 export function getAttendanceState(workshop, registration) {
   if (workshop.cancelled || registration?.status === 'cancelled') return 'cancelled';
   if (!registration) return 'not-registered';
+  // Kegiatan online: tanpa QR — absensi (form unggah bukti per sesi) dibuka setelah kegiatan selesai
+  if (workshop.mode === 'online') {
+    const adaHadir = (registration.attendanceDays || []).some(d => d.status === 'present') || registration.attendance?.status === 'present';
+    if (isProofAfterEvent(workshop)) return sesiOnlineBelumHadir(workshop, registration).length ? 'open' : 'present';
+    if (adaHadir) return 'present';
+    return workshop.completed ? 'closed' : 'online-wait';
+  }
   const status = registration.attendance?.status;
   if (['pending', 'present', 'rejected', 'absent'].includes(status)) return status;
-  // Kegiatan online sudah selesai: absensi dengan unggah bukti masih dibuka
-  if (isProofAfterEvent(workshop)) return 'open';
   if (workshop.completed || registration.status === 'completed') return 'absent';
   return ['open', 'closed'].includes(workshop.attendanceState) ? workshop.attendanceState : 'not-open';
 }
 
-/** Kegiatan online yang sudah selesai & jendela unggah bukti kehadiran masih terbuka */
+/** Kegiatan online yang sudah dinyatakan selesai & absensinya (form unggah bukti) masih dibuka penyelenggara */
 export function isProofAfterEvent(workshop) {
-  return workshop?.mode === 'online' && !workshop.cancelled && Boolean(workshop.buktiOnline?.dibuka) && workshop.attendanceState !== 'open';
+  return workshop?.mode === 'online' && !workshop.cancelled && Boolean(workshop.buktiOnline?.dibuka);
+}
+
+/** Sesi kegiatan online yang belum tercatat hadir (peserta mengisi satu form per sesi) */
+export function sesiOnlineBelumHadir(workshop, registration) {
+  const sesi = workshop?.buktiOnline?.sesi || [];
+  const hadir = new Set((registration?.attendanceDays || []).filter(d => d.status === 'present').map(d => d.date));
+  return sesi.filter(t => !hadir.has(t));
 }
 
 export function canSubmitAttendance(workshop, registration) {
   if (isProofAfterEvent(workshop)) {
-    return ['registered', 'completed'].includes(registration?.status) && ['open', 'rejected'].includes(getAttendanceState(workshop, registration));
+    return ['registered', 'completed'].includes(registration?.status) && getAttendanceState(workshop, registration) === 'open';
   }
   return registration?.status === 'registered' && !workshop.completed && !workshop.cancelled
     && workshop.attendanceState === 'open' && ['open', 'rejected'].includes(getAttendanceState(workshop, registration));

@@ -10,7 +10,7 @@
  *   peserta@unand.ac.id · humas@unand.ac.id · sekretariat@unand.ac.id
  *   mitra@unand.ac.id · mitra.telkom@unand.ac.id · mitra.fti@unand.ac.id · rektor@unand.ac.id
  */
-const bcrypt = require('bcryptjs');
+const bcrypt = require('../../src/utils/hash.util');
 const mysql = require('mysql2/promise');
 const config = require('../../src/config/app.config');
 
@@ -36,8 +36,8 @@ const ROLES = [
 const PARTNERS = [
   { key: 'semen', nama: 'PT Semen Padang', jenis: 'Eksternal', pj: 'Ahmad Rizal', email: 'mitra@semenpadang.co.id', kontak: '0751 815250', bidang: 'Industri Semen & Bahan Bangunan', alamat: 'Jl. Indarung No.1, Padang, Sumatera Barat' },
   { key: 'nagari', nama: 'Bank Nagari', jenis: 'Eksternal', pj: 'Dewi Anggraini', email: 'kc.ekonomi@banknagari.co.id', kontak: '0751 31377', bidang: 'Perbankan', alamat: 'Jl. Pemuda No.21, Padang' },
-  { key: 'feb', nama: 'Fakultas Ekonomi dan Bisnis UNAND', jenis: 'Internal', pj: 'Sari Dewi', email: 'feb@unand.ac.id', kontak: '0751 71000', bidang: 'Pendidikan Tinggi', alamat: 'Kampus Limau Manis, Padang' },
-  { key: 'fti', nama: 'Fakultas Teknologi Informasi UNAND', jenis: 'Internal', pj: 'Rahmat Hidayat', email: 'fti@unand.ac.id', kontak: '0751 77889', bidang: 'Pendidikan Tinggi', alamat: 'Kampus Limau Manis, Padang' },
+  { key: 'feb', nama: 'Fakultas Ekonomi dan Bisnis UNAND', jenis: 'Fakultas', pj: 'Sari Dewi', email: 'feb@unand.ac.id', kontak: '0751 71000', bidang: 'Pendidikan Tinggi', alamat: 'Kampus Limau Manis, Padang' },
+  { key: 'fti', nama: 'Fakultas Teknologi Informasi UNAND', jenis: 'Fakultas', pj: 'Rahmat Hidayat', email: 'fti@unand.ac.id', kontak: '0751 77889', bidang: 'Pendidikan Tinggi', alamat: 'Kampus Limau Manis, Padang' },
   { key: 'telkom', nama: 'Telkom Indonesia', jenis: 'Eksternal', pj: 'Yoga Pratama', email: 'kemitraan@telkom.co.id', kontak: '0751 147', bidang: 'Telekomunikasi', alamat: 'Jl. Khatib Sulaiman, Padang' },
 ];
 

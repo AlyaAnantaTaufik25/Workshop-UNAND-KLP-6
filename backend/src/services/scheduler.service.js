@@ -95,6 +95,8 @@ async function sendMeetingLinkReminders() {
 function every(ms, name, fn) {
   const run = async () => {
     try { await fn(); } catch (err) { logger.warn(`[Scheduler] ${name} gagal: ${err.message}`); }
+    // Tugas terjadwal dapat mengubah status kegiatan → cache katalog dibuang
+    require('../utils/microCache.util').bersihkan();
   };
   setTimeout(run, 5000);
   timers.push(setInterval(run, ms));

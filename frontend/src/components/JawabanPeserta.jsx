@@ -1,15 +1,14 @@
 import { useState } from 'react';
-import { AlertTriangle, FileText, LoaderCircle, Paperclip, Users } from 'lucide-react';
+import { AlertTriangle, FileText, LoaderCircle, Paperclip } from 'lucide-react';
 import FbModal from './FbModal';
 import { registrationsApi } from '../api';
 import { toast } from './Dialog';
 import './JawabanPeserta.css';
 
-/** Penanda singkat di tabel peserta: rombongan & status formulir */
+/** Penanda singkat di tabel peserta: status formulir */
 export function LabelPendaftaran({ peserta, adaForm }) {
   if (!peserta) return null;
   return <>
-    {peserta.rombongan && <span className="jp-tag" title={`Rombongan ${peserta.rombongan.nama}${peserta.rombongan.ketua ? ` · ketua ${peserta.rombongan.ketua}` : ''}`}><Users size={11} />{peserta.rombongan.nama}</span>}
     {adaForm && peserta.formBelumLengkap && (peserta.registrationStatus ?? 'terdaftar') === 'terdaftar' && <span className="jp-tag is-kurang" title="Ada pertanyaan wajib yang belum dijawab"><AlertTriangle size={11} />Form belum lengkap</span>}
   </>;
 }
@@ -37,7 +36,6 @@ export default function JawabanPesertaModal({ peserta, onClose }) {
   return (
     <FbModal title="Jawaban Formulir Pendaftaran" subtitle={`${peserta.nama}${peserta.email ? ` · ${peserta.email}` : ''}`} onClose={onClose}
       footer={<button type="button" className="fb-btn fb-btn--ghost" onClick={onClose}>Tutup</button>}>
-      {peserta.rombongan && <p className="jp-rombongan"><Users size={14} />Didaftarkan dalam rombongan <strong>{peserta.rombongan.nama}</strong>{peserta.rombongan.ketua ? <> · ketua {peserta.rombongan.ketua}</> : null}</p>}
       {peserta.formBelumLengkap && <p className="jp-kurang"><AlertTriangle size={14} />Peserta belum menjawab semua pertanyaan wajib.</p>}
       {jawaban.length === 0 ? <p className="jp-kosong">Belum ada jawaban.</p> : (
         <dl className="jp-daftar">

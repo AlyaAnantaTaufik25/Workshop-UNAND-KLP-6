@@ -154,6 +154,8 @@ const sesiPada = (row, tanggal) => jadwalSesi(row).find((x) => x.tanggal === tan
  * Lewat dari jam itu absensi otomatis tertutup (tidak ada lagi unggah bukti susulan).
  */
 function onlineAttendanceDeadline(row) {
+  // Kegiatan online: absensi diisi setelah kegiatan selesai & ditutup manual oleh penyelenggara
+  if (row.mode === 'online') return null;
   const tanggal = attendanceSessionDate(row.tanggal_mulai, row.tanggal_selesai, row.tanggal_list);
   if (!tanggal) return null;
   const sesi = sesiPada(row, tanggal);
@@ -192,12 +194,12 @@ function attendanceOpenWindow(row, now = new Date()) {
  * Status absensi ONLINE untuk peserta: terbuka selama Humas membuka absensi DAN jam selesai
  * kegiatan (hari ini) belum lewat. Hasil: { dibuka, tanggal, mulai, batas } — waktu dalam ISO.
  */
-function onlineProofWindow(row, now = new Date()) {
-  const tutup = { dibuka: false, tanggal: null, mulai: null, batas: null };
+function onlineProofWindow(row) {
+  const tutup = { dibuka: false, tanggal: null, mulai: null, batas: null, sesi: [] };
   if (!row || row.mode !== 'online' || ['draft', 'diajukan', 'ditolak', 'dibatalkan'].includes(row.status)) return tutup;
-  const d = onlineAttendanceDeadline(row);
-  if (!d) return tutup;
-  return { dibuka: row.status_presensi === 'dibuka' && now < d.batas, tanggal: d.tanggal, mulai: null, batas: d.batas.toISOString() };
+  // Absensi online dibuka setelah kegiatan dinyatakan selesai (oleh Humas/Mitra atau otomatis saat
+  // jadwal lewat) dan tetap terbuka sampai ditutup manual oleh penyelenggara. Satu form per sesi.
+  return { ...tutup, dibuka: row.status === 'selesai' && row.status_presensi === 'dibuka', sesi: workshopDays(row.tanggal_mulai, row.tanggal_selesai, row.tanggal_list) };
 }
 
 /**

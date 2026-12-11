@@ -6,7 +6,7 @@ import { registrationsApi } from '../../api';
 import FormJawaban from '../../components/FormJawaban';
 import { nilaiDariJawaban, periksaJawaban, siapkanJawaban } from '../../components/formPendaftaran';
 
-/** Melengkapi / mengubah jawaban formulir pendaftaran (mis. anggota rombongan yang didaftarkan ketua) */
+/** Melengkapi / mengubah jawaban formulir pendaftaran  */
 export default function LengkapiFormDialog({ workshop, registration, onClose }) {
   const { reload, notify } = useOutletContext();
   const form = workshop.formPendaftaran || [];
@@ -39,7 +39,6 @@ export default function LengkapiFormDialog({ workshop, registration, onClose }) 
   return <Modal title={registration?.formBelumLengkap ? 'Lengkapi Formulir Pendaftaran' : 'Ubah Jawaban Formulir'} onClose={() => { if (!saving) onClose(); }}>
     <div className="peserta-modal-body">
       <p className="peserta-form-judul"><CalendarDays size={17} aria-hidden="true" />{workshop.title}</p>
-      {registration?.rombongan && <p>Didaftarkan dalam rombongan <strong>{registration.rombongan.nama}</strong>{registration.rombongan.ketua ? ` oleh ${registration.rombongan.ketua}` : ''}.</p>}
       <FormJawaban form={form} nilai={nilai} onChange={v => { setNilai(v); if (Object.keys(galat).length) { const g = periksaJawaban(form, v, sudahAda); setGalat(g); if (!Object.keys(g).length) setError(''); } }} galat={galat} berkasTersimpan={berkasTersimpan} disabled={saving} />
       {error && <p className="peserta-inline-error" role="alert">{error}</p>}
     </div>

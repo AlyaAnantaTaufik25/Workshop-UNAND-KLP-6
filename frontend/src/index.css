@@ -709,7 +709,7 @@ input, select, textarea {
 .role-sekretariat .content-container,
 .role-rektor .content-container,
 .role-humas .content-container {
-  max-width: 1440px;
+  max-width: var(--lebar-konten, 1600px);
   margin: 0 auto;
   padding: 30px 34px 54px;
   width: 100%;
@@ -2468,4 +2468,21 @@ input, select, textarea {
 .badge-purple {
   background: #f1ecfd;
   color: #6d28d9;
+}
+
+/* Zoom in besar / layar pendek: panel samping yang menempel (sticky) bisa lebih tinggi dari layar
+   sehingga bagian bawahnya tak terjangkau. Pada tinggi layar terbatas, panel ikut tergulir biasa. */
+@media (max-height: 700px) {
+  :root .humas-detail-sidebar,
+  :root .peserta-detail-side,
+  :root .rk-side,
+  :root .ka-side,
+  :root .dk-info-panel,
+  :root .pf-identity-inner { position: static; }
+}
+/* Layar sangat pendek (zoom ≥ 200%): header tidak menempel agar konten mendapat ruang */
+@media (max-height: 420px) {
+  :root .top-header,
+  :root .mitra-topbar,
+  :root .peserta-topbar { position: relative; }
 }

@@ -102,9 +102,15 @@ test('mitra membuat kegiatan sendiri: kolaborasi UNAND langsung ke Humas; Humas 
   assert.ok(nt, 'mitra diberi tahu alasan penolakan');
 });
 
-test('mitra membuat kegiatan kolaborasi dengan mitra lain → draf; mitra kedua klik "Buat Kegiatan" → diajukan', async () => {
-  const res = await api('POST', '/workshops', { session: semen, body: {
+test('mitra hanya dapat berkolaborasi dengan UNAND atau mitra fakultas → draf; fakultas klik "Buat Kegiatan" → diajukan', async () => {
+  const bukanFakultas = await api('POST', '/workshops', { session: semen, body: {
     nama: 'Seminar Keuangan Industri', tanggalMulai: besok, tanggalSelesai: besok, mode: 'online', penyelenggara2: 'Bank Nagari',
+  } });
+  assert.equal(bukanFakultas.status, 422);
+  assert.match(bukanFakultas.body.message, /mitra fakultas/);
+  const fti = await login('mitra.fti@unand.ac.id');
+  const res = await api('POST', '/workshops', { session: semen, body: {
+    nama: 'Seminar Keuangan Industri', tanggalMulai: besok, tanggalSelesai: besok, mode: 'online', penyelenggara2: 'Fakultas Teknologi Informasi UNAND',
   } });
   assert.equal(res.status, 201, res.body.message);
   const k = res.body.data;
@@ -112,13 +118,13 @@ test('mitra membuat kegiatan kolaborasi dengan mitra lain → draf; mitra kedua 
   assert.equal(k.mitraList.length, 2);
   const [ajak] = await query("SELECT id FROM notifications WHERE judul = 'Ajakan Kolaborasi Kegiatan' AND link = ?", [`/mitra/kegiatan-kerja-sama/${k.id}`]);
   assert.ok(ajak, 'mitra kedua diberi tahu');
-  assert.equal((await api('PUT', `/workshops/${k.id}`, { session: nagari, body: { deskripsi: 'Ditinjau Bank Nagari' } })).status, 200);
-  const ok = await api('POST', `/workshops/${k.id}/setujui-mitra`, { session: nagari });
+  assert.equal((await api('PUT', `/workshops/${k.id}`, { session: fti, body: { deskripsi: 'Ditinjau FTI' } })).status, 200);
+  const ok = await api('POST', `/workshops/${k.id}/setujui-mitra`, { session: fti });
   assert.equal(ok.status, 200, ok.body.message);
   assert.equal(ok.body.data.status, 'diajukan', 'pembuat sudah setuju otomatis');
 });
 
-test('disetujui Humas → tampil ke peserta; absensi dibuka Humas (mitra hanya melihat), mitra menandai berlangsung', async () => {
+test('disetujui Humas → tampil ke peserta; absensi dibuka & ditutup mitra pengusul (Humas & mitra kedua hanya melihat), mitra menandai berlangsung', async () => {
   const res = await api('POST', `/workshops/${w.id}/keputusan`, { session: humas, body: { keputusan: 'setujui' } });
   assert.equal(res.status, 200, res.body.message);
   assert.equal(res.body.data.status, 'publik');
@@ -126,22 +132,25 @@ test('disetujui Humas → tampil ke peserta; absensi dibuka Humas (mitra hanya m
   // Humas (administrator) dapat mengedit seluruh kegiatan, termasuk kegiatan bermitra yang sudah terbit
   assert.equal((await api('PUT', `/workshops/${w.id}`, { session: humas, body: { tema: 'Diubah Humas' } })).status, 200);
   assert.equal((await api('PUT', `/workshops/${w.id}`, { session: nagari, body: { tema: 'Diubah' } })).status, 422, 'detail terkunci setelah terbit');
-  assert.equal((await api('PATCH', `/workshops/${w.id}/status`, { session: nagari, body: { statusPresensi: 'dibuka' } })).status, 403, 'absensi dibuka Humas');
+  assert.equal((await api('PATCH', `/workshops/${w.id}/status`, { session: nagari, body: { statusPresensi: 'dibuka' } })).status, 403, 'mitra kedua tidak membuka absensi');
+  assert.equal((await api('PATCH', `/workshops/${w.id}/status`, { session: humas, body: { statusPresensi: 'dibuka' } })).status, 403, 'kegiatan dua mitra: absensi oleh mitra pengusul');
+  assert.equal((await api('PATCH', `/workshops/${w.id}/status`, { session: humas, body: { status: 'selesai' } })).status, 422, 'kolaborasi dua mitra: selesai dinyatakan mitra');
   // Absensi hanya dapat dibuka saat jadwal berlangsung: kegiatan mendatang ditolak, hari pelaksanaan diterima
-  assert.equal((await api('PATCH', `/workshops/${w.id}/status`, { session: humas, body: { statusPresensi: 'dibuka' } })).status, 422, 'belum hari pelaksanaan');
+  assert.equal((await api('PATCH', `/workshops/${w.id}/status`, { session: semen, body: { statusPresensi: 'dibuka' } })).status, 422, 'belum hari pelaksanaan');
   await query(
-    `UPDATE workshops SET tanggal_list = NULL, tanggal_mulai = CURDATE(), tanggal_selesai = CURDATE(),
+    `UPDATE workshops SET mode = 'offline', tanggal_list = NULL, tanggal_mulai = CURDATE(), tanggal_selesai = CURDATE(),
        waktu_mulai = '00:00:00', waktu_selesai = '23:59:00' WHERE id = ?`, [w.id]
   );
-  const buka = await api('PATCH', `/workshops/${w.id}/status`, { session: humas, body: { statusPresensi: 'dibuka' } });
+  const buka = await api('PATCH', `/workshops/${w.id}/status`, { session: semen, body: { statusPresensi: 'dibuka' } });
   assert.equal(buka.status, 200, buka.body.message);
   const notif = await query("SELECT id FROM notifications WHERE judul = 'Absensi Dibuka' AND link = ?", [`/mitra/kegiatan-kerja-sama/${w.id}`]);
   assert.ok(notif.length >= 1, 'mitra diberi tahu absensi dibuka');
   assert.equal((await api('PATCH', `/workshops/${w.id}/status`, { session: semen, body: { status: 'berlangsung' } })).status, 200);
 });
 
-test('QR presensi dinamis: Humas & mitra dapat menampilkan; kode berganti dan diterima saat check-in', async () => {
-  const g = await api('POST', '/attendance/generate-qr', { session: humas, body: { workshopId: w.id } });
+test('QR presensi dinamis: mitra pengusul membuat, mitra kedua dapat menampilkan; kode berganti dan diterima saat check-in', async () => {
+  assert.equal((await api('POST', '/attendance/generate-qr', { session: humas, body: { workshopId: w.id } })).status, 403);
+  const g = await api('POST', '/attendance/generate-qr', { session: semen, body: { workshopId: w.id } });
   assert.equal(g.status, 201, g.body.message);
   assert.match(g.body.data.token, /^[0-9A-F]{6}$/);
   assert.equal(g.body.data.intervalDetik, 30);
@@ -252,7 +261,8 @@ test('mitra tanpa akun aktif tidak dapat dipilih sebagai penyelenggara', async (
 test('mitra melihat daftar rekan kolaborasi tanpa data kontak', async () => {
   const res = await api('GET', '/partners?kolaborasi=1', { session: semen });
   assert.equal(res.status, 200);
-  assert.ok(res.body.data.some((p) => p.nama === 'Bank Nagari'));
+  assert.ok(res.body.data.some((p) => p.nama === 'Fakultas Teknologi Informasi UNAND'), 'mitra fakultas berakun tampil');
+  assert.ok(!res.body.data.some((p) => p.nama === 'Bank Nagari'), 'mitra non-fakultas tidak ditawarkan');
   assert.ok(res.body.data.every((p) => p.email === undefined && p.kontak === undefined));
   const biasa = await api('GET', '/partners', { session: semen });
   assert.equal(biasa.body.data.length, 1, 'tanpa parameter tetap hanya instansinya sendiri');

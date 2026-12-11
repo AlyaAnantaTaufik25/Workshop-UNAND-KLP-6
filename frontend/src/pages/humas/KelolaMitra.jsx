@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Plus, Eye, Pencil, Trash2, X, Inbox, UserPlus, Building2, Landmark } from 'lucide-react';
+import { Search, Plus, Eye, Pencil, Trash2, X, Inbox, UserPlus, Building2, Landmark, GraduationCap } from 'lucide-react';
 import useCrud from '../../hooks/useCrud';
 import { partnersApi } from '../../api';
 import { PageLoader, ErrorNotice } from '../../components/RequireRole';
@@ -44,6 +44,7 @@ function FormMitra({ form, set }) {
           <Select className="form-input form-select" value={form.jenis} onChange={e => set('jenis', e.target.value)}>
             <option value="Eksternal">Eksternal</option>
             <option value="Internal">Internal</option>
+            <option value="Fakultas">Fakultas (mitra fakultas UNAND)</option>
           </Select>
         </div>
       </div>
@@ -203,9 +204,9 @@ export default function KelolaMitra() {
               {pg_filtered.map(m => (
                 <tr key={m.id}>
                   <td>
-                    <SelNama nama={m.nama} ikon={m.jenis === 'Internal' ? Landmark : Building2} onClick={() => setDetailMitra(m)} />
+                    <SelNama nama={m.nama} ikon={m.jenis === 'Internal' ? Landmark : m.jenis === 'Fakultas' ? GraduationCap : Building2} onClick={() => setDetailMitra(m)} />
                   </td>
-                  <td><Chip tone={m.jenis === 'Internal' ? 'hijau' : 'biru'}>{m.jenis}</Chip></td>
+                  <td><Chip tone={m.jenis === 'Internal' ? 'hijau' : m.jenis === 'Fakultas' ? 'ungu' : 'biru'}>{m.jenis}</Chip></td>
                   <td style={{ minWidth: 180 }}><DaftarAkun akun={m.akun} /></td>
                   <td style={{ fontSize: '12.5px' }}>
                     {m.email && <div>{m.email}</div>}

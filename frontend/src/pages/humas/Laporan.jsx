@@ -13,7 +13,6 @@ import { exportExcel } from '../../utils/excel';
 import Select from '../../components/Select';
 import PageHeader from '../../components/PageHeader';
 import useUrlState from '../../hooks/useUrlState';
-import { getDateRange } from '../../utils/periode';
 import { useCurrentUser } from '../../context/AuthContext';
 import { StatTile, TrendChart, KomposisiBar } from '../../components/Dashboard';
 import JenisBars from '../../components/JenisBars';
@@ -31,7 +30,7 @@ const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'O
 /* ══════════════════════════════════════════
    BUILD HTML UNTUK WINDOW PRINT
 ══════════════════════════════════════════ */
-function buildPrintHTML({ data, filterPeriode, filterJenis, penandatangan = '' }) {
+function buildPrintHTML({ data, rentangLabel, filterJenis, penandatangan = '' }) {
   const totalPendaftar = data.reduce((s, k) => s + k.pendaftar, 0);
   const totalHadir     = data.reduce((s, k) => s + k.hadir, 0);
   const totalBelum     = data.reduce((s, k) => s + k.belumAbsen, 0);
@@ -44,8 +43,6 @@ function buildPrintHTML({ data, filterPeriode, filterJenis, penandatangan = '' }
     ' pukul ' +
     now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 
-  const periodeMap = { 'hari-ini': 'Hari ini', '7-hari': '7 hari terakhir', '1-bulan': '1 bulan terakhir', '': 'Semua periode' };
-  const periodeLabel = periodeMap[filterPeriode] ?? 'Semua periode';
 
   const thStyle = 'border:1px solid #9ca3af;padding:6px 8px;';
   const tdStyle = 'border:1px solid #d1d5db;padding:5px 8px;';
@@ -94,7 +91,7 @@ function buildPrintHTML({ data, filterPeriode, filterJenis, penandatangan = '' }
 
   <!-- META -->
   <table style="font-size:10.5pt;margin-bottom:14px">
-    <tr><td style="width:120px">Periode</td><td style="width:12px">:</td><td>${periodeLabel}</td></tr>
+    <tr><td style="width:120px">Rentang waktu</td><td style="width:12px">:</td><td>${rentangLabel}</td></tr>
     <tr><td>Jenis</td><td>:</td><td>${filterJenis || 'Semua jenis'}</td></tr>
     <tr><td>Tanggal cetak</td><td>:</td><td>${tanggalCetak}</td></tr>
   </table>
@@ -168,26 +165,26 @@ export default function Laporan() {
   const [search,         setSearch]         = useUrlState('q');
   const [filterJenis,    setFilterJenis]    = useUrlState('jenis');
   const [filterKegiatan, setFilterKegiatan] = useUrlState('kegiatan');
-  const [filterPeriode,  setFilterPeriode]  = useUrlState('periode');
   // Bulan pelaksanaan (YYYY-MM) — dipilih dengan mengklik kolom grafik tren
   const [filterBulan,    setFilterBulan]    = useUrlState('bulan');
   // Rentang waktu grafik & laporan (lihat RentangWaktu)
   const [filterRentang,  setFilterRentang]  = useUrlState('rentang');
+  const rentangAktif = resolveRentang(filterRentang);
+  // Satu-satunya filter periode (berlaku untuk ringkasan, grafik, tabel, dan ekspor)
+  const rentangLabel = rentangAktif ? `${labelBulan(rentangAktif.dari)} – ${labelBulan(rentangAktif.sampai)}` : 'Semua waktu';
   const { data: laporan, loading, error, reload } = useApi(() => reportsApi.workshops(), []);
   const kegiatanList = useMemo(() => laporan || [], [laporan]);
 
   const filteredKegiatan = useMemo(() => {
-    const range = getDateRange(filterPeriode);
     const rentang = resolveRentang(filterRentang);
     return kegiatanList.filter(l => {
       const q = search.toLowerCase();
       const matchSearch   = l.kegiatan.toLowerCase().includes(q) || l.jenis.toLowerCase().includes(q) || l.pelaksanaan.toLowerCase().includes(q);
       const matchJenis    = filterJenis    ? l.jenis    === filterJenis    : true;
       const matchKegiatan = filterKegiatan ? l.kegiatan === filterKegiatan : true;
-      const matchPeriode  = range ? l.tanggalISO >= range.from && l.tanggalISO <= range.to : true;
-      return matchSearch && matchJenis && matchKegiatan && matchPeriode && dalamRentang(l.tanggalISO, rentang);
+      return matchSearch && matchJenis && matchKegiatan && dalamRentang(l.tanggalISO, rentang);
     });
-  }, [kegiatanList, search, filterJenis, filterKegiatan, filterPeriode, filterRentang]);
+  }, [kegiatanList, search, filterJenis, filterKegiatan, filterRentang]);
   // Grafik tren memakai data sebelum filter bulan (agar bulan lain tetap bisa dipilih);
   // tabel, ringkasan, dan grafik lain mengikuti bulan yang dipilih
   const tampilKegiatan = useMemo(() => (filterBulan ? filteredKegiatan.filter(l => (l.tanggalISO || '').startsWith(filterBulan)) : filteredKegiatan), [filteredKegiatan, filterBulan]);
@@ -226,15 +223,13 @@ export default function Laporan() {
 
   /* ── Export Excel ── */
   const handleExportExcel = async () => {
-    const periodeMap = { 'hari-ini': 'Hari ini', '7-hari': '7 hari terakhir', '1-bulan': '1 bulan terakhir' };
     try {
       await exportExcel({
         fileName: 'Laporan_Kegiatan_UNAND',
         title: 'Laporan Rekapitulasi Kegiatan',
         subtitle: 'Hubungan Masyarakat · SERTA UNAND',
         info: [
-          ['Periode', periodeMap[filterPeriode] || 'Semua periode'],
-          ...(filterRentang ? [['Rentang', `${labelBulan(resolveRentang(filterRentang)?.dari)} – ${labelBulan(resolveRentang(filterRentang)?.sampai)}`]] : []),
+          ['Rentang waktu', rentangLabel],
           ['Jenis', filterJenis || 'Semua jenis'],
           ...(filterBulan ? [['Bulan', trendData.find(t => t.bulan === filterBulan)?.label || filterBulan]] : []),
           ...(filterKegiatan ? [['Kegiatan', filterKegiatan]] : []),
@@ -268,7 +263,7 @@ export default function Laporan() {
 
   /* ── Export PDF – buka window baru ── */
   const handleExportPDF = () => {
-    const html = buildPrintHTML({ data: tampilKegiatan, filterPeriode, filterJenis, penandatangan: currentUser.nama });
+    const html = buildPrintHTML({ data: tampilKegiatan, rentangLabel, filterJenis, penandatangan: currentUser.nama });
     const win = window.open('', '_blank', 'width=1200,height=850');
     if (!win) { dialog.alert({ title: 'Pop-up diblokir', message: 'Izinkan pop-up browser untuk mencetak laporan.', tone: 'warning' }); return; }
     win.document.write(html);
@@ -303,13 +298,6 @@ export default function Laporan() {
         <Select className="filter-select" style={{ minWidth: 180 }} value={filterKegiatan} onChange={e => setFilterKegiatan(e.target.value)}>
           <option value="">Semua kegiatan</option>
           {kegiatanList.map(l => <option key={l.id} value={l.kegiatan}>{l.kegiatan}</option>)}
-        </Select>
-
-        <Select className="filter-select" style={{ minWidth: 160 }} value={filterPeriode} onChange={e => setFilterPeriode(e.target.value)}>
-          <option value="">Semua periode</option>
-          <option value="hari-ini">Hari ini</option>
-          <option value="7-hari">7 hari terakhir</option>
-          <option value="1-bulan">1 bulan terakhir</option>
         </Select>
       </div>
 

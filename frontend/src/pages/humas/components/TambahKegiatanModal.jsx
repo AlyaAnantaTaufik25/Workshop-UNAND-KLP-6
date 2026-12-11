@@ -52,7 +52,6 @@ const defaultForm = {
   kuotaJenis: 'Terbatas',
   kuota: 120,
   formPendaftaran: [],
-  izinkanRombongan: true,
   abaikanLokasi: false,
 };
 
@@ -121,7 +120,6 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
         kuota:            source.kuota || 120,
         // Form pendaftaran kustom ikut tersalin saat menduplikat kegiatan
         formPendaftaran:  (source.formPendaftaran || []).map(q => ({ ...q, opsi: q.opsi ? [...q.opsi] : undefined, terima: q.terima ? [...q.terima] : undefined })),
-        izinkanRombongan: source.izinkanRombongan !== false,
         abaikanLokasi: Boolean(source.abaikanLokasi),
       }
     : tanggalAwal ? { ...defaultForm, tanggalMulai: tanggalAwal, tanggalSelesai: tanggalAwal } : defaultForm;
@@ -152,8 +150,8 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
   const bisaDipilih = m => !tanpaAkun(m) || mitraTersimpan.includes(m);
   const opsiMitra = m => <option key={m} value={m}>{`${m}${jenisMitra(m) ? ` (${jenisMitra(m)})` : ''}`}</option>;
   const bermitra = form.penyelenggara && form.penyelenggara !== 'UNAND';
-  // Mitra pembuat: pilihan kolaborasi = mitra lain yang punya akun aktif (selain instansinya)
-  const opsiKolaborasi = (partners || []).filter(p => p.nama !== instansiSaya && Number(p.jumlahAkunAktif ?? 1) > 0).map(p => p.nama);
+  // Mitra pembuat: kolaborasi hanya dengan UNAND (Humas) atau mitra fakultas yang punya akun aktif
+  const opsiKolaborasi = (partners || []).filter(p => p.nama !== instansiSaya && (!p.jenis || p.jenis === 'Fakultas') && Number(p.jumlahAkunAktif ?? 1) > 0).map(p => p.nama);
   const ruanganMap = locations?.length
     ? locations.reduce((map, l) => ({ ...map, [l.gedung]: [...(map[l.gedung] || []), l.ruangan] }), {})
     : fallbackRuanganMap;
@@ -329,7 +327,6 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
         waktuSelesai: jamEfektif.selesai,
         jadwalSesi: sesiAktif ? jadwalSesiPayload() : [],
         formPendaftaran: bersihkanDefinisi(form.formPendaftaran || []),
-        izinkanRombongan: form.izinkanRombongan !== false,
         abaikanLokasi: form.jenisPelaksanaan !== 'Online' && Boolean(form.abaikanLokasi),
       };
       delete payload.sesiKhusus;
@@ -464,6 +461,7 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
                   className="form-input form-textarea"
                   rows={3}
                   value={form.manfaat}
+                  placeholder={'Satu manfaat per baris, mis.\nSertifikat elektronik\nMateri praktik langsung'}
                   onChange={e => set('manfaat', e.target.value)}
                 />
               </div>
@@ -487,12 +485,12 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
                     <label className="form-label" style={{ marginTop: 12 }}>Kolaborasi dengan <span className="req">*</span></label>
                     <Select className="form-input form-select" value={form.penyelenggara2} onChange={e => set('penyelenggara2', e.target.value)} aria-label="Kolaborasi dengan">
                       <option value="">UNAND (Humas UNAND)</option>
-                      {opsiKolaborasi.map(m => <option key={m} value={m}>{m}{jenisMitra(m) ? ` (${jenisMitra(m)})` : ''}</option>)}
+                      {opsiKolaborasi.length > 0 && <optgroup label="Mitra fakultas">{opsiKolaborasi.map(m => <option key={m} value={m}>{m}</option>)}</optgroup>}
                     </Select>
                     <span className="form-hint" style={{ display: 'block', marginTop: 6, fontSize: 12, color: '#64748b' }}>
                       {form.penyelenggara2
-                        ? `${form.penyelenggara2} akan meninjau & dapat mengedit, lalu menekan "Buat Kegiatan" agar diajukan ke Humas. Sertifikat ditandatangani kedua pimpinan mitra.`
-                        : 'Kegiatan langsung diajukan ke Humas UNAND untuk diterima atau ditolak. Sertifikat ditandatangani mitra lalu Rektor.'}
+                        ? `${form.penyelenggara2} akan meninjau & dapat mengedit, lalu menekan "Buat Kegiatan" agar diajukan ke Humas. Data kegiatan hanya dapat dilihat Anda & fakultas tersebut; absensi dibuka & ditutup oleh Anda sebagai pengusul. Sertifikat ditandatangani kedua pimpinan.`
+                        : 'Kegiatan langsung diajukan ke Humas UNAND untuk diterima atau ditolak. Sertifikat ditandatangani mitra lalu Rektor. Kolaborasi selain UNAND hanya dengan mitra fakultas.'}
                     </span>
                   </>
                 ) : mitraMode ? (
@@ -684,7 +682,7 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
               </p>
             )}
             {form.jenisPelaksanaan !== 'Online' && !mitraMode && !mitraBaru && (
-              <label className="fbd-rombongan kg-mode-uji">
+              <label className="fbd-centang kg-mode-uji">
                 <input type="checkbox" checked={Boolean(form.abaikanLokasi)} onChange={e => set('abaikanLokasi', e.target.checked)} />
                 <span><strong>Mode uji: abaikan lokasi presensi</strong><small>Untuk uji coba/demo — peserta dapat presensi dengan kode QR tanpa harus berada di radius gedung. Matikan untuk kegiatan sungguhan.</small></span>
               </label>
@@ -759,10 +757,6 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
             <h3 className="modal-section-title">04 — Form Pendaftaran</h3>
             <p className="kg-hint" style={{ marginBottom: 10 }}>Pertanyaan tambahan yang diisi peserta saat mendaftar, misalnya kesiapan laptop, tingkat pengalaman, atau unggahan KTM/CV. Berkas peserta hanya dapat dibuka oleh panitia.</p>
             <FormBuilder value={form.formPendaftaran || []} onChange={v => set('formPendaftaran', v)} adaPendaftar={!copyFrom && Number(editData?.pendaftar) > 0} />
-            <label className="fbd-rombongan">
-              <input type="checkbox" checked={form.izinkanRombongan !== false} onChange={e => set('izinkanRombongan', e.target.checked)} />
-              <span><strong>Izinkan pendaftaran rombongan</strong><small>Satu peserta (mis. ketua himpunan) dapat mendaftarkan beberapa anggota sekaligus memakai email/NIM akun mereka.</small></span>
-            </label>
           </div>
 
         </div>
@@ -793,9 +787,12 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
             </button>
           ) : (
             <>
-              <button className="modal-btn modal-btn-draft" onClick={() => handleSubmit('draft')} disabled={saving}>
-                {saving ? 'Menyimpan…' : 'Simpan Draft'}
-              </button>
+              {/* Kegiatan yang sudah publik/berlangsung/selesai tidak bisa dikembalikan menjadi draf */}
+              {(!editData || editData.status === 'draft') && (
+                <button className="modal-btn modal-btn-draft" onClick={() => handleSubmit('draft')} disabled={saving}>
+                  {saving ? 'Menyimpan…' : 'Simpan Draft'}
+                </button>
+              )}
               <button className="modal-btn modal-btn-publish" onClick={() => handleSubmit('publik')} disabled={saving}>
                 {saving ? 'Menyimpan…' : !editData ? 'Publikasikan' : editData.status === 'draft' ? 'Publish Kegiatan' : 'Simpan Perubahan'}
               </button>

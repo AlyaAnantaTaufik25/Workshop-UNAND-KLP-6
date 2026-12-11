@@ -106,3 +106,7 @@
   .peserta-detail-side .peserta-speaker { order: 4; }
   .peserta-detail-explore { order: 5; }
 }
+
+/* Bukti presensi peserta: nama berkas panjang tetap terbaca & dapat diklik untuk pratinjau */
+.peserta-summary .bp-thumb { margin-top: 0; max-width: 100%; }
+.peserta-summary .bp-thumb-label { white-space: normal; overflow-wrap: anywhere; text-align: left; }

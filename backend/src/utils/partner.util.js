@@ -24,4 +24,18 @@ const partnerParams = (partnerId) => [partnerId, partnerId];
 /** Status kegiatan yang belum boleh terlihat oleh peserta / publik */
 const STATUS_BELUM_PUBLIK = ['draft', 'diajukan', 'ditolak'];
 
-module.exports = { partnersOf, isPartnerOf, partnerSlot, partnerSql, partnerParams, STATUS_BELUM_PUBLIK };
+/**
+ * Siapa yang membuka/menutup absensi (dan membuat QR presensi):
+ *  - kegiatan UNAND saja            → Humas
+ *  - mitra + UNAND                  → Humas atau mitra tersebut
+ *  - kolaborasi dua mitra           → hanya mitra pengusul (penyelenggara pertama)
+ */
+function bolehKelolaAbsensi(row, user) {
+  if (!row || !user) return false;
+  if (user.role === 'humas') return !row.partner2_id;
+  if (user.role === 'mitra') return row.partner2_id ? user.partnerId === row.partner_id : isPartnerOf(row, user.partnerId);
+  return false;
+}
+const ALASAN_KELOLA_ABSENSI = 'Absensi kegiatan kolaborasi dua mitra dibuka dan ditutup oleh mitra pengusul kegiatan.';
+
+module.exports = { partnersOf, isPartnerOf, partnerSlot, partnerSql, partnerParams, STATUS_BELUM_PUBLIK, bolehKelolaAbsensi, ALASAN_KELOLA_ABSENSI };

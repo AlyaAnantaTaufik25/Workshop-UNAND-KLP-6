@@ -12,15 +12,13 @@ const { cancelDeadline } = require('../../utils/format.util');
  * Business Logic Layer untuk modul registrations
  * Aturan: kuota — bila penuh, pendaftaran ditolak (tidak ada waiting list).
  */
-/** Batas anggota per pengiriman rombongan */
-const MAKS_ANGGOTA = 30;
 
 class RegistrationsService {
   constructor() {
     this.repository = registrationsRepository;
   }
 
-  /** Kegiatan masih menerima pendaftaran? (dipakai pendaftaran pribadi & rombongan) */
+  /** Kegiatan masih menerima pendaftaran? */
   pastikanBisaDaftar(w) {
     if (w.status === 'dibatalkan') throw unprocessable('Kegiatan ini dibatalkan oleh panitia');
     if (w.status === 'selesai') throw unprocessable('Kegiatan sudah selesai');
@@ -39,7 +37,7 @@ class RegistrationsService {
    * Inti pendaftaran satu peserta (cek kuota, aman dari pendaftaran bersamaan).
    * @returns { id, status, queue_no }
    */
-  async daftarkanSatu(userId, w, { groupId = null } = {}) {
+  async daftarkanSatu(userId, w) {
     let hasil = null;
     await this.repository.transaction(async (conn) => {
       // Kunci baris kegiatan agar perhitungan kuota aman dari pendaftaran bersamaan
@@ -52,7 +50,7 @@ class RegistrationsService {
       if (full) throw unprocessable('Kuota kegiatan sudah penuh');
 
       const data = { status: 'terdaftar', queue_no: null, registered_at: new Date(), cancelled_at: null };
-      data.group_id = groupId;
+      data.group_id = null;
       let id;
       if (existing) {
         await this.repository.update(existing.id, data, conn);
@@ -108,7 +106,7 @@ class RegistrationsService {
     return workshopsService.detail(w.id, user);
   }
 
-  /** Peserta melengkapi / mengubah jawaban form pendaftaran (mis. anggota rombongan) */
+  /** Peserta melengkapi / mengubah jawaban form pendaftaran  */
   async ubahJawaban(user, registrationId, jawaban = {}) {
     const reg = await this.repository.findById(registrationId);
     if (!reg) throw notFound('Pendaftaran tidak ditemukan');
@@ -135,82 +133,6 @@ class RegistrationsService {
     const ext = a.file_path.split('.').pop();
     const type = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg' }[ext] || 'application/octet-stream';
     return { buffer, type, nama: a.file_name || `berkas.${ext}` };
-  }
-
-  /**
-   * Pendaftaran rombongan: ketua (peserta) mendaftarkan anggota lewat email atau NIM akun peserta.
-   * Tiap anggota diproses sendiri-sendiri (kuota berurutan); hasil per anggota dilaporkan.
-   * Anggota yang belum mengisi pertanyaan wajib diminta melengkapi form dari halaman Workshop Saya.
-   */
-  async daftarRombongan(user, body = {}) {
-    const w = await workshopsService.getRow(body.workshopId, user);
-    if (!Number(w.izinkan_rombongan ?? 1)) throw unprocessable('Kegiatan ini tidak menerima pendaftaran rombongan');
-    this.pastikanBisaDaftar(w);
-    const nama = String(body.namaRombongan || '').trim().slice(0, 120);
-    if (!nama) throw badRequest('Nama rombongan wajib diisi (mis. HIMA Sistem Informasi)');
-    const kunci = [...new Set((Array.isArray(body.anggota) ? body.anggota : String(body.anggota || '').split(/[\s,;]+/))
-      .map((x) => String(typeof x === 'object' ? x.email || x.nim || '' : x).trim().toLowerCase()).filter(Boolean))];
-    if (!kunci.length && !body.ikutSertakanSaya) throw badRequest('Masukkan minimal satu email atau NIM anggota');
-    if (kunci.length > MAKS_ANGGOTA) throw badRequest(`Maksimal ${MAKS_ANGGOTA} anggota per pengiriman`);
-
-    const db = this.repository.db;
-    await db.query(
-      'INSERT INTO registration_groups (workshop_id, ketua_user_id, nama) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE nama = VALUES(nama)',
-      [w.id, user.id, nama]
-    );
-    const [[g]] = await db.query('SELECT id FROM registration_groups WHERE workshop_id = ? AND ketua_user_id = ?', [w.id, user.id]);
-
-    const [akun] = kunci.length ? await db.query(
-      `SELECT u.id, u.nama, u.email, u.nim, u.status FROM users u JOIN roles r ON r.id = u.role_id
-        WHERE r.code = 'peserta' AND (LOWER(u.email) IN (?) OR LOWER(u.nim) IN (?))`, [kunci, kunci]
-    ) : [[]];
-    const form = parseForm(w.form_pendaftaran);
-    const adaWajib = form.some((q) => q.wajib);
-    const hasil = [];
-    const daftar = [];
-    if (body.ikutSertakanSaya) daftar.push({ kunci: user.nim || user.email, u: { id: user.id, nama: user.nama, email: user.email, status: 'Aktif' }, ketua: true });
-    for (const k of kunci) {
-      const u = akun.find((a) => String(a.email || '').toLowerCase() === k || String(a.nim || '').toLowerCase() === k);
-      if (!u) { hasil.push({ kunci: k, status: 'tidak-ditemukan', pesan: 'Belum punya akun peserta — minta dibuatkan akun ke Humas' }); continue; }
-      if (u.status !== 'Aktif') { hasil.push({ kunci: k, nama: u.nama, status: 'gagal', pesan: 'Akun tidak aktif' }); continue; }
-      if (u.id === user.id) { if (!body.ikutSertakanSaya) daftar.push({ kunci: k, u, ketua: true }); continue; }
-      if (!daftar.some((d) => d.u.id === u.id)) daftar.push({ kunci: k, u });
-    }
-    for (const d of daftar) {
-      try {
-        const r = await this.daftarkanSatu(d.u.id, w, { groupId: g.id });
-        hasil.push({ kunci: d.kunci, nama: d.u.nama, status: r.status });
-        if (!d.ketua) {
-          await notify({ userId: d.u.id }, {
-            judul: `Didaftarkan ke ${w.nama}`,
-            deskripsi: `${user.nama} mendaftarkan Anda dalam rombongan "${nama}".${adaWajib ? ' Lengkapi formulir pendaftaran di Workshop Saya.' : ''}`,
-            link: `/peserta/workshop/${w.slug}`,
-          });
-        }
-      } catch (err) {
-        const sudah = err.statusCode === 409;
-        hasil.push({ kunci: d.kunci, nama: d.u.nama, status: sudah ? 'sudah-terdaftar' : 'gagal', pesan: sudah ? 'Sudah terdaftar pada kegiatan ini' : err.message });
-      }
-    }
-    const { audit } = require('../../services/audit.service');
-    const jumlah = hasil.filter((h) => h.status === 'terdaftar').length;
-    await audit({ action: 'registration.group', entity: 'workshop', entityId: w.id, user, description: `Mendaftarkan rombongan "${nama}" (${jumlah} anggota) ke "${w.nama}"` });
-    return { rombongan: await this.rombonganSaya(user, w.id), hasil, perluLengkapiForm: adaWajib };
-  }
-
-  /** Rombongan yang dipimpin peserta pada satu kegiatan beserta status anggotanya */
-  async rombonganSaya(user, workshopIdOrSlug) {
-    const w = typeof workshopIdOrSlug === 'number' ? { id: workshopIdOrSlug } : await workshopsService.getRow(workshopIdOrSlug, user);
-    const [[g]] = await this.repository.db.query('SELECT id, nama FROM registration_groups WHERE workshop_id = ? AND ketua_user_id = ?', [w.id, user.id]);
-    if (!g) return null;
-    const [anggota] = await this.repository.db.query(
-      `SELECT r.id, r.user_id, r.status, r.queue_no, u.nama, u.email, u.nim FROM registrations r JOIN users u ON u.id = r.user_id
-        WHERE r.group_id = ? ORDER BY r.status = 'dibatalkan', u.nama`, [g.id]
-    );
-    return {
-      id: g.id, nama: g.nama,
-      anggota: anggota.map((a) => ({ registrationId: a.id, nama: a.nama, email: a.email, nim: a.nim || '', status: a.status, antrean: a.queue_no || null, ketua: a.user_id === user.id })),
-    };
   }
 
   async cancel(user, registrationId) {

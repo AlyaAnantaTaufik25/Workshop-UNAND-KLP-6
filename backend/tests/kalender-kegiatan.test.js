@@ -55,14 +55,16 @@ test('kalender kegiatan: semua mode per sesi dengan gedung/ruangan; validasi ren
   if (peserta) assert.equal((await api('GET', `/workshops/kalender${RENTANG}`, { session: peserta })).status, 403);
 });
 
-test('mitra: draf instansi lain disamarkan di kalender kegiatan & kalender gedung, kegiatan publik tetap terlihat', async () => {
+test('mitra: kegiatan instansi lain disamarkan di kalender kegiatan & kalender gedung', async () => {
   const kal = (await api('GET', `/workshops/kalender${RENTANG}`, { session: mitra })).body.data.kegiatan;
   assert.ok(!kal.some((k) => k.nama === 'Rapat Internal Rahasia'), 'nama draf instansi lain tidak bocor');
   const samar = kal.filter((k) => k.gedung === 'Convention Hall' && k.ruangan === 'Ruang A' && k.tanggal === '2031-07-01');
   assert.equal(samar.length, 1, 'ruangan tetap terlihat terpakai');
   assert.equal(samar[0].workshopId, null);
   assert.equal(samar[0].milik, false);
-  assert.ok(kal.some((k) => k.nama === 'Webinar Kalender'), 'kegiatan publik terlihat');
+  // Data kegiatan hanya untuk penyelenggaranya: kegiatan publik instansi lain pun tidak tampil detailnya
+  assert.ok(!kal.some((k) => k.nama === 'Webinar Kalender'), 'kegiatan instansi lain tidak tampil');
+  assert.ok(kal.every((k) => k.milik || (k.workshopId === null && k.status === 'terjadwal')), 'kegiatan instansi lain disamarkan');
 
   const ruang = (await api('GET', `/locations/jadwal${RENTANG}`, { session: mitra })).body.data.pemakaian;
   const r = ruang.filter((p) => p.tanggal === '2031-07-01' && p.gedung === 'Convention Hall' && p.ruangan === 'Ruang A');

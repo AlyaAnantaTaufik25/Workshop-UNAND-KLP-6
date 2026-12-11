@@ -377,7 +377,7 @@
 }
 
 .mitra-content {
-  max-width: 1440px;
+  max-width: var(--lebar-konten, 1600px);
   margin: 0 auto;
   padding: 30px 34px 54px;
 }
@@ -1862,3 +1862,6 @@
 .mitra-presensi-card { margin-bottom: 16px; }
 .mitra-presensi-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
 .mitra-presensi-head > div { min-width: 0; flex: 1 1 260px; }
+
+/* Tombol buka/tutup absensi & QR pada kartu presensi mitra */
+.mitra-presensi-aksi { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }

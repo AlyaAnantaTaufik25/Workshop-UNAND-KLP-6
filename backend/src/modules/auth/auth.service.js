@@ -1,4 +1,4 @@
-const bcrypt = require('bcryptjs');
+const bcrypt = require('../../utils/hash.util');
 const authRepository = require('./auth.repository');
 const { signToken } = require('../../middlewares/auth.middleware');
 const { unauthorized, conflict, badRequest, notFound, forbidden, tooMany } = require('../../utils/http.util');

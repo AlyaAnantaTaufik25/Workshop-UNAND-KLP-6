@@ -1,4 +1,4 @@
-const bcrypt = require('bcryptjs');
+const bcrypt = require('../../utils/hash.util');
 const { audit } = require('../../services/audit.service');
 const { parsePage, pageResult } = require('../../utils/pagination.util');
 const usersRepository = require('./users.repository');

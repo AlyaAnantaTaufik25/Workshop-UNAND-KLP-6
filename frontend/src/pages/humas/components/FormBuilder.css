@@ -26,9 +26,9 @@
 .fbd-tambah { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1px dashed #14532d; border-radius: 8px; background: #fff; color: #14532d; font-size: 13px; font-weight: 600; cursor: pointer; }
 .fbd-tambah:hover:not(:disabled) { background: #f3faf5; }
 .fbd-tambah:disabled { opacity: .5; cursor: not-allowed; }
-.fbd-rombongan { display: flex; gap: 10px; align-items: flex-start; margin-top: 4px; padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 10px; font-size: 13px; cursor: pointer; }
-.fbd-rombongan input { margin-top: 3px; accent-color: #14532d; }
-.fbd-rombongan small { display: block; margin-top: 2px; color: #6b7280; font-size: 12px; }
+.fbd-centang { display: flex; gap: 10px; align-items: flex-start; margin-top: 4px; padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 10px; font-size: 13px; cursor: pointer; }
+.fbd-centang input { margin-top: 3px; accent-color: #14532d; }
+.fbd-centang small { display: block; margin-top: 2px; color: #6b7280; font-size: 12px; }
 @media (max-width: 640px) {
   .fbd-baris { grid-template-columns: 26px minmax(0, 1fr); }
   .fbd-tipe { grid-column: 2; }

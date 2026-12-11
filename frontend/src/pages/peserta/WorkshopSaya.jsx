@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
-import { Bookmark, CheckCircle2, LayoutList, XCircle, AlertTriangle, CalendarPlus, CalendarDays, Clock, ClipboardCheck, Eye, FileText, MapPin, Star, UserPlus, Users, Zap } from 'lucide-react';
+import { Bookmark, CheckCircle2, LayoutList, XCircle, AlertTriangle, CalendarPlus, CalendarDays, Clock, ClipboardCheck, Eye, FileText, MapPin, Star, UserPlus, Zap } from 'lucide-react';
 import { getWorkshopLocation } from './data';
 import { EmptyState, Modal, Status } from './components';
 import OnlineMeetingInfo from './OnlineMeetingInfo';
@@ -9,7 +9,7 @@ import { AttendancePanel } from './WorkshopStatePanels';
 import SyaratKehadiran from '../../components/SyaratKehadiran';
 import WorkshopRegistrationDialog from './WorkshopRegistrationDialog';
 import LengkapiFormDialog from './LengkapiFormDialog';
-import './rombongan.css';
+import './formPendaftaran.css';
 import { feedbackApi, workshopsApi } from '../../api';
 import useApi from '../../hooks/useApi';
 import ReviewDialog from './ReviewDialog';
@@ -168,7 +168,6 @@ export default function WorkshopSaya() {
               <li><MapPin size={14} />{getWorkshopLocation(workshop, 'short')}</li>
             </ul>
             {!registration && !workshop.completed && !workshop.cancelled && <p className="peserta-activity-note">{stateKey === 'not-open' ? `Pendaftaran dibuka ${workshop.opens}.` : `Batas pendaftaran ${workshop.deadline}.`}</p>}
-            {registration?.rombongan && status !== 'cancelled' && <p className="peserta-rombongan-label"><Users size={14} />Rombongan <strong>{registration.rombongan.nama}</strong>{registration.rombongan.sayaKetua ? ' · Anda ketua' : registration.rombongan.ketua ? ` · didaftarkan oleh ${registration.rombongan.ketua}` : ''}</p>}
             {bisaIsiForm && registration.formBelumLengkap && <div className="peserta-form-banner" role="status"><AlertTriangle size={17} /><div><span>Formulir pendaftaran belum lengkap. Panitia membutuhkan jawaban Anda sebelum kegiatan.</span><button className="peserta-button" onClick={() => setFormTarget(workshop.id)}><FileText size={15} />Lengkapi Formulir</button></div></div>}
             {showAttendance && <OnlineMeetingInfo workshop={workshop} registration={registration} compact />}
           </div>
@@ -190,7 +189,7 @@ export default function WorkshopSaya() {
     {formWorkshop && <LengkapiFormDialog key={formWorkshop.id} workshop={formWorkshop} registration={registrations.find(item => item.workshopId === formWorkshop.id)} onClose={() => setFormTarget(null)} />}
     {reviewTarget && <ReviewDialog workshop={reviewTarget} review={reviewOf(reviewTarget.id)} notify={notify} onClose={() => setReviewTarget(null)} onSaved={() => reviewsApi.reload()} />}
     {registrationWorkshop && <WorkshopRegistrationDialog key={`${registrationWorkshop.id}-${registrationAction.action}`} workshop={registrationWorkshop} registration={registrations.find(item => item.workshopId === registrationWorkshop.id)} action={registrationAction.action} onClose={() => setRegistrationAction(null)} />}
-    {selected && <Modal title="Presensi Workshop" wide onClose={() => setAttendanceId(null)}><div className="peserta-modal-body"><h3>{selected.title}</h3><p>{selected.time} &middot; {getWorkshopLocation(selected)}</p>{tampilkanSyarat(selectedRegistration) && <SyaratKehadiran kehadiran={selectedRegistration.kehadiran} variant="penuh" />}<AttendancePanel key={selected.id} workshop={selected} state={getAttendanceState(selected, selectedRegistration)} attendance={selectedRegistration?.attendance} initialCode={selected.id === params.get('presensi') ? qrCode : ''} actionsTarget={modalFooter} onSubmit={async evidence => {
+    {selected && <Modal title="Presensi Workshop" wide onClose={() => setAttendanceId(null)}><div className="peserta-modal-body"><h3>{selected.title}</h3><p>{selected.time} &middot; {getWorkshopLocation(selected)}</p>{tampilkanSyarat(selectedRegistration) && <SyaratKehadiran kehadiran={selectedRegistration.kehadiran} variant="penuh" />}<AttendancePanel key={selected.id} workshop={selected} state={getAttendanceState(selected, selectedRegistration)} attendance={selectedRegistration?.attendance} registration={selectedRegistration} initialCode={selected.id === params.get('presensi') ? qrCode : ''} actionsTarget={modalFooter} onSubmit={async evidence => {
       const success = await submitAttendance(selected.id, evidence);
       if (success) notify(evidence.method === 'upload' ? 'Bukti presensi terkirim. Status menunggu verifikasi panitia.' : 'Presensi berhasil. Kehadiran Anda tervalidasi.');
       return success;

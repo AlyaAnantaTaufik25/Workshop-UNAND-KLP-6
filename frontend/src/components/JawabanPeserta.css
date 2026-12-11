@@ -2,7 +2,7 @@
 .jp-tag.is-kurang { background: #fef3c7; color: #78350f; }
 .jp-tombol { display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border: 1px solid #d1d5db; border-radius: 7px; background: #fff; color: #14532d; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .jp-tombol:hover { background: #f3faf5; border-color: #9fceb0; }
-.jp-rombongan, .jp-kurang { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; font-size: 13px; color: #374151; }
+.jp-kurang { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; font-size: 13px; color: #374151; }
 .jp-kurang { color: #92400e; }
 .jp-kosong { color: #6b7280; font-size: 13px; }
 .jp-daftar { display: flex; flex-direction: column; gap: 10px; margin: 0; }

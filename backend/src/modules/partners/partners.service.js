@@ -1,6 +1,6 @@
 const partnersRepository = require('./partners.repository');
 const workshopsService = require('../workshops/workshops.service');
-const bcrypt = require('bcryptjs');
+const bcrypt = require('../../utils/hash.util');
 const { pool } = require('../../config/database');
 const { audit } = require('../../services/audit.service');
 const { notFound, forbidden, badRequest, conflict } = require('../../utils/http.util');
@@ -36,7 +36,7 @@ function toColumns(body) {
     data.email_pj = data.email_pj.toLowerCase();
     if (!emailValid(data.email_pj)) throw badRequest('Format email penanggung jawab tidak valid');
   }
-  if (data.jenis && !['Internal', 'Eksternal'].includes(data.jenis)) throw badRequest("Jenis mitra harus 'Internal' atau 'Eksternal'");
+  if (data.jenis && !['Internal', 'Eksternal', 'Fakultas'].includes(data.jenis)) throw badRequest("Jenis mitra harus 'Internal', 'Eksternal', atau 'Fakultas'");
   if (data.email !== undefined) {
     data.email = data.email ? data.email.toLowerCase() : null;
     if (!data.email) throw badRequest('Email instansi wajib diisi — email ini dipakai sebagai akun login mitra');
@@ -54,11 +54,11 @@ class PartnersService {
   }
 
   async list(user, query = {}) {
-    // Mitra memilih rekan kolaborasi saat membuat kegiatan: hanya nama & jenis instansi lain yang punya
-    // akun aktif (tanpa kontak / data penanggung jawab)
+    // Mitra memilih rekan kolaborasi saat membuat kegiatan: selain UNAND, hanya MITRA FAKULTAS yang punya
+    // akun aktif (nama & jenis saja, tanpa kontak / data penanggung jawab)
     if (user.role === 'mitra' && (query.kolaborasi === '1' || query.kolaborasi === 'true')) {
       const semua = await this.repository.findAll(null);
-      return semua.filter((p) => Number(p.akun_aktif || 0) > 0)
+      return semua.filter((p) => p.jenis === 'Fakultas' && p.id !== user.partnerId && Number(p.akun_aktif || 0) > 0)
         .map((p) => ({ id: p.id, nama: p.nama, jenis: p.jenis, jumlahAkunAktif: Number(p.akun_aktif || 0) }));
     }
     const rows = await this.repository.findAll(user.role === 'mitra' ? user.partnerId || -1 : null);

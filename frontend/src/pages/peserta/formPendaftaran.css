@@ -1,0 +1,3 @@
+.peserta-form-banner { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid #fcd34d; border-radius: 10px; background: #fffbeb; color: #78350f; font-size: 12.5px; }
+.peserta-form-banner svg { flex: none; margin-top: 1px; }
+.peserta-form-banner div { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }

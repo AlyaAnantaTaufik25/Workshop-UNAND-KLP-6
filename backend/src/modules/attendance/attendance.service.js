@@ -28,7 +28,9 @@ function attendanceError(state, message, status = 422) {
 
 /**
  * Business Logic Layer untuk modul attendance
- * Presensi offline: token QR dinamis + geofence GPS. Presensi online: unggah bukti -> verifikasi panitia.
+ * Presensi offline: token QR dinamis + geofence GPS.
+ * Presensi online: setelah kegiatan dinyatakan selesai peserta mengisi form (unggah bukti) per sesi;
+ * langsung tercatat hadir tanpa verifikasi, panitia dapat melihat berkas buktinya.
  */
 class AttendanceService {
   constructor() {
@@ -40,12 +42,23 @@ class AttendanceService {
     return attendanceSessionDate(w.tanggal_mulai, w.tanggal_selesai, w.tanggal_list);
   }
 
-  async ensureCanSubmit(user, workshopIdOrSlug) {
+  async ensureCanSubmit(user, workshopIdOrSlug, { tanggal: tanggalDiminta } = {}) {
     const w = await workshopsService.getRow(workshopIdOrSlug, user);
     const reg = await this.repository.findRegistration(user.id, w.id);
     if (!reg || reg.status === 'dibatalkan') throw attendanceError('not-registered', 'Anda belum terdaftar pada kegiatan ini');
     if (reg.status === 'waiting') throw attendanceError('waiting-list', 'Peserta waiting list belum dapat mengisi presensi');
     if (w.status === 'dibatalkan') throw attendanceError('cancelled', 'Kegiatan dibatalkan');
+    if (w.mode === 'online') {
+      if (w.status !== 'selesai') throw attendanceError('not-open', 'Absensi kegiatan online dibuka setelah kegiatan dinyatakan selesai oleh penyelenggara');
+      if (w.status_presensi !== 'dibuka') throw attendanceError('closed', 'Absensi kegiatan ini sudah ditutup oleh penyelenggara');
+      // Satu form per sesi: peserta memilih sesi yang diikuti
+      const sesi = workshopDays(w.tanggal_mulai, w.tanggal_selesai, w.tanggal_list);
+      const tanggal = tanggalDiminta ? String(tanggalDiminta).slice(0, 10) : sesi[0];
+      if (!sesi.includes(tanggal)) throw badRequest('Sesi kegiatan tidak valid');
+      const existing = await this.repository.findForDay(reg.id, tanggal);
+      if (existing && existing.status === 'hadir') throw attendanceError('present', 'Absensi Anda untuk sesi ini sudah tercatat');
+      return { w, reg, tanggal };
+    }
     if (w.status_presensi !== 'dibuka') {
       throw attendanceError(w.status_presensi === 'ditutup' ? 'closed' : 'not-open', 'Sesi presensi tidak sedang dibuka');
     }
@@ -71,8 +84,7 @@ class AttendanceService {
     const lng = Number(body.longitude);
 
     if (w.mode === 'online') {
-      if (!body.code) throw attendanceError('invalid-code', 'Masukkan kode presensi yang dibagikan panitia di ruang pertemuan');
-      if (!(await this.repository.validToken(w.id, body.code))) throw attendanceError('invalid-code', 'Kode presensi tidak valid atau kedaluwarsa');
+      throw attendanceError('not-open', 'Absensi kegiatan online diisi lewat form unggah bukti kehadiran setelah kegiatan selesai');
     }
     if (w.mode === 'offline') {
       if (body.code) {
@@ -96,23 +108,18 @@ class AttendanceService {
     return workshopsService.detail(w.id, user);
   }
 
-  /** Presensi online dengan unggah bukti (menunggu verifikasi panitia) */
+  /** Presensi online: form unggah bukti per sesi → langsung hadir (panitia dapat melihat berkasnya) */
   async upload(user, body) {
-    const { w, reg, tanggal } = await this.ensureCanSubmit(user, body.workshopId);
+    const { w, reg, tanggal } = await this.ensureCanSubmit(user, body.workshopId, { tanggal: body.tanggal });
+    if (w.mode !== 'online') throw unprocessable('Unggah bukti kehadiran hanya untuk kegiatan online');
     const dataUrl = String(body.fileData || '');
     if (!body.fileName) throw badRequest('Nama berkas bukti wajib diisi');
     if (dataUrl && !/^data:(image\/(png|jpeg)|application\/pdf);base64,/.test(dataUrl)) throw badRequest('Bukti harus berupa PNG, JPG, atau PDF');
     if (dataUrl.length > MAX_UPLOAD * 1.4) throw badRequest('Ukuran bukti maksimal 2 MB');
     await this.repository.upsert(reg.id, tanggal, {
-      status: 'pending', method: 'upload', file_name: String(body.fileName).slice(0, 255), file_data: dataUrl ? storage.saveDataUrl(dataUrl, 'presensi') : null,
-      submitted_at: new Date(), verified_at: null, verified_by: null, alasan_tolak: null,
+      status: 'hadir', method: 'upload', file_name: String(body.fileName).slice(0, 255), file_data: dataUrl ? storage.saveDataUrl(dataUrl, 'presensi') : null,
+      submitted_at: new Date(), verified_at: new Date(), verified_by: null, alasan_tolak: null,
     });
-    // Bukti masuk ke antrean verifikasi Humas & Mitra pemilik kegiatan
-    const notifier = require('../certificates/certificates.repository');
-    const isi = { judul: 'Bukti presensi online baru', deskripsi: `${user.nama || 'Peserta'} mengirim bukti kehadiran · ${w.nama}` };
-    // Humas memantau semua kegiatan; mitra penyelenggara ikut memverifikasi kegiatan bermitra
-    await notifier.notify({ role_code: 'humas', ...isi, link: `/humas/kelola-kegiatan/${w.id}` });
-    for (const pid of partnersOf(w)) await notifier.notify({ role_code: 'mitra', partner_id: pid, ...isi, link: `/mitra/kegiatan-kerja-sama/${w.id}` });
     return workshopsService.detail(w.id, user);
   }
 
@@ -123,6 +130,11 @@ class AttendanceService {
   async generateQr(user, body) {
     const w = await workshopsService.getRow(body.workshopId, user);
     pastikanPengelolaPresensi(w, user);
+    {
+      const { bolehKelolaAbsensi, ALASAN_KELOLA_ABSENSI } = require('../../utils/partner.util');
+      if (!bolehKelolaAbsensi(w, user)) throw forbidden(ALASAN_KELOLA_ABSENSI);
+    }
+    if (w.mode === 'online') throw unprocessable('Kegiatan online tidak memakai QR/kode presensi; peserta mengisi form unggah bukti setelah kegiatan selesai');
     const minutes = Math.min(Math.max(parseInt(body.minutes, 10) || 5, 1), 180);
     const benih = crypto.randomBytes(8).toString('hex');
     const expiresAt = new Date(Date.now() + minutes * 60000);

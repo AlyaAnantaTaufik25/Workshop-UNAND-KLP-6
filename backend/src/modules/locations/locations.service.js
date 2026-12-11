@@ -67,17 +67,18 @@ class LocationsService {
     if ((Date.parse(sampai) - Date.parse(dari)) / 86400000 > 62) throw badRequest('Rentang kalender maksimal 62 hari');
     const locationId = query.locationId ? Number(query.locationId) : null;
     const [ruangan, pemakaian] = await Promise.all([this.list(), ruang.pemakaianRuangan({ locationId, dari, sampai })]);
-    // Mitra: kegiatan instansi lain yang belum dipublikasikan disamarkan (hanya terlihat ruangannya terpakai)
+    // Mitra: data kegiatan hanya untuk instansi penyelenggaranya — kegiatan instansi lain disamarkan
+    // (hanya terlihat ruangannya terpakai, tanpa nama/status)
     const { STATUS_BELUM_PUBLIK } = require('../../utils/partner.util');
     const tampil = pemakaian.map(({ partnerIds, ...p }) => {
       const milik = user?.role !== 'mitra' || partnerIds.includes(user.partnerId);
-      if (milik || !STATUS_BELUM_PUBLIK.includes(p.status)) return { ...p, milik };
+      if (milik) return { ...p, milik };
       return {
         ...p,
         milik,
         workshopId: null,
         slug: null,
-        nama: 'Kegiatan lain (belum dipublikasikan)',
+        nama: STATUS_BELUM_PUBLIK.includes(p.status) ? 'Kegiatan lain (belum dipublikasikan)' : 'Ruangan terpakai (kegiatan lain)',
         jenis: null,
         penyelenggara: null,
         judul: null,
