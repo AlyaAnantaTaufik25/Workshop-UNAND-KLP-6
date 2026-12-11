@@ -101,3 +101,4 @@
   .kl-foot .kl-btn { flex: 1; }
   :root .kl-input { font-size: 16px; } /* cegah zoom otomatis iOS */
 }
+.kl-item.is-fokus { border-color: #86b89a; background: #f2faf5; box-shadow: 0 0 0 3px rgba(20, 83, 45, .12); }

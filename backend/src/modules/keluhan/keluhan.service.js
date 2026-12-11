@@ -141,10 +141,12 @@ class KeluhanService {
     const statusBaru = data.status || row.status;
     const tanggapanBaru = data.tanggapan !== undefined && data.tanggapan && data.tanggapan !== row.tanggapan;
     if (statusBaru !== row.status || tanggapanBaru) {
+      const [[pelapor]] = await pool.query('SELECT ro.code FROM users u JOIN roles ro ON ro.id = u.role_id WHERE u.id = ?', [row.user_id]);
+      const base = ['peserta', 'mitra', 'sekretariat', 'rektor', 'humas'].includes(pelapor?.code) ? pelapor.code : null;
       await notify({ userId: row.user_id }, {
         judul: statusBaru === 'selesai' ? 'Keluhan Anda Selesai Ditangani' : tanggapanBaru ? 'Tanggapan Humas atas Keluhan Anda' : 'Keluhan Anda Sedang Diproses',
         deskripsi: `"${row.judul}"${tanggapanBaru ? ` — ${data.tanggapan}` : ''}`,
-        link: null,
+        link: base ? `/${base}/profil?keluhan=${row.id}` : null,
       });
     }
     await audit({ user, action: 'keluhan.respond', entity: 'keluhan', entityId: Number(id), description: `Keluhan "${row.judul}" → ${LABEL_STATUS[statusBaru]}` });

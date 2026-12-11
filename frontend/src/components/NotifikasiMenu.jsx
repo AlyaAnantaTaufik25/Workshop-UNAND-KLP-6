@@ -61,13 +61,14 @@ export default function NotifikasiMenu({ items = [], unread = 0, markRead, batas
           <div className="nmu-body">
             {items.length === 0 && <p className="nmu-empty">Belum ada notifikasi.</p>}
             {items.slice(0, batas).map(n => (
-              <div key={n.id} className={`nmu-item${n.belumDibaca ? ' is-unread' : ''}`}>
+              <div key={n.id} className={`nmu-item${n.belumDibaca ? ' is-unread' : ''}${n.link ? ' is-link' : ''}`}
+                onClick={n.link ? () => lihat(n) : undefined}>
                 <div className="nmu-icon"><Bell size={15} /></div>
                 <div className="nmu-content">
                   <p className="nmu-item-title">{n.judul}</p>
                   {n.deskripsi && <p className="nmu-desc">{n.deskripsi}</p>}
                   <p className="nmu-time">{n.waktu}</p>
-                  {n.link && <button type="button" className="nmu-link" onClick={() => lihat(n)}>Lihat Detail</button>}
+                  {n.link && <button type="button" className="nmu-link" onClick={e => { e.stopPropagation(); lihat(n); }}>Lihat Detail</button>}
                 </div>
               </div>
             ))}

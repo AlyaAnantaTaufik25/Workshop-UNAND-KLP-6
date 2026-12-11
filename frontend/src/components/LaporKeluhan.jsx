@@ -18,21 +18,23 @@ const STATUS_IKON = { baru: Clock3, diproses: LoaderCircle, selesai: CheckCircle
 const formatWaktu = v => (v ? new Date(v).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
 
 /** Tombol "Laporkan ke Humas" + popup form keluhan & riwayat laporan */
-export default function LaporKeluhan({ kategoriAwal = 'data-peserta', children, className = 'kl-trigger' }) {
+export default function LaporKeluhan({ kategoriAwal = 'data-peserta', children, className = 'kl-trigger', fokusId = null, onFokusSelesai }) {
   const [open, setOpen] = useState(false);
+  const tampil = open || Boolean(fokusId);
+  const tutup = () => { setOpen(false); onFokusSelesai?.(); };
   return (
     <>
       <button type="button" className={className} onClick={() => setOpen(true)}>
         {children || <><MessageSquareWarning size={15} />Laporkan ke Humas</>}
       </button>
-      {open && <KeluhanModal kategoriAwal={kategoriAwal} onClose={() => setOpen(false)} />}
+      {tampil && <KeluhanModal key={fokusId || 'baru'} kategoriAwal={kategoriAwal} fokusId={fokusId} onClose={tutup} />}
     </>
   );
 }
 
-function KeluhanModal({ kategoriAwal, onClose }) {
+function KeluhanModal({ kategoriAwal, fokusId, onClose }) {
   const closeBtn = useRef(null);
-  const [tab, setTab] = useState('baru');
+  const [tab, setTab] = useState(fokusId ? 'saya' : 'baru');
   const [form, setForm] = useState({ kategori: kategoriAwal, judul: '', isi: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -129,7 +131,7 @@ function KeluhanModal({ kategoriAwal, onClose }) {
             ) : riwayat.map(k => {
               const Ikon = STATUS_IKON[k.status] || Clock3;
               return (
-                <article key={k.id} className="kl-item">
+                <article key={k.id} className={`kl-item${k.id === fokusId ? ' is-fokus' : ''}`} ref={k.id === fokusId ? el => el?.scrollIntoView({ block: 'nearest' }) : undefined}>
                   <div className="kl-item-head">
                     <strong>{k.judul}</strong>
                     <span className={`kl-status kl-status--${k.status}`}><Ikon size={12} />{k.statusLabel}</span>

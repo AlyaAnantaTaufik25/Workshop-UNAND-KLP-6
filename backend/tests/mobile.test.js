@@ -133,7 +133,7 @@ test('presensi online: setelah kegiatan selesai, form unggah bukti per sesi lang
 });
 
 test('presensi offline tanpa kode saat panitia memakai kode → ditolak dengan state invalid-code', async () => {
-  await query("UPDATE workshops SET mode = 'offline' WHERE slug = ?", [workshop.slug]);
+  await query("UPDATE workshops SET mode = 'offline', waktu_mulai = '00:00:00', waktu_selesai = '23:59:00' WHERE slug = ?", [workshop.slug]);
   await query(
     `DELETE a FROM attendances a JOIN registrations r ON r.id = a.registration_id JOIN users u ON u.id = r.user_id
      WHERE u.email = 'mobile.peserta@example.com'`

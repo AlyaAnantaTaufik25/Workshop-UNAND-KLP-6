@@ -58,18 +58,6 @@ export default function KeluhanHumas() {
         </div>
       </div>
 
-      <div className="kh-ringkas" role="group" aria-label="Filter status">
-        <button type="button" className={`kh-ringkas-item${status === '' ? ' is-aktif' : ''}`} onClick={() => setStatus('')}>
-          <span>Semua</span><strong>{ringkasan.baru + ringkasan.diproses + ringkasan.selesai}</strong>
-        </button>
-        {STATUS.map(s => (
-          <button key={s.value} type="button" className={`kh-ringkas-item kh-ringkas-item--${s.value}${status === s.value ? ' is-aktif' : ''}`}
-            onClick={() => setStatus(status === s.value ? '' : s.value)} aria-pressed={status === s.value}>
-            <span><s.ikon size={14} />{s.label}</span><strong>{ringkasan[s.value]}</strong>
-          </button>
-        ))}
-      </div>
-
       <div className="filter-bar kh-filter">
         <div className="search-wrap" style={{ flex: 1 }}>
           <Search size={15} className="search-icon" />
@@ -78,6 +66,10 @@ export default function KeluhanHumas() {
         <Select className="filter-select" value={kategori} onChange={e => setKategori(e.target.value)} aria-label="Filter kategori">
           <option value="">Semua kategori</option>
           {KATEGORI.map(k => <option key={k.value} value={k.value}>{k.label}</option>)}
+        </Select>
+        <Select className="filter-select" value={status} onChange={e => setStatus(e.target.value)} aria-label="Filter status">
+          <option value="">Semua status ({ringkasan.baru + ringkasan.diproses + ringkasan.selesai})</option>
+          {STATUS.map(s => <option key={s.value} value={s.value}>{s.label} ({ringkasan[s.value]})</option>)}
         </Select>
       </div>
 
@@ -111,7 +103,7 @@ export default function KeluhanHumas() {
 
 function DetailKeluhan({ keluhan: k, onClose, onSaved }) {
   const closeBtn = useRef(null);
-  const [status, setStatus] = useState(k.status);
+  const [status, setStatus] = useState(k.status === 'baru' ? 'diproses' : k.status);
   const [tanggapan, setTanggapan] = useState(k.tanggapan || '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -168,7 +160,7 @@ function DetailKeluhan({ keluhan: k, onClose, onSaved }) {
           <section>
             <h3 className="kh-label">Status</h3>
             <div className="kh-status-pilih" role="radiogroup" aria-label="Status keluhan">
-              {STATUS.map(s => (
+              {STATUS.filter(s => s.value !== 'baru').map(s => (
                 <button key={s.value} type="button" role="radio" aria-checked={status === s.value}
                   className={`kh-status-opsi kh-status-opsi--${s.value}${status === s.value ? ' is-aktif' : ''}`}
                   onClick={() => setStatus(s.value)} disabled={busy}>

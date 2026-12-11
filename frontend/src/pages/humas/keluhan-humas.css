@@ -1,17 +1,4 @@
 /* ── Halaman Keluhan (Humas) ── */
-.kh-ringkas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
-.kh-ringkas-item {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 58px; padding: 10px 14px;
-  border-radius: 14px; border: 1px solid #e3eae6; background: #fff; font: inherit; text-align: left; cursor: pointer;
-  transition: border-color .15s, box-shadow .15s, background .15s;
-}
-.kh-ringkas-item span { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: #55625b; }
-.kh-ringkas-item strong { font-size: 22px; font-weight: 800; color: #14271c; font-variant-numeric: tabular-nums; }
-.kh-ringkas-item:hover { border-color: #b9cbbf; }
-.kh-ringkas-item.is-aktif { border-color: #14532d; box-shadow: 0 0 0 2px rgba(20, 83, 45, .15); background: #f6fbf7; }
-.kh-ringkas-item--baru span { color: #b45309; }
-.kh-ringkas-item--diproses span { color: #1d4ed8; }
-.kh-ringkas-item--selesai span { color: #166534; }
 
 .kh-filter { gap: 10px; flex-wrap: wrap; }
 .kh-filter .filter-select { min-width: 190px; }
@@ -45,7 +32,7 @@
 .kh-pelapor a:hover { text-decoration: underline; }
 .kh-label { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .02em; color: #2f3d35; }
 .kh-teks { margin: 0; padding: 12px 14px; border-radius: 12px; background: #fbfcfb; border: 1px solid #e6ece8; font-size: 13.5px; line-height: 1.6; color: #1f2a24; white-space: pre-wrap; overflow-wrap: anywhere; }
-.kh-status-pilih { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.kh-status-pilih { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .kh-status-opsi {
   height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 10px;
   border: 1px solid #d6dfda; background: #fff; color: #3b4a42; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
@@ -57,7 +44,6 @@
 .kh-foot { position: static; margin: 0; padding: 14px 18px 18px; border-top: 1px solid #eef2ef; }
 
 @media (max-width: 720px) {
-  .kh-ringkas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kh-filter .filter-select { flex: 1; min-width: 0; }
 }
 @media (max-width: 560px) {

@@ -46,3 +46,5 @@
 }
 /* Samakan ukuran tombol bunyi di semua portal (portal peserta memakai `font: inherit` untuk tombol) */
 .nmu .nmu-head .notif-sound-toggle { font-size: 12px; line-height: 1.2; }
+.nmu .nmu-item.is-link { cursor: pointer; transition: border-color .15s, background .15s; }
+.nmu .nmu-item.is-link:hover { border-color: #9fc6ad; background: #eef8f1; }

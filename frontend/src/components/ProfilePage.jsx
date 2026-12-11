@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Mail, Phone, Building2, ShieldCheck, KeyRound, Eye, EyeOff, Check, LoaderCircle,
   UserRound, BadgeCheck, CalendarDays, Lock, IdCard, RotateCcw, GraduationCap, Headset,
@@ -235,6 +236,9 @@ function PinCard() {
 
 /** Data peserta hanya-baca (dikunci) */
 function LockedData({ fields }) {
+  const [params, setParams] = useSearchParams();
+  const fokusId = Number(params.get('keluhan')) || null;
+  const lepasFokus = () => setParams(p => { const n = new URLSearchParams(p); n.delete('keluhan'); return n; }, { replace: true });
   return (
     <section className="pf-card">
       <header className="pf-card-head">
@@ -259,7 +263,7 @@ function LockedData({ fields }) {
       <div className="pf-locknote pf-locknote--lapor">
         <Headset size={16} aria-hidden="true" />
         <span>Ada data yang keliru? <LaporKeluhan className="kl-link">Laporkan ke Humas UNAND</LaporKeluhan> untuk memperbaikinya agar sertifikat Anda tetap sah.</span>
-        <LaporKeluhan />
+        <LaporKeluhan fokusId={fokusId} onFokusSelesai={lepasFokus} />
       </div>
     </section>
   );

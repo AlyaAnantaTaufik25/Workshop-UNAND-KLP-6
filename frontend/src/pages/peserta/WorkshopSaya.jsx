@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
-import { Bookmark, CheckCircle2, LayoutList, XCircle, AlertTriangle, CalendarDays, Clock, ClipboardCheck, Eye, FileText, MapPin, Star, UserPlus, Zap } from 'lucide-react';
+import { Bookmark, CheckCircle2, LayoutList, XCircle, AlertTriangle, CalendarDays, Clock, ClipboardCheck, Eye, FileText, MapPin, MonitorPlay, Star, UserPlus, Zap } from 'lucide-react';
 import { getWorkshopLocation } from './data';
 import { EmptyState, Modal, Status } from './components';
 import OnlineMeetingInfo from './OnlineMeetingInfo';
@@ -151,12 +151,12 @@ export default function WorkshopSaya() {
       const bisaIsiForm = Boolean(workshop.formPendaftaran?.length) && registration?.status === 'registered' && !workshop.completed && !workshop.cancelled;
       const attendanceAction = canAttend ? attendanceKey === 'rejected' ? 'Perbaiki Presensi' : isProofAfterEvent(workshop) ? 'Isi Absensi' : workshop.mode === 'online' ? 'Absen Online' : 'Absen Offline' : 'Status Presensi';
       const tgl = ubinTanggal(workshop);
-      return <article className={`ws-kartu ws-kartu--${status}${canAttend || canRegister ? ' is-aksi' : ''}`} key={workshop.id} aria-label={workshop.title}>
+      return <article className={`ws-kartu ws-kartu--${status} ws-kartu--${workshop.mode === 'online' ? 'online' : 'offline'}${canAttend || canRegister ? ' is-aksi' : ''}`} key={workshop.id} aria-label={workshop.title}>
         <div className="ws-ubin" aria-hidden="true"><span className="ws-ubin-bulan">{tgl.bulan}</span><strong>{tgl.hari}</strong><small>{tgl.tahun}</small></div>
         <div className="ws-isi">
           <div className="ws-copy">
             <div className="ws-label">
-              <span className={`ws-mode-label ws-mode-label--${workshop.mode === 'online' ? 'online' : 'offline'}`}>{workshop.mode === 'online' ? 'Online' : 'Offline'}</span>
+              <span className={`ws-mode-label ws-mode-label--${workshop.mode === 'online' ? 'online' : 'offline'}`}>{workshop.mode === 'online' ? <><MonitorPlay size={12} aria-hidden="true" />Online</> : <><MapPin size={12} aria-hidden="true" />Offline</>}</span>
               {status === 'saved' && <Status tone="gray">Belum terdaftar</Status>}
               <Status tone={state.tone}>{state.label}</Status>
               {showAttendance && <Status tone={attendanceState.tone}>{attendanceState.label}</Status>}
