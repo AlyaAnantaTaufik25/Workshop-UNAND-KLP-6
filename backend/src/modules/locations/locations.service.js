@@ -82,7 +82,7 @@ class LocationsService {
         jenis: null,
         penyelenggara: null,
         judul: null,
-        status: 'terjadwal',
+        status: p.status, // status asli (sama dengan data Humas), hanya identitas kegiatan yang disamarkan
         poster: null,
         pemateri: null,
         tema: null,

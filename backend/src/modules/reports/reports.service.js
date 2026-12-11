@@ -90,9 +90,14 @@ class ReportsService {
         WHERE a.action = 'auth.reactivation_request' AND a.created_at > NOW() - INTERVAL 7 DAY AND u.status <> 'Aktif'
         GROUP BY u.id, u.nama, u.email, u.nim ORDER BY diminta DESC`
     );
+    // Keluhan pengguna yang belum ditangani (lencana menu Keluhan)
+    const [keluhan] = await pool.query(
+      "SELECT k.id, k.judul, k.created_at, u.nama FROM keluhan k JOIN users u ON u.id = k.user_id WHERE k.status = 'baru' ORDER BY k.created_at DESC"
+    );
     return {
       menungguPersetujuan,
       linkBelumAda,
+      keluhanBaru: keluhan.map((k) => ({ id: k.id, nama: k.judul, pelapor: k.nama, tanggal: formatTanggal(toISODate(k.created_at)) })),
       mitraTanpaAkun: mitra.map((p) => ({ id: p.id, nama: p.nama, jenis: p.jenis, jumlahAkun: Number(p.akun) })),
       templateBelumDikirim: template.map((t) => ({ id: t.id, nama: t.nama, kegiatan: t.kegiatan, workshopId: t.workshop_id })),
       permintaanAktivasi: aktivasi.map((u) => ({ id: u.id, nama: u.nama, email: u.email, nim: u.nim || '', tanggal: formatTanggal(toISODate(u.diminta)) })),

@@ -121,7 +121,7 @@ export default function BerandaPeserta() {
               total: presensi.length, items: presensi, doneText: 'belum ada sesi presensi yang dibuka untuk Anda',
               renderItem: w => (
                 <Link to={`/peserta/workshop/${w.id}`} className="dash-item-link">
-                  <span className="dash-item-main"><strong>{w.title}</strong><small>{w.mode === 'online' ? 'Kode panitia / unggah bukti' : 'Kode presensi & lokasi'}</small></span>
+                  <span className="dash-item-main"><strong>{w.title}</strong><small>{w.mode === 'online' ? 'Isi absensi (unggah bukti)' : 'Kode presensi & lokasi'}</small></span>
                 </Link>
               ),
             }]}

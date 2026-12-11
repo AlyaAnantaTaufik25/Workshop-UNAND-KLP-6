@@ -1,7 +1,7 @@
 import AvatarFace from '../../components/Avatar';
 import { Suspense } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { Home, Briefcase, Handshake, MapPin, Users, FileText, BarChart3, ChevronDown } from 'lucide-react';
+import { Home, Briefcase, Handshake, MapPin, Users, FileText, BarChart3, ChevronDown, MessageSquareWarning } from 'lucide-react';
 import { useCurrentUser } from '../../context/AuthContext';
 import useNotifications from '../../hooks/useNotifications';
 import './humas.css';
@@ -21,6 +21,7 @@ const SECTIONS = [
     { to: '/humas/kelola-mitra', label: 'Mitra', icon: Handshake },
     { to: '/humas/kelola-gedung', label: 'Gedung & Ruangan', icon: MapPin },
     { to: '/humas/kelola-pengguna', label: 'Pengguna', icon: Users },
+    { to: '/humas/keluhan', label: 'Keluhan', icon: MessageSquareWarning, badge: t => t.keluhanBaru?.total },
   ] },
   { title: 'Sertifikat', items: [
     { to: '/humas/template-sertifikat', label: 'Kelola Template', icon: FileText },
@@ -40,6 +41,7 @@ const pageTitles = {
   '/humas/kelola-pengguna':      'Kelola Pengguna',
   '/humas/template-sertifikat':  'Kelola Template',
   '/humas/laporan':              'Laporan',
+  '/humas/keluhan':              'Keluhan Pengguna',
   '/humas/profil':               'Profil',
 };
 

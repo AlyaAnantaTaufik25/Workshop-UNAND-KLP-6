@@ -2,7 +2,8 @@
 :root .user-avatar,
 :root .mitra-avatar,
 :root .peserta-avatar,
-:root .pf-avatar { position: relative; overflow: hidden; }
+:root .pf-avatar,
+:root .phc-avatar { position: relative; overflow: hidden; }
 .av-img {
   position: absolute; inset: 0; width: 100%; height: 100%;
   object-fit: cover; border-radius: inherit; display: block;

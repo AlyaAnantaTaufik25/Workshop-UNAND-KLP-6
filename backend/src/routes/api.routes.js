@@ -69,6 +69,7 @@ router.use('/certificates', certificatesRoutes);
 router.use('/reports', reportsRoutes);
 router.use('/notifications', notificationsRoutes);
 router.use('/feedback', require('../modules/feedback/feedback.routes'));
+router.use('/keluhan', require('../modules/keluhan/keluhan.routes'));
 
 module.exports = router;
 

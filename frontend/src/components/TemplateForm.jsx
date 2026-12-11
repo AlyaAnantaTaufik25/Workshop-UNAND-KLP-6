@@ -25,6 +25,9 @@ const MAX_MB = 5; // sama dengan batas server
  */
 export default function TemplateForm({ initial = {}, penerbit, aturNomor = true, onSubmit, onCancel }) {
   const isEdit = Boolean(initial.id);
+  const [form, setForm] = useState({
+    nama: '', nomorMode: 'urut', nomorFormat: '', nomorAwal: 1, ...initial,
+  });
   // Tambah template: pilih langsung kegiatan yang akan memakai template ini
   const [kegiatanList, setKegiatanList] = useState(null);
   const [workshopId, setWorkshopId] = useState('');
@@ -32,14 +35,19 @@ export default function TemplateForm({ initial = {}, penerbit, aturNomor = true,
     if (isEdit) return undefined;
     let off = false;
     certificatesApi.kegiatanTemplate('baru')
-      .then(d => { if (!off) setKegiatanList((d || []).filter(w => w.bisa)); })
+      .then(d => {
+        if (off) return;
+        const list = (d || []).filter(w => w.bisa);
+        setKegiatanList(list);
+        if (list.length) {
+          setWorkshopId(String(list[0].id));
+          setForm(f => (f.nama.trim() ? f : { ...f, nama: `Template Sertifikat — ${list[0].nama}` }));
+        }
+      })
       .catch(() => { if (!off) setKegiatanList([]); });
     return () => { off = true; };
   }, [isEdit]);
   const kegiatanDipilih = (kegiatanList || []).find(w => String(w.id) === String(workshopId)) || null;
-  const [form, setForm] = useState({
-    nama: '', nomorMode: 'urut', nomorFormat: '', nomorAwal: 1, ...initial,
-  });
   const [file, setFile] = useState(null);
   const [drag, setDrag] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -122,11 +130,12 @@ export default function TemplateForm({ initial = {}, penerbit, aturNomor = true,
                     const id = e.target.value;
                     setWorkshopId(id);
                     const w = (kegiatanList || []).find(k => String(k.id) === id);
-                    // Nama template otomatis mengikuti kegiatan bila belum diisi
-                    if (w && !form.nama.trim()) set('nama', `Template Sertifikat — ${w.nama}`);
+                    const lama = (kegiatanList || []).find(k => String(k.id) === String(workshopId));
+                    // Nama template otomatis mengikuti kegiatan bila belum diisi / masih nama otomatis
+                    if (w && (!form.nama.trim() || (lama && form.nama === `Template Sertifikat — ${lama.nama}`))) set('nama', `Template Sertifikat — ${w.nama}`);
                   }}
                 >
-                  <option value="">{kegiatanList === null ? 'Memuat kegiatan…' : 'Pilih nanti (lewat tombol "Pakai untuk kegiatan")'}</option>
+                  {!kegiatanList?.length && <option value="">{kegiatanList === null ? 'Memuat kegiatan…' : 'Belum ada kegiatan yang bisa dipilih'}</option>}
                   {(kegiatanList || []).map(w => (
                     <option key={w.id} value={w.id}>{w.nama} · {w.tanggal}</option>
                   ))}

@@ -45,6 +45,7 @@ const KelolaGedung = lazy(() => import('./pages/humas/KelolaGedung'));
 const KelolaPengguna = lazy(() => import('./pages/humas/KelolaPengguna'));
 const TemplateSertifikat = lazy(() => import('./pages/humas/TemplateSertifikat'));
 const Laporan = lazy(() => import('./pages/humas/Laporan'));
+const KeluhanHumas = lazy(() => import('./pages/humas/KeluhanHumas'));
 const ProfilHumas = lazy(() => import('./pages/humas/ProfilHumas'));
 
 // Sekretariat Rektor
@@ -110,6 +111,7 @@ function App() {
           <Route path="kelola-pengguna" element={<KelolaPengguna />} />
           <Route path="template-sertifikat" element={<TemplateSertifikat />} />
           <Route path="laporan" element={<Laporan />} />
+          <Route path="keluhan" element={<KeluhanHumas />} />
           <Route path="profil" element={<ProfilHumas />} />
         </Route>
 

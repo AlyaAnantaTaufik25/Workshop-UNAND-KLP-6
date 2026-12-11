@@ -64,7 +64,7 @@ test('mitra: kegiatan instansi lain disamarkan di kalender kegiatan & kalender g
   assert.equal(samar[0].milik, false);
   // Data kegiatan hanya untuk penyelenggaranya: kegiatan publik instansi lain pun tidak tampil detailnya
   assert.ok(!kal.some((k) => k.nama === 'Webinar Kalender'), 'kegiatan instansi lain tidak tampil');
-  assert.ok(kal.every((k) => k.milik || (k.workshopId === null && k.status === 'terjadwal')), 'kegiatan instansi lain disamarkan');
+  assert.ok(kal.every((k) => k.milik || (k.workshopId === null && k.penyelenggara === null && /kegiatan lain/i.test(k.nama))), 'kegiatan instansi lain disamarkan (status tetap asli)');
 
   const ruang = (await api('GET', `/locations/jadwal${RENTANG}`, { session: mitra })).body.data.pemakaian;
   const r = ruang.filter((p) => p.tanggal === '2031-07-01' && p.gedung === 'Convention Hall' && p.ruangan === 'Ruang A');

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
-import { Bookmark, CheckCircle2, LayoutList, XCircle, AlertTriangle, CalendarPlus, CalendarDays, Clock, ClipboardCheck, Eye, FileText, MapPin, Star, UserPlus, Zap } from 'lucide-react';
+import { Bookmark, CheckCircle2, LayoutList, XCircle, AlertTriangle, CalendarDays, Clock, ClipboardCheck, Eye, FileText, MapPin, Star, UserPlus, Zap } from 'lucide-react';
 import { getWorkshopLocation } from './data';
 import { EmptyState, Modal, Status } from './components';
 import OnlineMeetingInfo from './OnlineMeetingInfo';
@@ -10,7 +10,7 @@ import SyaratKehadiran from '../../components/SyaratKehadiran';
 import WorkshopRegistrationDialog from './WorkshopRegistrationDialog';
 import LengkapiFormDialog from './LengkapiFormDialog';
 import './formPendaftaran.css';
-import { feedbackApi, workshopsApi } from '../../api';
+import { feedbackApi } from '../../api';
 import useApi from '../../hooks/useApi';
 import ReviewDialog from './ReviewDialog';
 import useCancelClock from './useCancelClock';
@@ -176,7 +176,6 @@ export default function WorkshopSaya() {
               : showAttendance ? <button className={`peserta-button${canAttend ? '' : ' peserta-button--secondary'}`} onClick={() => setAttendanceId(workshop.id)}><ClipboardCheck size={16} />{attendanceAction}</button>
                 : <button className="peserta-button peserta-button--secondary" disabled>{stateKey === 'cancelled' ? availability.action : state.action}</button>}
             <Link className="peserta-button peserta-button--secondary" to={`/peserta/workshop/${workshop.id}`} state={{ from: 'workshop-saya' }}><Eye size={16} />Detail</Link>
-            {registration?.status === 'registered' && !workshop.completed && !workshop.cancelled ? <a className="peserta-button peserta-button--secondary" href={workshopsApi.calendarUrl(workshop.id)} download title="Unduh berkas kalender (.ics) untuk Google Calendar, Outlook, atau ponsel"><CalendarPlus size={16} />Kalender</a> : null}
             {bisaIsiForm && !registration.formBelumLengkap && <button className="peserta-button peserta-button--secondary" onClick={() => setFormTarget(workshop.id)} title="Lihat atau ubah jawaban formulir pendaftaran"><FileText size={16} />Jawaban Form</button>}
             {eligible.has(workshop.id) && (reviewOf(workshop.id)
               ? <button className="peserta-button peserta-button--secondary" onClick={() => setReviewTarget(workshop)} title="Ubah ulasan Anda"><Star size={16} fill="#f2c33a" color="#c99210" />Ulasan {reviewOf(workshop.id).rating}★</button>

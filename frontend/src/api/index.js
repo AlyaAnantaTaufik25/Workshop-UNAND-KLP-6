@@ -195,3 +195,12 @@ export const certificatePdfApi = {
 export const systemApi = {
   health: () => client.get('/health'),
 };
+
+export const keluhanApi = {
+  kategori: () => client.get('/keluhan/kategori'),
+  saya: () => client.get('/keluhan/saya'),
+  kirim: data => client.post('/keluhan', data),
+  list: params => client.get('/keluhan', { params }),
+  detail: id => client.get('/keluhan/' + id),
+  tanggapi: (id, data) => client.patch('/keluhan/' + id, data),
+};

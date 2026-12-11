@@ -2,8 +2,7 @@ import { useCallback, useId, useRef, useState } from 'react';
 import konfeti from '../../utils/konfeti';
 import { createPortal } from 'react-dom';
 import QrScanner from '../../components/QrScanner';
-import { workshopsApi } from '../../api';
-import { AlertCircle, AlertTriangle, CalendarPlus, FileText, Check, CheckCircle2, ClipboardCheck, Clock3, FileImage, LoaderCircle, LockKeyhole, MapPin, QrCode, Upload, Users, XCircle } from 'lucide-react';
+import { AlertCircle, AlertTriangle, FileText, Check, CheckCircle2, ClipboardCheck, Clock3, FileImage, LoaderCircle, LockKeyhole, MapPin, QrCode, Upload, Users, XCircle } from 'lucide-react';
 import BuktiPresensi from '../../components/BuktiPresensi';
 import { Status } from './components';
 import useCancelClock from './useCancelClock';
@@ -36,7 +35,6 @@ export function RegistrationPanel({ workshop, state: stateKey, registration, onR
       {canRegister ? <button className="peserta-button" onClick={onRegister}><Check size={17} />{state.action}</button>
         : ['registered', 'completed'].includes(stateKey) ? <button className="peserta-button" onClick={onView}>{state.action}</button>
           : <button className="peserta-button" disabled><LockKeyhole size={16} />{stateKey === 'cancelled' ? availability.action : state.action}</button>}
-      {stateKey === 'registered' && <a className="peserta-button peserta-button--secondary" href={workshopsApi.calendarUrl(workshop.id)} download><CalendarPlus size={17} />Tambah ke kalender</a>}
       {onLengkapi && !registration?.formBelumLengkap && workshop.formPendaftaran?.length > 0 && stateKey === 'registered' && <button className="peserta-button peserta-button--secondary" onClick={onLengkapi}><FileText size={17} />Jawaban Formulir</button>}
       {canCancel && <button className="peserta-text-button peserta-text-button--danger" onClick={onCancel}>Batalkan pendaftaran</button>}
     </div>

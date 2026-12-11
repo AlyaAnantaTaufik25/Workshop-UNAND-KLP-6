@@ -4,6 +4,7 @@ import {
   UserRound, BadgeCheck, CalendarDays, Lock, IdCard, RotateCcw, GraduationCap, Headset,
 } from 'lucide-react';
 import ProfilePhoto from './ProfilePhoto';
+import LaporKeluhan from './LaporKeluhan';
 import { useAuth } from '../context/AuthContext';
 import { authApi } from '../api';
 import { dialog, toast } from './Dialog';
@@ -255,10 +256,11 @@ function LockedData({ fields }) {
           );
         })}
       </dl>
-      <p className="pf-locknote">
+      <div className="pf-locknote pf-locknote--lapor">
         <Headset size={16} aria-hidden="true" />
-        <span>Ada data yang keliru? Hubungi <strong>Humas UNAND</strong> untuk memperbaikinya agar sertifikat Anda tetap sah.</span>
-      </p>
+        <span>Ada data yang keliru? <LaporKeluhan className="kl-link">Laporkan ke Humas UNAND</LaporKeluhan> untuk memperbaikinya agar sertifikat Anda tetap sah.</span>
+        <LaporKeluhan />
+      </div>
     </section>
   );
 }

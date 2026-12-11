@@ -1,0 +1,103 @@
+/* ── Lapor keluhan ke Humas (popup untuk semua aktor) ── */
+.kl-trigger {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 13px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--pf-ink, #14532d) 30%, transparent); background: #fff;
+  color: var(--pf-ink, #14532d); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  transition: background .15s, border-color .15s;
+}
+.kl-trigger:hover { background: var(--pf-tint, #edf7ef); border-color: var(--pf-ink, #14532d); }
+.kl-trigger:focus-visible { outline: 3px solid var(--pf-ink, #14532d); outline-offset: 2px; }
+.kl-link {
+  display: inline; padding: 0; border: 0; background: none; font: inherit; font-weight: 700; cursor: pointer;
+  color: var(--pf-ink, #14532d); text-decoration: underline; text-underline-offset: 2px;
+}
+
+.kl-backdrop {
+  position: fixed; inset: 0; z-index: 1300; display: grid; place-items: center; padding: 16px;
+  background: rgba(10, 28, 18, .45); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  animation: kl-fade .15s ease-out;
+}
+@keyframes kl-fade { from { opacity: 0; } }
+.kl-modal {
+  width: min(520px, 100%); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 18px; background: #fff; box-shadow: 0 30px 60px -24px rgba(10, 28, 18, .55);
+  animation: kl-naik .18s ease-out;
+}
+@keyframes kl-naik { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .kl-backdrop, .kl-modal { animation: none; } }
+
+.kl-head { display: flex; align-items: flex-start; gap: 12px; padding: 18px 18px 12px; }
+.kl-head-ikon {
+  width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center; border-radius: 12px;
+  background: #fff4e0; color: #b45309;
+}
+.kl-head > div { flex: 1; min-width: 0; }
+.kl-head h2 { margin: 0; font-size: 17px; font-weight: 800 !important; color: #14271c; }
+.kl-head p { margin: 3px 0 0; font-size: 12.5px; line-height: 1.5; color: #55625b; }
+.kl-x { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: #55625b; cursor: pointer; }
+.kl-x:hover { background: #f1f5f3; color: #14271c; }
+
+.kl-tabs { display: flex; gap: 4px; margin: 0 18px; padding: 4px; border-radius: 12px; background: #f1f5f3; }
+.kl-tabs button {
+  flex: 1; height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 0; border-radius: 9px; background: transparent; color: #55625b; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.kl-tabs button.is-aktif { background: #fff; color: #14271c; box-shadow: 0 1px 3px rgba(15, 42, 24, .15); }
+.kl-tab-n { min-width: 18px; height: 18px; padding: 0 5px; display: inline-grid; place-items: center; border-radius: 999px; background: #14532d; color: #fff; font-size: 10.5px; font-weight: 700; }
+
+.kl-form { display: grid; gap: 14px; padding: 16px 18px 0; overflow: auto; }
+.kl-field { display: grid; gap: 6px; }
+.kl-field > span { font-size: 12.5px; font-weight: 600; color: #2f3d35; }
+.kl-req { color: #b42318; }
+:root .kl-input {
+  width: 100%; box-sizing: border-box; min-height: 42px; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid #d6dfda; background: #fff; color: #14271c; font: inherit; font-size: 14px;
+}
+:root textarea.kl-input { resize: vertical; min-height: 110px; line-height: 1.5; }
+.kl-input:focus { outline: none; border-color: #14532d; box-shadow: 0 0 0 3px rgba(20, 83, 45, .15); }
+.kl-hitung { justify-self: end; font-size: 11px; color: #66736c; }
+.kl-error { margin: 0; padding: 10px 12px; border-radius: 10px; background: #fef3f2; color: #b42318; font-size: 12.5px; }
+.kl-foot {
+  position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 8px;
+  margin: 0 -18px; padding: 14px 18px 18px; background: linear-gradient(to top, #fff 75%, rgba(255, 255, 255, 0));
+}
+.kl-btn {
+  height: 42px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  border-radius: 10px; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.kl-btn--ghost { border: 1px solid #d6dfda; background: #fff; color: #2f3d35; }
+.kl-btn--primary { border: 1px solid #14532d; background: #14532d; color: #fff; }
+.kl-btn--primary:hover:not(:disabled) { filter: brightness(1.12); }
+.kl-btn:disabled { opacity: .55; cursor: default; }
+.kl-spin { animation: kl-spin .8s linear infinite; }
+@keyframes kl-spin { to { transform: rotate(360deg); } }
+
+.kl-riwayat { display: grid; gap: 10px; padding: 14px 18px 18px; overflow: auto; }
+.kl-kosong { display: grid; justify-items: center; gap: 8px; margin: 18px 0; color: #66736c; font-size: 13px; }
+.kl-item { padding: 12px 14px; border-radius: 12px; border: 1px solid #e6ece8; background: #fbfcfb; }
+.kl-item-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.kl-item-head strong { font-size: 14px; color: #14271c; overflow-wrap: anywhere; }
+.kl-item-meta { margin: 3px 0 0; font-size: 11.5px; color: #66736c; }
+.kl-item-isi { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: #2f3d35; white-space: pre-wrap; overflow-wrap: anywhere; }
+.kl-tanggapan { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #edf7ef; border-left: 3px solid #14532d; }
+.kl-tanggapan span { font-size: 11.5px; font-weight: 700; color: #14532d; }
+.kl-tanggapan p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: #1f2a24; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.kl-status {
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 9px; border-radius: 999px;
+  font-size: 11px; font-weight: 700; white-space: nowrap;
+}
+.kl-status--baru { background: #fff4e0; color: #b45309; }
+.kl-status--diproses { background: #e8f0fe; color: #1d4ed8; }
+.kl-status--selesai { background: #e7f6ec; color: #166534; }
+
+@media (max-width: 560px) {
+  .kl-backdrop { place-items: end center; padding: 0; }
+  .kl-modal { width: 100%; max-height: 92dvh; border-radius: 18px 18px 0 0; }
+  .kl-head { padding: 16px 16px 10px; }
+  .kl-tabs { margin: 0 16px; }
+  .kl-form, .kl-riwayat { padding-left: 16px; padding-right: 16px; }
+  .kl-foot { margin: 0 -16px; padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); }
+  .kl-foot .kl-btn { flex: 1; }
+  :root .kl-input { font-size: 16px; } /* cegah zoom otomatis iOS */
+}

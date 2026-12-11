@@ -178,3 +178,9 @@
   .dash-board-side > .dash-taskpanel { flex: 1 1 0; }
   .dash-board-side > .dash-listcard { flex: 0 1 auto; max-height: 40%; }
 }
+
+/* Isi slide tidak boleh melebar ke slide sebelah (judul panjang + nowrap di HP) */
+.an-slide { overflow: clip; overflow-clip-margin: 4px; }
+.an-slide > * { min-width: 0; max-width: 100%; }
+.an-panel .rh-list { grid-template-columns: minmax(0, 1fr); }
+.an-panel .rh-list > li { min-width: 0; }

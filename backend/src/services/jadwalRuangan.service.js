@@ -135,7 +135,7 @@ async function kalenderKegiatan({ dari, sampai, user } = {}) {
       out.push({
         workshopId: samar ? null : w.id, slug: samar ? null : w.slug,
         nama: samar ? (STATUS_BELUM_PUBLIK.includes(w.status) ? 'Kegiatan lain (belum dipublikasikan)' : 'Ruangan terpakai (kegiatan lain)') : w.nama,
-        jenis: samar ? null : w.jenis, status: samar ? 'terjadwal' : w.status,
+        jenis: samar ? null : w.jenis, status: w.status, // status asli (sama dengan data Humas)
         penyelenggara: samar ? null : (w.partner_nama || w.penyelenggara), milik,
         mode: w.mode, locationId: w.mode === 'offline' ? w.location_id : null,
         gedung: w.mode === 'offline' ? w.gedung || null : null, ruangan: w.mode === 'offline' ? w.ruangan || null : null,
