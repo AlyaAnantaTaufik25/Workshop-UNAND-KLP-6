@@ -2266,6 +2266,9 @@
 
 /* Kelola Gedung: tombol peta di form edit */
 .gedung-map-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 14px; font-size: 12.5px; color: #5d6a63; }
+.modal-box .form-input.is-invalid { border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, .12); }
+.gedung-galat { display: block; margin-top: 4px; font-size: 12px; color: #b91c1c; }
+.gedung-galat-server { padding: 9px 12px; border-radius: 6px; border: 1px solid #fecaca; background: #fef2f2; color: #991b1b; font-size: 13px; }
 
 /* Penomoran sertifikat pada form template */
 .tpl-nomor-wrap { padding: 0 24px 14px; }

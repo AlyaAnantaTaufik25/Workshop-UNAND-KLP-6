@@ -4,7 +4,7 @@ import useCrud from '../../hooks/useCrud';
 import { locationsApi } from '../../api';
 import { PageLoader, ErrorNotice } from '../../components/RequireRole';
 import { usePagination, IconAction } from '../../components/Pagination';
-import { dialog } from '../../components/Dialog';
+import { dialog, toast } from '../../components/Dialog';
 import BackButton from '../../components/BackButton';
 import useUrlState from '../../hooks/useUrlState';
 import MapPicker from '../../components/MapPicker';
@@ -35,8 +35,29 @@ function ubahKoordinat(setForm, key, raw) {
   setForm(prev => ({ ...prev, [key]: teks.replace(',', '.').replace(/[^\d.-]/g, '') }));
 }
 
+/** Isian wajib (bertanda *) yang belum benar → { kolom: pesan } */
+function validasiLokasi(f) {
+  const g = {};
+  const kosong = v => !String(v ?? '').trim();
+  if (kosong(f.gedung)) g.gedung = 'Nama gedung wajib diisi.';
+  if (kosong(f.ruangan)) g.ruangan = 'Nama ruangan wajib diisi.';
+  if (kosong(f.lokasi)) g.lokasi = 'Lokasi wajib diisi.';
+  const lat = Number(String(f.lat ?? '').replace(',', '.'));
+  const lng = Number(String(f.lng ?? '').replace(',', '.'));
+  if (kosong(f.lat)) g.lat = 'Latitude wajib diisi.';
+  else if (!Number.isFinite(lat) || lat < -90 || lat > 90) g.lat = 'Latitude harus angka antara -90 dan 90.';
+  if (kosong(f.lng)) g.lng = 'Longitude wajib diisi.';
+  else if (!Number.isFinite(lng) || lng < -180 || lng > 180) g.lng = 'Longitude harus angka antara -180 dan 180.';
+  if (kosong(f.radius)) g.radius = 'Radius wajib diisi.';
+  else if (!(Number(f.radius) > 0)) g.radius = 'Radius harus lebih dari 0 meter.';
+  return g;
+}
+
+const LABEL_GALAT = { gedung: 'nama gedung', ruangan: 'nama ruangan', lokasi: 'lokasi', lat: 'latitude', lng: 'longitude', radius: 'radius' };
+const pesanRingkas = g => `Lengkapi dulu: ${Object.keys(g).map(k => LABEL_GALAT[k]).join(', ')}.`;
+
 export default function KelolaGedung() {
-  const { items, loading, error, reload, actionError, create, update, remove } = useCrud(locationsApi);
+  const { items, loading, error, reload, actionError, setActionError, create, update, remove } = useCrud(locationsApi);
   const gedung = items;
   const [search, setSearch] = useUrlState('q');
   // Tab: daftar ruangan | kalender ketersediaan
@@ -53,6 +74,12 @@ export default function KelolaGedung() {
   const [editData, setEditData] = useState(null);
   const [editForm, setEditForm] = useState(defaultForm);
 
+  // Pesan galat per kolom muncul setelah tombol simpan ditekan, lalu hilang sendiri saat diperbaiki
+  const [cobaTambah, setCobaTambah] = useState(false);
+  const [cobaEdit, setCobaEdit] = useState(false);
+  const galatTambah = cobaTambah ? validasiLokasi(tambahForm) : {};
+  const galatEdit = cobaEdit ? validasiLokasi(editForm) : {};
+
   const filtered = gedung.filter(
     g =>
       g.gedung.toLowerCase().includes(search.toLowerCase()) ||
@@ -64,9 +91,12 @@ export default function KelolaGedung() {
 
   // ── Handlers Tambah ──
   const handleSimpanTambah = async () => {
-    if (!tambahForm.gedung || !tambahForm.ruangan) return;
+    setCobaTambah(true);
+    const g = validasiLokasi(tambahForm);
+    if (Object.keys(g).length) { toast(pesanRingkas(g), { tone: 'error' }); return; }
     if (await create({ ...tambahForm, radius: Number(tambahForm.radius) || 100 })) {
       setTambahForm(defaultForm);
+      setCobaTambah(false);
       setShowTambah(false);
     }
   };
@@ -74,6 +104,8 @@ export default function KelolaGedung() {
   // ── Handlers Edit ──
   const handleOpenEdit = g => {
     setDetailData(null);
+    setActionError('');
+    setCobaEdit(false);
     setEditData(g);
     setEditForm({
       gedung: g.gedung,
@@ -86,13 +118,24 @@ export default function KelolaGedung() {
   };
 
   const handleSimpanEdit = async () => {
-    if (!editForm.gedung || !editForm.ruangan) return;
+    setCobaEdit(true);
+    const g = validasiLokasi(editForm);
+    if (Object.keys(g).length) { toast(pesanRingkas(g), { tone: 'error' }); return; }
     if (await update(editData.id, { ...editForm, radius: Number(editForm.radius) || editData.radius })) setEditData(null);
   };
 
   // ── Handlers Hapus ──
-  const handleHapus = async id => {
-    if (await dialog.confirm({ title: 'Hapus gedung & ruangan?', message: 'Lokasi ini akan dihapus permanen. Kegiatan yang memakai lokasi ini tidak lagi memiliki gedung.', confirmText: 'Hapus', tone: 'danger' })) await remove(id);
+  // Ruangan yang masih dipakai kegiatan tidak dapat dihapus (sesuai A3); server juga menolaknya
+  const handleHapus = async g => {
+    if (g.jumlahKegiatan > 0) {
+      await dialog.alert({
+        title: 'Ruangan tidak dapat dihapus',
+        message: `${g.gedung} · ${g.ruangan} masih dipakai oleh ${g.jumlahKegiatan} kegiatan. Pindahkan kegiatan tersebut ke ruangan lain terlebih dahulu, atau ubah data ruangan ini bila hanya namanya yang berubah.`,
+      });
+      return;
+    }
+    if (!await dialog.confirm({ title: 'Hapus gedung & ruangan?', message: `${g.gedung} · ${g.ruangan} akan dihapus permanen.`, confirmText: 'Hapus', tone: 'danger' })) return;
+    if (!await remove(g.id)) await reload();
   };
 
   return (
@@ -137,6 +180,8 @@ export default function KelolaGedung() {
                   lng: '100.466542',
                   radius: 50,
                 });
+                setCobaTambah(false);
+                setActionError('');
                 setShowTambah(true);
               }}
             >
@@ -193,7 +238,7 @@ export default function KelolaGedung() {
                       <div className="ui-row-actions">
                         <IconAction icon={Eye} label="Lihat detail" onClick={() => setDetailData(g)} />
                         <IconAction icon={Pencil} label="Edit" onClick={() => handleOpenEdit(g)} />
-                        <IconAction icon={Trash2} label="Hapus" tone="danger" onClick={() => handleHapus(g.id)} />
+                        <IconAction icon={Trash2} label="Hapus" tone="danger" onClick={() => handleHapus(g)} />
                       </div>
                     </td>
                   </tr>
@@ -227,6 +272,7 @@ export default function KelolaGedung() {
             </div>
 
             <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 16 }}>
+              {actionError && <div className="gedung-galat-server" role="alert">{actionError}</div>}
               {/* Row 1 */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
                 <div className="form-group">
@@ -234,20 +280,24 @@ export default function KelolaGedung() {
                     Nama gedung <span className="req">*</span>
                   </label>
                   <input
-                    className="form-input"
+                    className={`form-input${galatTambah.gedung ? " is-invalid" : ""}`}
+                    aria-invalid={Boolean(galatTambah.gedung)}
                     value={tambahForm.gedung}
                     onChange={e => setTambahForm(prev => ({ ...prev, gedung: e.target.value }))}
                   />
+                  {galatTambah.gedung && <small className="gedung-galat" role="alert">{galatTambah.gedung}</small>}
                 </div>
                 <div className="form-group">
                   <label className="form-label">
                     Nama ruangan <span className="req">*</span>
                   </label>
                   <input
-                    className="form-input"
+                    className={`form-input${galatTambah.ruangan ? " is-invalid" : ""}`}
+                    aria-invalid={Boolean(galatTambah.ruangan)}
                     value={tambahForm.ruangan}
                     onChange={e => setTambahForm(prev => ({ ...prev, ruangan: e.target.value }))}
                   />
+                  {galatTambah.ruangan && <small className="gedung-galat" role="alert">{galatTambah.ruangan}</small>}
                 </div>
               </div>
 
@@ -258,20 +308,24 @@ export default function KelolaGedung() {
                     Lokasi <span className="req">*</span>
                   </label>
                   <input
-                    className="form-input"
+                    className={`form-input${galatTambah.lokasi ? " is-invalid" : ""}`}
+                    aria-invalid={Boolean(galatTambah.lokasi)}
                     value={tambahForm.lokasi}
                     onChange={e => setTambahForm(prev => ({ ...prev, lokasi: e.target.value }))}
                   />
+                  {galatTambah.lokasi && <small className="gedung-galat" role="alert">{galatTambah.lokasi}</small>}
                 </div>
                 <div className="form-group">
                   <label className="form-label">
                     Latitude <span className="req">*</span>
                   </label>
                   <input
-                    className="form-input"
+                    className={`form-input${galatTambah.lat ? " is-invalid" : ""}`}
+                    aria-invalid={Boolean(galatTambah.lat)}
                     value={tambahForm.lat}
                     onChange={e => ubahKoordinat(setTambahForm, 'lat', e.target.value)} inputMode="decimal" placeholder="-0.914488"
                   />
+                  {galatTambah.lat && <small className="gedung-galat" role="alert">{galatTambah.lat}</small>}
                 </div>
               </div>
 
@@ -282,21 +336,25 @@ export default function KelolaGedung() {
                     Longitude <span className="req">*</span>
                   </label>
                   <input
-                    className="form-input"
+                    className={`form-input${galatTambah.lng ? " is-invalid" : ""}`}
+                    aria-invalid={Boolean(galatTambah.lng)}
                     value={tambahForm.lng}
                     onChange={e => ubahKoordinat(setTambahForm, 'lng', e.target.value)} inputMode="decimal" placeholder="100.466542"
                   />
+                  {galatTambah.lng && <small className="gedung-galat" role="alert">{galatTambah.lng}</small>}
                 </div>
                 <div className="form-group">
                   <label className="form-label">
                     Radius geofencing (meter) <span className="req">*</span>
                   </label>
                   <input
-                    className="form-input"
+                    className={`form-input${galatTambah.radius ? " is-invalid" : ""}`}
+                    aria-invalid={Boolean(galatTambah.radius)}
                     type="number"
                     value={tambahForm.radius}
                     onChange={e => setTambahForm(prev => ({ ...prev, radius: e.target.value }))}
                   />
+                  {galatTambah.radius && <small className="gedung-galat" role="alert">{galatTambah.radius}</small>}
                 </div>
               </div>
 
@@ -533,6 +591,7 @@ export default function KelolaGedung() {
             </div>
 
             <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 16 }}>
+              {actionError && <div className="gedung-galat-server" role="alert">{actionError}</div>}
               {/* Row 1 */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
                 <div className="form-group">
@@ -540,20 +599,24 @@ export default function KelolaGedung() {
                     Nama gedung <span className="req">*</span>
                   </label>
                   <input
-                    className="form-input"
+                    className={`form-input${galatEdit.gedung ? " is-invalid" : ""}`}
+                    aria-invalid={Boolean(galatEdit.gedung)}
                     value={editForm.gedung}
                     onChange={e => setEditForm(prev => ({ ...prev, gedung: e.target.value }))}
                   />
+                  {galatEdit.gedung && <small className="gedung-galat" role="alert">{galatEdit.gedung}</small>}
                 </div>
                 <div className="form-group">
                   <label className="form-label">
                     Nama ruangan <span className="req">*</span>
                   </label>
                   <input
-                    className="form-input"
+                    className={`form-input${galatEdit.ruangan ? " is-invalid" : ""}`}
+                    aria-invalid={Boolean(galatEdit.ruangan)}
                     value={editForm.ruangan}
                     onChange={e => setEditForm(prev => ({ ...prev, ruangan: e.target.value }))}
                   />
+                  {galatEdit.ruangan && <small className="gedung-galat" role="alert">{galatEdit.ruangan}</small>}
                 </div>
               </div>
 
@@ -564,20 +627,24 @@ export default function KelolaGedung() {
                     Lokasi <span className="req">*</span>
                   </label>
                   <input
-                    className="form-input"
+                    className={`form-input${galatEdit.lokasi ? " is-invalid" : ""}`}
+                    aria-invalid={Boolean(galatEdit.lokasi)}
                     value={editForm.lokasi}
                     onChange={e => setEditForm(prev => ({ ...prev, lokasi: e.target.value }))}
                   />
+                  {galatEdit.lokasi && <small className="gedung-galat" role="alert">{galatEdit.lokasi}</small>}
                 </div>
                 <div className="form-group">
                   <label className="form-label">
                     Latitude <span className="req">*</span>
                   </label>
                   <input
-                    className="form-input"
+                    className={`form-input${galatEdit.lat ? " is-invalid" : ""}`}
+                    aria-invalid={Boolean(galatEdit.lat)}
                     value={editForm.lat}
                     onChange={e => ubahKoordinat(setEditForm, 'lat', e.target.value)} inputMode="decimal" placeholder="-0.914488"
                   />
+                  {galatEdit.lat && <small className="gedung-galat" role="alert">{galatEdit.lat}</small>}
                 </div>
               </div>
 
@@ -588,21 +655,25 @@ export default function KelolaGedung() {
                     Longitude <span className="req">*</span>
                   </label>
                   <input
-                    className="form-input"
+                    className={`form-input${galatEdit.lng ? " is-invalid" : ""}`}
+                    aria-invalid={Boolean(galatEdit.lng)}
                     value={editForm.lng}
                     onChange={e => ubahKoordinat(setEditForm, 'lng', e.target.value)} inputMode="decimal" placeholder="100.466542"
                   />
+                  {galatEdit.lng && <small className="gedung-galat" role="alert">{galatEdit.lng}</small>}
                 </div>
                 <div className="form-group">
                   <label className="form-label">
                     Radius geofencing (meter) <span className="req">*</span>
                   </label>
                   <input
-                    className="form-input"
+                    className={`form-input${galatEdit.radius ? " is-invalid" : ""}`}
+                    aria-invalid={Boolean(galatEdit.radius)}
                     type="number"
                     value={editForm.radius}
                     onChange={e => setEditForm(prev => ({ ...prev, radius: e.target.value }))}
                   />
+                  {galatEdit.radius && <small className="gedung-galat" role="alert">{galatEdit.radius}</small>}
                 </div>
               </div>
             </div>

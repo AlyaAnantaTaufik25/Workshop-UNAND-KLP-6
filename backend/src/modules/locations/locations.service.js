@@ -1,5 +1,5 @@
 const locationsRepository = require('./locations.repository');
-const { notFound, badRequest } = require('../../utils/http.util');
+const { notFound, badRequest, conflict } = require('../../utils/http.util');
 const ruang = require('../../services/jadwalRuangan.service');
 
 const tgl = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : null);
@@ -122,19 +122,29 @@ class LocationsService {
 
   async create(body) {
     const data = toColumns(body);
-    if (!data.gedung || !data.ruangan) throw badRequest('Nama gedung dan ruangan wajib diisi');
+    if (!data.gedung && !data.ruangan) throw badRequest('Nama gedung dan nama ruangan wajib diisi');
+    if (!data.gedung) throw badRequest('Nama gedung wajib diisi');
+    if (!data.ruangan) throw badRequest('Nama ruangan wajib diisi');
     const id = await this.repository.create(data);
     return this.get(id);
   }
 
   async update(id, body) {
     await this.get(id);
-    await this.repository.update(id, toColumns(body));
+    const data = toColumns(body);
+    // Nama gedung/ruangan tidak boleh dikosongkan saat mengubah data
+    if (data.gedung !== undefined && !data.gedung) throw badRequest('Nama gedung wajib diisi');
+    if (data.ruangan !== undefined && !data.ruangan) throw badRequest('Nama ruangan wajib diisi');
+    await this.repository.update(id, data);
     return this.get(id);
   }
 
+  /** Ruangan yang masih dipakai kegiatan (status apa pun) tidak dapat dihapus */
   async remove(id) {
-    await this.get(id);
+    const l = await this.get(id);
+    if (l.jumlahKegiatan > 0) {
+      throw conflict(`${l.gedung} · ${l.ruangan} masih dipakai oleh ${l.jumlahKegiatan} kegiatan, sehingga tidak dapat dihapus. Pindahkan kegiatan tersebut ke ruangan lain terlebih dahulu.`);
+    }
     await this.repository.remove(id);
   }
 }

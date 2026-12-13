@@ -17,7 +17,10 @@ class LocationsRepository {
   }
 
   async findById(id) {
-    const [rows] = await this.db.query('SELECT * FROM locations WHERE id = ?', [id]);
+    const [rows] = await this.db.query(
+      'SELECT l.*, (SELECT COUNT(*) FROM workshops w WHERE w.location_id = l.id) AS jumlah_kegiatan FROM locations l WHERE l.id = ?',
+      [id]
+    );
     return rows[0] || null;
   }
 
