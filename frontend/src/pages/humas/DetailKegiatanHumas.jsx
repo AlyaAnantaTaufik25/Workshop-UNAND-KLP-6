@@ -21,6 +21,7 @@ import SyaratKehadiran from '../../components/SyaratKehadiran';
 import { LabelPendaftaran, TombolJawaban } from '../../components/JawabanPeserta';
 import DokumentasiPanel from '../../components/DokumentasiPanel';
 import { bolehPresensiManual, mintaAlasanManual, hariIniWIB, urutanPresensi } from '../../utils/presensiManual';
+import PeringatanLokasi from '../../components/PeringatanLokasi';
 
 const TABS = ['Informasi', 'Peserta', 'Presensi', 'Pengumuman & Ulasan', 'Dokumentasi & LPJ'];
 
@@ -135,6 +136,9 @@ export default function DetailKegiatanHumas() {
       bukti: att ? (att.metode === 'upload' ? `Unggahan: ${att.fileName || 'bukti'}` : att.metode === 'manual' ? 'Dicatat panitia' : kegiatan.mode === 'online' ? 'Kode presensi' : 'Kode QR & GPS') : 'Belum ada',
       alasan: att?.alasanTolak || '',
       metodeManual: att?.metode === 'manual',
+      lokasiCuriga: att?.lokasiCuriga || null,
+      percobaanLokasiPalsu: p.percobaanLokasiPalsu || 0,
+      lokasiPalsuTerakhir: p.lokasiPalsuTerakhir || null,
     };
   };
   const kehadiranHari = (iso, list = pesertaAktif) => list.map(toRow(iso));
@@ -605,6 +609,7 @@ export default function DetailKegiatanHumas() {
                                 onTerima={bisaVerifikasi(p) && p.status !== 'hadir-valid' ? () => verifikasi(p.attendanceId, 'hadir') : undefined} /></div>
                             )}
                             {p.alasan && <div style={{ fontSize: 12, color: '#b91c1c' }}>{p.alasan}</div>}
+                            <PeringatanLokasi curiga={p.lokasiCuriga} percobaan={p.percobaanLokasiPalsu} terakhir={p.lokasiPalsuTerakhir} />
                           </td>
                           <td><StatusHadirBadge status={p.status} /></td>
                           <td style={{ fontSize: '13px' }}>

@@ -90,7 +90,7 @@ export function AttendancePanel({ workshop, state: stateKey, attendance, registr
     setLocating(true);
     navigator.geolocation.getCurrentPosition(position => {
       if (!mounted.current) return;
-      setLocation({ latitude: position.coords.latitude, longitude: position.coords.longitude, accuracy: position.coords.accuracy });
+      setLocation({ latitude: position.coords.latitude, longitude: position.coords.longitude, accuracy: position.coords.accuracy, posisiAt: position.timestamp });
       setLocating(false);
       setFeedbackState(null);
     }, failure => {

@@ -20,6 +20,7 @@ import { LabelPendaftaran, TombolJawaban } from '../../components/JawabanPeserta
 import useApi from '../../hooks/useApi';
 import DokumentasiPanel from '../../components/DokumentasiPanel';
 import { STATUS_PELAKSANAAN } from './statusPelaksanaan';
+import PeringatanLokasi from '../../components/PeringatanLokasi';
 
 const DAY_STATUS = { hadir: 'hadir-valid', pending: 'menunggu-verifikasi', ditolak: 'ditolak', 'tidak-hadir': 'tidak-hadir' };
 const STATUS_LABEL = { 'hadir-valid': 'Hadir', 'menunggu-verifikasi': 'Menunggu verifikasi', ditolak: 'Ditolak', 'tidak-hadir': 'Tidak hadir', 'belum-hadir': 'Belum hadir' };
@@ -78,7 +79,7 @@ export default function DetailKegiatanMitra() {
   };
   const barisHari = peserta.map(p => {
     const { att, status } = statusHari(p, hari);
-    return { id: p.id, nama: p.nama, nim: p.nim || '-', waktu: att && att.status !== 'tidak-hadir' ? att.waktu : null, metode: att?.metode || null, status, attendanceId: att?.id || null, buktiUrl: att?.fileUrl || null, fileName: att?.fileName || '', alasan: att?.alasanTolak || '', kehadiran: p.kehadiran };
+    return { id: p.id, nama: p.nama, nim: p.nim || '-', waktu: att && att.status !== 'tidak-hadir' ? att.waktu : null, metode: att?.metode || null, status, attendanceId: att?.id || null, buktiUrl: att?.fileUrl || null, fileName: att?.fileName || '', alasan: att?.alasanTolak || '', kehadiran: p.kehadiran, lokasiCuriga: att?.lokasiCuriga || null, percobaanLokasiPalsu: p.percobaanLokasiPalsu || 0, lokasiPalsuTerakhir: p.lokasiPalsuTerakhir || null };
   });
   const q = cari.trim().toLowerCase();
   // Yang belum absen paling atas, lalu bukti yang menunggu verifikasi
@@ -482,6 +483,7 @@ export default function DetailKegiatanMitra() {
                             onTolak={bisaVerifikasi(p) && p.status !== 'ditolak' ? () => verifikasi(p, 'ditolak') : undefined} /></div>
                         )}
                         {p.status === 'ditolak' && p.alasan && <small className="mitra-bukti-alasan">{p.alasan}</small>}
+                        <PeringatanLokasi curiga={p.lokasiCuriga} percobaan={p.percobaanLokasiPalsu} terakhir={p.lokasiPalsuTerakhir} />
                       </td>
                       <td><SyaratKehadiran kehadiran={p.kehadiran} /></td>
                       {adaForm && <td>{infoDaftar[p.id] ? <TombolJawaban peserta={infoDaftar[p.id]} /> : <span style={{ color: 'var(--mitra-muted)', fontSize: 13 }}>—</span>}</td>}

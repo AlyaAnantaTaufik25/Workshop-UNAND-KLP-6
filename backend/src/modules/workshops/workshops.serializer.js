@@ -308,10 +308,14 @@ function serializeParticipant(reg, atts, workshopName, jenisKegiatan, syarat = n
     fileName: first ? first.file_name : null,
     fileUrl: first ? storage.publicUrl(first.file_data) : null,
     alasanTolak: first ? first.alasan_tolak : null,
+    lokasiCuriga: first ? first.lokasi_curiga || null : null,
     ...(syarat ? { kehadiran: syaratKehadiran({ ...syarat, hadirSesi: new Set(atts.filter((x) => x.status === 'hadir').map((x) => toISODate(x.tanggal))).size }) } : {}),
     presensiHarian: atts.map((a) => ({
       id: a.id, tanggal: toISODate(a.tanggal), status: a.status, metode: a.method,
       waktu: formatWaktuPresensi(a.submitted_at), fileName: a.file_name, fileUrl: storage.publicUrl(a.file_data), alasanTolak: a.alasan_tolak,
+      lokasiCuriga: a.lokasi_curiga || null,
+      lokasiAkurasi: a.lokasi_akurasi === null || a.lokasi_akurasi === undefined ? null : Number(a.lokasi_akurasi),
+      lokasiSumber: a.lokasi_sumber || null,
     })),
   };
 }

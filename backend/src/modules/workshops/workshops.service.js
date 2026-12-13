@@ -345,6 +345,19 @@ class WorkshopsService {
       });
     });
 
+    // Anti fake GPS: jumlah percobaan presensi yang ditolak karena lokasi palsu, per peserta
+    if (regs.length) {
+      const [palsu] = await this.repository.db.query(
+        `SELECT user_id, COUNT(*) AS n, MAX(created_at) AS terakhir FROM audit_logs
+          WHERE action = 'attendance.fake_gps' AND entity = 'workshop' AND entity_id = ? GROUP BY user_id`, [row.id]);
+      const peta = new Map(palsu.map((x) => [x.user_id, { n: Number(x.n), terakhir: x.terakhir }]));
+      peserta.forEach((p) => {
+        const f = peta.get(p.userId);
+        p.percobaanLokasiPalsu = f ? f.n : 0;
+        p.lokasiPalsuTerakhir = f ? formatWaktuPresensi(f.terakhir) : null;
+      });
+      workshop.percobaanLokasiPalsu = palsu.reduce((t, x) => t + Number(x.n), 0);
+    }
     workshop.peserta = peserta;
     workshop.presensi = presensi;
     workshop.rekap = {

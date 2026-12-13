@@ -23,6 +23,8 @@ export const attendanceStates = {
   cancelled: { label: 'Presensi tidak tersedia', tone: 'gray', title: 'Pendaftaran atau kegiatan dibatalkan', description: 'Anda tidak dapat mengisi presensi untuk pendaftaran atau kegiatan yang dibatalkan.' },
   'location-denied': { label: 'Izin lokasi diperlukan', tone: 'amber', title: 'Lokasi belum dapat diakses', description: 'Izinkan akses lokasi melalui pengaturan browser, lalu periksa lokasi kembali.', canSubmit: true },
   'outside-radius': { label: 'Di luar radius', tone: 'red', title: 'Anda belum berada di lokasi kegiatan', description: 'Datang ke area kegiatan yang ditentukan panitia, aktifkan GPS, lalu periksa kembali lokasi Anda.', canSubmit: true },
+  'fake-gps': { label: 'Lokasi palsu terdeteksi', tone: 'red', title: 'Presensi ditolak: lokasi tidak asli', description: 'Sistem mendeteksi lokasi palsu (fake GPS). Matikan aplikasi pemalsu lokasi, datang ke lokasi kegiatan, lalu periksa lokasi kembali. Percobaan ini tercatat dan terlihat oleh panitia.', canSubmit: true },
+  'stale-location': { label: 'Lokasi usang', tone: 'amber', title: 'Lokasi perlu diperbarui', description: 'Titik lokasi yang dikirim sudah terlalu lama. Tekan Periksa Ulang lokasi lalu kirim presensi lagi.', canSubmit: true },
   'invalid-code': { label: 'Kode tidak valid', tone: 'red', title: 'Kode presensi tidak dapat digunakan', description: 'Kode mungkin sudah kedaluwarsa atau berasal dari sesi lain. Minta kode terbaru kepada panitia.', canSubmit: true },
   error: { label: 'Gagal mengirim', tone: 'red', title: 'Presensi belum tersimpan', description: 'Periksa koneksi dan coba kirim kembali. Data yang belum tersimpan tidak dihitung sebagai kehadiran.', canSubmit: true },
 };

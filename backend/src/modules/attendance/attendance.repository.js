@@ -45,6 +45,25 @@ class AttendanceRepository {
     return res.insertId;
   }
 
+  /** Presensi QR + lokasi terakhir peserta (24 jam) — dasar deteksi perpindahan mustahil */
+  async lokasiTerakhir(userId) {
+    const [[row]] = await this.db.query(
+      `SELECT a.latitude, a.longitude, a.submitted_at FROM attendances a JOIN registrations r ON r.id = a.registration_id
+        WHERE r.user_id = ? AND a.method = 'qr-location' AND a.latitude IS NOT NULL AND a.longitude IS NOT NULL
+          AND a.submitted_at >= (NOW() - INTERVAL 1 DAY)
+        ORDER BY a.submitted_at DESC LIMIT 1`, [userId]);
+    return row || null;
+  }
+
+  /** Koordinat persis sama (7 desimal) dengan peserta lain pada sesi yang sama */
+  async koordinatIdentik(workshopId, tanggal, userId, lat, lng) {
+    const [[row]] = await this.db.query(
+      `SELECT a.id FROM attendances a JOIN registrations r ON r.id = a.registration_id
+        WHERE r.workshop_id = ? AND a.tanggal = ? AND r.user_id <> ? AND a.latitude = ? AND a.longitude = ? LIMIT 1`,
+      [workshopId, tanggal, userId, Number(lat.toFixed(7)), Number(lng.toFixed(7))]);
+    return Boolean(row);
+  }
+
   async update(id, data) {
     await this.db.query('UPDATE attendances SET ? WHERE id = ?', [data, id]);
   }

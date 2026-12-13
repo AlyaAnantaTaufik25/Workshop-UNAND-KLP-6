@@ -138,7 +138,12 @@ export default function LayoutPeserta() {
       const fileData = await readFileAsDataUrl(evidence.file);
       await attendanceApi.upload({ workshopId, tanggal: evidence.tanggal, fileName: evidence.fileName, fileData });
     } else {
-      await attendanceApi.checkIn({ workshopId, code: evidence.code, latitude: evidence.location?.latitude, longitude: evidence.location?.longitude });
+      // Data pendukung anti fake GPS (akurasi & waktu pengambilan titik) diperiksa server
+      const loc = evidence.location;
+      await attendanceApi.checkIn({
+        workshopId, code: evidence.code, latitude: loc?.latitude, longitude: loc?.longitude,
+        accuracy: loc?.accuracy, posisiAt: loc?.posisiAt, dikirimAt: Date.now(), sumber: 'web',
+      });
     }
     await reload();
     return true;

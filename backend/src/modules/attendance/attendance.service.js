@@ -1,3 +1,4 @@
+const { bacaLokasi, periksaLokasi } = require('../../utils/antiFakeGps.util');
 const crypto = require('crypto');
 const attendanceRepository = require('./attendance.repository');
 const workshopsService = require('../workshops/workshops.service');
@@ -80,8 +81,10 @@ class AttendanceService {
   /** Presensi offline dengan kode QR dan validasi radius lokasi */
   async checkIn(user, body) {
     const { w, reg, tanggal } = await this.ensureCanSubmit(user, body.workshopId);
+    const lokasi = bacaLokasi(body);
     const lat = Number(body.latitude);
     const lng = Number(body.longitude);
+    let curiga = [];
 
     if (w.mode === 'online') {
       throw attendanceError('not-open', 'Absensi kegiatan online diisi lewat form unggah bukti kehadiran setelah kegiatan selesai');
@@ -94,6 +97,21 @@ class AttendanceService {
       }
       if (w.latitude !== null && w.longitude !== null && !modeUjiLokasi(w)) {
         if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw attendanceError('location-denied', 'Lokasi perangkat belum tersedia');
+        // Anti fake GPS: mock location, akurasi tidak wajar, lokasi usang, perpindahan mustahil
+        const hasil = periksaLokasi(lokasi, {
+          terakhir: await this.repository.lokasiTerakhir(user.id),
+          identikLain: await this.repository.koordinatIdentik(w.id, tanggal, user.id, lat, lng),
+          sekarang: new Date(),
+        });
+        if (hasil.tolak) {
+          await audit({
+            user, action: 'attendance.fake_gps', entity: 'workshop', entityId: w.id,
+            description: `${user.nama || 'Peserta'} ditolak presensi "${w.nama}": ${hasil.tolak.alasan}`,
+            meta: { alasan: hasil.tolak.alasan, latitude: lat, longitude: lng, akurasi: lokasi.akurasi, sumber: lokasi.sumber, tanggal },
+          });
+          throw attendanceError(hasil.tolak.alasan === 'lokasi-usang' ? 'stale-location' : 'fake-gps', hasil.tolak.pesan);
+        }
+        curiga = hasil.curiga;
         const dist = distanceMeters(lat, lng, Number(w.latitude), Number(w.longitude));
         if (dist > Number(w.radius || 100)) {
           throw attendanceError('outside-radius', `Anda berada ${Math.round(dist)} m dari lokasi kegiatan (maksimal ${w.radius} m)`);
@@ -103,6 +121,8 @@ class AttendanceService {
 
     await this.repository.upsert(reg.id, tanggal, {
       status: 'hadir', method: 'qr-location', latitude: Number.isFinite(lat) ? lat : null, longitude: Number.isFinite(lng) ? lng : null,
+      lokasi_akurasi: Number.isFinite(lokasi.akurasi) ? Math.min(lokasi.akurasi, 9999999) : null,
+      lokasi_sumber: lokasi.sumber, lokasi_curiga: curiga.length ? curiga.join('; ').slice(0, 255) : null,
       submitted_at: new Date(), verified_at: new Date(), alasan_tolak: null, file_name: null, file_data: null,
     });
     return workshopsService.detail(w.id, user);
