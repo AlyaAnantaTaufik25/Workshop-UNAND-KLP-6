@@ -29,11 +29,12 @@ atau unggah ZIP repo. Isian (nama menu bisa sedikit berbeda):
 |---|---|
 | Versi Node.js | 20 atau lebih baru |
 | Root aplikasi | folder utama repo (yang berisi `package.json`, `backend/`, `frontend/`) |
-| Install / build command | `npm run install:all && npm run build` |
+| Build command | `npm run install:all` (memasang dependensi backend & frontend sekaligus build frontend) |
 | Start command | `npm start` |
-| Entry file (bila diminta) | `backend/src/server.js` |
+| Package manager | `npm` |
+| Entry file | `backend/src/server.js` |
 
-`frontend/dist` tidak ikut di Git, jadi build command di atas wajib.
+`frontend/dist` tidak ikut di Git; `install:all` sudah menyertakan `npm run build`.
 
 ## 3. Environment variables
 
