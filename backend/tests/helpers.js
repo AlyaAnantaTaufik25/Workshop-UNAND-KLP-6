@@ -1,12 +1,3 @@
-/**
- * Kerangka pengujian backend (node:test).
- *
- * - Memakai database TERPISAH (default `sim_workshop_unand_test`) yang dibuat ulang
- *   dari migrasi + seed sebelum setiap berkas uji — database pengembangan tidak tersentuh.
- * - Menjalankan aplikasi Express di port acak dan menyediakan helper HTTP.
- *
- * Variabel lingkungan HARUS diatur sebelum modul aplikasi dimuat.
- */
 const os = require('os');
 const path = require('path');
 
@@ -28,7 +19,6 @@ const PIN = '123456';
 let server;
 let base;
 
-/** Siapkan database bersih + server. Panggil di `before()` setiap berkas uji. */
 async function setup() {
   const quiet = console.log;
   console.log = () => {};
@@ -47,7 +37,6 @@ async function teardown() {
   await pool.end();
 }
 
-/** Permintaan HTTP ke API. Mengembalikan { status, body, headers }. */
 async function api(method, url, { body, session, origin = ORIGIN, headers = {} } = {}) {
   const res = await fetch(base + url, {
     method,
@@ -64,7 +53,6 @@ async function api(method, url, { body, session, origin = ORIGIN, headers = {} }
   return { status: res.status, body: data, headers: res.headers };
 }
 
-/** Login dan kembalikan nilai cookie sesi */
 async function login(email, password = PASSWORD) {
   const res = await api('POST', '/auth/login', { body: { email, password } });
   if (res.status !== 200) throw new Error(`Login ${email} gagal: ${res.body?.message}`);
@@ -72,15 +60,10 @@ async function login(email, password = PASSWORD) {
   const m = /wu_session=([^;]+)/.exec(cookie);
   return m[1];
 }
-// Peserta (mahasiswa) masuk memakai NIM; peran lain memakai email
 const NIM_DEMO = '2111522017';
 const loginAs = (role) => login(role === 'peserta' ? NIM_DEMO : `${role}@unand.ac.id`);
 
 let nimUrut = 0;
-/**
- * NIM uji 10 digit yang unik per pemanggilan & sesuai struktur Pasal 10
- * (awalan tahun 9x agar tidak bentrok dengan data contoh 21–24).
- */
 const nimBasis = Date.now() % 12000000;
 const nimUji = () => {
   const k = nimBasis + nimUrut++;
@@ -92,7 +75,6 @@ const nimUji = () => {
   return `9${th}1${fak}${prodi}${jalur}${urut}`;
 };
 
-/** Buat akun peserta lewat Humas (pengganti daftar mandiri) lalu masuk gaya mobile → { user, token } */
 async function createPeserta(nama, email, password = 'rahasia123', extra = {}) {
   const humas = await loginAs('humas');
   const body = { nama, email, password, role: 'peserta', status: 'Aktif', nim: nimUji(), ...extra };

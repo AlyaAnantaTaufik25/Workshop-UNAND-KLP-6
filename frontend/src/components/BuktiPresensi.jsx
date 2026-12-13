@@ -5,10 +5,6 @@ import './bukti-presensi.css';
 
 const isPdf = (url = '', name = '') => /\.pdf($|\?)/i.test(url) || /\.pdf$/i.test(name);
 
-/**
- * Bukti presensi online yang diunggah peserta: thumbnail di tabel → klik untuk melihat
- * foto ukuran penuh di popup. Bila onTerima / onTolak diisi, verifikasi bisa langsung dari popup.
- */
 export default function BuktiPresensi({ url, fileName = '', nama = '', waktu = '', label = 'Lihat bukti', onTerima, onTolak, busy = false }) {
   const [open, setOpen] = useState(false);
   const [gagal, setGagal] = useState(false);

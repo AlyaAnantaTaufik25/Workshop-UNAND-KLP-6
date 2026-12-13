@@ -5,10 +5,6 @@ import FbModal from './FbModal';
 import { toast } from './Dialog';
 import { workshopsApi } from '../api';
 
-/**
- * Daftar kegiatan yang diarsipkan (Humas: semua; Mitra: kegiatan instansinya) + tombol Pulihkan.
- * `onBerubah` dipanggil setelah kegiatan dipulihkan agar daftar utama dimuat ulang.
- */
 export default function ArsipKegiatanModal({ onClose, onBerubah }) {
   const { data, loading, error: galat, reload: muat } = useApi(() => workshopsApi.list({ arsip: 1 }), [], []);
   const items = loading && !data?.length ? null : (data || []);

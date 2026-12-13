@@ -267,7 +267,6 @@
   .peserta-shell .peserta-certificate-preview { min-height: 170mm; break-inside: avoid; print-color-adjust: exact; }
 }
 
-/* Daftar notifikasi server di lonceng peserta */
 .peserta-notif-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .peserta-notif-head h2 { margin: 0 !important; }
 .peserta-notif-readall { border: 0; background: none; padding: 0; font: inherit; font-size: 12px; font-weight: 600; color: var(--peserta-accent, #1a7f45); cursor: pointer; }
@@ -282,7 +281,6 @@
 .peserta-notif-item small { display: block; margin-top: 3px; font-size: 11.5px; color: #66736c; }
 .peserta-notif-empty { margin: 4px 8px; font-size: 13px; color: #66736c; }
 
-/* Penanda urgensi pada kartu kegiatan */
 .peserta-card-media { position: relative; }
 .peserta-card-media > img { display: block; width: 100%; }
 .peserta-card-badges { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
@@ -294,13 +292,9 @@
 .peserta-quota > span { display: block; height: 100%; border-radius: inherit; background: #1a7f45; transition: width .6s ease; }
 .peserta-quota > span.is-hot { background: #dc2626; }
 
-/* Keadaan kosong dengan ilustrasi */
 :root .peserta-empty > div.peserta-empty-art:first-child { position: relative; display: block; width: auto; height: auto; border-radius: 0; padding: 0; background: none; overflow: visible; }
 .peserta-empty-art > span { position: absolute; right: 18px; bottom: 6px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #14532d; color: #fff; box-shadow: 0 6px 14px -6px rgba(16,41,27,.6); }
 
-/* ════════ Form & popup peserta — seragam dengan form Humas ════════
-   (label 13px di atas kolom, kolom putih berbingkai abu, fokus hijau,
-   tanda * merah, kaki popup kaca, tombol Batal netral) */
 .peserta-shell .req { color: #dc2626; }
 
 .peserta-shell .peserta-field { gap: 6px; }
@@ -343,7 +337,6 @@
 
 .peserta-shell .peserta-checkbox { font-size: 13px; color: var(--gray-700, #374151); line-height: 1.5; }
 
-/* Kaki popup mengikuti modal Humas: latar kaca tipis, tombol sejajar kanan */
 :root .peserta-shell .peserta-modal > footer {
   background: rgba(255, 255, 255, .35) !important;
   border-top-color: var(--glass-line, #eef2ef) !important;
@@ -358,7 +351,6 @@
 .peserta-shell .peserta-modal > footer .peserta-button:not(.peserta-button--secondary):not(.peserta-button--danger) { background: #14532d; border-color: #14532d; }
 .peserta-shell .peserta-modal > footer .peserta-button:not(.peserta-button--secondary):not(.peserta-button--danger):hover:not(:disabled) { background: #0f3d21; }
 
-/* ── Isi popup peserta: rata (tanpa kartu di dalam kartu) & skala huruf Humas ── */
 :root .peserta-shell .peserta-modal .peserta-attendance-panel {
   margin-top: 18px;
   padding: 0 !important;
@@ -388,16 +380,9 @@
 .peserta-shell .peserta-modal .peserta-rejection strong { font-size: 13px; }
 .peserta-shell .peserta-modal .peserta-queue > span { font-size: 13px; }
 .peserta-shell .peserta-modal .peserta-queue small { font-size: 12px; }
-/* Tombol sekunder di dalam form (Pindai QR, Periksa Lokasi) — netral seperti Humas */
 .peserta-shell .peserta-modal .peserta-attendance-form .peserta-button--secondary { border-color: #d5ddd8; color: #263238; font-size: 13px; font-weight: 600; }
 .peserta-shell .peserta-modal .peserta-attendance-form .peserta-button--secondary:hover { background: #f7f8fa; }
 
-/* ════════════════════════════════════════════════════════════════
-   HALAMAN PESERTA — tampilan disamakan dengan halaman Humas
-   (hanya gaya; angka diambil dari gaya Humas yang sedang tampil)
-   ════════════════════════════════════════════════════════════════ */
-
-/* Dropdown filter: kotak kaca + panah ikon seperti .filter-select Humas */
 .peserta-shell :is(.peserta-filterbar, .peserta-status-filter, .peserta-workshop-filters) select {
   -webkit-appearance: none;
   appearance: none;
@@ -413,7 +398,6 @@
 }
 .peserta-shell .peserta-searchbox input { font-size: 13px; }
 
-/* Judul seksi ("Workshop tersedia", "Daftar workshop", "Daftar sertifikat") = judul kartu Humas */
 .peserta-shell .peserta-section-line h2 {
   margin-bottom: 0;
   font-size: 15.5px;
@@ -424,7 +408,6 @@
 .peserta-shell .peserta-section-line > span,
 .peserta-shell .peserta-section-line h2 + span { font-size: 12.5px; color: #66736c; }
 
-/* Label tema & jenis: pil abu seperti badge jenis kegiatan Humas */
 .peserta-shell :is(.peserta-card-theme, .peserta-tag) {
   display: inline-flex;
   align-items: center;
@@ -447,7 +430,6 @@
   font-weight: 600;
 }
 
-/* Judul item: tegas seperti nama kegiatan di tabel Humas */
 .peserta-shell .peserta-workshop-card h3 { font-size: 15px; font-weight: 600; color: #10291b; line-height: 1.45; }
 .peserta-shell .peserta-activity-copy h3 { font-size: 14px; font-weight: 600; color: #14532d; }
 .peserta-shell .peserta-activity-copy p { font-size: 12.5px; color: #66736c; }
@@ -455,7 +437,6 @@
 .peserta-shell .peserta-state-message h3 { font-weight: 600; color: #10291b; }
 .peserta-shell .peserta-state-message p { font-size: 13px; }
 
-/* Kartu statistik Workshop Saya = kartu statistik dashboard Humas */
 :root .peserta-shell .peserta-stat {
   display: grid;
   grid-template-columns: 42px minmax(0, 1fr);
@@ -480,7 +461,6 @@
 .peserta-shell .peserta-stat > span { align-self: end; font-size: 12.5px; font-weight: 400; color: #66736c; }
 .peserta-shell .peserta-stat > strong { align-self: start; font-size: 26px; font-weight: 800; line-height: 1.1; color: #14271c; font-variant-numeric: tabular-nums; }
 
-/* Tombol: ukuran & huruf tombol Humas (13.5px / 600, sudut 8px, tanpa bayangan) */
 .peserta-shell .peserta-button {
   min-height: 38px;
   padding: 9px 18px;
@@ -491,7 +471,6 @@
 .peserta-shell .peserta-button--secondary { border-color: #cbd5e1; color: #14532d; }
 .peserta-shell .peserta-text-button { font-size: 13px; font-weight: 600; }
 
-/* Detail workshop: judul & panel seperti header detail Humas */
 .peserta-shell .peserta-detail-hero h2 { font-size: 22px; font-weight: 700; color: #111827; letter-spacing: -0.015em; line-height: 1.3; }
 .peserta-shell .peserta-detail-hero > div > p { font-size: 13.5px; color: #66736c; }
 .peserta-shell .peserta-hero-meta { font-size: 13px; color: #52605a; }
@@ -505,7 +484,6 @@
   .peserta-shell .peserta-stat > strong { font-size: 22px; }
 }
 
-/* Panel samping detail: teks keterangan 12.5–13.5px seperti kartu info Humas */
 .peserta-shell .peserta-person strong { font-size: 13.5px; font-weight: 600; color: #10291b; }
 .peserta-shell .peserta-person div > span { font-size: 12.5px; }
 .peserta-shell .peserta-seat-info > div > span,
@@ -513,10 +491,8 @@
 .peserta-shell .peserta-seat-info p { font-size: 12.5px; }
 .peserta-shell .peserta-speaker > p { font-size: 13.5px; }
 
-/* Keterangan batas pembatalan pendaftaran (H-24 jam) */
 .peserta-shell .peserta-cancel-note { margin: 10px 0 0; font-size: 12.5px; line-height: 1.5; color: #6b7280; }
 
-/* Filter tambahan katalog & rekomendasi */
 .peserta-filter-check { display: inline-flex; align-items: center; gap: 7px; height: 42px; padding: 0 12px; border: 1px solid #d5ddd8; border-radius: 8px;
   background: white; font-size: 13px; color: #263238; cursor: pointer; white-space: nowrap; }
 .peserta-filter-check input { accent-color: var(--peserta-accent, #14532d); width: 16px; height: 16px; }
@@ -529,7 +505,6 @@
 .peserta-rekomendasi-alasan { margin: 0; padding: 5px 10px; border-radius: 999px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
   font-size: 12px; font-weight: 600; align-self: flex-start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Jadwal per sesi (kegiatan multi-sesi) */
 .peserta-sesi-list { list-style: none; padding: 0; margin: 6px 0 8px; display: grid; gap: 6px; }
 .peserta-sesi-list li { display: grid; grid-template-columns: 70px 1fr; column-gap: 10px; padding: 8px 12px; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 13.5px; }
 .peserta-sesi-list strong { color: #14532d; grid-row: span 2; }
@@ -538,7 +513,6 @@
 .peserta-registration-panel .sk-kartu { margin: 10px 0; }
 .peserta-form-judul { margin: 4px 0 10px; font-size: 13px; color: var(--peserta-green); }
 
-/* Popover notifikasi: kepala rapi satu baris + item belum dibaca disorot */
 .peserta-notif-head { flex-wrap: nowrap; padding-bottom: 10px; border-bottom: 1px solid #edf2ef; }
 .peserta-notif-head h2 { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 16px !important; }
 .peserta-notif-head .notif-sound-toggle { flex: none; white-space: nowrap; }
@@ -549,7 +523,6 @@
 .peserta-notification-popover .peserta-notif-item.is-unread:hover { background: #e9f5ed; }
 .peserta-notification-popover .peserta-notif-item + .peserta-notif-item { margin-top: 2px; }
 
-/* Modal formulir pendaftaran */
 .peserta-modal-body > h3 + .fj { margin-top: 12px; }
 .peserta-shell .peserta-modal-body > p.peserta-form-judul { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; padding: 10px 12px; border-radius: 10px; background: #f3faf5; color: #14532d; font-size: 14px; font-weight: 700; }
 .peserta-mode-uji { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 9px 12px; border: 1px solid #fde68a; border-radius: 8px; background: #fffbeb; color: #92400e; font-size: 12.5px; font-weight: 600; }

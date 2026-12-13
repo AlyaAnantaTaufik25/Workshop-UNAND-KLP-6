@@ -1,11 +1,5 @@
 const { errorResponse } = require('../utils/response.util');
 
-/**
- * Middleware otorisasi role. Kode role: peserta, humas, sekretariat, rektor, mitra.
- * Harus dipasang setelah authenticate.
- *
- * @param {...string} allowedRoles
- */
 function authorizeRoles(...allowedRoles) {
   const middleware = (req, res, next) => {
     const userRole = req.user ? req.user.role : null;
@@ -21,7 +15,6 @@ function authorizeRoles(...allowedRoles) {
 
     return next();
   };
-  // Dibaca generator dokumentasi API (src/docs/openapi.js)
   middleware.roles = allowedRoles;
   return middleware;
 }

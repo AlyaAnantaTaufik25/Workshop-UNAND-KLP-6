@@ -1,29 +1,11 @@
 #!/usr/bin/env node
-/**
- * Smoke test E2E — Sistem Informasi Workshop UNAND
- *
- * Membuka setiap halaman di kelima portal dan memeriksa:
- *  - tidak ada error JavaScript / console error,
- *  - konten utama tampil (bukan layar kosong),
- *  - tidak ada gulir horizontal di layar HP (tabel menjadi kartu),
- *  - alur penting: login via form, kembali ke halaman asal setelah login,
- *    detail & tanda tangan Mitra, tanda tangan Rektor.
- *
- * Prasyarat: backend (npm run dev di /backend) & frontend (npm run dev) berjalan,
- * database sudah di-seed. Memakai Chrome/Edge yang terpasang (tanpa unduh browser).
- *
- *   npm run test:e2e
- *   BASE_URL=http://localhost:5173 API_URL=http://localhost:5000/api/v1 CHROME_PATH="..." npm run test:e2e
- */
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 
 const AXE_PATH = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 
-/** Audit axe-core (WCAG 2.1 A/AA); kembalikan pelanggaran berdampak critical/serious */
 async function axeCheck(page) {
-  // Tunggu animasi masuk selesai (teks yang sedang fade-in terbaca berkontras rendah)
   await page.evaluate(() => Promise.all(document.getAnimations()
     .filter(a => a.effect?.getTiming().iterations !== Infinity)
     .map(a => a.finished.catch(() => {}))));
@@ -61,7 +43,6 @@ const ROUTES = {
   rektor: ['/rektor/pengajuan', '/rektor/pengajuan/1', '/rektor/riwayat', '/rektor/profil'],
   mitra: ['/mitra/kegiatan-kerja-sama', '/mitra/kegiatan-kerja-sama/1', '/mitra/template-sertifikat', '/mitra/tanda-tangan', '/mitra/laporan', '/mitra/profil'],
 };
-// Halaman bertabel yang dicek juga di layar HP
 const MOBILE = [['sekretariat', '/sekretariat/sertifikat'], ['humas', '/humas/kelola-kegiatan'], ['mitra', '/mitra/laporan'], ['rektor', '/rektor/riwayat'], ['peserta', '/peserta/sertifikat']];
 
 const results = [];
@@ -70,7 +51,6 @@ const record = (name, ok, detail = '') => {
   console.log(`${ok ? '  ✓' : '  ✗'} ${name}${detail ? ` — ${detail}` : ''}`);
 };
 
-// Peserta (mahasiswa) masuk memakai NIM; peran lain memakai email
 const NIM_PESERTA = '2111522017';
 const identitas = (role) => (role === 'peserta' ? NIM_PESERTA : `${role}@unand.ac.id`);
 
@@ -86,15 +66,12 @@ async function apiGet(token, path) {
 }
 
 async function contextFor(browser, role, viewport = { width: 1440, height: 900 }) {
-  // bypassCSP: axe disuntikkan sebagai skrip inline (diblokir CSP produksi)
   const ctx = await browser.newContext({ viewport, bypassCSP: true });
-  // Tur pengenalan pengguna baru (TurPengenalan) menutupi halaman; anggap sudah dilihat
   await ctx.addInitScript(() => {
     const asli = Storage.prototype.getItem;
     Storage.prototype.getItem = function (k) { return String(k).startsWith('serta-tur-v1-') ? 'e2e' : asli.call(this, k); };
   });
   if (role) {
-    // Sesi berupa cookie httpOnly (sama seperti setelah login di browser)
     const { token } = await apiLogin(role);
     const host = new URL(API).hostname;
     await ctx.addCookies([{ name: 'wu_session', value: token, domain: host, path: '/', httpOnly: true, sameSite: 'Lax' }]);
@@ -113,7 +90,6 @@ function watch(page) {
 async function visit(page, errors, path) {
   errors.length = 0;
   await page.goto(BASE + path, { waitUntil: 'load' });
-  // tunggu skeleton/lazy chunk selesai
   await page.waitForFunction(() => !document.querySelector('.ui-skeleton'), null, { timeout: 15000 }).catch(() => {});
   const text = await page.evaluate(() => (document.querySelector('main')?.innerText || document.body.innerText || '').trim().length);
   return { text, errors: [...errors] };
@@ -131,7 +107,6 @@ async function run() {
   const browser = await chromium.launch({ executablePath, headless: HEADLESS });
   const started = Date.now();
 
-  // ── 1. Login lewat form & kembali ke halaman asal (tautan QR presensi)
   console.log('\nAlur login');
   {
     const ctx = await contextFor(browser, null);
@@ -139,7 +114,6 @@ async function run() {
     const errors = watch(page);
     const target = '/peserta/workshop-saya?presensi=contoh&kode=ABC123';
     await page.goto(BASE + target, { waitUntil: 'load' });
-    // Pengecekan sesi berjalan asinkron, lalu dialihkan ke halaman masuk
     await page.waitForURL(u => u.pathname === '/', { timeout: 10000 }).catch(() => {});
     record('Halaman terlindungi mengarahkan ke login', new URL(page.url()).pathname === '/', page.url());
     await page.fill('#login-identitas', NIM_PESERTA);
@@ -151,7 +125,6 @@ async function run() {
     await ctx.close();
   }
 
-  // ── 2. Semua halaman per role
   for (const [role, paths] of Object.entries(ROUTES)) {
     console.log(`\nPortal ${role}`);
     const ctx = await contextFor(browser, role);
@@ -161,14 +134,12 @@ async function run() {
       const r = await visit(page, errors, path);
       const ok = r.errors.length === 0 && r.text > 40;
       record(path, ok, r.errors.length ? r.errors.join(' | ').slice(0, 300) : r.text <= 40 ? 'konten kosong' : '');
-      // Aksesibilitas (WCAG 2.1 AA): pelanggaran critical/serious = gagal
       const a11y = await axeCheck(page);
       record(`${path} · aksesibilitas`, a11y.length === 0, a11y.join(' | ').slice(0, 300));
     }
     await ctx.close();
   }
 
-  // ── 3. Layar HP: tidak ada gulir horizontal, tabel menjadi kartu
   console.log('\nLayar HP (390px)');
   for (const [role, path] of MOBILE) {
     const ctx = await contextFor(browser, role, { width: 390, height: 844 });
@@ -180,7 +151,6 @@ async function run() {
     await ctx.close();
   }
 
-  // ── 4. Alur tampilan yang dipecah ke komponen terpisah
   console.log('\nAlur detail & tanda tangan');
   {
     const ctx = await contextFor(browser, 'mitra');
@@ -231,7 +201,6 @@ async function run() {
     await ctx.close();
   }
 
-  // ── 5. Sertifikat resmi: PDF dari server, verifikasi publik, kalender
   console.log('\nSertifikat & kalender');
   {
     const ctx = await contextFor(browser, 'peserta');
@@ -249,7 +218,6 @@ async function run() {
         page.getByRole('button', { name: /^Unduh/ }).first().click(),
       ]);
       record('Tombol Unduh PDF mengunduh berkas', Boolean(download) && /\.pdf$/.test(download?.suggestedFilename() || ''), download?.suggestedFilename() || 'tidak ada unduhan');
-      // Halaman verifikasi publik (tanpa login)
       const pub = await browser.newContext({ bypassCSP: true });
       const pp = await pub.newPage();
       const pubErrors = watch(pp);
@@ -265,7 +233,6 @@ async function run() {
     await ctx.close();
   }
 
-  // ── 6. Keamanan sesi: token tidak pernah tersimpan di browser
   {
     const ctx = await contextFor(browser, null);
     const page = await ctx.newPage();

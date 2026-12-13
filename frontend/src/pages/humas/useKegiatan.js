@@ -2,10 +2,6 @@ import { useCallback } from 'react';
 import useApi from '../../hooks/useApi';
 import { workshopsApi } from '../../api';
 
-/**
- * Data kegiatan Humas dari backend + aksi simpan/hapus/ubah status.
- * Payload simpan mengikuti form TambahKegiatanModal.
- */
 export default function useKegiatan() {
   const { data, loading, error, reload } = useApi(() => workshopsApi.list(), [], []);
 

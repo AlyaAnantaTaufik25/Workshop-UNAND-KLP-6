@@ -8,10 +8,6 @@ import './template-form.css';
 
 const TemplateLayoutEditor = lazy(() => import('./TemplateLayoutEditor'));
 
-/**
- * Atur ulang posisi isian (nama, nomor, TTD, QR, kode) pada template yang sudah dipakai
- * pengajuan sertifikat. Desain & penomoran tidak berubah; terkunci setelah sertifikat terbit.
- */
 export default function AturPosisiTemplate({ template, onClose, onSaved }) {
   const [layout, setLayout] = useState(template.tataLetak || null);
   const [url, setUrl] = useState(null);

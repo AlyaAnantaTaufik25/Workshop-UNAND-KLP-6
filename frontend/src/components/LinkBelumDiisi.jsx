@@ -1,9 +1,5 @@
 import { VideoOff } from 'lucide-react';
 
-/**
- * Penanda kegiatan online yang link pertemuannya (Zoom/Meet) belum diisi.
- * Merah bila tinggal ≤ 3 hari sebelum sesi pertama (peserta menerima link mulai H-1).
- */
 export default function LinkBelumDiisi({ kegiatan }) {
   if (!kegiatan?.linkBelumDiisi) return null;
   const sisa = kegiatan.sisaHariMulai;

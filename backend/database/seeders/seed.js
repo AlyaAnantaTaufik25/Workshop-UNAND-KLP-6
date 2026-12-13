@@ -1,15 +1,3 @@
-/**
- * Seeder data pengembangan SIM Workshop UNAND.
- * Menyatukan data contoh dari seluruh portal (peserta, humas, sekretariat,
- * rektor, mitra) menjadi satu dataset relasional yang konsisten.
- *
- *   npm run db:seed      (mengisi ulang seluruh tabel)
- *   npm run db:reset     (migrate + seed)
- *
- * Akun demo (kata sandi semua: password123, PIN TTE: 123456):
- *   peserta@unand.ac.id · humas@unand.ac.id · sekretariat@unand.ac.id
- *   mitra@unand.ac.id · mitra.telkom@unand.ac.id · mitra.fti@unand.ac.id · rektor@unand.ac.id
- */
 const bcrypt = require('../../src/utils/hash.util');
 const mysql = require('mysql2/promise');
 const config = require('../../src/config/app.config');
@@ -17,7 +5,6 @@ const config = require('../../src/config/app.config');
 const DEMO_PASSWORD = 'password123';
 const DEMO_PIN = '123456';
 
-// PRNG deterministik agar data seed selalu sama setiap dijalankan
 let seedState = 20260518;
 function rand() {
   seedState = (seedState * 1664525 + 1013904223) % 4294967296;
@@ -61,10 +48,6 @@ const IMG = {
   write: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=800&q=80',
 };
 
-/**
- * target: { daftar, hadir, pending, ditolak } jumlah peserta dummy yang dibuat
- * submission: status pengajuan sertifikat (null = belum diajukan)
- */
 const WORKSHOPS = [
   { slug: 'data-science', nama: 'Workshop Data Science untuk Riset Akademik', jenis: 'Workshop', mode: 'offline', tema: 'Teknologi & Riset', partner: 'semen', sumber: 'UNAND', loc: 'ch', mulai: '2026-05-18', selesai: '2026-05-18', jam: ['09:00', '15:30'], buka: '2026-05-01', tutup: '2026-05-18', kuota: 120, status: 'berlangsung', daftarStatus: 'dibuka', presensi: 'dibuka', img: IMG.data,
     ringkasan: 'Pelajari cara mengolah dan menerjemahkan data menjadi temuan riset yang bermakna bersama praktisi berpengalaman.',
@@ -196,7 +179,6 @@ const WORKSHOPS = [
 
 const FIRST = ['Rafi', 'Siti', 'Dewi', 'Eko', 'Sari', 'Wahyu', 'Fajar', 'Andi', 'Rizky', 'Dinda', 'Budi', 'Maya', 'Citra', 'Rendra', 'Putri', 'Arif', 'Intan', 'Yusuf', 'Laila', 'Bagas', 'Nurul', 'Hendra', 'Tika', 'Fikri', 'Annisa', 'Dimas', 'Rani', 'Ilham', 'Wulan', 'Gilang', 'Fitri', 'Rehan', 'Aulia', 'Zaki', 'Salsabila', 'Reza', 'Mutiara', 'Farhan', 'Indah', 'Galih'];
 const LAST = ['Pratama', 'Rahmah', 'Putri', 'Prasetyo', 'Indah', 'Hidayat', 'Nugroho', 'Saputra', 'Permata', 'Santoso', 'Anggraini', 'Kirana', 'Kurnia', 'Lestari', 'Syahputra', 'Maharani', 'Ramadhan', 'Fadilah', 'Wijaya', 'Kusuma', 'Firmansyah', 'Utami', 'Setiawan', 'Aprilia', 'Harahap'];
-// Prodi Fakultas Teknologi Informasi (kode fakultas 15) — digit prodi pada NIM (data contoh)
 const PRODI_FTI = [['1', 'Teknik Komputer'], ['2', 'Sistem Informasi'], ['3', 'Informatika']];
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 
@@ -231,13 +213,11 @@ async function seed() {
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
   const pinHash = await bcrypt.hash(DEMO_PIN, 10);
 
-  // ── Roles
   const roleId = {};
   for (const [code, name, description] of ROLES) {
     roleId[code] = await insert(conn, 'roles', { code, name, description });
   }
 
-  // ── Partners
   const partnerId = {};
   for (const p of PARTNERS) {
     partnerId[p.key] = await insert(conn, 'partners', {
@@ -245,7 +225,6 @@ async function seed() {
     });
   }
 
-  // ── Locations
   const locationId = {};
   for (const l of LOCATIONS) {
     locationId[l.key] = await insert(conn, 'locations', {
@@ -253,7 +232,6 @@ async function seed() {
     });
   }
 
-  // ── Akun demo per role
   const user = (o) => insert(conn, 'users', { password_hash: passwordHash, status: 'Aktif', ...o });
   const pesertaDemo = await user({ role_id: roleId.peserta, nama: 'Nadia Amelia', email: 'peserta@unand.ac.id', telepon: '0812 6789 4321', jenis_peserta: 'Mahasiswa', nim: '2111522017', prodi: 'Sistem Informasi' });
   const humasDemo = await user({ role_id: roleId.humas, nama: 'Humas UNAND', email: 'humas@unand.ac.id', telepon: '0751 71181', jabatan: 'Administrator' });
@@ -262,10 +240,8 @@ async function seed() {
   const rektorDemo = await user({ role_id: roleId.rektor, nama: 'Dr. Efa Yonnedi, S.E., M.P.P.M., Akt., CA', email: 'rektor@unand.ac.id', telepon: '0812 6789 4321', jabatan: 'Rektor Universitas Andalas', unit_kerja: 'Pimpinan Universitas Andalas', nip: '19720406 199903 1 002', pin_hash: pinHash });
   await user({ role_id: roleId.mitra, partner_id: partnerId.nagari, nama: 'Dewi Anggraini', email: 'mitra.banknagari@unand.ac.id', jabatan: 'Penanggung jawab instansi', pin_hash: pinHash });
   await user({ role_id: roleId.mitra, partner_id: partnerId.telkom, nama: 'Yoga Pratama', email: 'mitra.telkom@unand.ac.id', jabatan: 'Penanggung jawab instansi', pin_hash: pinHash });
-  // Mitra internal UNAND (fakultas) — contoh kegiatan 2 mitra: fakultas + mitra eksternal
   await user({ role_id: roleId.mitra, partner_id: partnerId.fti, nama: 'Rahmat Hidayat', email: 'mitra.fti@unand.ac.id', jabatan: 'Penanggung jawab instansi', unit_kerja: 'Fakultas Teknologi Informasi UNAND', pin_hash: pinHash });
 
-  // ── Peserta dummy
   console.log('[Seed] Membuat peserta...');
   const peserta = [];
   const usedNames = new Set(['Nadia Amelia']);
@@ -273,7 +249,6 @@ async function seed() {
     const nama = `${pick(FIRST)} ${pick(LAST)}`;
     if (usedNames.has(nama)) continue;
     usedNames.add(nama);
-    // NIM UNAND (Peraturan Rektor No. 14/2020 Pasal 10): TT + 1 (Sarjana) + 15 (FTI) + prodi + jalur + urut
     const [kodeProdi, prodi] = pick(PRODI_FTI);
     const nim = `${pick(['21', '22', '23', '24'])}115${kodeProdi}${1 + Math.floor(rand() * 3)}${String(peserta.length + 100).padStart(3, '0')}`;
     const id = await user({
@@ -285,7 +260,6 @@ async function seed() {
     peserta.push({ id, nama });
   }
 
-  // ── Workshops + pendaftaran + presensi
   console.log('[Seed] Membuat kegiatan, pendaftaran, dan presensi...');
   const ws = {};
   for (const w of WORKSHOPS) {
@@ -307,7 +281,6 @@ async function seed() {
     });
     ws[w.slug] = { ...w, id };
 
-    // Pilih peserta dummy secara acak untuk kegiatan ini
     const pool = [...peserta].sort(() => rand() - 0.5);
     const days = daysBetween(w.mulai, w.selesai) + 1;
     const t = w.target_;
@@ -340,7 +313,6 @@ async function seed() {
     void regTime;
   }
 
-  // ── Pendaftaran peserta demo (Nadia Amelia) dengan beragam status
   const demoReg = async (slug, status, opts = {}) => {
     const w = ws[slug];
     const regId = await insert(conn, 'registrations', {
@@ -366,7 +338,6 @@ async function seed() {
     await demoReg(slug, 'selesai', { att: 'hadir' });
   }
 
-  // ── Template sertifikat
   console.log('[Seed] Membuat template & pengajuan sertifikat...');
   const libraryTemplates = [
     ['Desain Klasik Hijau & Garis Emas', 'klasik', 'Klasik & Formal', '#14532d', '1.8 MB (PDF)', 'Desain formal berbingkai ganda hijau tua UNAND dengan ornamen sudut emas klasik dan font serif elegan.', '2026-05-10'],
@@ -380,7 +351,6 @@ async function seed() {
     });
   }
   const tplId = {};
-  // Hanya template mitra; kegiatan UNAND memakai desain bawaan sampai Humas membuat templatenya sendiri
   for (const w of WORKSHOPS.filter((x) => (x.submission || x.slug === 'data-science') && x.sumber === 'Mitra')) {
     const isMitra = w.sumber === 'Mitra';
     const nama = `Template ${isMitra ? 'Mitra' : 'UNAND'} — ${w.nama.replace(/^(Workshop|Seminar) /, '')}`;
@@ -393,10 +363,8 @@ async function seed() {
       warna_utama: isMitra ? '#1e3a8a' : '#14532d', berkas_nama: `${nama}.pdf`, ukuran: '1.6 MB (PDF)',
     });
   }
-  // Template mitra tambahan yang belum dipakai
   await insert(conn, 'certificate_templates', { nama: 'Template Mitra — Data Science', desain_key: 'navy-formal', kategori: 'Institusional & Kemitraan', penerbit: 'PT Semen Padang', partner_id: partnerId.semen, workshop_id: ws['data-science'].id, status: 'dipakai', warna_utama: '#1e3a8a', berkas_nama: 'Template Mitra — Data Science.pdf' });
 
-  // ── Pengajuan sertifikat & sertifikat individual
   const certSeq = { UNAND: 1000, Mitra: 0 };
   for (const w of WORKSHOPS.filter((x) => x.submission)) {
     const id = ws[w.slug].id;
@@ -420,7 +388,6 @@ async function seed() {
     });
 
     if (w.submission !== 'diterbitkan') continue;
-    // Terbitkan sertifikat untuk setiap peserta yang hadir valid
     const [rows] = await conn.query(
       `SELECT r.user_id, u.nama FROM registrations r JOIN users u ON u.id = r.user_id
        WHERE r.workshop_id = ? AND EXISTS (SELECT 1 FROM attendances a WHERE a.registration_id = r.id AND a.status = 'hadir')
@@ -441,7 +408,6 @@ async function seed() {
         nomor = `${certSeq.UNAND}/UN16/WS/${month}/${year}`;
         code = `unand-${certSeq.UNAND}`;
       }
-      // Nomor sertifikat demo mengikuti contoh di portal peserta
       const demoNumbers = {
         'public-speaking': ['042/UN16/WS/IV/2026', 'unand-042'],
         'manajemen-proyek': ['DEMO/Mitra/4/2026', 'mitra-demo-004'],
@@ -459,7 +425,6 @@ async function seed() {
     }
   }
 
-  // ── Notifikasi
   await insert(conn, 'notifications', { role_code: 'humas', judul: 'Presensi Menunggu Verifikasi', deskripsi: 'Bukti kehadiran peserta kegiatan online perlu diperiksa', link: '/humas/kelola-kegiatan', created_at: '2026-05-17 10:15:00' });
   await insert(conn, 'notifications', { role_code: 'mitra', judul: 'Pengajuan Tanda Tangan Sertifikat', deskripsi: 'Workshop Digital Marketing menunggu TTE Anda', link: '/mitra/tanda-tangan', created_at: '2026-11-08 09:00:00' });
   await insert(conn, 'notifications', { role_code: 'rektor', judul: 'Sertifikat Menunggu Persetujuan', deskripsi: 'Workshop Data Science untuk Riset Akademik', link: '/rektor/pengajuan', created_at: '2026-05-18 10:15:00' });

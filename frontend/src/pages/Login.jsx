@@ -16,7 +16,6 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [error, setError]       = useState('');
   const [loading, setLoading]   = useState(false);
-  // Akun nonaktif: tawarkan pengiriman permintaan peninjauan ke Humas
   const [nonaktif, setNonaktif] = useState(false);
   const [alasan, setAlasan]     = useState('');
   const [kirim, setKirim]       = useState({ busy: false, info: '' });
@@ -24,7 +23,6 @@ export default function Login() {
   const location = useLocation();
   const { user, login } = useAuth();
 
-  // Tujuan setelah masuk: halaman yang tadi dibuka (bila milik role yang sama), selain itu beranda role
   const from = location.state?.from;
   const targetFor = role => {
     const home = ROLE_HOME[role] || '/';
@@ -34,8 +32,6 @@ export default function Login() {
 
   if (user) return <Navigate to={targetFor(user.role)} replace />;
 
-  // Lupa kata sandi: permintaan reset dikirim langsung ke Humas UNAND (notifikasi di SERTA),
-  // tanpa membuka aplikasi email
   const lupaSandi = async () => {
     const isian = await dialog.prompt({
       title: 'Lupa kata sandi?',
@@ -90,7 +86,6 @@ export default function Login() {
 
   return (
     <div className="login-root">
-      {/* ── LEFT PANEL ── */}
       <aside className="login-left">
         <div className="login-logo">
           <SertaLogo className="login-logo-icon login-logo-serta" />
@@ -108,7 +103,6 @@ export default function Login() {
         </div>
       </aside>
 
-      {/* ── RIGHT PANEL ── */}
       <div className="login-right">
         <div className="login-form-container">
           <div className="login-mobile-brand">

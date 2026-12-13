@@ -1,10 +1,3 @@
-/**
- * Otomasi lanjutan & riwayat:
- *  - status pendaftaran mengikuti periode pendaftaran (belum dibuka → dibuka → segera ditutup → ditutup)
- *  - absensi OFFLINE ikut ditutup otomatis pada jam selesai kegiatan
- *  - riwayat perubahan per kegiatan (log audit + selisih per kolom)
- *  - antrean "Perlu tindakan" Humas di dashboard
- */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, api, loginAs, query } = require('./helpers');
@@ -41,11 +34,9 @@ test('status pendaftaran otomatis mengikuti periode pendaftaran', async () => {
   assert.equal(await status(segera), 'segera-ditutup');
   assert.equal(await status(lewat), 'ditutup');
 
-  // Pendaftaran yang sudah ditutup (manual/otomatis) tidak dibuka lagi oleh sistem …
   await query("UPDATE workshops SET status_pendaftaran = 'ditutup' WHERE id = ?", [buka]);
   await workshopsService.syncRegistrationStatus();
   assert.equal(await status(buka), 'ditutup');
-  // … tetapi Humas mengubah periode → status dihitung ulang
   const ubah = await api('PUT', `/workshops/${lewat}`, { session: humas, body: { penutupan: hari(15) } });
   assert.equal(ubah.status, 200, ubah.body.message);
   assert.equal(await status(lewat), 'dibuka');
@@ -72,7 +63,6 @@ test('perubahan kegiatan tetap tersimpan; endpoint riwayat sudah dihapus', async
   const res = await api('PUT', `/workshops/${id}`, { session: humas, body: { nama: `${awal.nama} (Revisi)`, kuota: 77 } });
   assert.equal(res.status, 200, res.body.message);
 
-  // Tab/endpoint riwayat perubahan sudah dihapus
   assert.equal((await api('GET', `/workshops/${id}/riwayat`, { session: humas })).status, 404);
   const [baru] = await query('SELECT nama, kuota FROM workshops WHERE id = ?', [id]);
   assert.equal(baru.nama, `${awal.nama} (Revisi)`);
@@ -88,7 +78,6 @@ test('dashboard Humas: antrean perlu tindakan', async () => {
   const [baru] = await query("SELECT id FROM partners WHERE nama = 'PT Semen Padang'");
   const p = await api('POST', '/partners', { session: humas, body: { nama: 'CV Tanpa Akun', jenis: 'Eksternal', email: 'cv.tanpa.akun@example.com' } });
   assert.equal(p.status, 201, p.body.message);
-  // Akun instansi dibuat otomatis — nonaktifkan agar mitra tercatat "tanpa akun aktif"
   await query("UPDATE users SET status = 'Nonaktif' WHERE email = 'cv.tanpa.akun@example.com'");
 
   const res = await api('GET', '/reports/dashboard', { session: humas });
@@ -129,7 +118,6 @@ test('absensi hanya dapat dibuka saat jadwal kegiatan sedang berlangsung', async
   const saatIni = await buka();
   assert.equal(saatIni.status, 200, saatIni.body.message);
 
-  // Absensi terbuka tetapi jam selesai sudah lewat → ditutup saat detail dibuka (tanpa menunggu scheduler)
   await query("UPDATE workshops SET status_presensi = 'dibuka', tanggal_mulai = ?, tanggal_selesai = ? WHERE id = ?", [hari(-2), hari(-2), id]);
   await api('GET', `/workshops/${id}`, { session: humas });
   const [w] = await query('SELECT status_presensi FROM workshops WHERE id = ?', [id]);

@@ -3,13 +3,9 @@ import { CameraOff, LoaderCircle, X } from 'lucide-react';
 import { parsePresensiQr } from '../utils/presensiQr';
 import './qr.css';
 
-/**
- * Pemindai QR berbasis kamera (html5-qrcode dimuat saat dibutuhkan).
- * onResult menerima { code, workshop } hasil parsePresensiQr.
- */
 export default function QrScanner({ onResult, onClose }) {
   const regionId = `qr-region-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  const [status, setStatus] = useState('starting'); // starting | scanning | error
+  const [status, setStatus] = useState('starting');
   const [message, setMessage] = useState('');
   const done = useRef(false);
 

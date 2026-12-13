@@ -1,21 +1,3 @@
-/**
- * Deteksi lokasi palsu (fake GPS / mock location) saat presensi offline.
- *
- * Penolakan KERAS (presensi ditolak, percobaan dicatat di audit log):
- *  - perangkat melaporkan lokasi tiruan (Android: Location.isMock / isFromMockProvider);
- *  - akurasi tidak masuk akal (≤ 0 m) — perangkat GPS sungguhan tidak pernah melaporkannya;
- *  - lokasi usang: titik diambil > 5 menit sebelum dikirim (rekaman/replay koordinat);
- *  - perpindahan mustahil: dibanding presensi terakhir peserta, kecepatan > 250 km/jam
- *    untuk jarak > 2 km ("teleport" khas aplikasi pemalsu lokasi).
- *
- * Tanda LUNAK (presensi diterima, ditandai agar panitia dapat memeriksa):
- *  - akurasi tidak dikirim (aplikasi/browser lama);
- *  - koordinat persis sama (7 desimal) dengan peserta lain pada sesi yang sama;
- *  - koordinat "bulat" (≤ 4 desimal) — ciri titik yang diketik manual di aplikasi pemalsu.
- *
- * Browser web tidak dapat mendeteksi mock location secara langsung; web mengandalkan
- * pemeriksaan sisi server di atas.
- */
 const { distanceMeters } = require('./format.util');
 
 const BATAS_USANG_MS = 5 * 60 * 1000;
@@ -29,7 +11,6 @@ const desimal = (n) => {
   return i < 0 ? 0 : s.length - i - 1;
 };
 
-/** Ambil data lokasi dari body permintaan check-in */
 function bacaLokasi(body = {}) {
   return {
     lat: angka(body.latitude),
@@ -42,11 +23,6 @@ function bacaLokasi(body = {}) {
   };
 }
 
-/**
- * @param lokasi  hasil bacaLokasi()
- * @param ctx     { terakhir: { latitude, longitude, submitted_at } | null, identikLain: boolean, sekarang: Date }
- * @returns { tolak: { alasan, pesan } | null, curiga: string[] }
- */
 function periksaLokasi(lokasi, ctx = {}) {
   const curiga = [];
   const tolak = (alasan, pesan) => ({ tolak: { alasan, pesan }, curiga });

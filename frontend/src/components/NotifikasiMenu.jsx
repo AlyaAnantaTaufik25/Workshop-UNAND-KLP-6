@@ -4,18 +4,12 @@ import { Bell, X } from 'lucide-react';
 import NotifSoundToggle from './NotifSoundToggle';
 import './notifikasi-menu.css';
 
-/**
- * Lonceng + panel notifikasi yang SERAGAM untuk semua peran (Humas, Mitra, Sekretariat, Rektor, Peserta).
- * items/markRead dari useNotifications(); unread = jumlah untuk lencana lonceng.
- * "Lihat Detail" menandai dibaca lalu membuka halaman item tersebut.
- */
 export default function NotifikasiMenu({ items = [], unread = 0, markRead, batas = 30, className = '' }) {
   const [buka, setBuka] = useState(false);
   const ref = useRef(null);
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
-  // Tutup saat pindah halaman, klik di luar, atau tekan Escape
   const [lastPath, setLastPath] = useState(pathname);
   if (lastPath !== pathname) { setLastPath(pathname); if (buka) setBuka(false); }
   useEffect(() => {

@@ -29,16 +29,11 @@ const SUBMISSION_SELECT = `
 
 `;
 
-/**
- * Data Access Layer untuk modul certificates
- */
 class CertificatesRepository {
   constructor() {
     this.db = pool;
   }
 
-  // ── Template
-  // Satu template dapat dipakai banyak kegiatan; pemakaian dibaca dari pengajuan (certificate_submissions)
   static get TEMPLATE_COLS() {
     return `t.*, t.berkas_data IS NOT NULL AS has_berkas,
               EXISTS (
@@ -53,7 +48,6 @@ class CertificatesRepository {
               ) AS sudah_ditandatangani`;
   }
 
-  /** Lampirkan daftar kegiatan yang memakai tiap template (t.pemakaian) */
   async withPemakaian(rows, partnerId = null) {
     if (!rows.length) return rows;
     const [uses] = await this.db.query(
@@ -108,7 +102,6 @@ class CertificatesRepository {
     await this.db.query(`DELETE FROM \`${table}\` WHERE id = ?`, [id]);
   }
 
-  // ── Pengajuan
   async submissions({ partnerId } = {}) {
     const [rows] = await this.db.query(
       `${SUBMISSION_SELECT} ${partnerId ? 'WHERE (w.partner_id = ? OR w.partner2_id = ?)' : ''} ORDER BY s.tanggal_pengajuan DESC`,
@@ -129,8 +122,6 @@ class CertificatesRepository {
 
   async attendeesOf(workshopId) {
     const [rows] = await this.db.query(
-      // Hanya peserta yang memenuhi syarat kehadiran (minimal % sesi, lihat kehadiran.util)
-      // nama = nama di sertifikat (isian mitra bila ada, selain itu nama akun); nama_akun = nama akun asli
       `SELECT r.user_id, COALESCE(sn.nama, u.nama) AS nama, u.nama AS nama_akun, sn.nama IS NOT NULL AS nama_kustom,
               u.email, c.nomor, c.code
        FROM registrations r JOIN workshops w ON w.id = r.workshop_id JOIN users u ON u.id = r.user_id
@@ -143,7 +134,6 @@ class CertificatesRepository {
     return rows;
   }
 
-  // ── Sertifikat
   async certificatesOfUser(userId) {
     const [rows] = await this.db.query(
       `SELECT c.*, w.slug, w.sumber, w.penyelenggara, p.nama AS partner_nama, p2.nama AS partner2_nama
@@ -167,7 +157,6 @@ class CertificatesRepository {
     return rows[0] || null;
   }
 
-  /** Notifikasi + real-time + email (lihat services/notifier.service.js) */
   async notify(data) {
     await notifier.notifyRow(data);
   }

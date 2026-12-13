@@ -2,9 +2,6 @@ const reportsService = require('./reports.service');
 const workshopsService = require('../workshops/workshops.service');
 const { successResponse } = require('../../utils/response.util');
 
-/**
- * Controller Layer untuk modul reports
- */
 class ReportsController {
   constructor() {
     this.service = reportsService;
@@ -24,7 +21,6 @@ class ReportsController {
 
   daily = async (req, res) => successResponse(res, 'Rekap presensi harian', await this.service.daily(req.user));
 
-  /** Data lengkap satu kegiatan untuk diekspor (PDF/Excel dibuat di frontend) */
   exportWorkshop = async (req, res) => successResponse(res, 'Data ekspor kegiatan', await workshopsService.detail(req.params.id, req.user));
 }
 

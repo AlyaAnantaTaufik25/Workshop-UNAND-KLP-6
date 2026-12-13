@@ -10,10 +10,6 @@ const METRIK = [
   { key: 'sertifikat', label: 'Sertifikat', unit: 'sertifikat' },
 ];
 
-/**
- * Perbandingan antar tahun / semester (Ganjil Agu–Jan, Genap Feb–Jul):
- * jumlah kegiatan, pendaftar, dan sertifikat terbit.
- */
 export default function TrendYearly() {
   const { data, loading, error } = useApi(() => reportsApi.trend(), []);
   const [periode, setPeriode] = useState('tahun');

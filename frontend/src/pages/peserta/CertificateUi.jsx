@@ -47,7 +47,6 @@ export function useCertificateDownload() {
     setDownloadingId(certificate.id);
     setError('');
     try {
-      // PDF resmi dibuat server (dengan QR verifikasi & kode keaslian)
       await certificatePdfApi.download(certificate.id, certificate.number);
       notify('Unduhan sertifikat PDF dimulai.');
     } catch {

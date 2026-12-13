@@ -7,10 +7,6 @@ import CertificatePdfView from './CertificatePdfView';
 import { Status } from './components';
 import { certificatePdfApi } from '../../api';
 
-/**
- * PDF resmi sertifikat (dibuat server dari template) — dipakai untuk pratinjau DAN cetak,
- * sehingga yang dilihat & dicetak peserta sama persis dengan berkas yang diunduh.
- */
 function useCertificatePdf(code) {
   const [pdf, setPdf] = useState({ blob: null, url: null, error: '' });
   useEffect(() => {
@@ -41,14 +37,11 @@ export default function DetailSertifikatPeserta() {
   const pdf = useCertificatePdf(certificate?.id);
   const printFrame = useRef(null);
   const [printing, setPrinting] = useState(false);
-  // Bersihkan iframe cetak saat halaman ditinggalkan
   useEffect(() => () => printFrame.current?.remove(), []);
-  // Alamat publik untuk tautan verifikasi (sama dengan QR di PDF), bukan localhost
   const [base, setBase] = useState(window.location.origin);
   useEffect(() => { let on = true; alamatWeb().then(b => { if (on) setBase(b); }); return () => { on = false; }; }, []);
   if (!certificate) return <CertificateNotFound />;
 
-  // Cetak PDF resmi (bukan halaman web) lewat iframe tersembunyi; bila browser menolak, buka PDF di tab baru
   const cetak = () => {
     if (!pdf.url) return;
     setPrinting(true);
@@ -114,7 +107,6 @@ export default function DetailSertifikatPeserta() {
 
 
       <div className="cd-layout">
-        {/* Kiri: pratinjau sertifikat */}
         <section className="cd-preview" aria-label="Pratinjau sertifikat">
           <div className="cd-preview-frame">
             {pdf.error
@@ -124,7 +116,6 @@ export default function DetailSertifikatPeserta() {
           <p className="cd-preview-note">Tampilan ini sama dengan PDF resmi (template, tanda tangan elektronik & kode QR) yang diunduh atau dicetak.</p>
         </section>
 
-        {/* Kanan: data & verifikasi */}
         <aside className="cd-side">
           <section className="cd-card">
             <h3>Data sertifikat</h3>

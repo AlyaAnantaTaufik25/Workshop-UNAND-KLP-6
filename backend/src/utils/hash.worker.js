@@ -1,4 +1,3 @@
-/** Worker thread untuk hash.util.js: menjalankan bcrypt (sinkron) di luar event loop utama */
 const { parentPort } = require('worker_threads');
 const bcrypt = require('bcryptjs');
 

@@ -3,21 +3,10 @@ import { Move, RotateCcw, Stamp, PenLine } from 'lucide-react';
 import { potongTtd, POSISI_TTD_DEFAULT } from '../utils/potongTtd';
 import './posisi-ttd.css';
 
-/**
- * Pratinjau blok tanda tangan sebelum TTE: geser & ubah ukuran gambar tanda tangan dan stempel.
- * Koordinat SAMA dengan backend (services/certificateLayout.js → normalizePosisiTtd):
- * slot 190 × 100 (y dari atas, garis nama di y = 70), x / y = titik tengah gambar,
- * s = skala (1 = TTD 110×48, stempel 62×62).
- */
 const UKURAN = { ttd: [110, 48], stempel: [62, 62] };
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const bulat = v => Math.round(v * 10) / 10;
 
-/**
- * @param ambilTtd  () => dataURL kanvas tanda tangan (dibaca ulang setelah menggambar)
- * @param ttd       data URL tanda tangan (alternatif ambilTtd, mis. gambar unggahan)
- * @param stempel   data URL stempel (opsional)
- */
 export default function PosisiTtdEditor({ ambilTtd, ttd, stempel, value, onChange, jabatan = 'Jabatan penandatangan', nama = 'Nama penandatangan', disabled = false }) {
   const posisi = { ttd: { ...POSISI_TTD_DEFAULT.ttd, ...(value?.ttd || {}) }, stempel: { ...POSISI_TTD_DEFAULT.stempel, ...(value?.stempel || {}) } };
   const slot = useRef(null);
@@ -27,7 +16,6 @@ export default function PosisiTtdEditor({ ambilTtd, ttd, stempel, value, onChang
   const latest = useRef({ posisi, onChange });
   useEffect(() => { latest.current = { posisi, onChange }; });
 
-  // Gambar tanda tangan dipotong ke goresannya (sama seperti yang dikirim ke server)
   useEffect(() => {
     let off = false;
     let terakhir = '';
@@ -108,7 +96,6 @@ export default function PosisiTtdEditor({ ambilTtd, ttd, stempel, value, onChang
       <div className="pt-slot" ref={slot}>
         <span className="pt-jabatan">{jabatan}</span>
         {item('ttd', gambarTtd, 'Tanda tangan', PenLine)}
-        {/* Stempel di ATAS tanda tangan; hanya tampil bila tanda tangan sudah ada */}
         {adaStempel && item('stempel', stempel, 'Stempel', Stamp)}
         <span className="pt-garis" aria-hidden="true" />
         <span className="pt-nama">{nama}</span>

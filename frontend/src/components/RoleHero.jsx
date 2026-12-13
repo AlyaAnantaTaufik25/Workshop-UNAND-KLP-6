@@ -6,14 +6,8 @@ import CountUp from './CountUp';
 
 const HINT_KEY = 'wu_hero_swipe_seen';
 const hintSeen = () => { try { return localStorage.getItem(HINT_KEY) === '1'; } catch { return false; } };
-const markHintSeen = () => { try { localStorage.setItem(HINT_KEY, '1'); } catch { /* abaikan */ } };
+const markHintSeen = () => { try { localStorage.setItem(HINT_KEY, '1'); } catch { } };
 
-/**
- * Kartu pembuka dashboard yang khas untuk tiap aktor.
- * theme: 'peserta' | 'humas' | 'sekretariat' | 'mitra' | 'rektor'.
- * slides (opsional): slide analisis tambahan yang bisa digeser — [{ key, label, title, content }].
- * fill: kartu mengisi tinggi wadah (dashboard satu layar tanpa scroll).
- */
 export default function RoleHero({ theme, icon: Icon, badge, eyebrow, title, subtitle, stats = [], aside, children, slides = [], fill = false, compact = false }) {
   const main = (
     <div className="role-hero-grid">
@@ -65,7 +59,6 @@ function HeroCarousel({ theme, label, main, slides, icon: Icon, badge, fill }) {
     viewport.current?.scrollTo({ left: target * width(), behavior: 'smooth' });
   };
 
-  // Slide aktif mengikuti posisi gulir (jari, trackpad, tombol, atau keyboard)
   const onScroll = () => {
     const i = Math.round((viewport.current?.scrollLeft || 0) / width());
     if (i !== idx) {
@@ -74,7 +67,6 @@ function HeroCarousel({ theme, label, main, slides, icon: Icon, badge, fill }) {
     }
   };
 
-  // Tarik dengan mouse (sentuh & trackpad sudah ditangani native oleh scroll-snap)
   const onPointerDown = e => {
     if (e.pointerType !== 'mouse' || e.button !== 0) return;
     if (e.target.closest('input, textarea, select, button, a')) return;
@@ -152,9 +144,6 @@ function HeroCarousel({ theme, label, main, slides, icon: Icon, badge, fill }) {
   );
 }
 
-/* ═════════ Isi slide analisis (putih di atas latar tema; satu seri + label angka) ═════════ */
-
-/** Batang horizontal: [{ label, value, display?, to? }] */
 function useTumbuh() {
   const [ok, setOk] = useState(false);
   useEffect(() => { const id = requestAnimationFrame(() => setOk(true)); return () => cancelAnimationFrame(id); }, []);
@@ -181,7 +170,6 @@ export function HeroBars({ items, max, empty = 'Belum ada data.' }) {
   );
 }
 
-/** Kolom mini per periode: [{ label, value }] — kolom terakhir ditonjolkan */
 export function HeroColumns({ items, unit = '', empty = 'Belum ada data.' }) {
   const tumbuh = useTumbuh();
   const [hover, setHover] = useState(null);
@@ -214,7 +202,6 @@ export function HeroColumns({ items, unit = '', empty = 'Belum ada data.' }) {
   );
 }
 
-/** Tren: KPI total + perubahan terhadap periode sebelumnya, lalu kolom mini */
 export function HeroTrend({ items, unit = 'pendaftar', totalLabel = 'Total' }) {
   const total = items.reduce((n, i) => n + i.value, 0);
   const last = items.at(-1)?.value ?? 0;
@@ -236,7 +223,6 @@ export function HeroTrend({ items, unit = 'pendaftar', totalLabel = 'Total' }) {
   );
 }
 
-/** Lingkaran persentase */
 export function HeroRing({ value, label, sub }) {
   const v = Math.max(0, Math.min(100, Math.round(value || 0)));
   const r = 42;
@@ -254,7 +240,6 @@ export function HeroRing({ value, label, sub }) {
   );
 }
 
-/** Alur tahapan berpanah: [{ label, value, hint? }] */
 export function HeroStepper({ steps, to }) {
   return (
     <div className="rh-steps">
@@ -274,7 +259,6 @@ export function HeroStepper({ steps, to }) {
   );
 }
 
-/** Daftar tautan ringkas: [{ key, title, sub, to, chip?, date? }] */
 export function HeroList({ items, empty = 'Tidak ada data.', max = 4 }) {
   if (!items.length) return <p className="rh-empty">{empty}</p>;
   return (
@@ -293,7 +277,6 @@ export function HeroList({ items, empty = 'Tidak ada data.', max = 4 }) {
   );
 }
 
-/** Daftar tugas berkolom: [{ key, title, total, unit, to, items: [{ key, title, sub, to, num? }], done }] */
 export function HeroTasks({ tasks }) {
   return (
     <div className="rh-tasks" style={{ gridTemplateColumns: `repeat(${tasks.length}, minmax(0, 1fr))` }}>

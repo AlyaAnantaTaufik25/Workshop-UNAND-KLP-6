@@ -1,4 +1,3 @@
-/** Status kegiatan otomatis mengikuti jadwal: berlangsung saat jam mulai, selesai saat jam selesai lewat */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, query } = require('./helpers');
@@ -11,10 +10,8 @@ before(async () => {
   await setup();
   const rows = await query("SELECT id FROM workshops WHERE status IN ('publik','berlangsung') ORDER BY id LIMIT 4");
   [lewat, hariIni, mendatang, mulaiHariIni] = rows.map((r) => r.id);
-  // Lewat kemarin → harus selesai; berakhir hari ini & mendatang → tetap
   await query("UPDATE workshops SET status = 'berlangsung', status_presensi = 'dibuka', tanggal_mulai = ?, tanggal_selesai = ?, tanggal_list = NULL WHERE id = ?", [ymd(-3), ymd(-1), lewat]);
   await query("UPDATE workshops SET status = 'berlangsung', tanggal_mulai = ?, tanggal_selesai = ?, tanggal_list = NULL, waktu_selesai = '23:59:59' WHERE id = ?", [ymd(-1), ymd(0), hariIni]);
-  // Publik, dimulai hari ini pukul 00.00 & berakhir 23.59 → otomatis berlangsung
   await query("UPDATE workshops SET status = 'publik', tanggal_mulai = ?, tanggal_selesai = ?, tanggal_list = NULL, waktu_mulai = '00:00:00', waktu_selesai = '23:59:59' WHERE id = ?", [ymd(0), ymd(0), mulaiHariIni]);
   await query("UPDATE workshops SET status = 'publik', tanggal_mulai = ?, tanggal_selesai = ?, tanggal_list = NULL WHERE id = ?", [ymd(5), ymd(6), mendatang]);
   [{ id: dibatalkan }] = await query("SELECT id FROM workshops WHERE status = 'dibatalkan' LIMIT 1").then((r) => (r.length ? r : [{ id: null }]));
@@ -48,7 +45,6 @@ test('kegiatan yang berakhir hari ini, mendatang, atau dibatalkan tidak diubah',
     const [c] = await query('SELECT status FROM workshops WHERE id = ?', [dibatalkan]);
     assert.equal(c.status, 'dibatalkan');
   }
-  // Dijalankan ulang tidak membuat pengajuan ganda
   await workshopsService.autoCompleteFinished();
   const subs = await query('SELECT id FROM certificate_submissions WHERE workshop_id = ?', [lewat]);
   assert.equal(subs.length, 1);
@@ -57,7 +53,6 @@ test('kegiatan yang berakhir hari ini, mendatang, atau dibatalkan tidak diubah',
 test('jam mulai tiba → kegiatan publik otomatis berlangsung; jam selesai lewat → selesai', async () => {
   const [c] = await query('SELECT status FROM workshops WHERE id = ?', [mulaiHariIni]);
   assert.equal(c.status, 'berlangsung');
-  // Jam selesai hari ini sudah lewat (sesi tunggal) → selesai
   await query("UPDATE workshops SET waktu_mulai = '00:00:00', waktu_selesai = '00:01:00' WHERE id = ?", [mulaiHariIni]);
   const besok = new Date(Date.now() + 86400000);
   await workshopsService.autoCompleteFinished(besok);

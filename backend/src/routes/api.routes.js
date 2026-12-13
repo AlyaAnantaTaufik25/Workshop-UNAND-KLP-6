@@ -4,7 +4,6 @@ const { successResponse } = require('../utils/response.util');
 const { pool } = require('../config/database');
 const config = require('../config/app.config');
 
-// Import modular routes
 const authRoutes = require('../modules/auth/auth.routes');
 const usersRoutes = require('../modules/users/users.routes');
 const rolesRoutes = require('../modules/roles/roles.routes');
@@ -17,11 +16,6 @@ const certificatesRoutes = require('../modules/certificates/certificates.routes'
 const reportsRoutes = require('../modules/reports/reports.routes');
 const notificationsRoutes = require('../modules/notifications/notifications.routes');
 
-/**
- * @route   GET /api/v1/health
- * @desc    Health check endpoint untuk memverifikasi kesiapan server dan database
- * @access  Public [ACTIVE]
- */
 router.get('/health', async (req, res) => {
   let dbStatus = 'disconnected';
   let dbMessage = 'Database belum terhubung atau service MySQL belum aktif';
@@ -39,7 +33,6 @@ router.get('/health', async (req, res) => {
 
   return successResponse(res, 'SERTA UNAND (Sistem E-Registrasi & Tanda tangan Andalas) API siap beroperasi', {
     app: 'SERTA UNAND API',
-    // Alamat web publik untuk QR/tautan yang dibuka dari HP (lihat utils/alamatWeb.util.js)
     webUrl: require('../utils/alamatWeb.util').alamatWeb(),
     version: '1.0.0',
     status: 'healthy',
@@ -56,7 +49,6 @@ router.get('/health', async (req, res) => {
   });
 });
 
-// Pendaftaran rute modul fitur utama
 router.use('/auth', authRoutes);
 router.use('/users', usersRoutes);
 router.use('/roles', rolesRoutes);

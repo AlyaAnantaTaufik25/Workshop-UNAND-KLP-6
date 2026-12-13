@@ -1,11 +1,6 @@
 import { toast } from '../components/Dialog';
 import { certificatesApi } from '../api';
 
-/**
- * Setelah template baru tersimpan: bila kegiatan sudah dipilih di form, langsung pakai template
- * untuk kegiatan itu (sama dengan tombol "Pakai untuk kegiatan"). Template tetap tersimpan
- * walau pemakaiannya gagal — dapat dipakai ulang dari daftar template.
- */
 export async function pakaiSetelahDibuat(template, workshopId) {
   if (!workshopId || !template?.id) {
     toast('Template sertifikat berhasil ditambahkan.');

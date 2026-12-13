@@ -14,7 +14,6 @@ function serializeTemplate(t) {
     kategori: t.kategori || '',
     penerbit: t.penerbit,
     partnerId: t.partner_id,
-    // Satu template bisa dipakai banyak kegiatan (dari pengajuan sertifikat tiap kegiatan)
     pemakaian: (t.pemakaian || []).map((u) => ({
       submissionId: u.sub_id,
       workshopId: u.workshop_id,
@@ -40,9 +39,7 @@ function serializeTemplate(t) {
     nomorMode: t.nomor_mode || 'urut',
     nomorFormat: t.nomor_format || '',
     nomorAwal: Number(t.nomor_awal || 1),
-    // Posisi isian di atas berkas template (null = memakai tata letak bawaan)
     tataLetak: t.tata_letak ? normalizeLayout(t.tata_letak) : null,
-    // Template Humas terakhir dikirim ke mitra untuk ditandatangani
     dikirimMitraAt: t.dikirim_mitra_at ? formatTanggalJam(t.dikirim_mitra_at, ' WIB') : null,
   };
 }
@@ -57,7 +54,6 @@ const SUBMISSION_LABEL = {
   diterbitkan: 'Terkirim ke Peserta',
 };
 
-/** Isian awal nama & jabatan penandatangan untuk instansi mitra yang sedang login (isian terakhirnya) */
 function penandatanganBawaan(s, partnerId) {
   const pre = Number(s.partner_id) === Number(partnerId) ? 'partner' : Number(s.partner2_id) === Number(partnerId) ? 'partner2' : null;
   if (!pre) return null;
@@ -65,7 +61,6 @@ function penandatanganBawaan(s, partnerId) {
 }
 
 function serializeSubmission(s, role, partnerId = null) {
-  // Mitra: "menunggu-ttd" bila pimpinan instansinya belum tanda tangan, "menunggu-mitra-lain" bila tinggal mitra lain
   let status = s.status;
   if (role === 'mitra' && s.status === 'menunggu-mitra') {
     const sudahSaya = partnerId && ((s.partner_id === partnerId && s.mitra_signed_at) || (s.partner2_id === partnerId && s.mitra2_signed_at));
@@ -85,7 +80,6 @@ function serializeSubmission(s, role, partnerId = null) {
     partner2Id: s.partner2_id || null,
     namaMitra1: s.partner_nama || null,
     namaMitra2: s.partner2_nama || null,
-    // Sertifikat kegiatan bermitra: ditandatangani pimpinan seluruh mitra & diterbitkan mitra (tanpa Rektor)
     terbitOlehMitra: !!s.perlu_mitra && !s.perlu_rektor,
     jumlahSertifikat: Number(s.jumlah_hadir || 0),
     statusTandaTangan: status,
@@ -123,7 +117,6 @@ function serializeSubmission(s, role, partnerId = null) {
     nomorFormat: s.nomor_format || '',
     nomorAwal: Number(s.nomor_awal || 1),
     waktuDiteruskan: s.diteruskan_at ? formatTanggalJam(s.diteruskan_at, ' WIB') : null,
-    // Sejak kapan pengajuan berada di antrean Rektor (ISO) — untuk ringkasan antrean & usia antrean
     menungguRektorSejak: s.status === 'menunggu-rektor' ? toISOStringWIB(s.diteruskan_at || s.verified_at || s.updated_at) : null,
     waktuDikirim: s.dikirim_at ? formatTanggalJam(s.dikirim_at, ' WIB') : null,
     otomatis: !!s.otomatis,

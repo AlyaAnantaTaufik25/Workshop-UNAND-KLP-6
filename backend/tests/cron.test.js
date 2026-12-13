@@ -1,8 +1,3 @@
-/**
- * Mode shared hosting:
- *  - tugas terjadwal dipicu endpoint /cron/run (dilindungi CRON_SECRET)
- *  - ZIP sertifikat dapat diunduh per bagian agar tiap permintaan singkat
- */
 process.env.CRON_SECRET = 'kunci-cron-uji-0123456789';
 process.env.BACKUP_ENABLED = 'false';
 
@@ -36,12 +31,10 @@ test('cron/run menjalankan tugas terjadwal; panggilan berikutnya hanya tugas yan
   assert.ok(nama.includes('kirim email') && nama.includes('status kegiatan otomatis'), nama.join(', '));
   assert.ok(res.body.data.hasil.every((h) => h.ok), JSON.stringify(res.body.data.hasil));
 
-  // Langsung dipanggil lagi: belum ada tugas yang jatuh tempo
   const lagi = await api('GET', `/cron/run?key=${process.env.CRON_SECRET}`);
   assert.equal(lagi.status, 200);
   assert.equal(lagi.body.data.hasil.length, 0);
 
-  // ?semua=1 memaksa semua tugas
   const semua = await api('POST', '/cron/run?semua=1', { headers: { 'X-Cron-Key': process.env.CRON_SECRET } });
   assert.equal(semua.body.data.hasil.length, nama.length);
 });

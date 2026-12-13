@@ -32,16 +32,13 @@ export default function DetailPengajuanRektor() {
   const [penerima, setPenerima] = useState(null);
   const contohPeserta = sert?.penerimaContoh && sert.penerimaContoh !== '-' ? sert.penerimaContoh : 'Nama Peserta';
 
-  // View mode: 'detail' | 'sign'
   const [viewMode, setViewMode] = useState('detail');
 
-  // Status TTD Rektor
   const [signed, setSigned] = useState(['siap-dikirim', 'diterbitkan'].includes(sert?.statusTandaTangan));
   const bisaTtd = sert?.statusTandaTangan === 'menunggu-rektor';
   const [waktuTtdRektor, setWaktuTtdRektor] = useState(sert?.waktuTtdRektor || null);
 
-  // State untuk penandatanganan (Canvas, Tools, PIN)
-  const [tool, setTool] = useState('pen'); // 'pen' | 'eraser'
+  const [tool, setTool] = useState('pen');
   const [lineWidth, setLineWidth] = useState(3);
   const [color, setColor] = useState('#000000');
   const [stampImg, setStampImg] = useState(null);
@@ -50,7 +47,6 @@ export default function DetailPengajuanRektor() {
   const [signPage, setSignPage] = useState(1);
   const canvasRef = useRef(null);
 
-  // Toast seragam (komponen Dialog global)
   const showToast = (msg) => toast(msg, { tone: /gagal|salah|tidak|ditolak/i.test(msg) ? 'error' : 'success' });
 
   if (!sert) {
@@ -62,7 +58,6 @@ export default function DetailPengajuanRektor() {
     );
   }
 
-  // Alur: (TTE Mitra) -> Sekretariat Rektor -> TTE Rektor -> Sekretariat mengirim ke peserta
   const mitraDone = !sert.perluMitra || sert.statusTandaTangan !== 'menunggu-mitra';
   const sekretariatDone = mitraDone && sert.statusTandaTangan !== 'menunggu-sekretariat';
   const steps = [
@@ -89,7 +84,6 @@ export default function DetailPengajuanRektor() {
     },
   ];
 
-  // Simpan / Proses Tanda Tangan Elektronik
   const handleProsesTTE = async () => {
     if (!signPin || signPin.length !== 6) {
       setSignPinError('PIN harus 6 digit angka');
@@ -99,7 +93,6 @@ export default function DetailPengajuanRektor() {
       setSignPinError('Harap gambar tanda tangan terlebih dahulu pada canvas');
       return;
     }
-    // PIN diverifikasi server; sertifikat peserta terbit otomatis setelah TTE terakhir
     try {
       const raw = canvasRef.current?.getDataURL();
       await certificatesApi.sign(sert.id, signPin, (await potongTtd(raw).catch(() => null)) || raw, stampImg, posisiTtd);
@@ -124,16 +117,12 @@ export default function DetailPengajuanRektor() {
     showToast('Tanda tangan berhasil dibubuhkan. Berkas dikembalikan ke Sekretariat Rektor untuk dikirim ke peserta.');
   };
 
-  // Pratinjau PDF resmi: dibuat server dari template & tata letak yang sama dengan sertifikat terbit
   const handlePratinjauPDF = () => setPdfOpen(true);
   const bukaPenerima = () => {
     setPenerimaOpen(true);
     if (!penerima) certificatesApi.submission(sert.id).then(r => setPenerima(r?.penerima || [])).catch(() => setPenerima([]));
   };
 
-  // =========================================================================
-  // VIEW MODE: SIGN (Canvas Tanda Tangan + Tools + PIN 6-Digit)
-  // =========================================================================
   if (viewMode === 'sign') {
     return (
       <SignView
@@ -162,15 +151,10 @@ export default function DetailPengajuanRektor() {
     );
   }
 
-  // =========================================================================
-  // VIEW MODE: DETAIL (Default View)
-  // =========================================================================
   return (
     <div>
-      {/* Back button */}
       <BackButton to="/rektor/pengajuan" label="Kembali ke Daftar Pengajuan" />
 
-      {/* Header Info */}
       <div className="detail-header ix-7f35be1">
         <p className="detail-source-tag">Sumber {sert.sumber}</p>
         <div className="detail-title">
@@ -184,7 +168,6 @@ export default function DetailPengajuanRektor() {
         </p>
       </div>
 
-      {/* Dua kolom: pratinjau + alur (kiri) · tindakan & info dokumen (kanan, menempel saat digulir) */}
       <div className="detail-layout rk-layout">
         <div className="rk-main">
           <div className="detail-preview-panel rk-preview">
@@ -214,7 +197,6 @@ export default function DetailPengajuanRektor() {
         </div>
 
         <aside className="rk-side">
-          {/* Tindakan paling atas */}
           <div className="info-card rk-action">
             <p className="info-card-title">Tindakan Pengesahan</p>
             <p className="rk-muted">Periksa isi dokumen sebelum membubuhkan tanda tangan elektronik dan PIN resmi.</p>

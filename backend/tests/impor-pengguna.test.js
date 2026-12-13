@@ -1,4 +1,3 @@
-/** Impor akun pengguna dari Excel oleh Humas (POST /users/import) */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, api, loginAs, login, query } = require('./helpers');
@@ -54,10 +53,8 @@ test('impor menyimpan baris valid dengan kata sandi bawaan yang wajib diganti', 
   assert.equal(mhs.nim, '2211599011');
   assert.equal(Number(mhs.must_change_password), 1);
   assert.equal((await query("SELECT id FROM users WHERE email = 'impor.mitra@example.com'")).length, 0, 'baris mitra tidak diimpor');
-  // Akun hasil impor bisa masuk dengan kata sandi bawaan dan diminta menggantinya
   const [tanpaEmail] = await query("SELECT email, jenis_peserta FROM users WHERE nim = '2211599012'");
   assert.equal(tanpaEmail.email, null, 'peserta boleh tanpa email');
-  // Peserta masuk memakai NIM, bukan email
   assert.equal((await api('POST', '/auth/login', { body: { email: 'impor.mhs@example.com', password: 'password123' } })).status, 401);
   const s = await login('2211599012', 'password123');
   const me = await api('GET', '/auth/me', { session: s });
@@ -67,7 +64,6 @@ test('impor menyimpan baris valid dengan kata sandi bawaan yang wajib diganti', 
 });
 
 test('akun yang ditambahkan Humas lewat form wajib ganti kata sandi saat pertama masuk', async () => {
-  // Sekretariat Rektor aktif hanya satu → akun lama dinonaktifkan dulu selama pengujian
   const sekLama = await query("SELECT u.id FROM users u JOIN roles r ON r.id = u.role_id WHERE r.code = 'sekretariat' AND u.status = 'Aktif'");
   if (sekLama.length) await query("UPDATE users SET status = 'Nonaktif' WHERE id IN (?)", [sekLama.map((x) => x.id)]);
   for (const [email, body] of [
@@ -91,7 +87,6 @@ test('peserta wajib NIM 10 digit unik dan selalu berjenis Mahasiswa', async () =
   assert.equal(tanpa.status, 400);
   assert.match(tanpa.body.message, /NIM/);
   assert.equal((await api('POST', '/users', { session: humas, body: { nama: 'NIM Pendek', role: 'peserta', nim: '12345' } })).status, 400);
-  // Struktur Pasal 10: kode fakultas 01–15, jenjang/prodi/jalur bukan 0, urut bukan 000
   for (const [nim, pola] of [['2119922001', /fakultas/], ['2101522017', /jenjang/], ['2111502017', /prodi/], ['2111520017', /jalur/], ['2111522000', /urut/]]) {
     const r = await api('POST', '/users', { session: humas, body: { nama: 'NIM Salah Struktur', role: 'peserta', nim } });
     assert.equal(r.status, 400, nim);
@@ -103,7 +98,6 @@ test('peserta wajib NIM 10 digit unik dan selalu berjenis Mahasiswa', async () =
   assert.equal(ok.status, 201, ok.body.message);
   assert.equal(ok.body.data.jenis, 'Mahasiswa');
   assert.equal(ok.body.data.nim, '2211599031');
-  // Peran non-peserta tetap wajib email
   assert.equal((await api('POST', '/users', { session: humas, body: { nama: 'Sek Tanpa Email', role: 'sekretariat' } })).status, 400);
 });
 
@@ -115,12 +109,10 @@ test('rektor aktif hanya satu: tambah, impor, dan pengaktifan ditolak selama rek
   const imp = await api('POST', '/users/import', { session: humas, body: { dryRun: true, rows: [{ baris: 2, nama: 'Rektor Impor', email: 'rektor.impor@example.com', peran: 'Rektor' }] } });
   assert.equal(imp.body.data.hasil[0].ok, false);
 
-  // Akun rektor nonaktif boleh dibuat, tapi tidak bisa diaktifkan selama rektor lama aktif
   const non = await api('POST', '/users', { session: humas, body: { nama: 'Rektor Cadangan', email: 'rektor3@example.com', role: 'rektor', status: 'Nonaktif' } });
   assert.equal(non.status, 201, non.body.message);
   assert.equal((await api('PATCH', `/users/${non.body.data.id}/status`, { session: humas, body: { status: 'Aktif' } })).status, 409);
 
-  // Setelah rektor lama dinonaktifkan, rektor baru boleh diaktifkan
   const [lama] = await query("SELECT u.id FROM users u JOIN roles r ON r.id = u.role_id WHERE r.code = 'rektor' AND u.status = 'Aktif'");
   await query("UPDATE users SET status = 'Nonaktif' WHERE id = ?", [lama.id]);
   const aktif = await api('PATCH', `/users/${non.body.data.id}/status`, { session: humas, body: { status: 'Aktif' } });
@@ -135,7 +127,6 @@ test('sekretariat rektor aktif juga hanya satu; akun lama dinonaktifkan dulu (ri
   assert.match(tambah.body.message, /Sekretariat Rektor yang aktif/);
   const imp = await api('POST', '/users/import', { session: humas, body: { dryRun: true, rows: [{ baris: 2, nama: 'Sek Impor', email: 'sek.impor@example.com', peran: 'Sekretariat Rektor' }] } });
   assert.equal(imp.body.data.hasil[0].ok, false);
-  // Peserta/rektor tidak bisa dipindah menjadi sekretariat aktif selama sekretariat lain aktif
   const non = await api('POST', '/users', { session: humas, body: { nama: 'Sek Cadangan', email: 'sek3@example.com', role: 'sekretariat', status: 'Nonaktif' } });
   assert.equal(non.status, 201, non.body.message);
   assert.equal((await api('PATCH', `/users/${non.body.data.id}/status`, { session: humas, body: { status: 'Aktif' } })).status, 409);

@@ -1,4 +1,3 @@
-/** Posisi tanda tangan tetap: slot penandatangan yang belum TTD sudah dipesan sejak awal */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { slotTandaTangan } = require('../src/services/certificatePdf.service');

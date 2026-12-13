@@ -3,7 +3,6 @@
 .pt-head strong { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: #14271c; }
 .pt-head span { font-size: 12px; color: #66736c; }
 
-/* Slot 190 × 100 (rasio sama dengan PDF) */
 .pt-slot {
   position: relative; width: 100%; max-width: 440px; aspect-ratio: 190 / 100; margin-inline: auto;
   background: #fbfcfb; border: 1px dashed #c9d6cd; border-radius: 10px; overflow: hidden; touch-action: none;
@@ -35,6 +34,5 @@
 .pt-ukuran small { min-width: 38px; text-align: right; color: #66736c; font-variant-numeric: tabular-nums; }
 .pt-reset { display: inline-flex; align-items: center; gap: 5px; border: 1px solid #d5ddd8; background: #fff; border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 12px; color: #33433a; cursor: pointer; }
 .pt-reset:hover:not(:disabled) { background: #f3faf5; }
-/* Stempel selalu di lapisan atas tanda tangan */
 .pt-item--ttd { z-index: 1; }
 .pt-item--stempel { z-index: 2; }

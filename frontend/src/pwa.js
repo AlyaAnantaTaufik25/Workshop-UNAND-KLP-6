@@ -1,7 +1,3 @@
-/**
- * Pendaftaran service worker (PWA). Versi baru tidak langsung memuat ulang halaman
- * (bisa memotong isian formulir) — pengguna ditawari "Muat ulang" lewat dialog.
- */
 import { registerSW } from 'virtual:pwa-register';
 import { dialog, toast } from './components/Dialog';
 
@@ -20,7 +16,6 @@ export function initPwa() {
     onOfflineReady() {
       toast('Aplikasi siap dibuka walau koneksi terputus.');
     },
-    // Periksa pembaruan tiap jam selama tab terbuka, dan setiap kali tab kembali dibuka/difokus
     onRegisteredSW(_url, reg) {
       if (!reg) return;
       const cek = () => reg.update().catch(() => {});

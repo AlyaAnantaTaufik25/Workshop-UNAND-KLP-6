@@ -1,6 +1,3 @@
-/* ============================================================
-   DASHBOARD — kartu, antrean tugas, & grafik bersama
-   ============================================================ */
 .dash-page { display: grid; gap: 20px; }
 .dash-hero h2 { margin: 0; font-size: 22px; font-weight: 700; color: #14271c; letter-spacing: -0.015em; }
 .dash-hero p { margin: 4px 0 0; font-size: 13.5px; color: #66736c; }
@@ -29,7 +26,6 @@
 .dash-head-link:hover, .dash-task-link:hover { text-decoration: underline; }
 .dash-empty { margin: 0; padding: 14px 0 4px; font-size: 13px; color: #66736c; }
 
-/* ── Stat tile ── */
 .dash-stat { display: flex; align-items: center; gap: 14px; color: inherit; text-decoration: none; }
 .dash-stat.is-link:hover { border-color: #b9cec0; }
 .dash-stat-icon {
@@ -40,7 +36,6 @@
 .dash-stat-value { margin: 2px 0 0; font-size: 26px; font-weight: 800; line-height: 1.1; color: #14271c; font-variant-numeric: tabular-nums; }
 .dash-stat-hint { margin: 3px 0 0; font-size: 12px; color: #66736c; }
 
-/* ── Antrean tugas ── */
 .dash-task { display: flex; flex-direction: column; gap: 10px; }
 .dash-task-head { display: flex; align-items: center; gap: 12px; }
 .dash-task-icon {
@@ -69,7 +64,6 @@
 .dash-item-link:hover strong { color: #14532d; text-decoration: underline; }
 .dash-task-link { margin-top: auto; align-self: flex-start; }
 
-/* ── Alur sertifikat ── */
 .dash-pipeline-steps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .dash-pipe { position: relative; display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; background: #f7f9f8; }
 .dash-pipe strong { display: block; font-size: 22px; font-weight: 800; line-height: 1.1; color: #14271c; font-variant-numeric: tabular-nums; }
@@ -84,13 +78,11 @@
   .dash-pipe-arrow { display: none; }
 }
 
-/* ── Badge status ── */
 .dash-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; background: #f1f5f3; color: #4b5852; }
 .dash-badge--warning { background: #fff6e5; color: #92400e; }
 .dash-badge--serious { background: #fff1ea; color: #9a3412; }
 .dash-badge--good { background: #e7f5ec; color: #166534; }
 
-/* ── Legenda & alat grafik ── */
 .dash-chart-tools { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
 .dash-legend { display: flex; gap: 14px; margin: 0; padding: 0; list-style: none; font-size: 12.5px; color: #4b5852; }
 .dash-legend li { display: inline-flex; align-items: center; gap: 6px; }
@@ -101,7 +93,6 @@
 }
 .dash-toggle:hover { background: #f4f7f5; }
 
-/* ── Grafik kolom berkelompok ── */
 .dash-cols { display: grid; grid-template-columns: auto 1fr; gap: 10px; }
 .dash-yaxis {
   height: var(--plot-h); display: flex; flex-direction: column; justify-content: space-between;
@@ -110,7 +101,7 @@
 }
 .dash-plot { position: relative; height: var(--plot-h); margin-bottom: 26px; }
 .dash-grid { position: absolute; left: 0; right: 0; border-top: 1px solid #eef2ef; }
-.dash-grid:first-child { border-top-color: #cfd8d3; } /* garis dasar */
+.dash-grid:first-child { border-top-color: #cfd8d3; }
 .dash-groups { position: absolute; inset: 0; display: flex; align-items: stretch; justify-content: space-around; }
 .dash-group { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; outline: none; cursor: default; }
 .dash-group::before { content: ''; position: absolute; inset: 0 8%; border-radius: 8px; background: transparent; transition: background-color 120ms; }
@@ -119,7 +110,6 @@
 .dash-bar { width: min(24px, 30%); border-radius: 4px 4px 0 0; transition: height 400ms cubic-bezier(0.22, 1, 0.36, 1); }
 .dash-xlabel { position: absolute; top: 100%; margin-top: 8px; font-size: 11.5px; color: #66736c; white-space: nowrap; }
 
-/* ── Tooltip ── */
 .dash-tooltip {
   position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 5;
   display: grid; gap: 4px; min-width: 170px; padding: 10px 12px;
@@ -133,7 +123,6 @@
 .dash-tooltip-muted { color: #66736c; font-size: 12px; }
 .dash-tooltip--inline { left: 0; transform: none; bottom: calc(100% + 2px); }
 
-/* ── Batang horizontal (persentase) ── */
 .dash-rates { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 .dash-rates li { position: relative; }
 .dash-rate-row {
@@ -146,7 +135,6 @@
 .dash-rate-fill { display: block; height: 100%; border-radius: 0 4px 4px 0; transition: width 500ms cubic-bezier(0.22, 1, 0.36, 1); }
 .dash-rate-value { font-size: 13px; font-weight: 700; color: #14271c; text-align: right; font-variant-numeric: tabular-nums; }
 
-/* ── Tabel data (tampilan alternatif grafik) ── */
 .dash-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .dash-table th { text-align: left; padding: 8px 10px; font-size: 11px; font-weight: 700; color: #66736c; text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid #e3e9e5; }
 .dash-table td { padding: 9px 10px; border-bottom: 1px solid #f0f3f1; font-variant-numeric: tabular-nums; }
@@ -155,42 +143,33 @@
   .dash-bar, .dash-rate-fill { transition: none; }
 }
 
-/* Teks item mengecil (ellipsis) agar badge/angka di kanan tidak keluar kartu */
 .dash-item-main { flex: 1 1 auto; min-width: 0; }
 .dash-item-link { min-width: 0; }
 .dash-item-link > :not(.dash-item-main),
 .dash-task-list li > :not(.dash-item-main):not(.dash-item-link),
 .dash-list li > :not(.dash-item-main):not(.dash-item-link) { flex-shrink: 0; }
-/* Item grid tidak boleh melebar melebihi kolomnya */
 .dash-task-list, .dash-list { grid-template-columns: minmax(0, 1fr); }
 .dash-task-list li, .dash-list li { min-width: 0; }
 
-/* ============================================================
-   TATA LETAK DASHBOARD v2 — kolom utama + kolom samping
-   ============================================================ */
 .dash-page { gap: 18px; }
 .dash-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .dash-hero-date { font-size: 12.5px; font-weight: 600; color: #1a7f45; letter-spacing: 0.02em; margin: 0 0 4px; text-transform: capitalize; }
 .dash-hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 
-/* 4 kartu statistik selalu sejajar rapi */
 .dash-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 1100px) { .dash-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px)  { .dash-grid-4 { grid-template-columns: 1fr; } }
 .dash-stat { min-height: 92px; }
 
-/* Kolom utama (2/3) + kolom samping (1/3); tinggi kartu mengikuti isinya */
 .dash-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 18px; align-items: start; }
 .dash-col { display: grid; gap: 18px; min-width: 0; align-content: start; }
 @media (max-width: 1100px) { .dash-layout { grid-template-columns: 1fr; } }
 
-/* Grafik berdampingan dengan tinggi seimbang */
 .dash-grid-2 { align-items: stretch; }
 .dash-chart { display: flex; flex-direction: column; }
 .dash-chart > .dash-cols, .dash-chart > .dash-rates, .dash-chart > .dash-table { flex: 1; }
 .dash-rates { align-content: space-between; }
 
-/* ── Panel "Perlu tindakan" ── */
 .dash-taskpanel { padding-bottom: 8px; }
 .dash-tp-group { padding: 14px 0; border-top: 1px solid #eef2ef; }
 .dash-taskpanel .dash-card-head + .dash-tp-group { border-top: 0; padding-top: 2px; }
@@ -215,19 +194,16 @@
 .dash-tp-done strong { color: #2f3d35; font-weight: 600; }
 @media (max-width: 520px) { .dash-tp-list { padding-left: 0 !important; } }
 
-/* ── Alur sertifikat vertikal (kolom samping) ── */
 .dash-pipeline-steps.is-vertical { grid-template-columns: 1fr; gap: 8px; }
 .dash-pipeline-steps.is-vertical .dash-pipe { padding: 10px 12px; }
 .dash-pipeline-steps.is-vertical .dash-pipe strong { font-size: 18px; }
 .dash-pipeline-steps.is-vertical .dash-pipe-arrow { display: none; }
 .dash-pipeline-steps.is-vertical .dash-pipe > div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex: 1; flex-direction: row-reverse; }
 
-/* Kartu tugas lama (TaskCard) tidak lagi menyisakan ruang kosong */
 .dash-grid-3 { align-items: start; }
 .dash-task { min-height: 0; }
 .dash-task-link { margin-top: 4px; }
 
-/* Badge tanggal kecil di daftar kegiatan terdekat */
 .dash-date-badge {
   flex-shrink: 0; width: 44px; height: 46px; display: grid; place-content: center; text-align: center;
   border-radius: 10px; background: #edf7ef; color: #14532d; line-height: 1.1;
@@ -237,7 +213,6 @@
 .dash-item-link .dash-date-badge + .dash-item-main { margin-left: 2px; }
 .dash-item-link:has(.dash-date-badge) { justify-content: flex-start; gap: 12px; }
 
-/* Kelompok tugas berdampingan (TaskPanel columns={2}) */
 .dash-tp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
 .dash-tp-grid > .dash-tp-group { border-top: 0; padding-top: 2px; }
 .dash-tp-grid > .dash-tp-group + .dash-tp-group { border-left: 1px solid #eef2ef; padding-left: 28px; margin-left: -14px; }
@@ -246,14 +221,10 @@
   .dash-tp-grid > .dash-tp-group + .dash-tp-group { border-left: 0; padding-left: 0; margin-left: 0; border-top: 1px solid #eef2ef; padding-top: 14px; }
 }
 
-/* Judul kartu dashboard selalu tebal (portal peserta menimpa bobot h2/h3) */
 .dash-page h2, .dash-page h3, .dash-page h4,
 .dash-card h3, .dash-card h4 { font-weight: 700 !important; }
 .dash-page .dash-hero h2 { font-size: 22px; color: #14271c; }
 
-/* ============================================================
-   BERANDA PESERTA — agenda selebar halaman & dua kolom sejajar
-   ============================================================ */
 .dash-section { display: grid; gap: 12px; }
 .dash-section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .dash-section-head h3 { margin: 0; font-size: 16px; font-weight: 700 !important; color: #14271c; }
@@ -289,11 +260,9 @@
 .dash-empty-card strong { font-size: 14px; color: #14271c; }
 .dash-empty-card p { margin: 3px 0 0; font-size: 13px; color: #66736c; }
 
-/* Dua kolom sama lebar, kartu mengikuti tinggi isi */
 .dash-grid-2--even { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 @media (max-width: 1000px) { .dash-grid-2--even { grid-template-columns: 1fr; } }
 
-/* Ikon & tombol kecil pada item daftar */
 .dash-item-icon {
   flex-shrink: 0; width: 34px; height: 34px; display: grid; place-items: center;
   border-radius: 9px; background: #edf7ef; color: #14532d;
@@ -306,7 +275,6 @@
 }
 .dash-item-link:hover .dash-item-cta { background: #edf7ef; border-color: #228b45; }
 
-/* ── Layar HP: statistik 2 kolom & agenda digeser ke samping ── */
 @media (max-width: 600px) {
   .dash-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
   .dash-stat { flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px; min-height: 0; }
@@ -330,18 +298,15 @@
 }
 .dash-pipe--info .dash-pipe-icon { background: #eaf1fd; color: #1e4fa3; }
 
-/* Dua kartu berdampingan (dashboard sederhana) */
 .dash-grid-2 { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 @media (max-width: 900px) { .dash-grid-2 { grid-template-columns: 1fr; } }
 
-/* ═════════ Grafik interaktif (tren, komposisi) ═════════ */
 .dash-legend--toggle button { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid transparent; border-radius: 999px; background: transparent; font: inherit; font-size: 12.5px; color: #33433a; cursor: pointer; transition: background-color 120ms, opacity 120ms; }
 .dash-legend--toggle button:hover { background: #f1f5f2; }
 .dash-legend--toggle button:focus-visible { outline: 2px solid #14532d; outline-offset: 1px; }
 .dash-legend--toggle button.is-off { opacity: .45; text-decoration: line-through; }
 .dash-legend--toggle button.is-off i { background: #c9d2cd !important; }
 
-/* Kolom tren: sorot satu bulan, redupkan lainnya */
 .dash-group { border: 0; background: transparent; padding: 0; font: inherit; color: inherit; }
 .dash-group.is-clickable { cursor: pointer; }
 .dash-groups.has-focus .dash-group:not(.is-focus) .dash-bar { opacity: .4; }
@@ -359,7 +324,6 @@
 .dash-chart-hint { margin: 10px 0 0; font-size: 12px; color: #66736c; }
 .dash-link-btn { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: #14532d; text-decoration: underline; cursor: pointer; }
 
-/* Komposisi (tall segmented bar) */
 .kb-bar { display: flex; gap: 2px; height: 44px; margin: 10px 0 14px; }
 .kb-seg { position: relative; flex-basis: 0; min-width: 0; display: flex; align-items: center; justify-content: center; border-radius: 4px; transition: flex-grow 800ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms; cursor: default; }
 .kb-seg:first-child { border-radius: 8px 4px 4px 8px; }
@@ -379,10 +343,8 @@
 .laporan-komposisi { margin: 0 0 20px; }
 .laporan-charts--mitra { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
 @media (max-width: 1100px) { .laporan-charts--mitra { grid-template-columns: 1fr; } }
-/* Tooltip tren di samping kolom (tidak terpotong tepi atas kartu) */
 .dash-group .dash-tooltip--side { top: 6px; bottom: auto; left: calc(50% + 34px); transform: none; }
 .dash-group .dash-tooltip--side.is-left { left: auto; right: calc(50% + 34px); }
-/* Layar sempit: legenda turun di bawah judul, legenda komposisi 1 kolom */
 @media (max-width: 640px) {
   .dash-chart .dash-card-head { flex-wrap: wrap; row-gap: 8px; }
   .dash-chart .dash-card-head > div:first-child { flex: 1 1 100%; min-width: 0; }

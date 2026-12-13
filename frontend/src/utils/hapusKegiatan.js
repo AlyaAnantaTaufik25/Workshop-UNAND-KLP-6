@@ -1,16 +1,11 @@
 import { dialog, toast } from '../components/Dialog';
 import { workshopsApi } from '../api';
 
-/** Status pengajuan sertifikat yang berarti sertifikat sudah terbit → kegiatan tidak boleh dihapus */
 const SERT_TERBIT = ['siap-dikirim', 'diterbitkan'];
 
 export const bisaDihapus = k => !SERT_TERBIT.includes(k?.statusSertifikat);
 export const ALASAN_TIDAK_BISA_HAPUS = 'Sertifikat sudah diterbitkan — kegiatan tidak dapat dihapus';
 
-/**
- * Konfirmasi lalu hapus kegiatan secara permanen (Humas & Mitra).
- * Galat dari server (mis. sertifikat sudah terbit) tampil sebagai popup.
- */
 export async function hapusKegiatan(k, { onSelesai } = {}) {
   const peserta = Number(k.pendaftar || 0);
   const ok = await dialog.confirm({
@@ -33,13 +28,8 @@ export async function hapusKegiatan(k, { onSelesai } = {}) {
   }
 }
 
-/** Arsip hanya untuk kegiatan yang sudah selesai atau dibatalkan */
 export const bisaDiarsipkan = k => ['selesai', 'dibatalkan'].includes(k?.status);
 
-/**
- * Arsipkan kegiatan: disembunyikan dari daftar & katalog, tetapi data pendaftaran
- * dan sertifikat peserta tetap utuh dan tetap dapat diverifikasi.
- */
 export async function arsipkanKegiatan(k, { onSelesai } = {}) {
   const ok = await dialog.confirm({
     title: 'Arsipkan kegiatan?',

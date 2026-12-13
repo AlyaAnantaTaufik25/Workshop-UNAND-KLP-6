@@ -1,4 +1,3 @@
-/** Filter periode bersama (dipakai Laporan Humas & portal Mitra) */
 export const PERIODE_OPTIONS = [
   { value: '', label: 'Semua periode' },
   { value: 'hari-ini', label: 'Hari ini' },
@@ -11,7 +10,6 @@ export const periodeLabel = value => PERIODE_OPTIONS.find(o => o.value === value
 
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-/** Rentang tanggal ISO { from, to } untuk nilai periode, atau null bila semua */
 export function getDateRange(value, today = new Date()) {
   const to = iso(today);
   const from = new Date(today);
@@ -23,7 +21,6 @@ export function getDateRange(value, today = new Date()) {
   return { from: iso(from), to };
 }
 
-/** Apakah tanggal ISO (YYYY-MM-DD…) berada dalam periode */
 export function inPeriode(isoDate, value) {
   const range = getDateRange(value);
   if (!range) return true;

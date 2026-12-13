@@ -3,23 +3,6 @@ import { createPortal } from 'react-dom';
 import { Check, Search } from 'lucide-react';
 import './select.css';
 
-/**
- * Pengganti <select> dengan panel pilihan yang mengikuti desain aplikasi.
- *
- * Elemen <select> asli tetap dirender sebagai "kotak" sehingga seluruh CSS & tata letak
- * yang sudah ada tidak berubah; hanya daftar pilihan bawaan OS (yang tidak bisa dihias)
- * diganti panel kustom. Di perangkat sentuh, picker bawaan tetap dipakai.
- *
- *   <Select className="filter-select" value={v} onChange={e => setV(e.target.value)}>
- *     <option value="">Semua</option> ...
- *   </Select>
- *
- * Dropdown di FORM otomatis punya kotak pencarian (ketik untuk langsung menemukan opsi).
- * Dropdown FILTER tidak: dikenali dari kelas/wadah bernama "filter" atau opsi pertama "Semua …".
- * Paksa dengan prop searchable={true|false}.
- */
-
-/** Ratakan children (termasuk array & fragment) menjadi daftar opsi */
 function readOptions(children, out = []) {
   Children.forEach(children, child => {
     if (!isValidElement(child)) return;
@@ -35,10 +18,9 @@ function readOptions(children, out = []) {
 
 const isCoarsePointer = () => typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
 const MENU_MAX = 300;
-const SEARCH_MIN_OPTIONS = 4; // daftar sangat pendek tidak perlu kotak pencarian
+const SEARCH_MIN_OPTIONS = 4;
 const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-/** Dropdown filter (bilah filter / opsi "Semua …") tidak diberi pencarian */
 function isFilterSelect(el, options) {
   if (!el) return false;
   if (/filter/i.test(el.className || '') || el.closest('[class*="filter"]')) return true;
@@ -51,18 +33,16 @@ export default function Select({ children, value, defaultValue, onChange, onMous
   const menuRef = useRef(null);
   const searchRef = useRef(null);
   const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState(null); // null = tanpa kotak pencarian; string = kata kunci
+  const [search, setSearch] = useState(null);
   const [query, setQuery] = useState('');
   const [pos, setPos] = useState(null);
   const [active, setActive] = useState(-1);
   const options = readOptions(children);
   const [innerValue, setInnerValue] = useState(defaultValue ?? '');
   const current = String(value ?? innerValue);
-  // Opsi yang tampil (indeks asli dipertahankan agar pemilihan tetap tepat)
   const q = norm(query.trim());
   const shown = options.map((o, i) => ({ ...o, i })).filter(o => !q || norm(o.label).includes(q));
 
-  // Hitung posisi panel (di bawah kotak, atau di atas bila ruang bawah sempit)
   const place = useCallback(() => {
     const el = selectRef.current;
     if (!el) return;
@@ -96,15 +76,13 @@ export default function Select({ children, value, defaultValue, onChange, onMous
   const choose = opt => {
     if (!opt || opt.disabled) return;
     const el = selectRef.current;
-    if (value === undefined) { setInnerValue(opt.value); if (el) el.value = opt.value; } // mode tidak terkontrol
-    // Bentuk event mengikuti onChange <select>: handler membaca e.target.value / e.target.name
+    if (value === undefined) { setInnerValue(opt.value); if (el) el.value = opt.value; }
     const target = { value: opt.value, name: rest.name, id: rest.id };
     onChange?.({ target, currentTarget: target, preventDefault() {}, stopPropagation() {} });
     close();
     el?.focus();
   };
 
-  // Fokus ke kotak pencarian saat panel terbuka
   useEffect(() => {
     if (open && search !== null) searchRef.current?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -113,7 +91,7 @@ export default function Select({ children, value, defaultValue, onChange, onMous
   const handleMouseDown = e => {
     onMouseDown?.(e);
     if (e.defaultPrevented || e.button !== 0 || isCoarsePointer()) return;
-    e.preventDefault(); // cegah daftar bawaan OS
+    e.preventDefault();
     selectRef.current?.focus();
     if (open) close(); else openMenu();
   };
@@ -128,7 +106,6 @@ export default function Select({ children, value, defaultValue, onChange, onMous
     setActive(shown[k].i);
   };
 
-  // Keyboard di kotak pencarian
   const handleSearchKey = e => {
     if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
@@ -152,13 +129,12 @@ export default function Select({ children, value, defaultValue, onChange, onMous
         openMenu();
         return;
       }
-      // Dropdown form: langsung mengetik membuka panel dengan kata kunci tersebut
       const canSearch = searchable ?? (options.length >= SEARCH_MIN_OPTIONS && !isFilterSelect(selectRef.current, options));
       if (canSearch && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && !isCoarsePointer()) {
         e.preventDefault();
         openMenu(e.key);
       }
-      return; // panah atas/bawah tanpa panel: biarkan perilaku bawaan (ganti nilai)
+      return;
     }
     if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
@@ -168,14 +144,12 @@ export default function Select({ children, value, defaultValue, onChange, onMous
     else if (e.key === 'Escape') { e.preventDefault(); close(); }
     else if (e.key === 'Tab') close();
     else if (e.key.length === 1) {
-      // Lompat ke opsi berawalan huruf yang diketik
       const i = options.findIndex((o, idx) => idx > active && o.label.toLowerCase().startsWith(e.key.toLowerCase()));
       const j = i >= 0 ? i : options.findIndex(o => o.label.toLowerCase().startsWith(e.key.toLowerCase()));
       if (j >= 0) setActive(j);
     }
   };
 
-  // Tutup saat klik di luar; ikuti posisi saat scroll/resize
   useEffect(() => {
     if (!open) return undefined;
     const onDown = e => {
@@ -193,7 +167,6 @@ export default function Select({ children, value, defaultValue, onChange, onMous
     };
   }, [open, place]);
 
-  // Pastikan opsi aktif terlihat di dalam panel
   useLayoutEffect(() => {
     if (!open || active < 0) return;
     menuRef.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: 'nearest' });
@@ -214,9 +187,7 @@ export default function Select({ children, value, defaultValue, onChange, onMous
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         data-ui-select-open={open || undefined}
-        // Filter aktif (nilai bukan "Semua …" kosong) → diberi bingkai hijau oleh CSS
         data-filled={current !== '' || undefined}
-        // Dropdown filter tanpa label: nama aksesibel diambil dari opsi placeholder (mis. "Semua jenis")
         aria-label={rest['aria-label'] || (rest['aria-labelledby'] || rest.id ? undefined : (options.find(o => o.value === '') || options[0])?.label)}
         {...rest}
       >

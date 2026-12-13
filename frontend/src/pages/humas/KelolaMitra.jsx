@@ -13,7 +13,6 @@ import useUrlState from '../../hooks/useUrlState';
 
 const defaultForm = { nama: '', jenis: 'Eksternal', penanggungJawab: '', emailPenanggungJawab: '', email: '', kontak: '' };
 
-/** Daftar akun pengguna mitra yang terhubung ke instansi (dibuat di Kelola Pengguna) */
 function DaftarAkun({ akun = [], ringkas = false }) {
   if (!akun.length) return <span className="ui-cell-muted">Belum ada akun</span>;
   return (
@@ -30,7 +29,6 @@ function DaftarAkun({ akun = [], ringkas = false }) {
   );
 }
 
-/** Form instansi (tambah & edit memakai isian yang sama) */
 function FormMitra({ form, set }) {
   return (
     <>

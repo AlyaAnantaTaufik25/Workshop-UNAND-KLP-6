@@ -1,8 +1,3 @@
-/**
- * Potong area kosong (transparan / putih) di sekeliling coretan tanda tangan, sehingga
- * ukuran & posisi tanda tangan di sertifikat mengikuti goresannya — bukan seluruh kanvas.
- * @returns {Promise<string|null>} data URL PNG hasil potongan, atau null bila kanvas kosong
- */
 export async function potongTtd(dataUrl, pad = 8) {
   if (!dataUrl) return null;
   const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = dataUrl; });
@@ -28,5 +23,4 @@ export async function potongTtd(dataUrl, pad = 8) {
   return o.toDataURL('image/png');
 }
 
-/** Posisi bawaan TTD & stempel di slot 190×100 (sama dengan backend normalizePosisiTtd) */
 export const POSISI_TTD_DEFAULT = { ttd: { x: 95, y: 40, s: 1 }, stempel: { x: 55, y: 45, s: 1 } };

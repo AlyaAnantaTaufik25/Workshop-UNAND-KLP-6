@@ -1,20 +1,17 @@
-/** Sertifikat memakai berkas template yang diunggah (bukan desain bawaan) + tata letak isian */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { PDFDocument } = require('pdf-lib');
 const { setup, teardown, api, loginAs, query } = require('./helpers');
 
 let humas; let peserta; let tplId; let tpl2;
-let berkasPdf; // data URL PDF template (A4 lanskap) buatan tes
+let berkasPdf;
 
-/** PDF template sederhana: satu halaman lanskap berukuran khas (900 × 620) */
 async function templatePdf() {
   const doc = await PDFDocument.create();
   const page = doc.addPage([900, 620]);
   page.drawText('DESAIN TEMPLATE UJI', { x: 300, y: 560, size: 24 });
   return `data:application/pdf;base64,${Buffer.from(await doc.save()).toString('base64')}`;
 }
-/** Ukuran halaman 900 × 620 hanya dimiliki berkas template uji; desain bawaan berukuran A4 (842 × 595) */
 async function pageSize(buf) {
   const { width, height } = (await PDFDocument.load(buf)).getPage(0).getSize();
   return `${Math.round(width)}x${Math.round(height)}`;
@@ -43,7 +40,6 @@ test('template baru menyimpan tata letak isian (dinormalisasi) & berkasnya', asy
   assert.equal(t.tataLetak.kode.show, false);
   assert.equal(t.tataLetak.qr.x, 0, 'posisi dibatasi 0–100');
   assert.equal(t.tataLetak.ttd.show, true, 'isian lain memakai bawaan');
-  // Isian yang sama untuk semua peserta (keterangan, kegiatan, tanggal) ditulis di desain, bukan diisi sistem
   assert.equal(t.tataLetak.kegiatan, undefined);
   assert.equal(t.tataLetak.tanggal, undefined);
   assert.equal(t.tataLetak.keterangan, undefined);
@@ -68,7 +64,6 @@ test('pratinjau template & draf memakai berkas yang diunggah, ukuran halaman iku
   const nope = await api('POST', '/certificates/templates/preview', { session: peserta, body: { berkas: berkasPdf } });
   assert.equal(nope.status, 403);
 
-  // Desain pustaka (tanpa berkas) tetap memakai desain bawaan
   const [lib] = await query('SELECT id FROM certificate_templates WHERE is_library = 1 LIMIT 1');
   const libRes = await api('GET', `/certificates/templates/${lib.id}/preview`, { session: humas });
   assert.ok(await fromDefault(libRes.body));
@@ -90,7 +85,6 @@ test('PDF sertifikat resmi peserta memakai template pengajuan; pratinjau pengaju
 });
 
 test('berkas template bisa diambil sebagai data URL (editor tata letak) & awalan "Nomor:" bisa dimatikan', async () => {
-  // Template baru (template sebelumnya sudah dipakai sertifikat yang terbit → posisi terkunci)
   const baru = await api('POST', '/certificates/templates', { session: humas, body: { nama: 'Template Posisi', penerbit: 'UNAND', berkas: berkasPdf, berkasNama: 'posisi.pdf' } });
   tpl2 = baru.body.data.id;
   const f = await api('GET', `/certificates/templates/${tpl2}/file?isi=1`, { session: humas });
@@ -107,7 +101,6 @@ test('berkas template bisa diambil sebagai data URL (editor tata letak) & awalan
 test('atur posisi isian: ditolak setelah sertifikat terbit, tidak boleh oleh peran lain', async () => {
   assert.equal((await api('PUT', `/certificates/templates/${tpl2}/tata-letak`, { session: peserta, body: { tataLetak: {} } })).status, 403);
   assert.equal((await api('PUT', `/certificates/templates/${tpl2}/tata-letak`, { session: humas, body: {} })).status, 400);
-  // Terkunci bila template ini dipakai sertifikat yang sudah terbit
   const [s] = await query("SELECT id, template_id FROM certificate_submissions WHERE status = 'diterbitkan' LIMIT 1");
   await query('UPDATE certificate_submissions SET template_id = ? WHERE id = ?', [tpl2, s.id]);
   const res = await api('PUT', `/certificates/templates/${tpl2}/tata-letak`, { session: humas, body: { tataLetak: { nama: { x: 50, y: 50 } } } });

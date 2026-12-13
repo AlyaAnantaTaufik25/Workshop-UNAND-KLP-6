@@ -19,7 +19,6 @@ import { STATUS_PELAKSANAAN } from './statusPelaksanaan';
 
 export default function KegiatanKerjaSama() {
   const { mitraKegiatan, currentMitra, reload } = usePortalData();
-  // ?tambah=1 (mis. dari tombol "Ajukan kegiatan" di dashboard) langsung membuka form tambah
   const [params, setParams] = useSearchParams();
   const [showTambah, setShowTambah] = useState(() => params.get('tambah') === '1');
   const [tanggalBaru, setTanggalBaru] = useState('');
@@ -30,7 +29,6 @@ export default function KegiatanKerjaSama() {
   const [filterJenis, setFilterJenis]   = useUrlState('jenis');
   const [filterStatus, setFilterStatus] = useUrlState('status');
 
-  // Ringkasan Statistik
   const totalKegiatan    = mitraKegiatan.length;
   const countBerlangsung = mitraKegiatan.filter(k => k.status === 'berlangsung').length;
   const countSelesai     = mitraKegiatan.filter(k => k.status === 'selesai').length;
@@ -45,14 +43,12 @@ export default function KegiatanKerjaSama() {
     const matchStatus = filterStatus ? k.status === filterStatus  : true;
     return matchSearch && matchJenis && matchStatus;
   });
-  // Paginasi tabel
   const { pageItems: pg_filtered, pager: pager_filtered } = usePagination(filtered, 10);
 
   const jenisOptions = [...new Set(mitraKegiatan.map(k => k.jenis))];
 
   return (
     <div className="mitra-stack">
-      {/* ── PAGE TITLE / HEADER ── */}
       <div className="mitra-list-header">
         <div className="mitra-intro">
           <h2>Kegiatan Kerja Sama</h2>
@@ -92,7 +88,6 @@ export default function KegiatanKerjaSama() {
       ) : tampilan === 'ruangan' ? (
         <KalenderRuangan basePath="/mitra/kegiatan-kerja-sama" />
       ) : (<>
-      {/* ── RINGKASAN STATISTIK (CARDS) ── */}
 
       <div className="mitra-stats-grid">
         <div
@@ -150,7 +145,6 @@ export default function KegiatanKerjaSama() {
         </div>
       </div>
 
-      {/* ── FILTER BAR ── */}
       <div className="mitra-filterbar">
         <label className="mitra-searchbox">
           <Search size={18} />
@@ -188,7 +182,6 @@ export default function KegiatanKerjaSama() {
       </div>
       {showArsip && <ArsipKegiatanModal onClose={() => setShowArsip(false)} onBerubah={reload} />}
 
-      {/* ── DATA TABLE ── */}
       <div className="mitra-table-card">
         <table className="mitra-table">
           <thead>

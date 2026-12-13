@@ -1,7 +1,3 @@
-/* ════════════════════════════════════════════════════════════════
-   LIQUID GLASS — kotak kaca bening untuk seluruh portal.
-   Dimuat paling akhir: latar gradasi lembut + kartu transparan ber-blur.
-   ════════════════════════════════════════════════════════════════ */
 :root {
   --glass-bg: rgba(255, 255, 255, .56);
   --glass-bg-strong: rgba(255, 255, 255, .78);
@@ -17,7 +13,6 @@
     inset 0 -1px 0 rgba(255, 255, 255, .35);
 }
 
-/* ── Kanvas: gradasi lembut di belakang kaca ── */
 html body,
 :root .main-content, :root .mitra-main, :root .peserta-main, :root .app-layout, :root .mitra-shell, :root .peserta-shell {
   background:
@@ -30,7 +25,6 @@ html body,
 }
 :root .content-container, :root .mitra-content, :root .peserta-content { background: transparent !important; }
 
-/* ── Kotak kaca ── */
 :root :is(
   .dash-card, .table-container, .mitra-table-card, .ui-table-card,
   .filter-bar, .mitra-filterbar, .peserta-filterbar,
@@ -48,7 +42,6 @@ html body,
   border-radius: var(--glass-radius) !important;
   box-shadow: var(--glass-shadow) !important;
 }
-/* Kotak yang bisa diklik sedikit terangkat saat diarahkan */
 :root :is(a.dash-stat, .dash-stat.is-link, .mitra-stat-box, .peserta-workshop-card, .ka-day):hover {
   background: var(--glass-bg-strong) !important;
   transform: translateY(-2px);
@@ -56,7 +49,6 @@ html body,
 }
 :root .ka-day.is-active { background: var(--glass-bg-strong) !important; box-shadow: 0 0 0 1.5px #14532d, var(--glass-shadow) !important; }
 
-/* ── Isi kotak: garis & latar dalam ikut transparan ── */
 :root .data-table thead th, :root .mitra-table thead th { background: rgba(255, 255, 255, .42) !important; border-bottom-color: var(--glass-line) !important; }
 :root .data-table tbody td, :root .mitra-table tbody td { border-bottom-color: var(--glass-line) !important; }
 :root .data-table tbody tr:nth-child(even) td, :root .mitra-table tbody tr:nth-child(even) td { background: rgba(255, 255, 255, .18); }
@@ -72,16 +64,12 @@ html body,
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9);
 }
 :root .an-panel .rh-bars-track { background: rgba(16, 41, 27, .08); }
-/* Kolom isian di atas kaca */
 :root :is(.filter-bar, .mitra-filterbar, .peserta-filterbar, .peserta-workshop-filters, .peserta-status-filter, .ui-table-toolbar) :is(input, .ui-select-trigger, select, .search-input),
 :root :is(.search-wrap, .mitra-searchbox, .peserta-searchbox, .ui-table-search) {
   background-color: rgba(255, 255, 255, .72) !important;
   border-color: rgba(255, 255, 255, .9) !important;
 }
 
-/* ── Bilah atas & sidebar kaca ── */
-/* Blur kaca ditaruh di ::before, BUKAN di header-nya: backdrop-filter pada header membuat popover
-   notifikasi (anak header yang meluber ke bawah) tampil tembus pandang di Chrome. */
 :root :is(.top-header, .mitra-topbar, .peserta-topbar) {
   background: transparent !important;
   isolation: isolate;
@@ -110,7 +98,6 @@ html body,
   border-color: rgba(255, 255, 255, .85) !important;
 }
 
-/* ── Popup & dropdown kaca ── */
 :root :is(.modal-box, .ui-dialog, .peserta-modal, .confirm-modal, .mp-box) {
   background: rgba(255, 255, 255, .97) !important;
   -webkit-backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.8);
@@ -121,7 +108,6 @@ html body,
 :root :is(.modal-header, .modal-footer, .confirm-modal-footer, .ip-steps) { background: rgba(255, 255, 255, .35) !important; border-color: var(--glass-line) !important; }
 :root :is(.modal-overlay, .ui-dialog-overlay, .peserta-modal-backdrop, .cp-overlay) { background: rgba(15, 32, 22, .32) !important; backdrop-filter: blur(6px) saturate(1.2); }
 :root :is(.layout-notif-dropdown, .header-notif-popover, .mitra-notification-popover, .peserta-notification-popover, .ui-select-panel) {
-  /* Hampir pekat: isi halaman di belakang tidak boleh ikut terbaca */
   background: rgba(255, 255, 255, .97) !important;
   -webkit-backdrop-filter: blur(24px) saturate(1.6);
   backdrop-filter: blur(24px) saturate(1.6);
@@ -131,14 +117,12 @@ html body,
 }
 :root .ui-toast { backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.6); }
 
-/* ── Hero berwarna: kilau kaca di bagian atas ── */
 .role-hero::before {
   content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
   background: linear-gradient(180deg, rgba(255, 255, 255, .2) 0%, rgba(255, 255, 255, .04) 38%, transparent 60%);
 }
 :root .role-hero { border: 1px solid rgba(255, 255, 255, .28); box-shadow: 0 20px 44px -26px rgba(10, 30, 20, .6), inset 0 1px 0 rgba(255, 255, 255, .35) !important; }
 
-/* ── Halaman login: kartu kaca ── */
 :root .login-right { background: transparent !important; }
 html:root body .login-root .login-form-container {
   background: rgba(255, 255, 255, .62) !important;
@@ -148,7 +132,6 @@ html:root body .login-root .login-form-container {
   box-shadow: 0 30px 60px -30px rgba(16, 41, 27, .45), inset 0 1px 0 #fff !important;
 }
 
-/* Perangkat/peramban tanpa backdrop-filter: tetap terbaca dengan latar lebih pekat */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root { --glass-bg: rgba(255, 255, 255, .9); --glass-bg-strong: #fff; }
 }
@@ -156,7 +139,6 @@ html:root body .login-root .login-form-container {
   :root { --glass-bg: rgba(255, 255, 255, .94); --glass-bg-strong: #fff; }
 }
 
-/* ── Penegasan efek kaca ── */
 html body,
 :root .main-content, :root .mitra-main, :root .peserta-main, :root .app-layout, :root .mitra-shell, :root .peserta-shell {
   background:
@@ -191,11 +173,9 @@ html:root body .login-root, html:root body .login-root .login-right {
     #e6efe9 !important;
 }
 
-/* Panel presensi peserta (di dalam popup): beri jarak dalam agar isi tidak menempel ke tepi kartu */
 :root .peserta-attendance-panel { padding: 18px 20px 20px !important; }
 @media (max-width: 600px) { :root .peserta-attendance-panel { padding: 14px 14px 16px !important; } }
 
-/* Filter yang sedang dipakai (bukan "Semua …"): bingkai hijau seperti kartu statistik terpilih */
 :root :is(.filter-bar, .mitra-filterbar, .peserta-filterbar, .peserta-workshop-filters, .peserta-status-filter, .ui-table-toolbar) select[data-filled="true"] {
   border-color: #14532d !important;
   box-shadow: 0 0 0 1px #14532d inset, 0 4px 12px -8px rgba(20, 83, 45, .45) !important;
@@ -204,11 +184,9 @@ html:root body .login-root, html:root body .login-root .login-right {
   font-weight: 600;
 }
 
-/* Kotak isi detail kegiatan (Sekretariat): beri jarak dalam agar teks tidak menempel ke tepi */
 :root .dk-content-section { padding: 14px 18px !important; margin-bottom: 12px !important; }
 :root .dk-content-section :is(h3, h4, p, ul, ol):first-child { margin-top: 0; }
 
-/* ── Detail sertifikat Sekretariat: alur & tindakan di bawah pratinjau (kolom seimbang) ── */
 .sk-left-col { display: grid; gap: 16px; min-width: 0; align-content: start; }
 .sk-flow-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
 .sk-flow-row > .process-card { margin: 0; }
@@ -221,10 +199,8 @@ html:root body .login-root, html:root body .login-root .login-right {
 .sk-flow-row > .action-buttons .btn-terbitkan-note { text-align: left; }
 @media (max-width: 1100px) { .sk-flow-row { grid-template-columns: 1fr; } }
 
-/* Isian nomor tanpa bingkai ganda di dalam kartu "Nomor Sertifikat" */
 .ns.ns--bare { border: 0 !important; padding: 0 !important; margin: 0 0 12px !important; background: none !important; box-shadow: none !important; }
 
-/* ── Detail workshop peserta: kartu kaca seragam, judul tegas, poster mengisi ruang kosong ── */
 :root :is(.peserta-detail-hero, .peserta-detail-copy, .peserta-speaker) {
   background: linear-gradient(135deg, rgba(255, 255, 255, .72), rgba(255, 255, 255, .42) 48%, rgba(255, 255, 255, .56)) !important;
   -webkit-backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.8); backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.8);
@@ -242,12 +218,9 @@ html:root body .login-root, html:root body .login-root .login-right {
 :root :is(.peserta-detail-copy, .peserta-speaker) h3 { font-size: 15px; font-weight: 700; color: #14271c; }
 :root :is(.peserta-detail-copy, .peserta-speaker) :is(p, li) { font-size: 13px; color: #3f4b45; }
 @media (max-width: 900px) { .peserta-detail-poster { max-height: 220px; min-height: 0; } }
-/* Label pembaca layar untuk isian nomor di kartu berjudul (tidak tampil di layar) */
 .ns.ns--bare > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-/* Kartu pemateri peserta: jarak antar-subjudul */
 :root .peserta-speaker h3:not(:first-child) { margin-top: 20px; }
 
-/* Workshop Saya: kartu statistik terpilih & kotak tanggal ikut gaya kaca */
 :root :is(.peserta-stat):hover, :root .peserta-stat.is-selected { background: var(--glass-bg-strong) !important; }
 :root .peserta-stat.is-selected { box-shadow: 0 0 0 1.5px #14532d, var(--glass-shadow) !important; }
 :root .peserta-activity > .peserta-datebox { background: rgba(255, 255, 255, .45) !important; border-color: rgba(255, 255, 255, .7) !important; }

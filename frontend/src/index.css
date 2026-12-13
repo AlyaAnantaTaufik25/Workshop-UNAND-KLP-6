@@ -1,7 +1,3 @@
-/* ============================================================
-   Global Styles - SERTA UNAND
-   ============================================================ */
-
 :root {
   --green-950: #0d2b1e;
   --green-900: #1B4332;
@@ -122,17 +118,12 @@ input, select, textarea {
   background: var(--green-800);
 }
 
-/* ============================================================
-   LAYOUT - SIDEBAR + HEADER
-   ============================================================ */
-
 .app-layout {
   display: flex;
   min-height: 100vh;
   background: var(--gray-50);
 }
 
-/* SIDEBAR */
 .sidebar {
   width: 220px;
   min-height: 100vh;
@@ -272,11 +263,6 @@ input, select, textarea {
   background: rgba(255,100,100,0.15);
   color: #fca5a5;
 }
-
-/* ============================================================
-   SHELL, SIDEBAR & HEADER: SEKRETARIAT REKTOR & REKTOR
-   SESUAI DENGAN DESAIN PESERTA (SINGLE SOURCE OF TRUTH)
-   ============================================================ */
 
 .role-sekretariat,
 .role-rektor,
@@ -486,7 +472,6 @@ input, select, textarea {
   background: transparent;
 }
 
-/* MAIN CONTENT AREA */
 .role-sekretariat .main-content,
 .role-sekretariat .main-area,
 .role-rektor .main-content,
@@ -502,7 +487,6 @@ input, select, textarea {
   flex: 1;
 }
 
-/* TOP HEADER */
 .role-sekretariat .top-header,
 .role-rektor .top-header,
 .role-humas .top-header {
@@ -658,7 +642,6 @@ input, select, textarea {
   line-height: 1.3;
 }
 
-/* NOTIF POPOVER */
 .role-sekretariat .header-notif-popover,
 .role-rektor .header-notif-popover,
 .role-humas .header-notif-popover {
@@ -705,7 +688,6 @@ input, select, textarea {
   background: #edf7ef;
 }
 
-/* CONTENT CONTAINER & TYPOGRAPHY */
 .role-sekretariat .content-container,
 .role-rektor .content-container,
 .role-humas .content-container {
@@ -735,7 +717,6 @@ input, select, textarea {
   line-height: 1.5;
 }
 
-/* FILTER BAR, INPUTS, TABLES (Selaras dengan Peserta) */
 .role-sekretariat .filter-bar,
 .role-rektor .filter-bar,
 .role-humas .filter-bar,
@@ -905,7 +886,6 @@ input, select, textarea {
   border-bottom: 1px solid #edf2ef;
 }
 
-/* TABLE ACTIONS (Lihat Presensi, Unduh, dll — Ringkas & Rapi) */
 .role-sekretariat .btn-table-action,
 .role-rektor .btn-table-action,
 .role-humas .btn-table-action {
@@ -971,7 +951,6 @@ input, select, textarea {
   margin-bottom: 20px;
 }
 
-/* MAIN CONTENT */
 .main-content,
 .main-area {
   margin-left: 220px;
@@ -1073,14 +1052,12 @@ input, select, textarea {
   gap: 4px;
 }
 
-/* PAGE CONTENT */
 .page-content,
 .content-container {
   padding: 24px 28px;
   flex: 1;
 }
 
-/* PROTOTYPE BANNER */
 .prototype-banner {
   background: var(--green-50);
   border: 1px solid var(--green-200);
@@ -1104,7 +1081,6 @@ input, select, textarea {
   white-space: nowrap;
 }
 
-/* NOTIFICATION BUTTON */
 .notif-btn {
   display: flex;
   align-items: center;
@@ -1126,7 +1102,6 @@ input, select, textarea {
   color: var(--green-700);
 }
 
-/* SEARCH + FILTER BAR */
 .filter-bar {
   display: flex;
   gap: 10px;
@@ -1191,7 +1166,6 @@ input, select, textarea {
   border-color: var(--green-500);
 }
 
-/* TABLE */
 .table-container {
   background: white;
   border: 1px solid var(--gray-200);
@@ -1250,7 +1224,6 @@ input, select, textarea {
   text-decoration: underline;
 }
 
-/* STATUS BADGES */
 .badge {
   display: inline-flex;
   align-items: center;
@@ -1292,7 +1265,6 @@ input, select, textarea {
   color: #b91c1c;
 }
 
-/* MODE BADGES (OFFLINE / ONLINE) */
 .mode-badge {
   display: inline-flex;
   align-items: center;
@@ -1327,7 +1299,6 @@ input, select, textarea {
   border: 1px solid #c8dfe8;
 }
 
-/* SOURCE TAGS */
 .source-tag {
   display: inline-block;
   padding: 2px 8px;
@@ -1347,17 +1318,12 @@ input, select, textarea {
   color: white;
 }
 
-/* TABLE HELPER TEXT */
 .table-helper-text {
   font-size: 12.5px;
   color: var(--gray-500);
   margin-bottom: 14px;
   font-style: italic;
 }
-
-/* ============================================================
-   SERTIFIKAT PAGE
-   ============================================================ */
 
 .section-divider {
   margin: 32px 0;
@@ -1399,10 +1365,6 @@ input, select, textarea {
   color: var(--green-700);
   margin-bottom: 16px;
 }
-
-/* ============================================================
-   DETAIL KEGIATAN PAGE
-   ============================================================ */
 
 .detail-header {
   margin-bottom: 24px;
@@ -1793,16 +1755,11 @@ input, select, textarea {
   border-radius: 8px;
 }
 
-/* RESPONSIVE ADJUSTMENTS */
 @media (max-width: 900px) {
   .detail-layout {
     grid-template-columns: 1fr;
   }
 }
-
-/* ============================================================
-   PROFIL PAGE — New Design
-   ============================================================ */
 
 .profil-new-card {
   background: white;
@@ -1812,7 +1769,6 @@ input, select, textarea {
   max-width: 860px;
 }
 
-/* Avatar row */
 .profil-new-avatar-row {
   display: flex;
   align-items: center;
@@ -1851,7 +1807,6 @@ input, select, textarea {
   margin-bottom: 24px;
 }
 
-/* Form */
 .profil-new-form {
   display: flex;
   flex-direction: column;
@@ -1915,7 +1870,6 @@ input, select, textarea {
   box-shadow: none;
 }
 
-/* Action buttons row */
 .profil-form-actions {
   display: flex;
   align-items: center;
@@ -1971,10 +1925,6 @@ input, select, textarea {
   }
 }
 
-/* ============================================================
-   SERTIFIKAT PROCESS BANNER (Card No. 3)
-   ============================================================ */
-
 .sert-process-banner {
   background: white;
   border: 1px solid var(--gray-200);
@@ -2011,10 +1961,6 @@ input, select, textarea {
   font-size: 12px;
   color: var(--gray-500);
 }
-
-/* ============================================================
-   DOKUMEN PENGGANTI DETAIL VIEW
-   ============================================================ */
 
 .dp-detail-header-row {
   display: flex;
@@ -2267,7 +2213,6 @@ input, select, textarea {
   background: var(--green-50);
 }
 
-/* Button kembali ke daftar dengan border box */
 .dp-btn-kembali-box {
   padding: 8px 18px;
   border-radius: 8px;
@@ -2286,7 +2231,6 @@ input, select, textarea {
   color: var(--green-700);
 }
 
-/* Tombol Lihat Dokumen persis Figma */
 .btn-lihat-dokumen-figma {
   padding: 7px 18px;
   border-radius: 6px;
@@ -2305,9 +2249,6 @@ input, select, textarea {
   background: var(--gray-50);
 }
 
-/* ============================================================
-   Profile Page Styles (Unified Participant Style)
-   ============================================================ */
 .peserta-stack {
   display: flex;
   flex-direction: column;
@@ -2470,8 +2411,6 @@ input, select, textarea {
   color: #6d28d9;
 }
 
-/* Zoom in besar / layar pendek: panel samping yang menempel (sticky) bisa lebih tinggi dari layar
-   sehingga bagian bawahnya tak terjangkau. Pada tinggi layar terbatas, panel ikut tergulir biasa. */
 @media (max-height: 700px) {
   :root .humas-detail-sidebar,
   :root .peserta-detail-side,
@@ -2480,7 +2419,6 @@ input, select, textarea {
   :root .dk-info-panel,
   :root .pf-identity-inner { position: static; }
 }
-/* Layar sangat pendek (zoom ≥ 200%): header tidak menempel agar konten mendapat ruang */
 @media (max-height: 420px) {
   :root .top-header,
   :root .mitra-topbar,

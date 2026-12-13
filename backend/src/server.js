@@ -1,4 +1,3 @@
-// Monitoring error (Sentry) harus diinisialisasi sebelum modul lain dimuat
 require('./config/sentry');
 const app = require('./app');
 const config = require('./config/app.config');
@@ -7,20 +6,14 @@ const scheduler = require('./services/scheduler.service');
 
 const PORT = config.app.port;
 
-/**
- * Memulai HTTP server Express
- */
 async function startServer() {
   console.log('========================================================');
   console.log('   SISTEM INFORMASI MANAJEMEN WORKSHOP UNIVERSITAS ANDALAS');
   console.log('   Backend REST API Service');
   console.log('========================================================');
 
-  // Menguji koneksi database saat startup
   await testConnection();
 
-  // Migrasi yang belum dijalankan diterapkan otomatis (AUTO_MIGRATE=false untuk mematikan),
-  // jadi database hasil impor / server yang baru di-update langsung memakai skema terbaru
   if (process.env.AUTO_MIGRATE !== 'false') {
     try {
       const pending = await require('../database/migrate')({ quiet: true });
@@ -41,7 +34,6 @@ async function startServer() {
     console.log('--------------------------------------------------------');
   });
 
-  // Graceful shutdown handling
   const handleShutdown = async (signal) => {
     console.log(`\n[Server] Menerima sinyal ${signal}. Menutup server dengan aman...`);
     server.close(async () => {

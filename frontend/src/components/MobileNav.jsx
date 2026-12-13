@@ -3,10 +3,6 @@ import { useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import useOnChange from '../hooks/useOnChange';
 
-/**
- * Navigasi sidebar untuk layar kecil (≤ 900px): sidebar disembunyikan
- * dan dibuka lewat tombol menu di header. Tertutup otomatis saat pindah halaman.
- */
 // eslint-disable-next-line react-refresh/only-export-components
 export function useMobileNav() {
   const [open, setOpen] = useState(false);

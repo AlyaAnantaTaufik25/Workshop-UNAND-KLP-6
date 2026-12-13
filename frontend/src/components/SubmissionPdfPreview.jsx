@@ -2,14 +2,7 @@ import { useEffect, useState } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import { certificatesApi } from '../api';
 
-/**
- * Pratinjau PDF sebuah pengajuan sertifikat, dibuat SERVER dengan template, tata letak,
- * penomoran, tanda tangan & stempel yang sama dengan sertifikat yang nanti terbit.
- * Perubahan template / nomor yang belum disimpan ikut ditampilkan (dimuat ulang setelah jeda singkat).
- * refreshKey: ubah nilainya (mis. setelah tanda tangan) untuk memuat ulang pratinjau.
- */
 export default function SubmissionPdfPreview({ submissionId, templateId, nomor, refreshKey, height = 'min(60vh, 520px)', fit = false }) {
-  // fit: bingkai mengikuti rasio A4 lanskap & PDF diperkecil utuh (tanpa scroll di dalam bingkai)
   const ukuran = fit ? { aspectRatio: '297 / 214', height: 'auto' } : { height };
   const [url, setUrl] = useState(null);
   const [busy, setBusy] = useState(true);

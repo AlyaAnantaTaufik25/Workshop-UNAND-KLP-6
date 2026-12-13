@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import './feedback.css';
 
-/** Modal ringan bergaya kaca: Esc / klik luar menutup (kecuali sedang memproses) */
 export default function FbModal({ title, subtitle, onClose, busy = false, wide = false, children, footer }) {
   const titleId = useId();
   const box = useRef(null);

@@ -26,7 +26,6 @@ const GAYA_STATUS = {
 };
 
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-/** Ubin kalender: tanggal, bulan singkat, tahun (dari isoDate; cadangan dari teks tanggal) */
 function ubinTanggal(workshop) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(workshop.isoDate || '');
   if (m) return { hari: Number(m[3]), bulan: BULAN[Number(m[2]) - 1], tahun: m[1] };
@@ -43,9 +42,7 @@ const GRUP = [
 
 export default function WorkshopSaya() {
   const { workshops, registrations, submitAttendance, notify } = useOutletContext();
-  // Tombol "Batalkan" hilang otomatis begitu batas H-24 jam terlewati, tanpa muat ulang halaman
   const now = useCancelClock(workshops.map(w => w.batasPembatalan));
-  // Tautan dari QR panitia: ?presensi=<slug>&kode=<KODE> langsung membuka form presensi
   const [params, setParams] = useSearchParams();
   const qrCode = params.get('kode') || '';
   const [attendanceId, setAttendanceIdState] = useState(() => params.get('presensi'));
@@ -57,14 +54,12 @@ export default function WorkshopSaya() {
     }
   };
   const [registrationAction, setRegistrationAction] = useState(null);
-  // Ulasan kegiatan (opsional): kegiatan yang boleh diulas & ulasan yang sudah ada
   const reviewsApi = useApi(() => feedbackApi.myReviews(), [], { reviews: [], eligible: [] });
   const eligible = new Set(reviewsApi.data?.eligible || []);
   const reviewOf = id => (reviewsApi.data?.reviews || []).find(r => r.workshopId === id);
   const [reviewTarget, setReviewTarget] = useState(null);
   const [formTarget, setFormTarget] = useState(null);
   const formWorkshop = workshops.find(item => item.id === formTarget);
-  // Kaki popup presensi: tombol "Kirim Presensi" dirender ke sini (sejajar tombol Tutup)
   const [modalFooter, setModalFooter] = useState(null);
   const [filter, setFilter] = useUrlState('filter');
   const [mode, setMode] = useUrlState('mode');
@@ -93,7 +88,6 @@ export default function WorkshopSaya() {
     ...(jumlahStatus('saved') ? [{ label: 'Belum terdaftar', status: 'saved', n: jumlahStatus('saved') }] : []),
     ...counts.map(item => ({ ...item, n: jumlahStatus(item.status) })),
   ];
-  // Pengelompokan tampilan "Semua": perlu tindakan → akan datang → selesai → dibatalkan
   const grupDari = item => (item.status === 'cancelled' ? 'cancelled' : item.status === 'completed' ? 'completed'
     : actionable(item) || (item.registration?.formBelumLengkap && item.registration?.status === 'registered') ? 'aksi' : 'datang');
   const urutTanggal = (a, b) => (a.workshop.isoDate || '').localeCompare(b.workshop.isoDate || '');

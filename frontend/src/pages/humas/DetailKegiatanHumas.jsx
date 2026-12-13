@@ -41,7 +41,6 @@ function StatusHadirBadge({ status }) {
   return <span className={cfg.className}>● {cfg.label}</span>;
 }
 
-/** Daftar tanggal (YYYY-MM-DD) dari tanggal mulai s.d. selesai */
 function eventDays(start, end) {
   const days = [];
   if (!start) return days;
@@ -73,14 +72,12 @@ export default function DetailKegiatanHumas() {
   const pesertaFiltered = (kegiatan?.peserta || []).filter(cocok);
   const { pageItems: pesertaPage, pager: pesertaPager } = usePagination(pesertaFiltered, 15);
   const hariAktif = selectedDay || kegiatan?.tanggalMulai;
-  // Hari yang ditampilkan di tab Presensi (jadwal tidak berurutan memakai daftar tanggalnya)
   const daftarHari = kegiatan ? (kegiatan.tanggalList?.length ? kegiatan.tanggalList : eventDays(kegiatan.tanggalMulai, kegiatan.tanggalSelesai)) : [];
   const hariTerpilih = selectedDay && daftarHari.includes(selectedDay) ? selectedDay : daftarHari[0];
   const statusPadaHari = p => {
     const att = (p.presensiHarian || []).find(a => a.tanggal === hariTerpilih);
     return att ? DAY_STATUS[att.status] : 'belum-hadir';
   };
-  // Peserta yang belum absen tampil paling atas
   const presensiFiltered = (kegiatan?.peserta || [])
     .filter(p => ['terdaftar', 'selesai'].includes(p.registrationStatus) && cocok(p))
     .sort((a, b) => urutanPresensi(statusPadaHari(a)) - urutanPresensi(statusPadaHari(b)));
@@ -113,16 +110,13 @@ export default function DetailKegiatanHumas() {
   const day = hariTerpilih;
   const absensiOpen = kegiatan.statusPresensi === 'dibuka';
   const absensiOnline = kegiatan.mode === 'online';
-  // Kolaborasi dua mitra: absensi dibuka & ditutup oleh mitra pengusul (bukan Humas)
   const bolehKelolaAbsensi = !kegiatan.partner2Id;
-  // Online: absensi (form unggah bukti) dibuka otomatis saat kegiatan selesai, lalu ditutup/dibuka manual
   const absensiTerkunci = !bolehKelolaAbsensi || (absensiOnline
     ? kegiatan.status !== 'selesai'
     : !absensiOpen && (kegiatan.jadwalBerakhir || kegiatan.absensiBisaDibuka === false));
   const pesertaAktif = (kegiatan.peserta || []).filter(p => ['terdaftar', 'selesai'].includes(p.registrationStatus));
   const adaForm = (kegiatan.formPendaftaran || []).length > 0;
 
-  // Status presensi per peserta untuk hari terpilih
   const toRow = (iso) => (p) => {
     const att = (p.presensiHarian || []).find(a => a.tanggal === iso);
     return {
@@ -145,7 +139,6 @@ export default function DetailKegiatanHumas() {
   const statsHari = (iso) => {
     const rows = kehadiranHari(iso);
     const count = s => rows.filter(r => r.status === s).length;
-    // Tidak ada fitur tolak absen: data lama berstatus ditolak dihitung belum absen
     return { rows, belum: count('belum-hadir') + count('tidak-hadir') + count('ditolak'), pending: count('menunggu-verifikasi'), hadir: count('hadir-valid') };
   };
   const current = statsHari(day);
@@ -162,19 +155,14 @@ export default function DetailKegiatanHumas() {
     }
   };
   const buatKode = () => run(async () => { setQr(await attendanceApi.generateQr(kegiatan.id, kegiatan.mode === 'online' ? 120 : 30)); toast('Kode presensi dinamis aktif — QR berganti setiap 30 detik.'); });
-  // Kode aktif dari server (dibuat otomatis saat absensi dibuka) tetap tampil setelah halaman dimuat ulang
   const kodeAktif = qr || (absensiOpen && kegiatan.kodePresensiAktif ? { ...kegiatan.kodePresensiAktif, minutes: null } : null);
   const verifikasi = (attendanceId, status, reason) => run(() => attendanceApi.verify(attendanceId, status, reason));
-  // Presensi manual oleh panitia untuk peserta yang tidak bisa presensi sendiri
   const manualAktif = bolehPresensiManual(kegiatan, day);
-  // Sertifikat sudah terbit → peserta yang hadir sudah menerima sertifikat; kehadirannya tidak bisa ditolak / dibatalkan lagi
   const kehadiranTerkunci = p => kegiatan.statusSertifikat === 'diterbitkan' && p.status === 'hadir-valid';
-  // Bukti kehadiran yang menunggu verifikasi diterima Humas (tidak ada fitur tolak absen)
   const bisaVerifikasi = p => Boolean(p.attendanceId) && p.status === 'menunggu-verifikasi';
   const catatManual = async (p, status) => {
     const alasan = await mintaAlasanManual(dialog, p.nama, day ? formatDay(day) : '', status);
     if (alasan === null) return;
-    // Gagal → toast (pesan di atas halaman tidak terlihat saat tabel digulir)
     setBusy(true);
     try {
       await attendanceApi.manual({ registrationId: p.id, tanggal: day, status, alasan });
@@ -190,14 +178,9 @@ export default function DetailKegiatanHumas() {
     await certificatesApi.submit({ workshopId: kegiatan.id });
     toast(kegiatan.partnerId ? 'Permintaan tanda tangan sertifikat dikirim.' : 'Sertifikat diajukan ke Sekretariat Rektor.');
   });
-  // Kegiatan UNAND saja: pengajuan draf / ditolak Sekretariat masih bisa diajukan dari sini
   const unandBelumDiajukan = !kegiatan.partnerId && ['draf', 'ditolak-sekretariat'].includes(kegiatan.statusSertifikat);
-  // Kegiatan bermitra: dikelola mitra; Humas memantau & memutuskan persetujuan publikasi
   const kelolaMitra = Boolean(kegiatan.dikelolaMitra);
-  // Humas (administrator) dapat mengedit seluruh kegiatan, termasuk kegiatan bermitra
-  // Kegiatan selesai dikunci (arsip resmi): tidak dapat diedit maupun dihapus
   const bisaEdit = kegiatan.status !== 'selesai';
-  // Laporan pertanggungjawaban tersedia setelah kegiatan dipublikasikan
   const bisaLaporan = !['draft', 'diajukan', 'ditolak'].includes(kegiatan.status);
   const unduhLaporan = async () => {
     setBusyLaporan(true);
@@ -205,7 +188,6 @@ export default function DetailKegiatanHumas() {
     catch (err) { toast(err.message, { tone: 'error' }); }
     finally { setBusyLaporan(false); }
   };
-  // Humas menyatakan kegiatan selesai (kegiatan UNAND / mitra bersama UNAND; kolaborasi 2 mitra oleh mitra)
   const bisaSelesaikan = ['publik', 'berlangsung'].includes(kegiatan.status) && !kegiatan.partner2Id;
   const nyatakanSelesai = async () => {
     const ok = await dialog.confirm({
@@ -244,7 +226,6 @@ export default function DetailKegiatanHumas() {
     if (String(catatan).trim().length < 5) { toast('Alasan penolakan minimal 5 karakter.', { tone: 'error' }); return; }
     if (await run(() => workshopsApi.keputusan(kegiatan.id, 'tolak', String(catatan).trim()))) toast('Kegiatan ditolak dan tidak dipublikasikan ke peserta.');
   };
-  // Bentuk sertifikat: pratinjau pengajuan (bila ada) atau template yang diunggah untuk kegiatan ini
   const muatSertifikat = () => (kegiatan.submissionId
     ? certificatesApi.submissionPreview(kegiatan.submissionId)
     : certificatesApi.templatePreview(kegiatan.templateSertifikatId));
@@ -271,7 +252,6 @@ export default function DetailKegiatanHumas() {
             { header: 'Email', key: 'email', value: p => p.email || '-' },
             { header: 'Status Pendaftaran', key: 'statusPendaftaran' },
             { header: 'Status Kehadiran', key: 'statusHadir', value: p => hadirConfig[p.statusHadir]?.label || p.statusHadir },
-            // Satu kolom per pertanyaan form pendaftaran kustom (berkas: nama berkas, diunduh lewat aplikasi)
             ...(kegiatan.formPendaftaran || []).map(q => ({
               header: q.label, key: `q_${q.id}`,
               value: p => { const j = (p.jawaban || []).find(x => x.questionId === q.id); return j ? (j.berkas ? `[Berkas] ${j.berkas.nama}` : j.jawaban || '-') : '-'; },
@@ -298,7 +278,6 @@ export default function DetailKegiatanHumas() {
 
       <div className="humas-detail-card">
 
-        {/* Event Header */}
         <div className="humas-detail-header">
           <div className="humas-detail-header-left">
             <div className="humas-detail-header-badges">
@@ -340,7 +319,6 @@ export default function DetailKegiatanHumas() {
           <PersetujuanMitra kegiatan={kegiatan} role="humas" busy={busy} onPublikasikan={publikasikan} onTolak={tolakPengajuan} />
         </div>
 
-        {/* Tabs */}
         <div className="humas-tabs">
           {TABS.map(tab => (
             <button key={tab} className={'humas-tab-btn' + (activeTab === tab ? ' active' : '')} onClick={() => setActiveTab(tab)}>
@@ -349,7 +327,6 @@ export default function DetailKegiatanHumas() {
           ))}
         </div>
 
-        {/* ── Tab: Pengumuman & Ulasan ── */}
         {activeTab === 'Dokumentasi & LPJ' && (
           <div className="humas-tab-content"><DokumentasiPanel workshopId={kegiatan.id} nama={kegiatan.nama} bolehUnggah={!['draft', 'diajukan', 'ditolak', 'dibatalkan'].includes(kegiatan.status)} /></div>
         )}
@@ -357,7 +334,6 @@ export default function DetailKegiatanHumas() {
           <div className="humas-tab-content"><FeedbackPanel workshopId={kegiatan.id} /></div>
         )}
 
-        {/* ── Tab: Informasi ── */}
         {activeTab === 'Informasi' && (
           <div className="humas-detail-body">
             <div className="humas-detail-main">
@@ -445,10 +421,6 @@ export default function DetailKegiatanHumas() {
                   <Check size={16} /> Kelola Absensi {kegiatan.jenis}
                 </button>
 
-                {/* Pengajuan sertifikat ke Mitra/Rektor */}
-                {/* Permintaan tanda tangan dibuat otomatis saat kegiatan selesai; tombol ini cadangan */}
-                {/* Kegiatan bermitra: Humas cukup melihat bentuk sertifikat.
-                    Penerbit: 2 mitra → mitra; mitra + UNAND → Sekretariat Rektor (setelah TTD Rektor) */}
                 {kelolaMitra && (kegiatan.submissionId || kegiatan.templateSertifikatId) && (
                   <button type="button" className="ui-btn humas-cert-request" onClick={() => setLihatSertifikat(true)}>
                     <FileText size={15} /> Lihat bentuk sertifikat
@@ -475,7 +447,6 @@ export default function DetailKegiatanHumas() {
           </div>
         )}
 
-        {/* ── Tab: Peserta ── */}
         {activeTab === 'Peserta' && (
           <div className="humas-tab-content">
             <SertifikatKegiatanPanel workshopId={kegiatan.id} namaKegiatan={kegiatan.nama} />
@@ -531,7 +502,6 @@ export default function DetailKegiatanHumas() {
           </div>
         )}
 
-        {/* ── Tab: Presensi ── */}
         {activeTab === 'Presensi' && (
           <div className="kelola-absensi-container ka-layout">
             <div className="ka-main">
@@ -540,7 +510,6 @@ export default function DetailKegiatanHumas() {
                 <p className="kelola-absensi-sub">{kegiatan.nama} · {kegiatan.jenisPelaksanaan} · {days.length} hari</p>
               </div>
 
-              {/* Linimasa hari kegiatan */}
               <div className="ka-timeline" role="tablist" aria-label="Hari kegiatan">
                 {days.map((d, i) => {
                   const st = statsHari(d);
@@ -647,7 +616,6 @@ export default function DetailKegiatanHumas() {
               </div>
               </div>
 
-            {/* Panel kontrol & QR (menempel saat menggulir) */}
             <aside className="ka-side" aria-label="Kontrol presensi">
               <>
               <div className="ka-side-card">
@@ -709,7 +677,6 @@ export default function DetailKegiatanHumas() {
       />
     )}
 
-    {/* ── Modal Edit Kegiatan ── */}
     {showEdit && (
       <TambahKegiatanModal
         onClose={() => setShowEdit(false)}

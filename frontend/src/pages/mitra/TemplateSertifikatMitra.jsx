@@ -46,19 +46,16 @@ export default function TemplateSertifikatMitra() {
   const [search, setSearch]             = useUrlState('q');
   const [filterStatus, setFilterStatus] = useUrlState('status');
 
-  // View mode: 'list' atau 'form' (halaman form baru)
   const [viewMode, setViewMode]         = useState('list');
   const [isEdit, setIsEdit]             = useState(false);
   const [form, setForm]                 = useState(defaultForm);
 
-  // Modal pratinjau & modal hapus kustom formal
   const [previewItem, setPreviewItem]   = useState(null);
   const [posisiTarget, setPosisiTarget] = useState(null);
   const [pakaiTarget, setPakaiTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
 
-  // Toast seragam (komponen Dialog global)
   const showToast = (msg) => toast(msg, { tone: /gagal|salah|tidak|ditolak/i.test(msg) ? 'error' : 'success' });
 
   const filtered = templates.filter(t => {
@@ -69,7 +66,6 @@ export default function TemplateSertifikatMitra() {
     const matchStatus = filterStatus ? t.status === filterStatus : true;
     return matchSearch && matchStatus;
   });
-  // Paginasi tabel
   const { pageItems: pg_filtered, pager: pager_filtered } = usePagination(filtered, 10);
 
   const handleBukaTambah = () => {
@@ -120,7 +116,6 @@ export default function TemplateSertifikatMitra() {
     }
   };
 
-  // ── Form tambah / edit: komponen bersama (sama persis dengan Humas)
   if (viewMode === 'form') {
     return (
       <TemplateForm
@@ -134,11 +129,9 @@ export default function TemplateSertifikatMitra() {
   }
 
 
-  // ── RENDER 2: HALAMAN DAFTAR UTAMA (TABEL TEMPLATE) ──
   return (
     <div className="mitra-stack">
 
-      {/* Header */}
       <div className="mitra-list-header">
         <div className="mitra-intro">
           <h2>Kelola Template</h2>
@@ -149,7 +142,6 @@ export default function TemplateSertifikatMitra() {
         </button>
       </div>
 
-      {/* Filter Bar */}
       <div className="mitra-filterbar">
         <label className="mitra-searchbox">
           <Search size={18} />
@@ -168,7 +160,6 @@ export default function TemplateSertifikatMitra() {
         </Select>
       </div>
 
-      {/* Table */}
       <div className="mitra-table-card">
         <table className="mitra-table">
           <thead>
@@ -225,7 +216,6 @@ export default function TemplateSertifikatMitra() {
       </div>
       <p className="tf-footnote">Template masih dapat diedit selama belum ada tanda tangan atau belum diterbitkan. Template yang sedang dipakai di pengajuan aktif atau sudah diterbitkan tidak dapat dihapus.</p>
 
-      {/* ── MODAL KONFIRMASI HAPUS FORMAL & ELEGAN ── */}
       {deleteTarget && (
         <div
           className="modal-overlay"
@@ -254,7 +244,6 @@ export default function TemplateSertifikatMitra() {
             }}
             onClick={e => e.stopPropagation()}
           >
-            {/* Header Modal */}
             <div
               style={{
                 padding: '20px 24px',
@@ -306,13 +295,11 @@ export default function TemplateSertifikatMitra() {
               </button>
             </div>
 
-            {/* Body Modal */}
             <div style={{ padding: '20px 24px' }}>
               <p style={{ fontSize: 13.5, color: '#374151', lineHeight: 1.6, margin: '0 0 16px 0' }}>
                 Apakah Anda yakin ingin menghapus template sertifikat ini? Berkas desain dan konfigurasi yang telah dihapus tidak dapat dipulihkan kembali.
               </p>
 
-              {/* Rincian Berkas yang akan dihapus */}
               <div
                 style={{
                   background: '#F8FAFC',
@@ -358,7 +345,6 @@ export default function TemplateSertifikatMitra() {
               </div>
             </div>
 
-            {/* Footer Modal */}
             <div
               style={{
                 padding: '16px 24px',
@@ -413,7 +399,6 @@ export default function TemplateSertifikatMitra() {
         </div>
       )}
 
-      {/* ── PRATINJAU: PDF dari server ── */}
       {pakaiTarget && <PakaiTemplateModal template={pakaiTarget} peran="mitra" onClose={() => setPakaiTarget(null)} onDone={reload} />}
       {posisiTarget && <AturPosisiTemplate template={posisiTarget} onClose={() => setPosisiTarget(null)} onSaved={reload} />}
       {previewItem && (

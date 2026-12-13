@@ -1,4 +1,3 @@
-/* TimeInput dengan pemilih jam (ikon jam dapat diklik) */
 .ti-wrap { position: relative; display: block; }
 .ti-wrap > .form-input { width: 100%; padding-right: 38px; }
 .ti-btn {

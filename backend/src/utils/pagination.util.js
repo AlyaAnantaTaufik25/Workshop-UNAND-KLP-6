@@ -1,8 +1,3 @@
-/**
- * Pagination di server.
- * Bila query memuat `page`, endpoint mengembalikan { items, meta }; tanpa `page`
- * tetap mengembalikan array penuh (kompatibel dengan pemanggil lama).
- */
 function parsePage(query = {}, { defaultLimit = 20, maxLimit = 100 } = {}) {
   if (query.page === undefined) return null;
   const page = Math.max(parseInt(query.page, 10) || 1, 1);

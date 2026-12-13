@@ -9,15 +9,10 @@ import StempelPicker from '../../components/StempelPicker';
 import PosisiTtdEditor from '../../components/PosisiTtdEditor';
 import { potongTtd, POSISI_TTD_DEFAULT } from '../../utils/potongTtd';
 
-/**
- * TTE massal Rektor: satu gambar tanda tangan + satu kali PIN untuk beberapa pengajuan.
- * Pengajuan yang gagal (mis. statusnya sudah berubah) dilaporkan tanpa membatalkan yang lain.
- */
 export default function BatchSignModal({ items, onClose, onDone, jabatan = 'Rektor Universitas Andalas', nama = 'Rektor' }) {
   const canvas = useRef(null);
   const [pin, setPin] = useState('');
   const [stamp, setStamp] = useState(null);
-  // Stempel baru bisa dipakai setelah ada tanda tangan
   const [adaTtd, setAdaTtd] = useState(false);
   const [busy, setBusy] = useState(false);
   const [posisi, setPosisi] = useState(POSISI_TTD_DEFAULT);

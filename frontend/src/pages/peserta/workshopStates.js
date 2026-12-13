@@ -49,7 +49,6 @@ export function getRegistrationState(workshop, registration) {
 export function getAttendanceState(workshop, registration) {
   if (workshop.cancelled || registration?.status === 'cancelled') return 'cancelled';
   if (!registration) return 'not-registered';
-  // Kegiatan online: tanpa QR — absensi (form unggah bukti per sesi) dibuka setelah kegiatan selesai
   if (workshop.mode === 'online') {
     const adaHadir = (registration.attendanceDays || []).some(d => d.status === 'present') || registration.attendance?.status === 'present';
     if (isProofAfterEvent(workshop)) return sesiOnlineBelumHadir(workshop, registration).length ? 'open' : 'present';
@@ -62,12 +61,10 @@ export function getAttendanceState(workshop, registration) {
   return ['open', 'closed'].includes(workshop.attendanceState) ? workshop.attendanceState : 'not-open';
 }
 
-/** Kegiatan online yang sudah dinyatakan selesai & absensinya (form unggah bukti) masih dibuka penyelenggara */
 export function isProofAfterEvent(workshop) {
   return workshop?.mode === 'online' && !workshop.cancelled && Boolean(workshop.buktiOnline?.dibuka);
 }
 
-/** Sesi kegiatan online yang belum tercatat hadir (peserta mengisi satu form per sesi) */
 export function sesiOnlineBelumHadir(workshop, registration) {
   const sesi = workshop?.buktiOnline?.sesi || [];
   const hadir = new Set((registration?.attendanceDays || []).filter(d => d.status === 'present').map(d => d.date));
@@ -96,10 +93,6 @@ export function getRemainingSeats(workshop, registrations, baseline) {
   return Math.max(0, Math.min(workshop.capacity, workshop.remaining + Number(holdsSeat(original)) - Number(holdsSeat(current))));
 }
 
-/**
- * Peserta terdaftar hanya bisa membatalkan sebelum batas pembatalan (H-24 jam sebelum kegiatan,
- * saat link pertemuan online mulai dibagikan).
- */
 export function canCancelRegistration(workshop, stateKey, now = Date.now()) {
   if (!registrationStates[stateKey]?.canCancel) return false;
   if (stateKey !== 'registered') return true;
@@ -108,5 +101,4 @@ export function canCancelRegistration(workshop, stateKey, now = Date.now()) {
 }
 
 
-/** Progres kehadiran hanya relevan untuk kegiatan multi-sesi atau yang memakai syarat minimal % */
 export const tampilkanSyarat = reg => Boolean(reg?.kehadiran && reg.kehadiran.totalSesi > 1);

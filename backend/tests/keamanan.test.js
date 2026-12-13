@@ -1,4 +1,3 @@
-/** Temuan pengujian: kebocoran log audit, kebocoran tautan rapat, template yang dipakai terhapus */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, api, loginAs, query } = require('./helpers');
@@ -15,7 +14,6 @@ let online;
 before(async () => {
   await setup();
   [humas, rektor, sekretariat, peserta] = await Promise.all(['humas', 'rektor', 'sekretariat', 'peserta'].map(loginAs));
-  // Kegiatan online publik yang diikuti peserta demo, dengan tautan rapat
   [online] = await query("SELECT id, slug FROM workshops WHERE mode = 'online' AND status <> 'dibatalkan' ORDER BY id LIMIT 1");
   assert.ok(online, 'seed harus memiliki kegiatan online');
   await query("UPDATE workshops SET meeting_url = ?, status = 'publik', tanggal_list = NULL WHERE id = ?", [LINK, online.id]);
@@ -44,12 +42,10 @@ test('tautan rapat: tanpa login tidak pernah dikirim (daftar, detail, kalender)'
 });
 
 test('tautan rapat: peserta terdaftar baru menerima tautan mulai H-1', async () => {
-  // H-7: belum boleh
   await query('UPDATE workshops SET tanggal_mulai = ?, tanggal_selesai = ? WHERE id = ?', [ymd(7), ymd(7), online.id]);
   let res = await api('GET', `/workshops/${online.slug}`, { session: peserta });
   assert.equal(res.body.data.meetingUrl, null);
   assert.equal(res.body.data.meetingUrlTersediaMulai, ymd(6));
-  // H-1: boleh
   await query('UPDATE workshops SET tanggal_mulai = ?, tanggal_selesai = ? WHERE id = ?', [ymd(1), ymd(1), online.id]);
   res = await api('GET', `/workshops/${online.slug}`, { session: peserta });
   assert.equal(res.body.data.meetingUrl, LINK);
@@ -68,7 +64,6 @@ test('tautan rapat: peserta yang belum terdaftar tidak menerima tautan; staf sel
 });
 
 test('template yang dipilih saat "Ajukan sertifikat" ditandai dipakai dan tidak bisa dihapus', async () => {
-  // Kegiatan UNAND tanpa pengajuan sertifikat → dijadikan selesai agar bisa diajukan
   const [w] = await query(
     `SELECT w.id FROM workshops w WHERE w.partner_id IS NULL AND w.status <> 'draft'
      AND NOT EXISTS (SELECT 1 FROM certificate_submissions s WHERE s.workshop_id = w.id) LIMIT 1`
@@ -84,14 +79,12 @@ test('template yang dipilih saat "Ajukan sertifikat" ditandai dipakai dan tidak 
   assert.equal(t.status, 'dipakai');
   assert.equal((await api('DELETE', `/certificates/templates/${tplId}`, { session: humas })).status, 422);
 
-  // Sekretariat tidak dapat mengganti template pengajuan ke template lain
   const lain = await api('POST', '/certificates/templates', { session: humas, body: { nama: 'Template Lain', desainKey: 'klasik' } });
   const ganti = await api('PATCH', `/certificates/submissions/${sub.body.data.id}/verify`, { session: sekretariat, body: { templateId: lain.body.data.id } });
   assert.equal(ganti.status, 422, ganti.body.message);
   const [cek] = await query('SELECT template_id FROM certificate_submissions WHERE id = ?', [sub.body.data.id]);
   assert.equal(cek.template_id, tplId);
 
-  // Satu template hanya untuk satu kegiatan: kegiatan selesai lain ditolak
   const [w2] = await query(
     `SELECT w.id FROM workshops w WHERE w.partner_id IS NULL AND w.status <> 'draft' AND w.id <> ?
      AND NOT EXISTS (SELECT 1 FROM certificate_submissions s WHERE s.workshop_id = w.id) LIMIT 1`, [w.id]

@@ -1,9 +1,6 @@
 const { pool } = require('../../config/database');
 const { kodeCocok } = require('../../utils/qrRotasi.util');
 
-/**
- * Data Access Layer untuk modul attendance
- */
 class AttendanceRepository {
   constructor() {
     this.db = pool;
@@ -45,7 +42,6 @@ class AttendanceRepository {
     return res.insertId;
   }
 
-  /** Presensi QR + lokasi terakhir peserta (24 jam) — dasar deteksi perpindahan mustahil */
   async lokasiTerakhir(userId) {
     const [[row]] = await this.db.query(
       `SELECT a.latitude, a.longitude, a.submitted_at FROM attendances a JOIN registrations r ON r.id = a.registration_id
@@ -55,7 +51,6 @@ class AttendanceRepository {
     return row || null;
   }
 
-  /** Koordinat persis sama (7 desimal) dengan peserta lain pada sesi yang sama */
   async koordinatIdentik(workshopId, tanggal, userId, lat, lng) {
     const [[row]] = await this.db.query(
       `SELECT a.id FROM attendances a JOIN registrations r ON r.id = a.registration_id
@@ -72,13 +67,11 @@ class AttendanceRepository {
     await this.db.query('INSERT INTO attendance_tokens SET ?', [{ workshop_id: workshopId, token, expires_at: expiresAt, created_by: userId }]);
   }
 
-  /** Kode presensi dinamis (berganti tiap 30 detik) cocok dengan salah satu sesi absensi aktif */
   async validToken(workshopId, token) {
     const [rows] = await this.db.query('SELECT token FROM attendance_tokens WHERE workshop_id = ? AND expires_at > NOW()', [workshopId]);
     return kodeCocok(workshopId, rows.map((r) => r.token), token);
   }
 
-  /** Sesi absensi aktif terbaru (benih kode dinamis + kapan berakhir) */
   async activeSession(workshopId) {
     const [rows] = await this.db.query('SELECT token, expires_at FROM attendance_tokens WHERE workshop_id = ? AND expires_at > NOW() ORDER BY id DESC LIMIT 1', [workshopId]);
     return rows[0] || null;
@@ -89,7 +82,6 @@ class AttendanceRepository {
     return rows.length > 0;
   }
 
-  /** Sertifikat peserta (pemilik pendaftaran) untuk kegiatan ini sudah terbit */
   async hasCertificate(registrationId) {
     const [rows] = await this.db.query(
       `SELECT 1 FROM certificates c JOIN registrations r ON r.workshop_id = c.workshop_id AND r.user_id = c.user_id
@@ -98,7 +90,6 @@ class AttendanceRepository {
     return rows.length > 0;
   }
 
-  /** Peserta sudah hadir / menunggu verifikasi pada salah satu hari kegiatan */
   async hasValidAttendance(registrationId) {
     const [rows] = await this.db.query("SELECT 1 FROM attendances WHERE registration_id = ? AND status IN ('hadir', 'pending') LIMIT 1", [registrationId]);
     return rows.length > 0;

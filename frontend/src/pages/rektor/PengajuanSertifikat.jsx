@@ -19,7 +19,6 @@ import { PenTool } from 'lucide-react';
 
 export default function PengajuanSertifikat() {
   const { sertifikatData, reload } = usePortalData();
-  // TTE massal: pilih beberapa pengajuan yang menunggu tanda tangan Rektor
   const [pilih, setPilih] = useState(() => new Set());
   const [batchOpen, setBatchOpen] = useState(false);
   const bisaDipilih = s => s.statusTandaTangan === 'menunggu-rektor';
@@ -30,9 +29,7 @@ export default function PengajuanSertifikat() {
   const [filterJenis, setFilterJenis]       = useUrlState('jenis');
   const [filterStatus, setFilterStatus]     = useUrlState('status');
   const [filterUsia, setFilterUsia]         = useUrlState('usia');
-  // Waktu acuan usia antrean (dibekukan saat halaman dibuka)
   const [now] = useState(() => Date.now());
-  // Ringkasan tugas Rektor
   const menungguSaya = sertifikatData.filter(s => s.statusTandaTangan === 'menunggu-rektor').length;
 
   const filteredSert = sertifikatData.filter(s => {
@@ -43,9 +40,7 @@ export default function PengajuanSertifikat() {
     const matchUsia = filterUsia === 'lama' ? bisaDipilih(s) && usiaHari(s, now) > BATAS_HARI : true;
     return matchSearch && matchJenis && matchStatus && matchUsia;
   })
-    // Yang menunggu tanda tangan Rektor selalu di atas, yang paling lama menunggu lebih dulu
     .sort((a, b) => Number(bisaDipilih(b)) - Number(bisaDipilih(a)) || usiaHari(b, now) - usiaHari(a, now));
-  // Paginasi tabel
   const { pageItems: pg_filteredSert, pager: pager_filteredSert } = usePagination(filteredSert, 10);
 
   return (
@@ -57,7 +52,6 @@ export default function PengajuanSertifikat() {
 
       <RingkasanAntrean items={sertifikatData} now={now} filterUsia={filterUsia} onFilterUsia={setFilterUsia} />
 
-      {/* ── Filter Bar ── */}
       <div className="filter-bar">
         <div className="search-wrap">
           <Search size={15} className="search-icon" />
@@ -74,12 +68,10 @@ export default function PengajuanSertifikat() {
         </Select>
         <Select className="filter-select" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
           <option value="">Semua status</option>
-          {/* Rektor hanya menerima pengajuan yang sudah diterima & diteruskan Sekretariat */}
           {['menunggu-rektor', 'siap-dikirim', 'diterbitkan'].map(k => <option key={k} value={k}>{ttdLabel[k]}</option>)}
         </Select>
       </div>
 
-      {/* ── TTE massal ── */}
       {menungguSaya > 0 && (
         <div className="filter-bar" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontSize: 13, color: '#3f4b45' }}>
@@ -98,7 +90,6 @@ export default function PengajuanSertifikat() {
         </div>
       )}
 
-      {/* ── Tabel Pengajuan Sertifikat Utama ── */}
       <div className="table-container">
         <table className="data-table">
           <thead>

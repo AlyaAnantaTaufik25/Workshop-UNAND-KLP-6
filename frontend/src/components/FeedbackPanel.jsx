@@ -19,7 +19,6 @@ const fmt = v => {
   return Number.isNaN(d.getTime()) ? '-' : new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(d);
 };
 
-/** Form kirim pengumuman (dikirim sebagai notifikasi ke peserta) */
 function AnnounceModal({ workshopId, onClose, onSent }) {
   const [form, setForm] = useState({ judul: '', pesan: '', target: 'terdaftar' });
   const [busy, setBusy] = useState(false);
@@ -68,10 +67,9 @@ function AnnounceModal({ workshopId, onClose, onSent }) {
   );
 }
 
-const TAMPIL_PANEL = 3; // ulasan terbaru yang tampil langsung di panel
+const TAMPIL_PANEL = 3;
 const PER_HALAMAN = 6;
 
-/** Satu ulasan (ringkas: komentar panjang dipotong, bisa dibuka) */
 function UlasanItem({ i }) {
   const [buka, setBuka] = useState(false);
   const panjang = (i.komentar || '').length > 180;
@@ -95,9 +93,8 @@ function UlasanItem({ i }) {
   );
 }
 
-/** Semua ulasan: filter bintang, cari, dan halaman — tidak memanjang tanpa batas */
 function SemuaUlasanModal({ items, onClose }) {
-  const [bintang, setBintang] = useState(0); // 0 = semua, -1 = berkomentar
+  const [bintang, setBintang] = useState(0);
   const [q, setQ] = useState('');
   const [hal, setHal] = useState(1);
   const kata = q.trim().toLowerCase();
@@ -140,10 +137,6 @@ function SemuaUlasanModal({ items, onClose }) {
   );
 }
 
-/**
- * Pengumuman & ulasan pada detail kegiatan (Humas & Mitra). show: 'semua' | 'pengumuman' | 'ulasan'.
- * kirim pengumuman + riwayatnya, serta ringkasan ulasan peserta.
- */
 export default function FeedbackPanel({ workshopId, canAnnounce = true, show = 'semua' }) {
   const showAnn = show !== 'ulasan';
   const showRev = show !== 'pengumuman';

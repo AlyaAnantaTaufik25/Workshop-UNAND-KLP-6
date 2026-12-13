@@ -39,7 +39,6 @@ const pageTitles = {
 };
 
 export default function LayoutMitra() {
-  // Navigasi sidebar untuk layar kecil
   const { navClass, toggle: navToggle, overlay: navOverlay } = useMobileNav();
   const { currentMitra } = usePortalData();
   const { hoverProps, hoverCard } = useProfileHover({ user: currentMitra });
@@ -58,12 +57,9 @@ export default function LayoutMitra() {
   return (
     <div className={`mitra-shell${navClass}`}>
       {navOverlay}
-      {/* ── SIDEBAR ── */}
       <Sidebar className="mitra-sidebar" ariaLabel="Navigasi Mitra" portal="Mitra" sections={SECTIONS} />
 
-      {/* ── MAIN CONTENT AREA ── */}
       <div className="mitra-main">
-        {/* Topbar */}
         <header className="mitra-topbar">
           <div className="mitra-title-wrap">
             {navToggle}
@@ -74,10 +70,8 @@ export default function LayoutMitra() {
           </div>
 
           <div className="mitra-top-actions">
-            {/* Notifikasi (komponen seragam semua peran) */}
             <NotifikasiMenu items={notifications} unread={unread} markRead={markRead} />
 
-            {/* Profile User */}
             <button
               className="mitra-profile-btn"
               onClick={() => navigate('/mitra/profil')}
@@ -94,7 +88,6 @@ export default function LayoutMitra() {
           </div>
         </header>
 
-        {/* Content Outlet */}
         <main className="mitra-content">
           <Suspense fallback={<PageLoader />}><Outlet /></Suspense>
         </main>

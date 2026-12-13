@@ -12,12 +12,10 @@ import './laci-sertifikat.css';
 const PENERBIT = [['', 'Semua penerbit'], ['unand', 'UNAND'], ['mitra', 'Mitra']];
 const URUTAN = { baru: 'Terbaru', lama: 'Terlama', az: 'Nama kegiatan (A–Z)' };
 
-/** Tanggal acuan sertifikat (ISO) untuk pengurutan & pembagian tahun */
 const tanggalAcuan = c => c.issuedIso || c.workshop.isoDate || '';
 const tahunDari = c => (tanggalAcuan(c).slice(0, 4) || String(c.issued || '').match(/\d{4}/)?.[0] || 'Lainnya');
 const dariMitra = c => c.issuerType === 'mitra';
 
-/** Lembar sertifikat yang menyembul dari map berkas */
 function LembarSertifikat({ certificate }) {
   const mitra = dariMitra(certificate);
   return (
@@ -46,7 +44,6 @@ export default function SertifikatPeserta() {
   const [tahun, setTahun] = useState('');
   const download = useCertificateDownload();
 
-  // Sertifikat yang baru terbit (belum pernah dilihat di perangkat ini) → konfeti + ucapan selamat
   const [baru, setBaru] = useState([]);
   const [idBaru, setIdBaru] = useState([]);
   const kunciSertifikat = certificates.map(c => c.id).join('|');
@@ -60,7 +57,6 @@ export default function SertifikatPeserta() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kunciSertifikat]);
 
-  // Cari + penerbit lebih dulu; tab tahun (penanda laci) menghitung dari hasil ini
   const cocok = useMemo(() => {
     const q = query.trim().toLocaleLowerCase('id-ID');
     return certificates.filter(c => {
@@ -112,7 +108,6 @@ export default function SertifikatPeserta() {
     {download.error && <p className="peserta-inline-error" role="alert">{download.error}</p>}
 
     <section className="lc-laci" aria-label="Laci sertifikat">
-      {/* Tab penanda laci per tahun */}
       <div className="lc-penanda" role="tablist" aria-label="Tahun sertifikat">
         {[['', cocok.length], ...daftarTahun].map(([t, n]) => (
           <button key={t || 'semua'} type="button" role="tab" aria-selected={tahun === t}

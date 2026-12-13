@@ -8,7 +8,6 @@ const { successResponse } = require('../../utils/response.util');
 
 router.use(authenticate);
 
-// Ulasan kegiatan
 router.get('/reviews/my', authorizeRoles('peserta'), asyncHandler(async (req, res) =>
   successResponse(res, 'Ulasan saya', await service.my(req.user))));
 router.put('/reviews/:workshop', authorizeRoles('peserta'), asyncHandler(async (req, res) =>
@@ -16,7 +15,6 @@ router.put('/reviews/:workshop', authorizeRoles('peserta'), asyncHandler(async (
 router.get('/reviews/workshop/:workshop', authorizeRoles('humas', 'mitra', 'sekretariat', 'rektor'), asyncHandler(async (req, res) =>
   successResponse(res, 'Ulasan kegiatan', await service.forWorkshop(req.params.workshop, req.user))));
 
-// Pengumuman ke peserta (notifikasi)
 router.get('/announcements/:workshop', authorizeRoles('humas', 'mitra'), asyncHandler(async (req, res) =>
   successResponse(res, 'Riwayat pengumuman', await service.announcements(req.params.workshop, req.user))));
 router.post('/announcements/:workshop', authorizeRoles('humas', 'mitra'), asyncHandler(async (req, res) => {

@@ -6,24 +6,18 @@ import './StempelPicker.css';
 
 const kunciSimpan = id => `wu_stempel_${id || 'anon'}`;
 
-/**
- * Unggah stempel resmi untuk tanda tangan elektronik (Mitra & Rektor).
- * Gambar diubah ke PNG berlatar transparan dan DIINGAT di perangkat ini, sehingga
- * penandatanganan berikutnya tidak perlu mengunggah ulang (bisa dihapus kapan saja).
- */
 export default function StempelPicker({ value, onChange, label = 'Stempel', terkunci = false }) {
   const user = useCurrentUser();
   const input = useRef(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  // Pakai stempel tersimpan bila belum ada yang dipilih
   useEffect(() => {
     if (value) return;
     try {
       const tersimpan = localStorage.getItem(kunciSimpan(user?.id));
       if (tersimpan) onChange(tersimpan);
-    } catch { /* penyimpanan tidak tersedia */ }
+    } catch { }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
@@ -36,7 +30,7 @@ export default function StempelPicker({ value, onChange, label = 'Stempel', terk
     try {
       const png = await siapkanStempel(file);
       onChange(png);
-      try { localStorage.setItem(kunciSimpan(user?.id), png); } catch { /* penuh / tidak tersedia */ }
+      try { localStorage.setItem(kunciSimpan(user?.id), png); } catch { }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -47,10 +41,9 @@ export default function StempelPicker({ value, onChange, label = 'Stempel', terk
   const hapus = () => {
     onChange(null);
     setError('');
-    try { localStorage.removeItem(kunciSimpan(user?.id)); } catch { /* abaikan */ }
+    try { localStorage.removeItem(kunciSimpan(user?.id)); } catch { }
   };
 
-  // Stempel hanya dapat dipakai setelah ada tanda tangan (digambar manual atau diunggah)
   if (terkunci) {
     return (
       <div className="stp stp--terkunci">

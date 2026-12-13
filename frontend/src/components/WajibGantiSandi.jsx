@@ -8,10 +8,6 @@ import { useAuth } from '../context/AuthContext';
 import { toast } from './Dialog';
 import './wajib-ganti-sandi.css';
 
-/**
- * Ditampilkan saat pertama kali masuk dengan akun yang dibuat Humas, atau setelah Humas mereset
- * kata sandi: pengguna masuk dengan kata sandi bawaan lalu WAJIB membuat kata sandi baru.
- */
 export default function WajibGantiSandi() {
   const { user, refresh, logout } = useAuth();
   const navigate = useNavigate();

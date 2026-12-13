@@ -23,7 +23,6 @@ export default function Sertifikat() {
     const matchStatus = filterStatus ? s.statusTandaTangan === filterStatus : true;
     return matchSearch && matchJenis && matchStatus;
   });
-  // Paginasi tabel
   const { pageItems: pg_filteredSert, pager: pager_filteredSert } = usePagination(filteredSert, 10);
 
   return (
@@ -33,7 +32,6 @@ export default function Sertifikat() {
         description="Periksa nomor & template, teruskan ke Rektor, lalu kirim sertifikat ke peserta."
       />
 
-      {/* ── Filter Bar ── */}
       <div className="filter-bar">
         <div className="search-wrap">
           <Search size={15} className="search-icon" />
@@ -54,7 +52,6 @@ export default function Sertifikat() {
         </Select>
       </div>
 
-      {/* ── Tabel Pengajuan Sertifikat Utama ── */}
       <div className="table-container">
         <table className="data-table">
           <thead>

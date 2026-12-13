@@ -11,7 +11,6 @@ import './riwayat-rektor.css';
 
 const fmtAngka = n => Number(n || 0).toLocaleString('id-ID');
 
-/** "18 Mei 2026, 14.20 WIB" → { tgl: "18 Mei 2026", jam: "14.20 WIB" } */
 function pecahWaktu(teks) {
   if (!teks) return { tgl: '—', jam: '' };
   const i = teks.lastIndexOf(',');
@@ -27,7 +26,6 @@ export default function RiwayatTandaTangan() {
   const [filterStatus, setFilterStatus] = useUrlState('status');
   const [urutan, setUrutan]             = useUrlState('urut');
 
-  // Hanya dokumen yang benar-benar sudah ditandatangani Rektor (bukan yang terbit oleh mitra saja)
   const riwayatList = sertifikatData.filter(s =>
     s.waktuTtdRektor && ['siap-dikirim', 'diterbitkan'].includes(s.statusTandaTangan));
 
@@ -65,7 +63,6 @@ export default function RiwayatTandaTangan() {
     <div className="rw-rektor">
       <PageHeader title="Riwayat Tanda Tangan" description="Dokumen sertifikat yang sudah Anda tandatangani secara elektronik." />
 
-      {/* ── Ringkasan (kartu dapat diklik sebagai filter status) ── */}
       <div className="rw-ringkas">
         {ubin.map(u => {
           const aktif = u.status !== undefined && filterStatus === u.status;
@@ -88,7 +85,6 @@ export default function RiwayatTandaTangan() {
         })}
       </div>
 
-      {/* ── Filter Bar ── */}
       <div className="filter-bar">
         <div className="search-wrap">
           <Search size={15} className="search-icon" />
@@ -119,7 +115,6 @@ export default function RiwayatTandaTangan() {
         </Select>
       </div>
 
-      {/* ── Tabel Riwayat ── */}
       <div className="table-container">
         <table className="data-table">
           <thead>

@@ -4,10 +4,6 @@ import { workshopsApi } from '../api';
 import { toast } from './Dialog';
 import './meeting-link.css';
 
-/**
- * Link pertemuan kegiatan online (Zoom / Google Meet) yang bisa diisi atau diubah
- * oleh Humas maupun Mitra penyelenggara. Link dibagikan ke peserta terdaftar.
- */
 export default function MeetingLinkCard({ workshop, onSaved }) {
   const [value, setValue] = useState(workshop.meetingUrl || '');
   const [editing, setEditing] = useState(!workshop.meetingUrl);

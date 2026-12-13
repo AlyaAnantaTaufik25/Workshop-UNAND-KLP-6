@@ -13,11 +13,6 @@ const lokasi = p => (p.mode === 'online' ? 'Online' : p.gedung ? `${p.gedung} ·
 const LEBAR = 320;
 const JARAK = 10;
 
-/**
- * Kartu info kegiatan saat kursor diarahkan ke kegiatan di kalender (seperti kartu pratinjau toko game):
- * poster, status, kuota, jenis/mode/tema, jadwal, lokasi, penyelenggara, pemateri.
- * anchor = DOMRect elemen yang di-hover; kartu menempel di kanan (atau kiri bila tidak muat).
- */
 export default function KalenderHoverCard({ p, anchor }) {
   const ref = useRef(null);
   const [pos, setPos] = useState(null);

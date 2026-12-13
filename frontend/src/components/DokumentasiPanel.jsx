@@ -9,7 +9,6 @@ import './DokumentasiPanel.css';
 const MAKS_MB = 5;
 const MAKS_FOTO = 30;
 
-/** Perkecil foto besar di peramban (sisi terpanjang 1600 px, JPEG) agar unggahan ringan */
 async function kompres(file) {
   const dataUrl = await readFileAsDataUrl(file);
   if (file.size < 600 * 1024) return dataUrl;
@@ -21,10 +20,6 @@ async function kompres(file) {
   return c.toDataURL('image/jpeg', 0.85);
 }
 
-/**
- * Foto dokumentasi kegiatan untuk Laporan Pertanggungjawaban (LPJ).
- * Humas & mitra penyelenggara dapat mengunggah; foto otomatis masuk PDF LPJ.
- */
 export default function DokumentasiPanel({ workshopId, nama, bolehUnggah = true }) {
   const { data: fotos = [], loading, error, reload, setData } = useApi(() => workshopsApi.dokumentasi(workshopId), [workshopId], []);
   const [keterangan, setKeterangan] = useState('');

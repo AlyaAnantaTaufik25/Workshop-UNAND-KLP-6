@@ -5,12 +5,6 @@ import useAutoRefresh from '../hooks/useAutoRefresh';
 import { subscribeNotifications, subscribeChanges } from '../api/realtime';
 import { PageLoader, ErrorNotice } from '../components/RequireRole';
 
-/**
- * Data portal Sekretariat, Rektor, dan Mitra dari backend, disajikan dengan
- * nama & bentuk yang sama seperti data mock lama (workshops, sertifikatData,
- * presensiData, mitraKegiatan, dst.) agar halaman cukup
- * mengganti sumber datanya.
- */
 const PortalDataContext = createContext(null);
 
 const LOADERS = {
@@ -46,11 +40,8 @@ export function PortalDataProvider({ role, children }) {
 
   // oxlint-disable-next-line react/set-state-in-effect -- ambil data dari server (sinkronisasi sistem eksternal)
   useEffect(() => { reload(); }, [reload]);
-  // Data portal diperbarui berkala & saat tab kembali aktif
   useAutoRefresh(reload, { interval: 60000 });
-  // Notifikasi baru (SSE) → data portal langsung diperbarui
   useEffect(() => subscribeNotifications(() => reload()), [reload]);
-  // Real-time: setiap perubahan data di server → data portal diperbarui tanpa refresh
   useEffect(() => subscribeChanges(() => reload()), [reload]);
 
   const value = useMemo(() => {
@@ -60,12 +51,10 @@ export function PortalDataProvider({ role, children }) {
     const byWorkshop = {};
     registrations.forEach(r => { (byWorkshop[r.kegiatanId] = byWorkshop[r.kegiatanId] || []).push(r); });
 
-    // Presensi lintas kegiatan (peserta terkonfirmasi saja)
     const presensiData = registrations
       .filter(r => ['terdaftar', 'selesai'].includes(r.registrationStatus))
       .map(r => ({ id: r.id, namaPeserta: r.nama, kegiatan: r.kegiatan, kegiatanId: r.kegiatanId, waktuPresensi: r.waktuPresensi, statusKehadiran: r.statusHadir, jenis: r.jenis, nim: r.nim || '', prodi: r.prodi || '' }));
 
-    // Detail per kegiatan untuk portal mitra
     const mitraDetailData = Object.fromEntries(workshops.map(w => [w.id, {
       tema: w.tema,
       waktu: w.waktu,
@@ -89,7 +78,6 @@ export function PortalDataProvider({ role, children }) {
       sertifikatData: raw.submissions || [],
       presensiData,
       humasTemplates: raw.library || raw.templatesUnand || [],
-      // Mitra melihat draf & kegiatan yang diajukan juga (mereka yang melengkapi & menyetujui)
       mitraKegiatan: workshops,
       mitraDetailData,
       mitraPeserta: registrations.filter(r => r.registrationStatus !== 'dibatalkan').map(r => ({ ...r, id: r.registrationId })),

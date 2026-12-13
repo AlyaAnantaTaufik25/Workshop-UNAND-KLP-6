@@ -1,8 +1,3 @@
-/* ============================================================
-   WORKSHOP SAYA (peserta) — tab status, grup kegiatan, kartu agenda
-   ============================================================ */
-
-/* ── Kartu ringkasan status (sekaligus filter) ── */
 .ws-ringkas { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
 .ws-ringkas .mitra-stat-box { width: 100%; margin: 0; font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, transform .15s; }
 .ws-ringkas .mitra-stat-box:hover { transform: translateY(-1px); }
@@ -12,7 +7,6 @@
   box-shadow: var(--ui-shadow), inset 4px 0 0 var(--tone-line), 0 0 0 1px var(--tone-line) !important;
 }
 
-/* ── Baris info + mode ── */
 .ws-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; }
 .ws-bar-info { font-size: 13px; color: var(--peserta-muted); }
 .ws-bar-info b { color: #10291b; }
@@ -25,7 +19,6 @@
 .ws-mode button:hover { background: #f3f7f4; color: var(--peserta-green); }
 .ws-mode button.is-aktif { background: var(--peserta-green); color: #fff; }
 
-/* ── Grup ── */
 .ws-grup { display: grid; gap: 12px; }
 .ws-grup-head { display: grid; gap: 2px; margin-top: 4px; }
 .ws-grup-head h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; font-weight: 800; color: #1f2a24; }
@@ -36,7 +29,6 @@
 .ws-grup-head--aksi h3 span { background: #fef3c7; color: #b45309; }
 .ws-list { display: grid; gap: 12px; }
 
-/* ── Kartu ── */
 .ws-kartu {
   --ws-aksen: #3b82f6;
   position: relative; display: flex; gap: 18px; padding: 18px 20px 18px 24px;
@@ -51,14 +43,12 @@
 .ws-kartu--saved { --ws-aksen: #9ca3af; }
 .ws-kartu.is-aksi { --ws-aksen: #f59e0b; border-color: #f5d9a0; background: linear-gradient(90deg, #fffbeb, #fff 42%); }
 
-/* warna mode: online = indigo, offline = hijau toska */
 .ws-kartu--online { --ws-mode: #4f46e5; }
 .ws-kartu--offline { --ws-mode: #0f8a74; }
 .ws-kartu--online .ws-ubin { border-color: #c7cdfb; }
 .ws-kartu--offline .ws-ubin { border-color: #b5e3d6; }
 .ws-kartu--cancelled { --ws-mode: #c4c9cf; }
 
-/* ubin kalender */
 .ws-ubin {
   flex: none; display: grid; justify-items: center; align-content: start; width: 64px; overflow: hidden;
   border: 1px solid #dfe6e1; border-radius: 12px; background: #fff; box-shadow: 0 2px 6px -3px rgba(0, 0, 0, .15);
@@ -94,7 +84,6 @@
   .ws-mode button { flex: 1; justify-content: center; }
   .ws { min-width: 0; }
   .ws-bar { min-width: 0; }
-  /* kartu: ubin + info sejajar, tombol aksi selebar kartu di bawahnya */
   .ws-kartu { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px 12px; padding: 16px 14px 14px 18px; }
   .ws-isi { display: contents; }
   .ws-copy { grid-column: 2; }

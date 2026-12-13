@@ -10,12 +10,6 @@ import { toast } from '../../components/Dialog';
 import { siapkanGambarTandaTangan } from '../../utils/gambarTtd';
 import './TtdWakilRektorModal.css';
 
-/**
- * Sekretariat Rektor membubuhkan TTD Rektor ATAS NAMA Rektor (Rektor berhalangan & memberi mandat).
- * Gambar TTD Rektor diunggah (scan/foto, latar putih dibuat transparan), stempel opsional,
- * dasar mandat wajib, dan dikonfirmasi dengan kata sandi akun Sekretariat.
- * Penandatangan di sertifikat tetap Rektor; perwakilan tercatat di audit & verifikasi publik.
- */
 export default function TtdWakilRektorModal({ sert, onClose, onDone }) {
   const input = useRef(null);
   const [ttd, setTtd] = useState(null);

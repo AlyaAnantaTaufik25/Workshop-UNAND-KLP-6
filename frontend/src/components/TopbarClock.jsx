@@ -13,7 +13,6 @@ function sapaan(jam) {
   return { teks: 'Selamat malam', Icon: Moon };
 }
 
-/** Sapaan, tanggal, dan jam berjalan (WIB) di bilah atas semua portal */
 export default function TopbarClock() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {

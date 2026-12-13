@@ -1,11 +1,3 @@
-/**
- * Spesifikasi OpenAPI 3.0 yang dibangkitkan dari router Express (src/routes/api.routes.js).
- *
- * Setiap rute yang terdaftar otomatis muncul — dokumentasi tidak tertinggal saat endpoint
- * ditambah. Informasi hak akses dibaca dari middleware: `authenticate` / `optionalAuth`
- * dan `authorizeRoles(...)` (yang menandai fungsi dengan `.roles`).
- * Ringkasan & contoh isi permintaan endpoint penting ditulis di DESKRIPSI di bawah.
- */
 const pkg = require('../../package.json');
 
 const TAG = {
@@ -14,7 +6,6 @@ const TAG = {
   reports: 'Laporan', notifications: 'Notifikasi', feedback: 'Pengumuman & Ulasan', health: 'Sistem',
 };
 
-/** Ringkasan per "METHOD /path" (path gaya OpenAPI) — endpoint lain memakai ringkasan otomatis */
 const DESKRIPSI = {
   'GET /health': { summary: 'Cek kesiapan server & database' },
   'POST /auth/login': {
@@ -59,7 +50,6 @@ const DESKRIPSI = {
 
 const METODE_KATA = { get: 'Ambil', post: 'Buat / kirim', put: 'Ubah', patch: 'Perbarui', delete: 'Hapus' };
 
-/** '/^\/auth\/?(?=\/|$)/i' → '/auth' */
 function mountPath(layer) {
   if (layer.path) return layer.path;
   const m = /^\^\\\/(.*?)\\\/\?\(\?=\\\/\|\$\)/.exec(layer.regexp?.source || '');
@@ -68,7 +58,6 @@ function mountPath(layer) {
 
 const keOpenApi = (p) => (p.length > 1 ? p.replace(/\/$/, '') : p).replace(/:(\w+)/g, '{$1}');
 
-/** Kumpulkan rute: { method, path, auth: 'wajib'|'opsional'|null, roles: [] } */
 function kumpulkan(router, prefix = '', warisan = { auth: null, roles: null }) {
   const out = [];
   let konteks = { ...warisan };

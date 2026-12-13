@@ -6,12 +6,6 @@ import { toast } from './Dialog';
 import './feedback.css';
 import './pakai-template.css';
 
-/**
- * Pakai satu template untuk SATU kegiatan yang sudah selesai (satu template = satu kegiatan).
- * Daftar hanya berisi kegiatan yang sertifikatnya belum diterbitkan & dapat dipilih.
- * Humas: kegiatan UNAND langsung diajukan ke Sekretariat Rektor; kegiatan bermitra dikirim ke mitra.
- * Mitra: template dipasang pada pengajuan sertifikat kegiatan instansinya.
- */
 export default function PakaiTemplateModal({ template, peran = 'humas', onClose, onDone }) {
   const [daftar, setDaftar] = useState(null);
   const [error, setError] = useState('');

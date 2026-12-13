@@ -17,7 +17,6 @@ const KATEGORI = [
 const STATUS_IKON = { baru: Clock3, diproses: LoaderCircle, selesai: CheckCircle2 };
 const formatWaktu = v => (v ? new Date(v).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
 
-/** Tombol "Laporkan ke Humas" + popup form keluhan & riwayat laporan */
 export default function LaporKeluhan({ kategoriAwal = 'data-peserta', children, className = 'kl-trigger', fokusId = null, onFokusSelesai }) {
   const [open, setOpen] = useState(false);
   const tampil = open || Boolean(fokusId);

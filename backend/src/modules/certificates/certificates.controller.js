@@ -1,15 +1,11 @@
 const certificatesService = require('./certificates.service');
 const { successResponse } = require('../../utils/response.util');
 
-/**
- * Controller Layer untuk modul certificates
- */
 class CertificatesController {
   constructor() {
     this.service = certificatesService;
   }
 
-  // Template
   listTemplates = async (req, res) => successResponse(res, 'Daftar template sertifikat', await this.service.listTemplates(req.user, req.query));
   createTemplate = async (req, res) => successResponse(res, 'Template berhasil ditambahkan', await this.service.createTemplate(req.body, req.user), 201);
 
@@ -22,7 +18,6 @@ class CertificatesController {
   };
   templateFile = async (req, res) => successResponse(res, 'Berkas template', await this.service.templateFile(req.params.id, req.user, { isi: req.query.isi === '1' }));
 
-  // Pengajuan & TTE
   listSubmissions = async (req, res) => successResponse(res, 'Daftar pengajuan sertifikat', await this.service.listSubmissions(req.user));
   getSubmission = async (req, res) => successResponse(res, 'Detail pengajuan sertifikat', await this.service.getSubmission(req.params.id, req.user));
   createSubmission = async (req, res) => successResponse(res, 'Sertifikat berhasil diajukan', await this.service.createSubmission(req.body, req.user), 201);
@@ -41,9 +36,7 @@ class CertificatesController {
   signWakilRektor = async (req, res) => successResponse(res, 'Tanda tangan Rektor berhasil dibubuhkan atas nama Rektor', await this.service.signWakilRektor(req.params.id, req.body, req.user));
   signSubmission = async (req, res) => successResponse(res, 'Tanda tangan elektronik berhasil dibubuhkan', await this.service.signSubmission(req.params.id, req.body, req.user));
 
-  // Sertifikat
   my = async (req, res) => successResponse(res, 'Sertifikat saya', await this.service.myCertificates(req.user));
-  /** Kirim PDF pratinjau (tampil di halaman, tidak diunduh) */
   sendPreview = (res, buffer) => {
     res.set({ 'Content-Type': 'application/pdf', 'Content-Length': buffer.length, 'Cache-Control': 'private, no-store' });
     return res.send(buffer);
@@ -58,7 +51,6 @@ class CertificatesController {
   certificatePdf = async (req, res) => {
     const { buffer, filename } = await this.service.certificatePdf(req.params.code, req.user, { prefetch: req.query.prefetch === '1' });
     const headers = { 'Content-Type': 'application/pdf', 'Content-Length': buffer.length, 'Cache-Control': 'private, no-store', 'X-Filename': filename };
-    // Hanya untuk tautan unduh langsung; pengambilan via XHR/fetch memberi nama berkas sendiri
     if (req.query.download) headers['Content-Disposition'] = `attachment; filename="${filename}"`;
     res.set(headers);
     return res.send(buffer);

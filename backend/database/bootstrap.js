@@ -1,8 +1,3 @@
-/**
- * Dijalankan saat container backend start (lihat Dockerfile):
- *  1. menerapkan migrasi baru (data lama aman),
- *  2. bila SEED_DEMO=true dan database masih kosong, mengisi data demo.
- */
 const migrate = require('./migrate');
 const seed = require('./seeders/seed');
 const mysql = require('mysql2/promise');

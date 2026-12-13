@@ -26,15 +26,6 @@ const beririsan = (a, b) => menit(a.mulai, 0) < menit(b.selesai, 1440) && menit(
 const lokasi = p => (p.mode === 'online' ? 'Online' : p.gedung ? `${p.gedung} · ${p.ruangan}` : p.tempat || 'Lokasi belum diatur');
 const tanggalPanjang = s => { const d = dariIso(s); return `${HARI_PANJANG[d.getDay()]}, ${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`; };
 
-/**
- * Kalender kegiatan bulanan (Humas & Mitra): semua kegiatan offline & online beserta gedung/ruangan,
- * ditandai bila bentrok ruangan. Dipakai sebelum menjadwalkan kegiatan baru.
- *
- * basePath    — awalan URL detail kegiatan (mis. '/humas/kelola-kegiatan')
- * onTambah    — (tanggalIso) => void: tombol "Tambah kegiatan di tanggal ini" (opsional)
- * tanggalAwal — tanggal yang dipilih saat pertama dibuka (ISO)
- * rencana     — tanggal kegiatan yang sedang disusun (ditandai pada kalender)
- */
 export default function KalenderKegiatan({ basePath, onTambah, labelTambah = 'Tambah kegiatan di tanggal ini', tanggalAwal = '', rencana = [], gedungAwal = '', ringkas = false }) {
   const navigate = useNavigate();
   const [hariIni] = useState(() => iso(new Date()));
@@ -43,7 +34,6 @@ export default function KalenderKegiatan({ basePath, onTambah, labelTambah = 'Ta
   const [mode, setMode] = useState('');
   const [gedung, setGedung] = useState(gedungAwal);
   const [hanyaBentrok, setHanyaBentrok] = useState(false);
-  // Kartu info saat kursor diarahkan ke kegiatan (muncul setelah jeda singkat agar tidak berkedip)
   const [hover, setHover] = useState(null);
   const timer = useRef(null);
   const masuk = (p, el) => {
@@ -166,7 +156,6 @@ export default function KalenderKegiatan({ basePath, onTambah, labelTambah = 'Ta
           </div>
         </div>
 
-        {/* ── Panel hari terpilih ── */}
         <aside className="kk-panel" aria-live="polite">
           <header>
             <small>{pilih === hariIni ? 'Hari ini' : rencanaSet.has(pilih) ? 'Tanggal rencana Anda' : 'Tanggal dipilih'}</small>

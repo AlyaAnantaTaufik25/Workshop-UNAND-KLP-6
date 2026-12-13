@@ -3,10 +3,6 @@ import { Search } from 'lucide-react';
 import FbModal from './FbModal';
 import './penerima-modal.css';
 
-/**
- * Popup daftar penerima sertifikat (nama dari akun peserta yang hadir valid), dengan pencarian.
- * penerima: [{ userId?, nama, email, nomor? }]
- */
 export default function PenerimaModal({ penerima = [], judul = 'Penerima sertifikat', onClose }) {
   const [q, setQ] = useState('');
   const kata = q.trim().toLowerCase();

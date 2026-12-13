@@ -1,14 +1,10 @@
 const { pool } = require('../../config/database');
 
-/**
- * Data Access Layer untuk modul users
- */
 class UsersRepository {
   constructor() {
     this.db = pool;
   }
 
-  /** Tanpa `limit`: semua baris. Dengan `limit`: { rows, total } untuk pagination server. */
   async findAll({ role, search, limit, offset = 0 } = {}) {
     const where = [];
     const params = [];

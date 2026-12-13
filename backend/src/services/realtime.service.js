@@ -1,8 +1,3 @@
-/**
- * Notifikasi real-time via Server-Sent Events (SSE).
- * Klien membuka GET /api/v1/notifications/stream (cookie sesi), server mendorong event
- * `notification` setiap ada notifikasi baru untuk user / peran / instansinya.
- */
 const clients = new Set();
 const HEARTBEAT_MS = 25000;
 
@@ -23,7 +18,6 @@ function subscribe(req, res) {
   req.on('close', () => { clearInterval(beat); clients.delete(client); });
 }
 
-/** Kirim ke klien yang cocok dengan target notifikasi */
 function publish(target, payload) {
   const data = `event: notification\ndata: ${JSON.stringify(payload)}\n\n`;
   for (const c of clients) {
@@ -35,10 +29,6 @@ function publish(target, payload) {
   }
 }
 
-/**
- * Siarkan perubahan data ke semua klien yang terhubung (halaman memperbarui datanya
- * tanpa refresh). Hanya berisi nama sumber data, bukan isi datanya.
- */
 function broadcast(event, payload) {
   const data = `event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`;
   for (const c of clients) {

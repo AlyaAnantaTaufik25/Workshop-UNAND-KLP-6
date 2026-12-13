@@ -2,9 +2,6 @@ const reportsRepository = require('./reports.repository');
 const workshopsService = require('../workshops/workshops.service');
 const { formatTanggal, toISODate } = require('../../utils/format.util');
 
-/**
- * Business Logic Layer untuk modul reports (dashboard & laporan)
- */
 class ReportsService {
   constructor() {
     this.repository = reportsRepository;
@@ -42,14 +39,6 @@ class ReportsService {
     };
   }
 
-  /**
-   * Hal yang perlu ditindaklanjuti Humas di luar presensi & sertifikat:
-   *  - menungguPersetujuan : kegiatan bermitra yang diajukan & menunggu persetujuan Humas
-   *  - linkBelumAda        : kegiatan online ≤ 7 hari lagi yang belum punya link pertemuan
-   *  - mitraTanpaAkun      : instansi mitra tanpa akun mitra aktif (tidak bisa jadi penyelenggara)
-   *  - templateBelumDikirim: template Humas untuk kegiatan bermitra yang belum dikirim ke mitra
-   *  - permintaanAktivasi  : akun nonaktif yang meminta diaktifkan kembali (7 hari terakhir)
-   */
   async tugasHumas(user) {
     const { pool } = require('../../config/database');
     const semua = await workshopsService.list(user);
@@ -90,7 +79,6 @@ class ReportsService {
         WHERE a.action = 'auth.reactivation_request' AND a.created_at > NOW() - INTERVAL 7 DAY AND u.status <> 'Aktif'
         GROUP BY u.id, u.nama, u.email, u.nim ORDER BY diminta DESC`
     );
-    // Keluhan pengguna yang belum ditangani (lencana menu Keluhan)
     const [keluhan] = await pool.query(
       "SELECT k.id, k.judul, k.created_at, u.nama FROM keluhan k JOIN users u ON u.id = k.user_id WHERE k.status = 'baru' ORDER BY k.created_at DESC"
     );
@@ -104,12 +92,7 @@ class ReportsService {
     };
   }
 
-  /**
-   * Data dashboard per role: antrean tugas ("apa yang perlu dikerjakan sekarang"),
-   * alur sertifikat, tren bulanan pendaftar vs hadir, dan tingkat kehadiran per kegiatan.
-   */
   async dashboard(user) {
-    // Dimuat saat dipakai agar tidak terjadi dependensi melingkar antar-modul
     const certificatesService = require('../certificates/certificates.service');
     const role = user.role;
     const workshops = (await workshopsService.list(user)).filter((w) => !['draft', 'diajukan', 'ditolak'].includes(w.status));
@@ -122,7 +105,6 @@ class ReportsService {
     const top = (list, n = 5) => list.slice(0, n);
     const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
-    // Alur penandatanganan sertifikat
     const pipeline = {
       menungguMitra: count(submissions, (s) => s.status === 'menunggu-mitra'),
       menungguSekretariat: count(submissions, (s) => ['menunggu-sekretariat', 'siap-dikirim'].includes(s.status)),
@@ -130,7 +112,6 @@ class ReportsService {
       diterbitkan: count(submissions, (s) => s.status === 'diterbitkan'),
     };
 
-    // Antrean tugas
     const presensiMenunggu = workshops
       .filter((w) => w.menungguVerifikasi > 0)
       .sort((a, b) => b.menungguVerifikasi - a.menungguVerifikasi)
@@ -143,10 +124,8 @@ class ReportsService {
         || (role === 'sekretariat' && ['menunggu-sekretariat', 'siap-dikirim'].includes(s.status)))
       .map((s) => ({ id: s.id, nama: s.namaKegiatan, jumlah: s.jumlahSertifikat, tanggal: s.tanggalPengajuan }));
 
-    // Antrean khusus Humas (pengelola sistem)
     const tugasHumas = role === 'humas' ? await this.tugasHumas(user) : {};
 
-    // Tren bulanan berdasarkan tanggal kegiatan (6 bulan terakhir yang memiliki kegiatan)
     const perBulan = {};
     workshops.forEach((w) => {
       const key = (w.tanggalMulai || '').slice(0, 7);
@@ -161,7 +140,6 @@ class ReportsService {
       .slice(-6)
       .map((m) => ({ ...m, label: `${BULAN[Number(m.bulan.slice(5, 7)) - 1]} ${m.bulan.slice(0, 4)}` }));
 
-    // Tingkat kehadiran kegiatan yang sudah/ sedang berjalan
     const kehadiran = workshops
       .filter((w) => ['berlangsung', 'selesai'].includes(w.status) && w.pendaftar > 0)
       .map((w) => ({ id: w.id, nama: w.nama, hadir: w.hadir, pendaftar: w.pendaftar, persen: Math.round((w.hadir / w.pendaftar) * 100), status: w.status }))
@@ -184,7 +162,6 @@ class ReportsService {
     };
   }
 
-  /** Baris laporan per kegiatan */
   async workshops(user) {
     const workshops = (await workshopsService.list(user)).filter((w) => !['draft', 'diajukan', 'ditolak'].includes(w.status));
     return workshops.map((w) => ({
@@ -205,7 +182,6 @@ class ReportsService {
     }));
   }
 
-  /** Rekap presensi harian (kegiatan multi-hari dipecah per hari) */
   async daily(user) {
     const workshops = Object.fromEntries((await workshopsService.list(user)).map((w) => [w.id, w]));
     const rows = await this.repository.dailyAttendance(this.partnerOf(user));
@@ -218,7 +194,6 @@ class ReportsService {
       if (!w) return;
       const start = toISODate(r.tanggal_mulai);
       const end = toISODate(r.tanggal_selesai);
-      // Setiap hari kegiatan tampil walau belum ada presensi
       for (let d = new Date(`${start}T00:00:00Z`), i = 1; d <= new Date(`${end}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 1), i += 1) {
         const iso = d.toISOString().slice(0, 10);
         const match = list.find((x) => x.tanggal && toISODate(x.tanggal) === iso);
@@ -247,13 +222,8 @@ class ReportsService {
   }
 }
 
-/** Rata-rata satu desimal (null bila tidak ada data) */
 const avg1 = (v) => (v == null ? null : Math.round(Number(v) * 10) / 10);
 
-/**
- * Evaluasi kegiatan dari ulasan peserta: rata-rata penilaian kegiatan & pemateri,
- * jumlah ulasan dan tingkat respons (ulasan ÷ peserta hadir). Mitra hanya instansinya.
- */
 ReportsService.prototype.evaluations = async function evaluations(user) {
   const { pool } = require('../../config/database');
   const partner = this.partnerOf(user);
@@ -287,7 +257,6 @@ ReportsService.prototype.evaluations = async function evaluations(user) {
     persenPuas: Number(r.ulasan) ? Math.round((Number(r.puas) / Number(r.ulasan)) * 100) : null,
   }));
 
-  // Rekap per pemateri (nama pemateri dipisah koma)
   const perPemateri = {};
   for (const k of kegiatan.filter((x) => x.jumlahUlasan && x.rataRataPemateri != null)) {
     for (const nama of k.pemateri.split(/,|;| dan /).map((s) => s.trim()).filter((s) => s && s !== '-')) {
@@ -313,7 +282,6 @@ ReportsService.prototype.evaluations = async function evaluations(user) {
       totalUlasan,
       kegiatanDinilai: dinilai.length,
       rataRata: totalUlasan ? avg1(dinilai.reduce((n, k) => n + k.rataRata * k.jumlahUlasan, 0) / totalUlasan) : null,
-      // Respons dihitung dari kegiatan yang sudah dinilai (kegiatan lama tanpa ulasan tidak menurunkan angka)
       hadirDinilai: dinilai.reduce((n, k) => n + k.jumlahHadir, 0),
       tingkatRespons: (() => { const h = dinilai.reduce((n, k) => n + k.jumlahHadir, 0); return h ? Math.min(100, Math.round((totalUlasan / h) * 100)) : 0; })(),
     },
@@ -323,10 +291,6 @@ ReportsService.prototype.evaluations = async function evaluations(user) {
   };
 };
 
-/**
- * Tren per tahun & per semester (Ganjil: Agu–Jan, Genap: Feb–Jul):
- * jumlah kegiatan, pendaftar, peserta hadir, tingkat kehadiran, sertifikat terbit, rata-rata ulasan.
- */
 ReportsService.prototype.trend = async function trend(user) {
   const { pool } = require('../../config/database');
   const partner = this.partnerOf(user);
@@ -352,7 +316,6 @@ ReportsService.prototype.trend = async function trend(user) {
     const d = toISODate(r.tanggal_mulai); if (!d) continue;
     const y = Number(d.slice(0, 4)); const m = Number(d.slice(5, 7));
     bucket(perTahun, String(y), String(y), r);
-    // Tahun akademik: Ganjil Agu–Jan, Genap Feb–Jul
     const ganjil = m >= 8 || m === 1;
     const ta = m >= 8 ? y : y - 1;
     const key = `${ta}-${ganjil ? 1 : 2}`;
@@ -366,11 +329,6 @@ ReportsService.prototype.trend = async function trend(user) {
   return { perTahun: finish(perTahun), perSemester: finish(perSemester) };
 };
 
-/**
- * Dashboard dampak mitra: rating rata-rata, kehadiran dibanding pendaftar (total & per kegiatan),
- * sebaran nilai ulasan, dan sebaran asal peserta (jenis peserta & prodi/unit kerja).
- * Mitra: kegiatan instansinya (mitra 1 atau 2). Humas/Rektor/Sekretariat: semua, atau ?partnerId.
- */
 ReportsService.prototype.dampak = async function dampak(user, query = {}) {
   const { pool } = require('../../config/database');
   const partner = this.partnerOf(user) ?? (Number(query.partnerId) || null);
@@ -407,7 +365,6 @@ ReportsService.prototype.dampak = async function dampak(user, query = {}) {
   );
   const distribusiRating = [5, 4, 3, 2, 1].map((bintang) => ({ bintang, jumlah: Number(dist.find((d) => Number(d.rating) === bintang)?.n || 0) }));
 
-  // Asal peserta: peserta unik yang terdaftar pada kegiatan mitra
   const [peserta] = await pool.query(
     `SELECT DISTINCT u.id, u.jenis_peserta, u.prodi, u.unit_kerja FROM registrations r
        JOIN workshops w ON w.id = r.workshop_id JOIN users u ON u.id = r.user_id
@@ -437,7 +394,6 @@ ReportsService.prototype.dampak = async function dampak(user, query = {}) {
       rataRating: ulasan ? avg1(kegiatan.reduce((n, k) => n + (k.rating || 0) * k.ulasan, 0) / ulasan) : null,
       pesertaUnik: peserta.length,
     },
-    // 10 kegiatan terbaru yang sudah ada pendaftar (urutan kronologis untuk grafik)
     kegiatan: kegiatan.filter((k) => k.pendaftar > 0).slice(0, 10).reverse(),
     distribusiRating,
     asalPeserta: { jenis: asalJenis, unit: asalUnit, tanpaUnit: peserta.length - asalUnit.reduce((n, x) => n + x.jumlah, 0) },

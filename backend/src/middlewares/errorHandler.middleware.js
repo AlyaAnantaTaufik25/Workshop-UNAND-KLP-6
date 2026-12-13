@@ -1,10 +1,6 @@
 const { errorResponse } = require('../utils/response.util');
 
-/**
- * Centralized Error Handler Middleware
- */
 function errorHandler(err, req, res, next) { // eslint-disable-line no-unused-vars
-  // Duplikat data unik dari MySQL
   if (err.code === 'ER_DUP_ENTRY') {
     return errorResponse(res, 'Data yang sama sudah terdaftar', [err.sqlMessage], 409);
   }

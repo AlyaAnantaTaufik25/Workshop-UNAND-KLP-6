@@ -1,13 +1,3 @@
-/**
- * Monitoring error (Sentry) — opsional. Aktif hanya bila SENTRY_DSN diisi di .env.
- *   SENTRY_DSN=https://<kunci>@o0.ingest.sentry.io/0
- *   SENTRY_ENVIRONMENT=production   (default NODE_ENV)
- *   SENTRY_TRACES_SAMPLE_RATE=0     (0–1; performa/tracing, default mati)
- *
- * Privasi: tidak mengirim PII. Cookie, header Authorization, isi permintaan (body), dan
- * query string dihapus sebelum dikirim; pengguna hanya dikenali lewat id & peran.
- * Wajib di-require paling awal (sebelum express) agar instrumentasi otomatis bekerja.
- */
 const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
 
@@ -39,7 +29,6 @@ if (dsn && process.env.NODE_ENV !== 'test') {
   });
 }
 
-/** Laporkan galat server (5xx) beserta konteks rute & pengguna (id + peran saja) */
 function laporkan(err, req) {
   if (!Sentry) return;
   Sentry.withScope((scope) => {

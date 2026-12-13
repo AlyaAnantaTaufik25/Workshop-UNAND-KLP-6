@@ -1,7 +1,3 @@
-/**
- * Kepala halaman standar untuk semua portal: judul, deskripsi singkat, dan aksi di kanan.
- * Gaya ada di design-language.css (.ui-page-head).
- */
 export default function PageHeader({ title, description, actions }) {
   return (
     <div className="ui-page-head">

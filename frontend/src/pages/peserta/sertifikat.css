@@ -134,7 +134,6 @@
   .peserta-shell .peserta-document-panel > .peserta-certificate-preview { margin: 0; }
 }
 
-/* ════════ Detail sertifikat (tata letak dua kolom) ════════ */
 .cd-page { gap: 18px; }
 .cd-back { display: inline-flex; align-items: center; gap: 6px; width: fit-content; color: var(--peserta-green); font-size: 13px; font-weight: 600; }
 .cd-back:hover { text-decoration: underline; }
@@ -201,7 +200,6 @@
 .cd-page .cd-head h2 { font-weight: 800; }
 .cd-page .cd-card h3 { font-weight: 700; }
 
-/* ── Daftar sertifikat ringkas: satu baris per sertifikat (tombol di kanan), tanpa ruang kosong ── */
 .peserta-certificate-title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
 .peserta-certificate-title h3 { margin: 0 !important; font-size: 14.5px; font-weight: 700; color: #14271c; }
 .peserta-certificate-details > p { margin: 5px 0 0; font-size: 12px; line-height: 1.5; }
@@ -213,12 +211,10 @@
   .peserta-certificate-row > .peserta-certificate-actions { flex-basis: auto; flex-shrink: 0; padding-top: 0; margin-top: 0; border-top: 0; }
 }
 
-/* Pratinjau = PDF resmi dari server (dirender ke kanvas) */
 .cd-pdf-view { position: relative; width: 100%; }
 .cd-pdf-view canvas { width: 100%; height: auto; border-radius: 6px; background: #fff; box-shadow: 0 1px 2px rgba(16,41,27,.08), 0 12px 30px -18px rgba(16,41,27,.45); }
 .cd-pdf-status { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 220px; margin: 0; color: var(--peserta-muted); font-size: 13px; text-align: center; }
 
-/* Ucapan selamat saat sertifikat baru terbit (disertai konfeti) */
 .peserta-cert-selamat { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 14px;
   background: linear-gradient(90deg, #ecfdf3, #fefce8); border: 1px solid #bbf7d0; animation: pcs-masuk .35s ease-out; }
 .peserta-cert-selamat > span { font-size: 24px; line-height: 1; }

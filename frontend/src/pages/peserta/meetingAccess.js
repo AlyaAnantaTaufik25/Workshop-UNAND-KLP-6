@@ -4,7 +4,6 @@ export function getMeetingReleaseTime(isoDate) {
   if (typeof isoDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return null;
   const date = Date.parse(`${isoDate}T00:00:00Z`);
   if (!Number.isFinite(date) || new Date(date).toISOString().slice(0, 10) !== isoDate) return null;
-  // H-1 begins at 00:00 WIB on the calendar day before the workshop.
   return date - 24 * 60 * 60 * 1000 - 7 * 60 * 60 * 1000;
 }
 

@@ -2,12 +2,6 @@ import './nomor-sertifikat.css';
 import { AlertTriangle } from 'lucide-react';
 import { contohNomor, galatNomor } from '../utils/nomorSertifikat';
 
-/**
- * Isian penomoran sertifikat:
- *  - "urut": sistem memberi nomor berurutan ke setiap peserta ({n} = nomor urut)
- *  - "sama": satu nomor untuk semua peserta
- * value: { nomorMode, nomorFormat, nomorAwal }, onChange(next)
- */
 export default function NomorSertifikatFields({ value, onChange, disabled = false, jumlahPeserta, bare = false, required = false }) {
   const v = { nomorMode: 'urut', nomorFormat: '', nomorAwal: 1, ...value };
   const set = (k, x) => onChange({ ...v, [k]: x });
@@ -15,7 +9,6 @@ export default function NomorSertifikatFields({ value, onChange, disabled = fals
   const galat = galatNomor(v);
   return (
     <fieldset className={`ns${bare ? ' ns--bare' : ''}`} disabled={disabled}>
-      {/* bare: dipakai di dalam kartu yang sudah berjudul "Nomor Sertifikat" */}
       <legend className={bare ? undefined : 'ns-legend'}>Nomor sertifikat</legend>
       <div className="ns-modes" role="radiogroup" aria-label="Cara penomoran">
         <label className={urut ? 'is-active' : ''}>

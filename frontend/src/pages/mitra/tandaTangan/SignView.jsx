@@ -16,9 +16,7 @@ import PosisiTtdEditor from '../../../components/PosisiTtdEditor';
 import { siapkanGambarTandaTangan } from '../../../utils/gambarTtd';
 import { toast } from '../../../components/Dialog';
 
-/** Tampilan dipisah dari TandaTanganMitra.jsx */
 export default function SignView({ penandatangan, setPenandatangan, posisiTtd, setPosisiTtd, currentMitra, color, setSignPin, setLineWidth, signPinError, setTool, selectedItem, tool, canvasRef, handleProsesTTE, signPin, lineWidth, setColor, stampImg, setViewMode, setStampImg }) {
-  // Stempel baru bisa dipakai setelah ada tanda tangan (manual / unggah)
   const [adaTtd, setAdaTtd] = useState(false);
   const stempelAktif = adaTtd ? stampImg : null;
   const isSignedMitra =
@@ -30,7 +28,6 @@ export default function SignView({ penandatangan, setPenandatangan, posisiTtd, s
   return (
     <div className="mitra-stack">
 
-      {/* Header */}
       <div className="ix-ef3e5cd">
         <div>
           <h2 className="ix-2736f7e">Tanda Tangan Sertifikat</h2>
@@ -50,10 +47,8 @@ export default function SignView({ penandatangan, setPenandatangan, posisiTtd, s
         </span>
       </div>
 
-      {/* Two-column layout */}
       <div className="ix-342022f">
 
-        {/* LEFT: Real PDF Preview + Signature Canvas + tools */}
         <div className="ix-6479258">
           <div className="ix-f2053a4">
             Pratinjau Dokumen Sertifikat
@@ -98,7 +93,6 @@ export default function SignView({ penandatangan, setPenandatangan, posisiTtd, s
             Area Tanda Tangan &amp; Stempel Mitra
           </div>
 
-          {/* Canvas area */}
           <div style={{ padding: 16, background: '#f9fafb', position: 'relative' }}>
             <div style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', background: '#fff' }}>
               <SignatureCanvas ref={canvasRef} tool={tool} lineWidth={lineWidth} color={color} onKosongChange={k => setAdaTtd(!k)} />
@@ -112,19 +106,15 @@ export default function SignView({ penandatangan, setPenandatangan, posisiTtd, s
             </div>
           </div>
 
-          {/* Tools bar */}
           <div className="ix-73188d0">
-            {/* Pen */}
             <button type="button" onClick={() => setTool('pen')}
               style={{ padding: '5px 10px', borderRadius: 6, border: '1px solid #d1d5db', background: tool === 'pen' ? '#111827' : '#fff', color: tool === 'pen' ? '#fff' : '#374151', display: 'flex', alignItems: 'center', gap: 5, fontSize: 13, cursor: 'pointer' }}>
               <PenTool size={14} /> Pen
             </button>
-            {/* Eraser */}
             <button type="button" onClick={() => setTool('eraser')}
               style={{ padding: '5px 10px', borderRadius: 6, border: '1px solid #d1d5db', background: tool === 'eraser' ? '#111827' : '#fff', color: tool === 'eraser' ? '#fff' : '#374151', display: 'flex', alignItems: 'center', gap: 5, fontSize: 13, cursor: 'pointer' }}>
               <Eraser size={14} /> Eraser
             </button>
-            {/* Upload Gambar TTD */}
             <label className="ix-e55b073">
               <Upload size={14} /> Upload Gambar
               <input type="file" accept="image/png,image/jpeg,image/webp,image/*" className="ix-3e2e7c3" onChange={async (e) => {
@@ -135,14 +125,12 @@ export default function SignView({ penandatangan, setPenandatangan, posisiTtd, s
                 catch (err) { toast(err.message, { tone: 'error' }); }
               }} />
             </label>
-            {/* Size slider */}
             <div className="ix-3973df2">
               Size:
               <input type="range" min={1} max={10} value={lineWidth} onChange={(e) => setLineWidth(Number(e.target.value))}
                 className="ix-38208a7" />
               {lineWidth}
             </div>
-            {/* Color picker */}
             <div className="ix-3973df2">
               Color:
               <input type="color" value={color} onChange={(e) => setColor(e.target.value)}
@@ -150,12 +138,10 @@ export default function SignView({ penandatangan, setPenandatangan, posisiTtd, s
             </div>
           </div>
 
-          {/* Stempel instansi (diingat di perangkat ini) */}
           <div style={{ padding: '10px 16px 0' }}>
             <StempelPicker value={stampImg} onChange={setStampImg} label="Stempel" terkunci={!adaTtd} />
           </div>
 
-          {/* Pratinjau & atur posisi TTD + stempel sebelum disimpan */}
           <div style={{ padding: '12px 16px 0' }}>
             <PosisiTtdEditor
               ambilTtd={() => canvasRef.current?.getDataURL()}
@@ -167,7 +153,6 @@ export default function SignView({ penandatangan, setPenandatangan, posisiTtd, s
             />
           </div>
 
-          {/* Clear button */}
           <div className="ix-0643f82">
             <button type="button" onClick={() => canvasRef.current?.clear()}
               className="ix-87609d7">
@@ -175,7 +160,6 @@ export default function SignView({ penandatangan, setPenandatangan, posisiTtd, s
             </button>
           </div>
 
-          {/* PIN & Simpan TTD */}
           <div className="ix-374de81">
             <label className="ix-e15491f">
               PIN Digital Signature <span className="ix-91f6676">*</span>
@@ -199,7 +183,6 @@ export default function SignView({ penandatangan, setPenandatangan, posisiTtd, s
           </div>
         </div>
 
-        {/* RIGHT: Informasi Sertifikat */}
         <div className="ix-814058e">
           <div className="ix-dccecf0">
             <h3 className="ix-46d82ea">Informasi Sertifikat</h3>
@@ -229,7 +212,6 @@ export default function SignView({ penandatangan, setPenandatangan, posisiTtd, s
             </div>
           </div>
 
-          {/* Back button */}
           <button type="button" onClick={() => setViewMode('detail')}
             className="ix-2a643a2">
             <ArrowLeft size={14} /> Kembali ke Detail

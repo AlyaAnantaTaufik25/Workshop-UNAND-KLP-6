@@ -4,16 +4,10 @@ import './poster-dropzone.css';
 
 const MAX_MB = 5;
 
-/**
- * Unggah poster: seret-lepas atau klik, pratinjau gambar, validasi jenis & ukuran.
- * value: File | null (poster baru); currentUrl: poster yang sudah ada (mode edit).
- * onChange(File | null)  — null berarti poster baru dibatalkan.
- */
 export default function PosterDropzone({ value, currentUrl, onChange, disabled }) {
   const inputRef = useRef(null);
   const [drag, setDrag] = useState(false);
   const [error, setError] = useState('');
-  // URL pratinjau diturunkan dari berkas; dibebaskan saat berkas berganti
   const preview = useMemo(() => (value instanceof File ? URL.createObjectURL(value) : ''), [value]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 

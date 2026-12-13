@@ -1,22 +1,15 @@
-/* ============================================================
-   MOTION — animasi halus di seluruh portal
-   Durasi & kurva dipusatkan di variabel agar mudah disesuaikan.
-   Otomatis nonaktif untuk pengguna "prefers-reduced-motion".
-   ============================================================ */
 :root {
   --motion-fast: 140ms;
   --motion-base: 220ms;
   --motion-slow: 360ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  /* Radius blur efek kaca: makin besar makin berat untuk GPU */
   --glass-r: 12px;
 }
 @media (max-width: 720px), (pointer: coarse) {
   :root { --glass-r: 8px; }
 }
 
-/* ── Keyframes ── */
 @keyframes motion-fade-up {
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: none; }
@@ -38,14 +31,12 @@
   to   { opacity: 1; transform: none; }
 }
 
-/* ── 1. Transisi masuk halaman (setiap pindah menu) ── */
 .content-container > *,
 .mitra-content > *,
 .peserta-content > * {
   animation: motion-fade-up var(--motion-slow) var(--ease-out) backwards;
 }
 
-/* Kartu & baris muncul berurutan (stagger ringan) */
 .ringkasan-stats-row > *,
 .humas-stats-grid > *,
 .mitra-stats-grid > *,
@@ -65,7 +56,6 @@
 .laporan-summary-row > :nth-child(4), .rekap-cards-grid > :nth-child(4), .kelola-absensi-stats-grid > :nth-child(4),
 .peserta-stat-grid > :nth-child(4) { animation-delay: 150ms; }
 
-/* Baris tabel memudar masuk (juga saat ganti halaman paginasi / filter) */
 .role-humas tbody tr:nth-child(-n+12),
 .role-sekretariat tbody tr:nth-child(-n+12),
 .role-rektor tbody tr:nth-child(-n+12),
@@ -79,7 +69,6 @@ tbody tr:nth-child(4) { animation-delay: 60ms; }
 tbody tr:nth-child(5) { animation-delay: 80ms; }
 tbody tr:nth-child(n+6) { animation-delay: 100ms; }
 
-/* Isi tab berganti dengan lembut */
 [class*="tab-content"],
 .kelola-absensi-container,
 .rekap-kehadiran-container,
@@ -87,7 +76,6 @@ tbody tr:nth-child(n+6) { animation-delay: 100ms; }
   animation: motion-fade-up var(--motion-base) var(--ease-out) backwards;
 }
 
-/* ── 2. Modal & overlay ── */
 .modal-overlay,
 .peserta-modal-backdrop,
 .peserta-overlay,
@@ -100,7 +88,6 @@ tbody tr:nth-child(n+6) { animation-delay: 100ms; }
   animation: motion-pop var(--motion-slow) var(--ease-out) backwards;
 }
 
-/* ── 3. Popover notifikasi & dropdown ── */
 .layout-notif-dropdown,
 .header-notif-popover,
 .mitra-notification-popover,
@@ -109,13 +96,11 @@ tbody tr:nth-child(n+6) { animation-delay: 100ms; }
   animation: motion-drop var(--motion-base) var(--ease-out) backwards;
 }
 
-/* ── 4. Toast ── */
 .peserta-toast,
 [role="status"][style*="position: fixed"] {
   animation: motion-slide-up var(--motion-slow) var(--ease-out) backwards;
 }
 
-/* ── 5. Interaksi tombol & tautan ── */
 button,
 a,
 .btn-primary,
@@ -131,7 +116,6 @@ button:not(:disabled):active,
 .ui-pager-btn:not(:disabled):active {
   transform: scale(0.97);
 }
-/* Tombol aksi utama sedikit terangkat saat disorot */
 .btn-primary:not(:disabled):hover,
 .humas-tambah-btn:hover,
 .modal-btn-publish:not(:disabled):hover,
@@ -141,7 +125,6 @@ button:not(:disabled):active,
 }
 .ui-icon-action:not(:disabled):hover { transform: translateY(-1px); }
 
-/* ── 6. Kartu: angkat halus saat disorot ── */
 .ringkasan-stat-card,
 .humas-stat-card,
 .kelola-absensi-stat-card,
@@ -166,13 +149,11 @@ button:not(:disabled):active,
   transform: translateY(-3px);
   box-shadow: 0 12px 28px -14px rgba(15, 42, 24, 0.28);
 }
-/* Gambar kartu workshop sedikit membesar */
 .peserta-workshop-card img {
   transition: transform var(--motion-slow) var(--ease-out);
 }
 .peserta-workshop-card:hover img { transform: scale(1.04); }
 
-/* ── 7. Baris tabel & navigasi ── */
 .role-humas tbody tr td,
 .role-sekretariat tbody tr td,
 .role-rektor tbody tr td,
@@ -201,7 +182,6 @@ button:not(:disabled):active,
   animation: motion-drop var(--motion-base) var(--ease-out) backwards;
 }
 
-/* Garis bawah tab aktif bergeser halus */
 [class*="tab-btn"],
 .peserta-certificate-tabs button {
   transition: color var(--motion-base) var(--ease-out),
@@ -209,7 +189,6 @@ button:not(:disabled):active,
               background-color var(--motion-base) var(--ease-out);
 }
 
-/* ── 8. Input: fokus lembut ── */
 input,
 select,
 textarea {
@@ -218,7 +197,6 @@ textarea {
               background-color var(--motion-fast) var(--ease-out);
 }
 
-/* Badge notifikasi berdenyut sekali saat muncul */
 .layout-notif-badge,
 .peserta-notification-count,
 .peserta-notification-dot,
@@ -227,12 +205,10 @@ textarea {
   animation: motion-pop var(--motion-slow) var(--ease-out) backwards;
 }
 
-/* ── 9. Fokus keyboard: cincin muncul lembut ── */
 :focus-visible {
   transition: outline-offset var(--motion-fast) var(--ease-out);
 }
 
-/* ── 10. Kartu yang bisa diklik: tekan terasa ── */
 .mitra-card:active,
 .peserta-workshop-card:active,
 .ringkasan-terdekat-item:active {
@@ -240,7 +216,6 @@ textarea {
   transition-duration: 80ms;
 }
 
-/* ── 11. Layar sentuh: tanpa efek hover yang "nyangkut" setelah ketuk ── */
 @media (hover: none) {
   .ringkasan-stat-card:hover,
   .humas-stat-card:hover,
@@ -258,7 +233,6 @@ textarea {
   .peserta-workshop-card:hover img { transform: none; }
 }
 
-/* ── Aksesibilitas: hormati pengaturan kurangi gerakan ── */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

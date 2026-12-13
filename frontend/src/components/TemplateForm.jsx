@@ -6,29 +6,16 @@ import { certificatesApi, readFileAsDataUrl } from '../api';
 import PdfPreviewModal from './PdfPreviewModal';
 import { contohNomor, galatNomor } from '../utils/nomorSertifikat';
 
-// Editor memuat pdf.js (cukup besar) — dimuat hanya saat diperlukan
 const TemplateLayoutEditor = lazy(() => import('./TemplateLayoutEditor'));
 import './template-form.css';
 
-const MAX_MB = 5; // sama dengan batas server
+const MAX_MB = 5;
 
-/**
- * Form tambah / edit template sertifikat — dipakai SAMA PERSIS oleh Humas dan Mitra.
- * Halaman penuh: Informasi umum → Penomoran → Berkas desain (seret / klik), lalu Batal / Simpan.
- *
- * props:
- *  - initial: { id?, nama, nomorMode, nomorFormat, nomorAwal, berkasSaatIni? }
- *  - penerbit: nama instansi penerbit (hanya-baca)
- *  - aturNomor: false = penomoran tidak ditampilkan (Humas — nomor diisi Sekretariat Rektor)
- *  - onSubmit(body, { workshopId }) → Promise; onCancel()
- *    workshopId: kegiatan selesai yang dipilih langsung di form (hanya saat tambah) — opsional
- */
 export default function TemplateForm({ initial = {}, penerbit, aturNomor = true, onSubmit, onCancel }) {
   const isEdit = Boolean(initial.id);
   const [form, setForm] = useState({
     nama: '', nomorMode: 'urut', nomorFormat: '', nomorAwal: 1, ...initial,
   });
-  // Tambah template: pilih langsung kegiatan yang akan memakai template ini
   const [kegiatanList, setKegiatanList] = useState(null);
   const [workshopId, setWorkshopId] = useState('');
   useEffect(() => {
@@ -53,11 +40,10 @@ export default function TemplateForm({ initial = {}, penerbit, aturNomor = true,
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [layout, setLayout] = useState(initial.tataLetak || null);
-  const [savedUrl, setSavedUrl] = useState(null); // berkas template yang sudah tersimpan (mode edit)
+  const [savedUrl, setSavedUrl] = useState(null);
   const [preview, setPreview] = useState(false);
   const input = useRef(null);
 
-  // Mode edit: muat berkas yang sudah tersimpan agar tata letak bisa diatur tanpa mengunggah ulang
   useEffect(() => {
     if (!initial.id) return undefined;
     let off = false;
@@ -131,7 +117,6 @@ export default function TemplateForm({ initial = {}, penerbit, aturNomor = true,
                     setWorkshopId(id);
                     const w = (kegiatanList || []).find(k => String(k.id) === id);
                     const lama = (kegiatanList || []).find(k => String(k.id) === String(workshopId));
-                    // Nama template otomatis mengikuti kegiatan bila belum diisi / masih nama otomatis
                     if (w && (!form.nama.trim() || (lama && form.nama === `Template Sertifikat — ${lama.nama}`))) set('nama', `Template Sertifikat — ${w.nama}`);
                   }}
                 >

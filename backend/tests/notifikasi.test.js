@@ -1,4 +1,3 @@
-/** Notifikasi pendaftaran & memastikan fitur perbaikan sertifikat sudah dihapus */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, api, loginAs, query } = require('./helpers');
@@ -14,10 +13,8 @@ after(teardown);
 test('endpoint perbaikan sertifikat & dokumen pengganti sudah dihapus (404)', async () => {
   assert.equal((await api('GET', '/certificates/corrections', { session: peserta })).status, 404);
   assert.equal((await api('GET', '/certificates/replacements', { session: await loginAs('rektor') })).status, 404);
-  // Tabelnya juga sudah dihapus oleh migrasi 008
   const [{ n }] = await query("SELECT COUNT(*) AS n FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'certificate_corrections'");
   assert.equal(Number(n), 0, 'tabel certificate_corrections harus sudah tidak ada');
-  // Dashboard tidak lagi menghitung perbaikan / dokumen pengganti
   const dash = await api('GET', '/reports/dashboard', { session: await loginAs('humas') });
   assert.equal(dash.status, 200);
   assert.ok(!('perbaikanAktif' in dash.body.data.tasks) && !('penggantiTertunda' in dash.body.data.tasks));

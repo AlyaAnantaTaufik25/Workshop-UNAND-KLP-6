@@ -1,16 +1,5 @@
-/**
- * NIM UNAND (Peraturan Rektor UNAND No. 14/2020 Pasal 10) — 10 digit:
- *   TT   tahun masuk (2 digit)
- *   J    kode jenjang (1–9; 1 = Sarjana)
- *   FF   kode fakultas (01–15; 15 = FTI)
- *   P    kode program studi (1–9)
- *   M    kode jalur masuk (1–9)
- *   UUU  nomor urut (001–999)
- * Aturan yang sama dipakai web (KelolaPengguna/impor) dan aplikasi mobile.
- */
 const NIM_10_DIGIT = /^\d{10}$/;
 
-/** Pesan kesalahan bila NIM tidak sesuai struktur, atau null bila valid. */
 function cekNim(nilai) {
   const v = String(nilai ?? '').trim();
   if (!NIM_10_DIGIT.test(v)) return 'NIM harus 10 digit angka (contoh: 2311522008)';

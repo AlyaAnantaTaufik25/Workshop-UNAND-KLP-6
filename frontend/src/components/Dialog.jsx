@@ -2,19 +2,6 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AlertTriangle, CheckCircle2, HelpCircle, Info, X, XCircle } from 'lucide-react';
 import './dialog.css';
 
-/**
- * Dialog & toast seragam untuk seluruh portal, pengganti alert/confirm/prompt bawaan browser.
- *
- *   import { dialog, toast } from '../../components/Dialog';
- *   if (await dialog.confirm({ title: 'Hapus mitra?', message: '...', tone: 'danger' })) ...
- *   const alasan = await dialog.prompt({ title: 'Tolak pengajuan', label: 'Alasan penolakan' });
- *   await dialog.alert({ title: 'Pop-up diblokir', message: '...' });
- *   toast('Data berhasil disimpan');
- *
- * <DialogHost /> dipasang satu kali di main.jsx.
- */
-
-// ── Store sederhana (di luar React) agar dapat dipanggil dari mana saja ──
 let state = { dialog: null, toasts: [], notices: [] };
 const listeners = new Set();
 const emit = () => listeners.forEach(l => l());
@@ -24,7 +11,6 @@ const getSnapshot = () => state;
 
 function open(kind, options) {
   return new Promise(resolve => {
-    // Dialog sebelumnya (jika ada) dianggap dibatalkan
     state.dialog?.resolve(kind === 'confirm' ? false : null);
     setState({ dialog: { kind, ...options, resolve } });
   });
@@ -39,7 +25,6 @@ export const dialog = {
 
 let toastId = 0;
 let lastExplicit = 0;
-// Peringatan & galat tampil sebagai pop-up dialog (harus ditutup pengguna), bukan toast
 const POPUP_TONE = new Set(['error', 'warning']);
 function push(message, tone, duration, auto) {
   const id = ++toastId;
@@ -56,17 +41,11 @@ function push(message, tone, duration, auto) {
 export function toast(message, { tone = 'success', duration = 3800 } = {}) {
   if (!message) return;
   lastExplicit = Date.now();
-  // Pesan dari halaman lebih spesifik: gantikan popup otomatis yang baru saja muncul untuk tindakan yang sama
   const segar = Date.now() - 2500;
   if (state.toasts.some(t => t.auto && t.at > segar)) setState({ toasts: state.toasts.filter(t => !(t.auto && t.at > segar)) });
   push(message, tone, duration, false);
 }
 
-/**
- * Popup otomatis untuk setiap tindakan (dipanggil lapisan API setelah simpan/hapus/kirim).
- * Ditunda sebentar: bila halaman sudah menampilkan pesannya sendiri, popup otomatis dilewati
- * agar tidak dobel.
- */
 // oxlint-disable-next-line react/only-export-components -- sengaja diekspor bersama komponen (API bersama modul ini)
 export function autoToast(message, { tone = 'success', duration = 4200 } = {}) {
   if (!message) return;
@@ -167,7 +146,6 @@ function NoticeBox({ n }) {
   const close = () => setState({ notices: state.notices.filter(x => x.id !== n.id) });
   useEffect(() => {
     okRef.current?.focus();
-    // Fase capture agar Enter/Escape tidak ikut memicu dialog/modal di bawahnya
     const onKey = e => {
       if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); close(); }
     };

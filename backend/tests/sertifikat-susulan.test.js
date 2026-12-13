@@ -1,4 +1,3 @@
-/** Sertifikat susulan: peserta yang divalidasi hadir SETELAH sertifikat kegiatan terbit */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, api, loginAs, query, createPeserta } = require('./helpers');
@@ -44,7 +43,6 @@ test('beberapa penerbitan susulan tidak bentrok nomor dan tidak menggandakan ser
     const res = await api('PATCH', `/attendance/${x.attendanceId}/verify`, { session: humas, body: { status: 'hadir' } });
     assert.equal(res.status, 200, res.body.message);
   }
-  // Verifikasi ulang tidak membuat sertifikat ganda
   const again = await api('PATCH', `/attendance/${a.attendanceId}/verify`, { session: humas, body: { status: 'hadir' } });
   assert.equal(again.status, 200);
   const rows = await query('SELECT user_id, nomor FROM certificates WHERE workshop_id = ? AND user_id IN (?)', [workshop.id, [a.userId, b.userId]]);
@@ -54,7 +52,6 @@ test('beberapa penerbitan susulan tidak bentrok nomor dan tidak menggandakan ser
 
 test('bukti ditolak tidak menerbitkan sertifikat', async () => {
   const x = await latePending('susulan4@example.com');
-  // Bukti unggahan (dan penolakannya) hanya ada pada kegiatan online
   const [{ mode }] = await query('SELECT mode FROM workshops WHERE id = ?', [workshop.id]);
   await query("UPDATE workshops SET mode = 'online' WHERE id = ?", [workshop.id]);
   let res;

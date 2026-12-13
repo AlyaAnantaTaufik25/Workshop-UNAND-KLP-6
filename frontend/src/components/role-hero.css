@@ -1,4 +1,3 @@
-/* ════════ Hero dashboard khas tiap aktor ════════ */
 .role-hero {
   position: relative;
   padding: 26px 28px;
@@ -29,7 +28,6 @@
 .role-hero-body { margin-top: 18px; }
 .role-hero-aside { position: relative; min-width: 260px; max-width: 340px; display: flex; animation: motion-pop 420ms var(--ease-out, ease-out) 120ms backwards; }
 
-/* Panel kaca di sisi kanan */
 .rh-panel {
   flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; border-radius: 16px;
   background: rgba(255, 255, 255, .13); border: 1px solid rgba(255, 255, 255, .22); backdrop-filter: blur(6px); color: #fff; text-decoration: none;
@@ -51,7 +49,6 @@ a.rh-panel:hover, button.rh-panel:hover { background: rgba(255, 255, 255, .2); }
 .rh-links a small { margin-left: auto; font-weight: 800; }
 .rh-monogram { display: grid; place-items: center; flex: 0 0 46px; width: 46px; height: 46px; border-radius: 14px; background: #fff; color: #8a4a12; font-size: 16px; font-weight: 800; }
 
-/* Kolom pencarian (hero peserta) */
 .rh-search { display: flex; align-items: center; gap: 10px; max-width: 560px; padding: 6px 6px 6px 16px; border-radius: 14px; background: #fff; box-shadow: 0 10px 24px -14px rgba(0, 0, 0, .45); }
 .rh-search svg { color: #5d6a63; flex-shrink: 0; }
 .rh-search input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: inherit; font-size: 14.5px; color: #1f2a24; padding: 8px 0; }
@@ -62,7 +59,6 @@ a.rh-panel:hover, button.rh-panel:hover { background: rgba(255, 255, 255, .2); }
 .rh-search-tags a { padding: 4px 11px; border-radius: 999px; background: rgba(255, 255, 255, .14); color: #fff; font-size: 12px; font-weight: 600; text-decoration: none; border: 1px solid rgba(255, 255, 255, .2); }
 .rh-search-tags a:hover { background: rgba(255, 255, 255, .24); }
 
-/* ── Tema ── */
 .role-hero--peserta { --rh-ink: #0f5d46; background: linear-gradient(125deg, #0f5d46 0%, #12806a 55%, #23a483 100%); }
 .role-hero--peserta .role-hero-motif { background: radial-gradient(circle at 88% 18%, rgba(255, 255, 255, .18) 0 90px, transparent 91px), radial-gradient(rgba(255, 255, 255, .14) 1.2px, transparent 1.4px) 0 0 / 18px 18px; }
 .role-hero--humas { --rh-ink: #14532d; background: linear-gradient(120deg, #0b3a1f 0%, #14532d 50%, #1f7a43 100%); }
@@ -75,7 +71,6 @@ a.rh-panel:hover, button.rh-panel:hover { background: rgba(255, 255, 255, .2); }
 .role-hero--rektor .role-hero-motif { background: linear-gradient(90deg, transparent 0 calc(100% - 6px), #d4af37 calc(100% - 6px)), radial-gradient(circle at 100% 0%, rgba(212, 175, 55, .4), transparent 40%), repeating-radial-gradient(circle at 100% 100%, rgba(255, 255, 255, .05) 0 2px, transparent 2px 18px); }
 .role-hero--rektor .role-hero-eyebrow { color: #f3d77a; }
 
-/* ════════ Carousel (scroll-snap: geser jari/trackpad terasa natural) ════════ */
 .role-hero.is-carousel { padding: 0; display: flex; flex-direction: column; }
 .rh-viewport {
   flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden;
@@ -94,7 +89,6 @@ a.rh-panel:hover, button.rh-panel:hover { background: rgba(255, 255, 255, .2); }
 .rh-split { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 28px; align-items: center; }
 .rh-split--even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 
-/* Tombol kiri & kanan */
 .rh-arrow {
   position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; display: grid; place-items: center;
   width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .35);
@@ -107,7 +101,6 @@ a.rh-panel:hover, button.rh-panel:hover { background: rgba(255, 255, 255, .2); }
 .rh-arrow:disabled { opacity: 0; pointer-events: none; }
 .rh-arrow:focus-visible, .rh-dot:focus-visible, .rh-hint:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
-/* Titik, petunjuk geser, & label slide */
 .rh-nav { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; align-items: center; justify-content: center; gap: 12px; pointer-events: none; }
 .rh-nav > * { pointer-events: auto; }
 .rh-dots { display: flex; gap: 6px; }
@@ -123,7 +116,6 @@ a.rh-panel:hover, button.rh-panel:hover { background: rgba(255, 255, 255, .2); }
 @keyframes rh-hand { 0%, 100% { transform: translateX(3px); } 50% { transform: translateX(-4px); } }
 .rh-current { font-size: 12px; font-weight: 700; color: rgba(255, 255, 255, .85); }
 
-/* ── Batang horizontal ── */
 .rh-bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .rh-bars-row { display: grid; grid-template-columns: minmax(90px, 230px) minmax(0, 1fr) 64px; align-items: center; gap: 12px; color: #fff; text-decoration: none; border-radius: 8px; padding: 2px 4px; }
 a.rh-bars-row:hover { background: rgba(255, 255, 255, .1); }
@@ -132,7 +124,6 @@ a.rh-bars-row:hover { background: rgba(255, 255, 255, .1); }
 .rh-bars-track i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: #fff; transition: width .8s cubic-bezier(.22, 1, .36, 1); }
 .rh-bars-value { font-size: 13.5px; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
 
-/* ── Kolom mini & tren ── */
 .rh-cols { display: flex; align-items: stretch; gap: 10px; height: 100%; min-height: 110px; max-height: 190px; }
 .rh-col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .rh-col-value { font-size: 12.5px; font-weight: 800; color: rgba(255, 255, 255, .85); font-variant-numeric: tabular-nums; }
@@ -149,13 +140,11 @@ a.rh-bars-row:hover { background: rgba(255, 255, 255, .1); }
 .rh-kpis { display: flex; flex-wrap: wrap; gap: 10px; }
 .rh-kpis > div { min-width: 120px; }
 
-/* ── Lingkaran persentase ── */
 .rh-ring { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
 .rh-ring-arc { transition: stroke-dashoffset 1s cubic-bezier(.22, 1, .36, 1); }
 .rh-ring-text strong { display: block; font-size: 13.5px; }
 .rh-ring-text span { display: block; font-size: 12px; color: rgba(255, 255, 255, .78); }
 
-/* ── Alur tahapan berpanah ── */
 .rh-steps { display: flex; flex-direction: column; gap: 16px; }
 .rh-steps ol { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 18px; }
 .rh-steps li { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 14px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .16); }
@@ -167,7 +156,6 @@ a.rh-bars-row:hover { background: rgba(255, 255, 255, .1); }
 .rh-step-arrow { position: absolute; right: -18px; top: 50%; transform: translateY(-50%); color: rgba(255, 255, 255, .7); }
 .rh-steps-cta { align-self: center; margin-top: 0; }
 
-/* ── Daftar tautan & tugas ── */
 .rh-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .rh-list-item { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 12px; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .18); color: #fff; text-decoration: none; }
 .rh-list-item:hover { background: rgba(255, 255, 255, .2); }
@@ -195,7 +183,6 @@ a.rh-bars-row:hover { background: rgba(255, 255, 255, .1); }
 .rh-task-more:hover { text-decoration: underline; }
 .rh-empty { margin: 0; font-size: 13.5px; color: rgba(255, 255, 255, .8); }
 
-/* ════════ Dashboard satu layar (tanpa scroll) ════════ */
 .dash-fit { display: flex; flex-direction: column; gap: 14px; }
 .dash-fit .dash-grid-4 > * { padding-top: 12px; padding-bottom: 12px; }
 @media (min-width: 1000px) and (min-height: 640px) {
@@ -232,19 +219,16 @@ a.rh-bars-row:hover { background: rgba(255, 255, 255, .1); }
   .rh-viewport { scroll-behavior: auto; }
   .rh-bars-track i, .rh-col-bar i, .rh-ring-arc { transition: none; }
 }
-/* Mode isi layar: isi slide pertama rata tengah vertikal */
 .role-hero.is-fill .rh-slide > .role-hero-grid { align-items: center; }
 .role-hero.is-fill .role-hero-main { justify-content: center; }
 .role-hero.is-fill .role-hero-aside { align-self: center; }
 .role-hero.is-fill .role-hero-aside .rh-panel { min-height: 240px; }
 .rh-hint { font-size: 12px !important; }
 .role-hero.is-fill .rh-cols { max-height: 260px; }
-/* Lingkaran persentase: warna lewat CSS (putih di hero, aksen di panel terang) */
 .rh-ring-track { stroke: rgba(255, 255, 255, .18); }
 .rh-ring-arc { stroke: #fff; }
 .rh-ring-value { fill: #fff; }
 
-/* Kolom & batang interaktif: sorot saat disorot, tooltip, animasi tumbuh */
 .rh-col { position: relative; outline: none; cursor: default; border-radius: 10px; padding-top: 2px; transition: background-color 150ms; }
 .rh-col-bar i { transition: height .9s cubic-bezier(.22, 1, .36, 1), opacity .15s, background-color .15s; }
 .rh-cols.has-hover .rh-col:not(.is-hover) .rh-col-bar i { opacity: .45; }

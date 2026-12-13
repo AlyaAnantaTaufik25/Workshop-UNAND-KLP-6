@@ -2,10 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-/**
- * Angka yang "berhitung" naik saat pertama tampil (mis. 0 → 933, 0% → 69%).
- * Nilai non-angka ditampilkan apa adanya. Menghormati prefers-reduced-motion.
- */
 export default function CountUp({ value, duration = 900 }) {
   const text = String(value ?? '');
   const match = /^(\D*)(\d[\d.]*)(.*)$/.exec(text);

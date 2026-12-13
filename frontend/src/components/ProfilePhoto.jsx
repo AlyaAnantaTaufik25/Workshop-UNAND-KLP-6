@@ -6,16 +6,11 @@ import { dialog, toast } from './Dialog';
 import AvatarFace from './Avatar';
 import { FOTO_MAKS_MB, FOTO_TIPE, bacaFotoProfil, batasiGeser, muatGambar, potongFotoProfil, skalaTampil, ubahGambar, ukuran } from '../utils/fotoProfil';
 
-/** Ukuran area atur-posisi (px) */
 const VIEW = 220;
 const ZOOM_MAKS = 4;
 const ZOOM_MIN = 0.5;
 const AWAL = { zoom: 1, x: 0, y: 0 };
 
-/**
- * Foto profil (semua aktor): klik avatar → popup untuk memilih/seret foto,
- * lalu geser, perbesar, putar & cerminkan di dalam lingkaran (dengan pratinjau langsung).
- */
 export default function ProfilePhoto({ user }) {
   const { updatePhoto, removePhoto } = useAuth();
   const [open, setOpen] = useState(false);
@@ -39,12 +34,10 @@ export default function ProfilePhoto({ user }) {
   );
 }
 
-/** URL foto tersimpan → jalur relatif (asal sama) agar bisa dipotong ulang di canvas */
 function jalurFoto(url) {
   try { const u = new URL(url, window.location.origin); return u.pathname + u.search; } catch { return url; }
 }
 
-/** Foto dengan posisi editor, diskalakan ke ukuran lingkaran lain (pratinjau) */
 function FotoPosisi({ kerja, pos, size }) {
   const k = size / VIEW;
   const { w, h } = ukuran(kerja.canvas);
@@ -63,9 +56,9 @@ function PhotoModal({ user, onClose, updatePhoto, removePhoto }) {
   const input = useRef(null);
   const closeBtn = useRef(null);
   const geser = useRef(null);
-  const [asli, setAsli] = useState(null); // gambar sumber
+  const [asli, setAsli] = useState(null);
   const [ubah, setUbah] = useState({ putar: 0, cermin: false });
-  const [kerja, setKerja] = useState(null); // { canvas, url } hasil putar/cermin
+  const [kerja, setKerja] = useState(null);
   const [baru, setBaru] = useState(false);
   const [pos, setPos] = useState(AWAL);
   const [menggeser, setMenggeser] = useState(false);
@@ -82,7 +75,6 @@ function PhotoModal({ user, onClose, updatePhoto, removePhoto }) {
     return () => document.removeEventListener('keydown', onKey);
   }, [busy, onClose]);
 
-  // Gambar kerja dibuat ulang setiap foto / putaran / cermin berubah
   useEffect(() => {
     if (!asli) return undefined;
     let batal = false;
@@ -110,7 +102,6 @@ function PhotoModal({ user, onClose, updatePhoto, removePhoto }) {
     finally { setMemuat(false); if (input.current) input.current.value = ''; }
   };
 
-  // Atur ulang posisi foto yang sudah diunggah
   const aturFotoLama = async () => {
     setError('');
     setMemuat(true);

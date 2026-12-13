@@ -1,4 +1,3 @@
-/* ════════ Panel analitik yang bisa digeser (kartu putih) ════════ */
 .an-panel { display: flex; flex-direction: column; min-height: 0; padding: 0 !important; overflow: hidden; }
 .an-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 16px 20px 10px; }
 .an-head-text h3 { margin: 0; font-size: 15.5px; font-weight: 700; color: #10291b; }
@@ -34,7 +33,6 @@
 @keyframes rh-hint-light { 0%, 100% { box-shadow: 0 0 0 0 rgba(26, 127, 69, .2); } 50% { box-shadow: 0 0 0 5px rgba(26, 127, 69, 0); } }
 .an-count { font-size: 11.5px; font-weight: 700; color: #7a877f; font-variant-numeric: tabular-nums; }
 
-/* ── Grafik mini versi terang (warna aksen tema, teks tinta) ── */
 .an-panel .rh-bars-row { color: #1f2a24; }
 .an-panel a.rh-bars-row:hover { background: #f4f8f5; }
 .an-panel .rh-bars-label { color: #33433a; }
@@ -67,7 +65,6 @@
 .an-panel .rh-list-item > svg { color: #94a39b; }
 .an-panel .rh-empty { color: #66736c; }
 
-/* ════════ Tata letak dashboard satu layar ════════ */
 .dash-board { display: flex; flex-direction: column; gap: 14px; }
 .dash-board-main { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); gap: 14px; }
 .dash-board-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
@@ -87,7 +84,6 @@
 }
 @media (prefers-reduced-motion: reduce) { .an-viewport { scroll-behavior: auto; } .an-hint, .an-hint svg { animation: none; } }
 
-/* ── Banner tipis (RoleHero compact) ── */
 .role-hero.is-compact { padding: 18px 24px; }
 .role-hero.is-compact .role-hero-grid { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 20px; }
 .role-hero.is-compact .role-hero-head { margin-bottom: 6px; }
@@ -111,7 +107,6 @@
   .role-hero.is-compact .rh-search { min-width: 0; }
 }
 
-/* Kunci tinggi area utama agar dashboard muat satu layar */
 @media (min-width: 1000px) and (min-height: 640px) {
   .dash-board > * { flex-shrink: 0; }
   .dash-board > .dash-board-main { flex: 1 1 0; flex-shrink: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
@@ -127,10 +122,8 @@
 .an-panel .rh-ring-track { stroke: #e7eeea; }
 .an-panel .rh-ring-arc { stroke: var(--acc); }
 .an-panel .rh-ring-value { fill: #10291b; }
-/* Ukuran seragam di semua portal (portal peserta punya gaya tombol sendiri) */
 :root .an-panel .an-tab { font-size: 12.5px; padding: 6px 11px; line-height: 1.3; }
 :root .an-panel .an-hint { font-size: 11.5px; padding: 4px 10px; line-height: 1.3; }
-/* Kotak angka tren yang lebih ringkas */
 .an-panel .rh-trend { grid-template-columns: 200px minmax(0, 1fr); gap: 22px; }
 .an-panel .rh-trend-kpis { gap: 8px; }
 .an-panel .rh-trend-kpis > div { padding: 8px 12px; }
@@ -139,7 +132,6 @@
   .dash-board-side > .dash-taskpanel { flex: 1.35 1 0; }
   .dash-board-side > .dash-listcard { flex: 1 1 0; }
 }
-/* Ruang lebih untuk area utama: banner & KPI lebih padat */
 .dash-board > .role-hero.is-compact { padding: 14px 22px; }
 .dash-board > .role-hero.is-compact .role-hero-head { margin-bottom: 4px; }
 .dash-board .dash-grid-4 > * { padding-top: 10px !important; padding-bottom: 10px !important; }
@@ -161,25 +153,20 @@
 @media (max-width: 999px) { .an-panel .rh-trend-kpis { align-items: flex-start; } .an-panel .rh-trend { height: auto; } }
 @media (max-width: 999px) { .an-slide { justify-content: flex-start; min-height: 0; } }
 
-/* Tombol pintasan di kartu sambutan (mis. filter Rektor) */
 .rh-actions button.rh-action { font-family: inherit; cursor: pointer; }
 .rh-actions .rh-action.is-primary { background: #fff; color: var(--rh-ink); border-color: #fff; font-weight: 700; }
 .rh-actions button.rh-action:hover { filter: brightness(.97); }
 
-/* Kolom tren lebih hidup: gradasi aksen, kolom terakhir / disorot penuh */
 .an-panel .rh-col-bar i { background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 70%, white), color-mix(in srgb, var(--acc) 40%, white)); }
 .an-panel .rh-col.is-latest .rh-col-bar i, .an-panel .rh-col.is-hover .rh-col-bar i { background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 85%, white), var(--acc)); }
 .an-panel .rh-col.is-hover { background: rgba(16, 41, 27, .04); }
 .an-panel .rh-col.is-hover .rh-col-value { color: #10291b; }
 .an-panel .rh-bars-track i { background: linear-gradient(90deg, color-mix(in srgb, var(--acc) 65%, white), var(--acc)); }
-/* Kolom samping dashboard: "Perlu tindakan" mendapat ruang terbanyak; kartu daftar di bawahnya
-   hanya setinggi isinya (mis. "Tidak ada kegiatan terdekat" cukup satu baris) */
 @media (min-width: 1000px) and (min-height: 640px) {
   .dash-board-side > .dash-taskpanel { flex: 1 1 0; }
   .dash-board-side > .dash-listcard { flex: 0 1 auto; max-height: 40%; }
 }
 
-/* Isi slide tidak boleh melebar ke slide sebelah (judul panjang + nowrap di HP) */
 .an-slide { overflow: clip; overflow-clip-margin: 4px; }
 .an-slide > * { min-width: 0; max-width: 100%; }
 .an-panel .rh-list { grid-template-columns: minmax(0, 1fr); }

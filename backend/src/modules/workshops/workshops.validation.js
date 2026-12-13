@@ -1,6 +1,3 @@
-/**
- * Validasi skema request untuk modul workshops
- */
 const workshopsValidation = {
   create(req) {
     const errors = [];

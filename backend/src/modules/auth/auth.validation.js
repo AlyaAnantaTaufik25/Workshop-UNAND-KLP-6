@@ -3,13 +3,8 @@ const { cekNim } = require('../../utils/nim.util');
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/**
- * Validasi skema request untuk modul auth.
- * Setiap validator menerima req dan mengembalikan { error } bila gagal.
- */
 const authValidation = {
   login(req) {
-    // Isian "Email / NIM": klien lama mengirim `email`, klien baru boleh `identitas` atau `nim`
     const b = req.body || {};
     if (!b.email && (b.identitas || b.nim)) b.email = b.identitas || b.nim;
     const errors = requireFields(b, ['email', 'password']).map((e) => e.replace("'email'", "'email/NIM'"));

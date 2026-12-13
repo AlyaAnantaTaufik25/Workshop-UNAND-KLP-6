@@ -119,10 +119,8 @@ export default function DetailRiwayatRektor() {
 
   return (
     <div>
-      {/* Back button */}
       <BackButton to="/rektor/riwayat" label="Kembali ke Riwayat" />
 
-      {/* Header Info */}
       <div className="detail-header" style={{ marginBottom: '20px' }}>
         <p className="detail-source-tag">Sumber {sert?.sumber || 'Mitra'}</p>
         <div className="detail-title">
@@ -141,9 +139,7 @@ export default function DetailRiwayatRektor() {
         )}
       </div>
 
-      {/* Two Columns Layout */}
       <div className="detail-layout">
-        {/* LEFT: Certificate Preview */}
         <div className="detail-preview-panel">
           <div className="detail-preview-header">
             <span className="detail-preview-label">Pratinjau dokumen resmi</span>
@@ -215,9 +211,7 @@ export default function DetailRiwayatRektor() {
           </div>
         </div>
 
-        {/* RIGHT: Document Info + Process + Status */}
         <div className="detail-right-panel">
-          {/* Card Info Dokumen */}
           <div className="info-card">
             <p className="info-card-title">Informasi dokumen</p>
             <div className="info-row">
@@ -240,7 +234,6 @@ export default function DetailRiwayatRektor() {
             </div>
           </div>
 
-          {/* Card Urutan Proses */}
           <div className="process-card">
             <p className="process-card-title">Urutan proses - Sumber {sert?.sumber || 'Mitra'}</p>
             {steps.map((step, i) => (
@@ -258,7 +251,6 @@ export default function DetailRiwayatRektor() {
             ))}
           </div>
 
-          {/* Status Box */}
           <div className="info-card">
             <p className="info-card-title" style={{ margin: '0 0 10px' }}>Status Pengesahan</p>
             <div

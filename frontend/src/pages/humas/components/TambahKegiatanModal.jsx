@@ -11,12 +11,10 @@ import PosterDropzone from '../../../components/PosterDropzone';
 import FormBuilder from './FormBuilder';
 import KalenderKegiatan from '../../../components/KalenderKegiatan';
 import { bersihkanDefinisi, periksaDefinisi } from '../../../components/formPendaftaran';
-// Gaya form ikut dimuat saat modal dibuka dari portal Mitra
 import '../humas.css';
 
 const jenisOptions = ['Workshop', 'Seminar', 'Kuliah Umum', 'Pelatihan', 'Konferensi'];
 const jenisPelaksanaanOptions = ['Offline', 'Online'];
-// Opsi cadangan bila data mitra/gedung dari server belum termuat
 const fallbackMitraOptions = ['PT Semen Padang', 'Bank Nagari', 'Fakultas Ekonomi dan Bisnis UNAND', 'Fakultas Teknologi Informasi UNAND', 'UNAND', 'Lainnya'];
 const fallbackRuanganMap = {
   'Convention Hall':   ['Ruang Utama', 'Ruang A', 'Ruang B', 'Ruang C'],
@@ -55,13 +53,6 @@ const defaultForm = {
   abaikanLokasi: false,
 };
 
-/**
- * Form kegiatan. mitraMode: dipakai mitra penyelenggara untuk melengkapi draf — penyelenggara
- * tidak dapat diubah dan tidak ada tombol publikasi (publikasi lewat persetujuan mitra & Humas).
- * mitraBaru: mitra membuat kegiatan sendiri (`instansiSaya` = nama instansinya) dan memilih
- * kolaborasi dengan UNAND (langsung diajukan ke Humas) atau mitra lain (ditinjau mitra tersebut dulu).
- */
-/** Hari-hari dalam rentang (YYYY-MM-DD), maksimal 60 */
 function rentangHari(mulai, selesai) {
   if (!mulai) return [];
   const out = [];
@@ -73,21 +64,17 @@ function rentangHari(mulai, selesai) {
   return out;
 }
 
-/** jadwalSesi dari server → { tanggal: {mulai, selesai, judul} } untuk seluruh sesi */
 function sesiKhususDari(w) {
   const out = {};
   for (const x of w.jadwalSesi || []) out[x.tanggal] = { mulai: x.mulai || w.waktuMulai || '', selesai: x.selesai || w.waktuSelesai || '', judul: x.judul || '' };
   return out;
 }
 
-/** Ada sesi dengan jam/judul berbeda dari jam umum? (→ mode "jam per sesi") */
 const adaSesiBerbeda = w => (w.jadwalSesi || []).some(x => (x.mulai && x.mulai !== w.waktuMulai) || (x.selesai && x.selesai !== w.waktuSelesai) || x.judul);
 
-/** Waktu WIB dari tanggal & jam */
 const waktuWIB = (tanggal, jam) => new Date(`${tanggal}T${jam || '00:00'}:00+07:00`);
 
 export default function TambahKegiatanModal({ onClose, onSave, editData = null, copyFrom = null, mitraMode = false, mitraBaru = false, instansiSaya = '', tanggalAwal = '' }) {
-  // Duplikat: isi form dari kegiatan sumber, kosongkan tanggal & jadikan kegiatan baru
   const source = editData || copyFrom;
   const initialForm = source
     ? {
@@ -107,10 +94,8 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
         jadwalMode:       source.jadwalMode || (source.tanggalList?.length ? 'terpisah' : 'rentang'),
         tanggalList:      copyFrom ? [] : source.tanggalList || [],
         meetingUrl:       source.meetingUrl || '',
-        // Kegiatan satu hari: jam umum = jam sesinya
         waktuMulai:       (source.jadwalSesi?.length === 1 && source.jadwalSesi[0].mulai) || source.waktuMulai || '09:00',
         waktuSelesai:     (source.jadwalSesi?.length === 1 && source.jadwalSesi[0].selesai) || source.waktuSelesai || '15:30',
-        // Jam/judul per sesi yang berbeda dari jam umum (kunci = tanggal; disimpan sebagai jadwalSesi)
         sesiKhusus:       copyFrom ? {} : sesiKhususDari(source),
         gedung:           source.gedung || '',
         ruangan:          source.ruangan || '',
@@ -118,7 +103,6 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
         penutupan:        copyFrom ? '' : source.penutupan || '',
         kuotaJenis:       source.kuota != null ? 'Terbatas' : 'Tanpa Batas',
         kuota:            source.kuota || 120,
-        // Form pendaftaran kustom ikut tersalin saat menduplikat kegiatan
         formPendaftaran:  (source.formPendaftaran || []).map(q => ({ ...q, opsi: q.opsi ? [...q.opsi] : undefined, terima: q.terima ? [...q.terima] : undefined })),
         abaikanLokasi: Boolean(source.abaikanLokasi),
       }
@@ -127,33 +111,23 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
   const [form, setForm] = useState(mitraBaru ? { ...initialForm, penyelenggara: instansiSaya, penyelenggara2: '' } : initialForm);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  // Ada isian yang berubah? → konfirmasi sebelum menutup modal / pindah halaman
   const dirty = !saving && (Boolean(form.poster) || Object.keys(initialForm).some(k => k !== 'poster' && String(form[k] ?? '') !== String(initialForm[k] ?? '')));
   const guard = useUnsavedChanges(dirty);
   const closeSafely = guard(onClose);
 
-  // Opsi penyelenggara & gedung/ruangan dari database
   const { data: partners } = useApi(() => (mitraBaru ? partnersApi.kolaborasi() : partnersApi.list()), [mitraBaru]);
   const { data: locations } = useApi(() => locationsApi.list(), []);
   const mitraOptions = partners?.length ? ['UNAND', ...partners.map(p => p.nama)] : fallbackMitraOptions;
-  // Mitra kedua (opsional): mitra terdaftar selain mitra pertama
   const mitra2Options = mitraOptions.filter(m => m !== 'UNAND' && m !== 'Lainnya' && m !== form.penyelenggara);
   const jenisMitra = nama => partners?.find(p => p.nama === nama)?.jenis;
-  // Mitra tanpa akun aktif tidak dapat dipilih: tidak ada yang bisa melengkapi, menyetujui, atau menandatangani
   const tanpaAkun = nama => {
     const p = partners?.find(x => x.nama === nama);
     return Boolean(p) && Number(p.jumlahAkunAktif || 0) === 0;
   };
-  // Mitra yang sudah terpasang pada kegiatan yang sedang diedit tetap boleh dipertahankan
   const mitraTersimpan = (editData?.mitraList || []).map(m => m.nama);
-  // Mitra tanpa akun aktif tidak ditampilkan sama sekali
   const bisaDipilih = m => !tanpaAkun(m) || mitraTersimpan.includes(m);
   const opsiMitra = m => <option key={m} value={m}>{`${m}${jenisMitra(m) ? ` (${jenisMitra(m)})` : ''}`}</option>;
   const bermitra = form.penyelenggara && form.penyelenggara !== 'UNAND';
-  // Jenis penyelenggaraan (form Humas):
-  //  - 'unand'  : Humas UNAND sendiri (tanpa mitra)
-  //  - 'humas'  : Humas × Mitra (satu mitra) → sertifikat: mitra lalu Sekretariat Rektor/Rektor
-  //  - 'mitra2' : Mitra × Mitra (dua mitra) → sertifikat ditandatangani kedua pimpinan mitra
   const [tipePenyelenggara, setTipePenyelenggara] = useState(
     !bermitra ? 'unand' : form.penyelenggara2 ? 'mitra2' : 'humas');
   const pilihTipe = (tipe) => {
@@ -165,7 +139,6 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
     });
   };
   const mitraSaja = mitraOptions.filter(m => m !== 'UNAND' && m !== 'Lainnya');
-  // Mitra pembuat: kolaborasi hanya dengan UNAND (Humas) atau mitra fakultas yang punya akun aktif
   const opsiKolaborasi = (partners || []).filter(p => p.nama !== instansiSaya && (!p.jenis || p.jenis === 'Fakultas') && Number(p.jumlahAkunAktif ?? 1) > 0).map(p => p.nama);
   const ruanganMap = locations?.length
     ? locations.reduce((map, l) => ({ ...map, [l.gedung]: [...(map[l.gedung] || []), l.ruangan] }), {})
@@ -179,7 +152,6 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
     set('ruangan', ruanganMap[val]?.[0] ?? '');
   };
 
-  // Tanggal yang sudah lewat tidak bisa dipilih (kegiatan lama yang sedang diedit tetap boleh mempertahankan tanggalnya)
   const [todayISO] = useState(() => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10));
   const minTanggal = editData?.tanggalMulai && editData.tanggalMulai < todayISO ? editData.tanggalMulai : todayISO;
   const terpisah = form.jadwalMode === 'terpisah';
@@ -189,13 +161,11 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
     set('tanggalList', [...form.tanggalList, tanggalBaru].sort());
     setTanggalBaru('');
   };
-  // Kalender kegiatan: cek tanggal & ruangan yang kosong sebelum menyimpan
   const [lihatKalender, setLihatKalender] = useState(false);
   const pakaiTanggal = t => {
     if (terpisah) {
       if (!form.tanggalList.includes(t)) set('tanggalList', [...form.tanggalList, t].sort());
     } else {
-      // Geser rentang dengan durasi yang sama
       const durasi = form.tanggalMulai && form.tanggalSelesai ? Math.max(0, Math.round((new Date(form.tanggalSelesai) - new Date(form.tanggalMulai)) / 86400000)) : 0;
       const akhir = new Date(`${t}T12:00:00`); akhir.setDate(akhir.getDate() + durasi);
       setForm(prev => ({ ...prev, tanggalMulai: t, tanggalSelesai: akhir.toISOString().slice(0, 10) }));
@@ -217,15 +187,11 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
   };
 
   const durasiHari = hitungDurasiHari();
-  // Daftar hari pelaksanaan (= sesi) untuk editor jam & judul per sesi
   const daftarHari = terpisah ? form.tanggalList : rentangHari(form.tanggalMulai, form.tanggalSelesai || form.tanggalMulai);
-  // Jam per sesi hanya untuk kegiatan lebih dari satu hari. Bila aktif, jam per sesi wajib diisi dan
-  // menggantikan isian waktu mulai/selesai utama.
   const [aturSesi, setAturSesi] = useState(() => Boolean(source && !copyFrom && (source.jadwalSesi?.length || 0) >= 2 && adaSesiBerbeda(source)));
   const sesiAktif = aturSesi && daftarHari.length >= 2;
   const nyalakanSesi = on => {
     setAturSesi(on);
-    // Isi awal jam tiap sesi dari jam umum agar langsung bisa disesuaikan
     if (on) setForm(prev => ({
       ...prev,
       sesiKhusus: Object.fromEntries(daftarHari.map(t => [t, {
@@ -236,18 +202,15 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
   const ubahSesi = (tanggal, key, val) => setForm(prev => ({ ...prev, sesiKhusus: { ...prev.sesiKhusus, [tanggal]: { ...prev.sesiKhusus[tanggal], [key]: val } } }));
   const jadwalSesiPayload = () => daftarHari
     .map(t => ({ tanggal: t, mulai: form.sesiKhusus[t]?.mulai || '', selesai: form.sesiKhusus[t]?.selesai || '', judul: (form.sesiKhusus[t]?.judul || '').trim() }));
-  // Jam yang berlaku: jam per sesi (sesi pertama mulai, sesi terakhir selesai) atau jam umum
   const jamEfektif = sesiAktif
     ? { mulai: form.sesiKhusus[daftarHari[0]]?.mulai || '', selesai: form.sesiKhusus[daftarHari[daftarHari.length - 1]]?.selesai || '' }
     : { mulai: form.waktuMulai, selesai: form.waktuSelesai };
-  // Daftar sesi dengan jam berlaku (untuk cek jadwal yang sudah lewat)
   const sesiBerlaku = () => daftarHari.map((t, i) => ({
     ke: i + 1, tanggal: t,
     mulai: sesiAktif ? form.sesiKhusus[t]?.mulai : form.waktuMulai,
     selesai: sesiAktif ? form.sesiKhusus[t]?.selesai : form.waktuSelesai,
   }));
 
-  // Cek bentrok ruangan selagi mengisi (server memvalidasi ulang saat menyimpan)
   const [bentrok, setBentrok] = useState(null);
   const offline = form.jenisPelaksanaan !== 'Online';
   const kunciCek = offline && form.gedung && form.ruangan && daftarHari.length
@@ -268,7 +231,6 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
     return () => { batal = true; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kunciCek]);
-  // Pendaftaran ditutup paling lambat saat kegiatan dimulai (tanggal sesi pertama)
   const tanggalPertama = terpisah ? (form.tanggalList[0] || '') : form.tanggalMulai;
 
   const handleSubmit = async (status) => {
@@ -286,7 +248,6 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
       if (form.tanggalMulai < minTanggal) { setError('Tanggal mulai tidak boleh tanggal yang sudah lewat.'); return; }
       if (form.tanggalSelesai && form.tanggalSelesai < form.tanggalMulai) { setError('Tanggal selesai tidak boleh sebelum tanggal mulai.'); return; }
     }
-    // Jam diformat otomatis "HH:MM"; pastikan lengkap & selesai setelah mulai
     if (!sesiAktif) {
       if (!jamValid(form.waktuMulai) || !jamValid(form.waktuSelesai)) { setError('Isi waktu mulai dan selesai dengan format jam 24 jam, contoh 09:00 dan 15:30.'); return; }
       if (form.waktuSelesai <= form.waktuMulai) { setError('Waktu selesai harus setelah waktu mulai.'); return; }
@@ -300,8 +261,6 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
         if (x.selesai <= x.mulai) { setError(`Jam sesi ${i + 1} (${formatTgl(t)}) tidak valid — jam selesai harus setelah jam mulai.`); return; }
       }
     }
-    // Jadwal yang sudah lewat tidak dapat dipakai. Saat mengedit, sesi yang sudah berjalan boleh dipertahankan
-    // asalkan tanggal & jam mulainya tidak diubah.
     {
       const sekarang = new Date();
       const asli = editData?.jadwalSesi || [];
@@ -328,7 +287,6 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
       ? (form.tanggalMulai === form.tanggalSelesai ? form.tanggalMulai : `${form.tanggalMulai} – ${form.tanggalSelesai}`)
       : (form.tanggalMulai || '-');
 
-    // Mengedit kegiatan yang sedang berjalan/selesai tidak menurunkan statusnya ke 'publik'
     const keepStatus = editData && status === 'publik' && ['berlangsung', 'selesai'].includes(editData.status);
     setSaving(true);
     setError('');
@@ -346,20 +304,15 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
         waktuSelesai: jamEfektif.selesai,
         jadwalSesi: sesiAktif ? jadwalSesiPayload() : [],
         formPendaftaran: bersihkanDefinisi(form.formPendaftaran || []),
-        // Mode uji lokasi sudah tidak tersedia di form: presensi offline selalu memeriksa radius gedung
         abaikanLokasi: false,
       };
       delete payload.sesiKhusus;
-      // Duplikat tanpa poster baru: pakai poster kegiatan sumber
       if (poster === undefined && copyFrom?.imageUrl) payload.imageUrl = copyFrom.imageUrl;
       if (poster === undefined) delete payload.poster;
       else payload.poster = poster;
       if (!bermitra) payload.penyelenggara2 = '';
-      // Mitra hanya melengkapi detail: penyelenggara & status diatur lewat alur persetujuan
-      // Mode uji lokasi hanya diatur Humas
       if (mitraMode || mitraBaru) delete payload.abaikanLokasi;
       if (mitraMode) { delete payload.penyelenggara; delete payload.penyelenggara2; delete payload.status; }
-      // Mitra membuat kegiatan: instansi pembuat ditentukan server; kolaborasi '' = UNAND (Humas)
       if (mitraBaru) { delete payload.penyelenggara; delete payload.status; payload.penyelenggara2 = form.penyelenggara2 || ''; }
       await onSave?.(payload);
       onClose();
@@ -370,7 +323,6 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
     }
   };
 
-  // Humas membatalkan kegiatan yang sudah dipublikasikan (peserta & mitra diberi tahu)
   const bisaBatal = !mitraMode && !mitraBaru && editData && ['publik', 'berlangsung'].includes(editData.status);
   const batalkanKegiatan = async () => {
     const ok = await dialog.confirm({
@@ -389,7 +341,6 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
     <div className={`modal-overlay${mitraMode || mitraBaru ? ' role-humas' : ''}`} onClick={closeSafely}>
       <div className="modal-box humas-tambah-modal" onClick={e => e.stopPropagation()}>
 
-        {/* ── Header ── */}
         <div className="modal-header">
           <div>
             <p className="modal-header-crumb">WORKSHOP UNAND</p>
@@ -400,14 +351,11 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
           </button>
         </div>
 
-        {/* ── Scrollable Body ── */}
         <div className="modal-body">
 
-          {/* ── 01 — Informasi Kegiatan ── */}
           <div className="modal-section">
             <h3 className="modal-section-title">01 — Informasi Kegiatan</h3>
 
-            {/* Row 1: Judul kegiatan & Jenis kegiatan */}
             <div className="modal-grid-2">
               <div className="form-group">
                 <label className="form-label">Judul kegiatan <span className="req">*</span></label>
@@ -430,7 +378,6 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
               </div>
             </div>
 
-            {/* Row 2: Jenis Pelaksanaan & Deskripsi kegiatan */}
             <div className="modal-grid-2">
               <div className="form-group">
                 <label className="form-label">Jenis Pelaksanaan <span className="req">*</span></label>
@@ -453,7 +400,6 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
               </div>
             </div>
 
-            {/* Row 3: Tema & Pemateri / narasumber */}
             <div className="modal-grid-2">
               <div className="form-group">
                 <label className="form-label">Tema <span className="req">*</span></label>
@@ -473,7 +419,6 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
               </div>
             </div>
 
-            {/* Row 4: Manfaat / benefit & Target peserta */}
             <div className="modal-grid-2">
               <div className="form-group">
                 <label className="form-label">Manfaat / benefit <span className="req">*</span></label>
@@ -495,7 +440,6 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
               </div>
             </div>
 
-            {/* Row 5: Penyelenggara / Mitra & Poster kegiatan */}
             <div className="modal-grid-2">
               <div className="form-group">
                 <label className="form-label">Penyelenggara / Mitra <span className="req">*</span></label>
@@ -576,11 +520,9 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
             </div>
           </div>
 
-          {/* ── 02 — Pelaksanaan ── */}
           <div className="modal-section">
             <h3 className="modal-section-title">02 — Pelaksanaan</h3>
 
-            {/* Pola jadwal */}
             <div className="form-group">
               <label className="form-label">Pola jadwal <span className="req">*</span></label>
               <div className="kg-seg" role="radiogroup" aria-label="Pola jadwal">
@@ -629,7 +571,6 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
               </div>
             )}
 
-            {/* Row 2: Waktu mulai & Waktu selesai (tidak ditampilkan bila jam diatur per sesi) */}
             {!sesiAktif && (
               <div className="modal-grid-2">
                 <div className="form-group">
@@ -643,7 +584,6 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
               </div>
             )}
 
-            {/* Jam per sesi hanya untuk kegiatan lebih dari satu hari */}
             {daftarHari.length >= 2 && (
               <div className="kg-sesi">
                 <label className="kg-sesi-toggle">
@@ -676,7 +616,6 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
                 <input className="form-input" type="url" inputMode="url" placeholder="https://zoom.us/j/123 4567 8910" value={form.meetingUrl} onChange={e => set('meetingUrl', e.target.value)} />
               </div>
             ) : (
-              // Gedung & Ruangan (kegiatan tatap muka)
               <div className="modal-grid-2">
                 <div className="form-group">
                   <label className="form-label">Gedung <span className="req">*</span></label>
@@ -712,7 +651,6 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
               </div>
             )}
 
-            {/* Info Box */}
             <div className="modal-info-box">
               Jumlah hari pelaksanaan: {durasiHari} hari{terpisah && durasiHari ? ' (tidak berurutan)' : ''}. Peserta mendaftar satu kali untuk seluruh rangkaian kegiatan.
             </div>
@@ -723,11 +661,9 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
             )}
           </div>
 
-          {/* ── 03 — Pendaftaran ── */}
           <div className="modal-section">
             <h3 className="modal-section-title">03 — Pendaftaran</h3>
 
-            {/* Row 1: Pembukaan pendaftaran & Penutupan pendaftaran */}
             <div className="modal-grid-2">
               <div className="form-group">
                 <label className="form-label">Pembukaan pendaftaran <span className="req">*</span></label>
@@ -758,7 +694,6 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
 
             <p className="kg-hint" style={{ marginBottom: 12 }}>Pendaftaran harus ditutup sebelum kegiatan dilaksanakan{tanggalPertama ? <> — paling lambat <b>{formatTgl(tanggalPertama)}</b>; pada hari pelaksanaan otomatis berakhir pukul {jamEfektif.mulai || '—'} WIB</> : ''}.</p>
 
-            {/* Row 2: Ketentuan kuota & Jumlah kuota */}
             <div className="modal-grid-2">
               <div className="form-group">
                 <label className="form-label">Ketentuan kuota <span className="req">*</span></label>
@@ -786,7 +721,6 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
             </div>
           </div>
 
-          {/* ── 04 — Form Pendaftaran ── */}
           <div className="modal-section">
             <h3 className="modal-section-title">04 — Form Pendaftaran</h3>
             <p className="kg-hint" style={{ marginBottom: 10 }}>Pertanyaan tambahan yang diisi peserta saat mendaftar, misalnya kesiapan laptop, tingkat pengalaman, atau unggahan KTM/CV. Berkas peserta hanya dapat dibuka oleh panitia.</p>
@@ -795,7 +729,6 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
 
         </div>
 
-        {/* ── Footer Buttons ── */}
         {error && <p role="alert" style={{ margin: '0 24px 12px', padding: '8px 12px', borderRadius: 8, background: '#fef2f2', color: '#b91c1c', fontSize: 13 }}>{error}</p>}
         <div className="modal-footer">
           {bisaBatal && (
@@ -815,13 +748,11 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
               {saving ? 'Menyimpan…' : 'Simpan Perubahan'}
             </button>
           ) : bermitra && (!editData || editData.status === 'draft') ? (
-            // Kegiatan bermitra tidak dipublikasikan langsung oleh Humas
             <button className="modal-btn modal-btn-publish" onClick={() => handleSubmit('draft')} disabled={saving}>
               {saving ? 'Menyimpan…' : editData ? 'Simpan Draf' : 'Simpan Draf & Kirim ke Mitra'}
             </button>
           ) : (
             <>
-              {/* Kegiatan yang sudah publik/berlangsung/selesai tidak bisa dikembalikan menjadi draf */}
               {(!editData || editData.status === 'draft') && (
                 <button className="modal-btn modal-btn-draft" onClick={() => handleSubmit('draft')} disabled={saving}>
                   {saving ? 'Menyimpan…' : 'Simpan Draft'}

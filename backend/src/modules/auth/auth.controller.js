@@ -3,9 +3,6 @@ const { successResponse } = require('../../utils/response.util');
 const { SESSION_COOKIE, sessionCookieOptions } = require('../../middlewares/auth.middleware');
 const { audit } = require('../../services/audit.service');
 
-/**
- * Controller Layer untuk modul auth
- */
 class AuthController {
   constructor() {
     this.service = authService;

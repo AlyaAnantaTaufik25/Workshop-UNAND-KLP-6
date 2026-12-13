@@ -39,7 +39,6 @@ const navItems = [
   { to: '/peserta/profil', label: 'Profil', icon: User },
 ];
 
-// Portal peserta memakai slug sebagai id kegiatan (dipakai di URL & pencocokan pendaftaran)
 const toParticipantWorkshop = workshop => ({ ...workshop, id: workshop.slug, dbId: workshop.id });
 
 export default function LayoutPeserta() {
@@ -56,7 +55,6 @@ export default function LayoutPeserta() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
 
-  // Ambil seluruh data peserta dari backend
   const reload = useCallback(async () => {
     try {
       const [ws, regs, certs] = await Promise.all([
@@ -75,17 +73,14 @@ export default function LayoutPeserta() {
   // oxlint-disable-next-line react/set-state-in-effect -- ambil data dari server (sinkronisasi sistem eksternal)
   useEffect(() => { reload(); }, [reload]);
   useAutoRefresh(reload, { interval: 60000 });
-  // Real-time: perubahan oleh panitia (presensi, kuota, sertifikat) langsung terlihat
   useEffect(() => subscribeChanges(() => reload()), [reload]);
 
   const certificateOriginals = issued
     .map(certificate => ({ ...certificate, workshop: workshops.find(item => item.id === certificate.workshopId) }))
     .filter(certificate => certificate.workshop);
   const certificates = certificateOriginals;
-  // Notifikasi server (pendaftaran, pengingat H-1, sertifikat terbit) — real-time via SSE
   const { items: serverNotifications, unread: serverUnread, markRead } = useNotifications({ onNew: reload });
   const totalUnread = serverUnread;
-  // Pesan singkat memakai toast global yang seragam dengan portal lain
   const notify = useCallback(text => {
     toast(text, { tone: /belum|gagal|tidak|salah|ditolak/i.test(text) ? 'error' : 'success', duration: 5000 });
   }, []);
@@ -110,7 +105,6 @@ export default function LayoutPeserta() {
     return () => { sidebar.removeEventListener('keydown', handleKey); document.body.style.overflow = previousOverflow; menuButton?.focus(); };
   }, [menuOpen]);
 
-  // ── Aksi peserta (semua tersimpan di database melalui API)
   const saveProfile = async value => {
     try {
       await updateProfile(value);
@@ -120,7 +114,6 @@ export default function LayoutPeserta() {
       return false;
     }
   };
-  // Melempar error agar dialog dapat menampilkan pesan dari server
   const register = async (workshopId, jawaban) => {
     await registrationsApi.register(workshopId, jawaban);
     await reload();
@@ -138,7 +131,6 @@ export default function LayoutPeserta() {
       const fileData = await readFileAsDataUrl(evidence.file);
       await attendanceApi.upload({ workshopId, tanggal: evidence.tanggal, fileName: evidence.fileName, fileData });
     } else {
-      // Data pendukung anti fake GPS (akurasi & waktu pengambilan titik) diperiksa server
       const loc = evidence.location;
       await attendanceApi.checkIn({
         workshopId, code: evidence.code, latitude: loc?.latitude, longitude: loc?.longitude,

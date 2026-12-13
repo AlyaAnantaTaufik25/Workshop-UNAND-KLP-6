@@ -1,12 +1,3 @@
-/**
- * Efek konfeti ringan (canvas, tanpa pustaka). Dipakai untuk merayakan momen peserta:
- * absensi tercatat hadir dan sertifikat baru terbit.
- *
- *   konfeti();                       // ledakan dari tengah atas
- *   konfeti({ jumlah: 80, asal: { x: 0.5, y: 0.6 } });
- *
- * Tidak dijalankan bila pengguna memilih "kurangi animasi" (prefers-reduced-motion).
- */
 const WARNA = ['#14532d', '#16a34a', '#facc15', '#f59e0b', '#0ea5e9', '#ec4899', '#a855f7'];
 
 export default function konfeti({ jumlah = 140, durasi = 2600, asal = { x: 0.5, y: 0.35 } } = {}) {
@@ -27,7 +18,7 @@ export default function konfeti({ jumlah = 140, durasi = 2600, asal = { x: 0.5, 
   const W = () => window.innerWidth;
   const H = () => window.innerHeight;
   const partikel = Array.from({ length: jumlah }, () => {
-    const sudut = (Math.random() * Math.PI) + Math.PI; // ke atas (setengah lingkaran atas)
+    const sudut = (Math.random() * Math.PI) + Math.PI;
     const laju = 6 + Math.random() * 9;
     return {
       x: W() * asal.x, y: H() * asal.y,
@@ -46,7 +37,7 @@ export default function konfeti({ jumlah = 140, durasi = 2600, asal = { x: 0.5, 
     ctx.clearRect(0, 0, W(), H());
     const pudar = t > durasi - 700 ? Math.max(0, (durasi - t) / 700) : 1;
     for (const p of partikel) {
-      p.vy += 0.28; // gravitasi
+      p.vy += 0.28;
       p.vx *= 0.99;
       p.x += p.vx; p.y += p.vy; p.rot += p.vr;
       ctx.save();
@@ -64,10 +55,6 @@ export default function konfeti({ jumlah = 140, durasi = 2600, asal = { x: 0.5, 
   requestAnimationFrame(frame);
 }
 
-/**
- * Rayakan sekali saja per kunci (mis. id sertifikat) — disimpan di localStorage.
- * Mengembalikan daftar kunci baru yang dirayakan.
- */
 export function konfetiSekali(namespace, kunci = []) {
   try {
     const key = `wu_konfeti_${namespace}`;

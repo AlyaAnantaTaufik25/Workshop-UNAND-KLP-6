@@ -14,9 +14,7 @@ import ResponsiveTables from './components/ResponsiveTables.jsx'
 import { initSentry, laporkanGalat } from './sentry'
 import { initPwa } from './pwa'
 
-// Monitoring error (opsional, aktif bila VITE_SENTRY_DSN diisi)
 initSentry()
-// PWA: service worker + tawaran muat ulang saat ada versi baru
 initPwa()
 
 createRoot(document.getElementById('root'), {
@@ -25,9 +23,7 @@ createRoot(document.getElementById('root'), {
   <StrictMode>
     <AuthProvider>
       <App />
-      {/* Dialog konfirmasi & toast global yang seragam */}
       <DialogHost />
-      {/* Tabel otomatis menjadi kartu di layar kecil */}
       <ResponsiveTables />
     </AuthProvider>
   </StrictMode>,

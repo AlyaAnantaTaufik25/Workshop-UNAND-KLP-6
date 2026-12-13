@@ -1,8 +1,3 @@
-/**
- * Keluhan pengguna ke Humas UNAND (mis. data peserta keliru, sertifikat, presensi).
- * - Pengguna mengirim keluhan → seluruh akun Humas mendapat notifikasi.
- * - Humas menanggapi / mengubah status → pelapor mendapat notifikasi.
- */
 const { pool } = require('../../config/database');
 const { notify } = require('../../services/notifier.service');
 const { audit } = require('../../services/audit.service');
@@ -57,7 +52,6 @@ class KeluhanService {
     return Object.entries(KATEGORI).map(([value, label]) => ({ value, label }));
   }
 
-  /** Pengguna mengirim keluhan ke Humas */
   async create(body, user) {
     const kategori = KATEGORI[body?.kategori] ? body.kategori : 'lainnya';
     const judul = teks(body?.judul);
@@ -66,7 +60,6 @@ class KeluhanService {
     if (judul.length > 150) throw badRequest('Judul keluhan maksimal 150 karakter');
     if (isi.length < 10) throw badRequest('Jelaskan keluhan Anda minimal 10 karakter');
     if (isi.length > 2000) throw badRequest('Isi keluhan maksimal 2000 karakter');
-    // Batas wajar: maksimal 5 keluhan per 24 jam per akun (cegah spam)
     const [[{ n }]] = await pool.query(
       'SELECT COUNT(*) AS n FROM keluhan WHERE user_id = ? AND created_at > NOW() - INTERVAL 1 DAY', [user.id]
     );
@@ -88,13 +81,11 @@ class KeluhanService {
     return serialize(row, { lengkap: user.role === 'humas' });
   }
 
-  /** Keluhan milik pengguna yang login */
   async mine(user) {
     const [rows] = await pool.query(`${SELECT_LENGKAP} WHERE k.user_id = ? ORDER BY k.created_at DESC LIMIT 50`, [user.id]);
     return rows.map((r) => serialize(r));
   }
 
-  /** Daftar keluhan untuk Humas (filter status / kategori / kata kunci) + ringkasan */
   async list(query = {}) {
     const where = [];
     const params = [];
@@ -117,7 +108,6 @@ class KeluhanService {
     return { items: rows.map((r) => serialize(r, { lengkap: true })), ringkasan };
   }
 
-  /** Humas mengubah status dan/atau menanggapi keluhan */
   async respond(id, body, user) {
     const [[row]] = await pool.query('SELECT * FROM keluhan WHERE id = ?', [id]);
     if (!row) throw notFound('Keluhan tidak ditemukan');

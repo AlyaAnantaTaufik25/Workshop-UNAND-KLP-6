@@ -1,4 +1,3 @@
-/* Animasi tombol profil di bilah atas & kartu pratinjau saat kursor diarahkan */
 :root :is(.user-profile-btn, .mitra-profile-btn, .peserta-profile-link) {
   transition:
     transform .22s cubic-bezier(.16, 1, .3, 1),
@@ -35,7 +34,6 @@
   transform: translateY(1.5px);
 }
 
-/* ── Kartu pratinjau profil: sederhana ── */
 .phc {
   position: fixed;
   z-index: 1250;

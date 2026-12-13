@@ -24,7 +24,6 @@ const statusConfig = {
 };
 
 export default function TemplateSertifikat() {
-  // Template milik UNAND (bukan desain bawaan pustaka)
   const { data: templateData, loading, error, reload } = useApi(() => certificatesApi.templates({ library: 0 }), [], []);
   const templates = templateData || [];
   const [actionError, setActionError] = useState('');
@@ -35,10 +34,8 @@ export default function TemplateSertifikat() {
   const [search, setSearch] = useUrlState('q');
   const [filterStatus, setFilterStatus] = useUrlState('status');
 
-  // Form tambah / edit (halaman penuh, sama dengan Mitra)
-  const [formTarget, setFormTarget] = useState(null); // null = daftar · {} = tambah · {id,…} = edit
+  const [formTarget, setFormTarget] = useState(null);
 
-  // Modal Pratinjau
   const [previewTemplate, setPreviewTemplate] = useState(null);
   const [posisiTarget, setPosisiTarget] = useState(null);
   const [pakaiTarget, setPakaiTarget] = useState(null);
@@ -52,7 +49,6 @@ export default function TemplateSertifikat() {
     const matchStatus = filterStatus ? t.status === filterStatus : true;
     return matchSearch && matchStatus;
   });
-  // Paginasi tabel
   const { pageItems: pg_filtered, pager: pager_filtered } = usePagination(filtered, 10);
 
   const bukaEdit = (t) => setFormTarget({
@@ -96,7 +92,6 @@ export default function TemplateSertifikat() {
         <ErrorNotice error={error} onRetry={reload} />
         {actionError && <ErrorNotice error={{ message: actionError }} />}
         {loading && !templates.length && <PageLoader />}
-        {/* Header bar dengan notifikasi dan tombol aksi kanan atas */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
           <div>
             <h2 className="humas-section-title">Kelola Template</h2>
@@ -109,7 +104,6 @@ export default function TemplateSertifikat() {
           </div>
         </div>
 
-        {/* Filter bar */}
         <div className="filter-bar" style={{ marginBottom: 16 }}>
           <div className="search-wrap" style={{ flex: 1 }}>
             <Search size={15} className="search-icon" />
@@ -132,7 +126,6 @@ export default function TemplateSertifikat() {
           </Select>
         </div>
 
-        {/* Table */}
         <div className="table-container">
           <table className="data-table">
             <thead>
@@ -179,11 +172,9 @@ export default function TemplateSertifikat() {
           {pager_filtered}
         </div>
 
-        {/* Footer note */}
         <p className="tf-footnote">Template yang sudah ditandatangani atau diterbitkan tidak dapat diedit (sertifikat yang terbit memakai desain ini), tetapi tetap bisa dipakai untuk kegiatan lain. Bila Sekretariat Rektor menolak, perbaiki template lalu pakai ulang untuk kegiatan tersebut.</p>
       </div>
 
-      {/* ─── PRATINJAU: PDF dari server ─── */}
       {pakaiTarget && <PakaiTemplateModal template={pakaiTarget} peran="humas" onClose={() => setPakaiTarget(null)} onDone={reload} />}
       {posisiTarget && <AturPosisiTemplate template={posisiTarget} onClose={() => setPosisiTarget(null)} onSaved={reload} />}
       {previewTemplate && (

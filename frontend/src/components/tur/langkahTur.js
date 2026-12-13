@@ -1,12 +1,5 @@
-/**
- * Langkah tur pengenalan SERTA per peran.
- * target = selector CSS elemen yang disorot (null = kartu di tengah layar).
- * Bila target tidak terlihat (mis. sidebar tersembunyi di layar kecil), kartu tampil di tengah.
- */
-/** Ulangi tur dari mana saja (mis. menu logo SERTA): window.dispatchEvent(new Event(EVENT_TUR)) */
 export const EVENT_TUR = 'serta:mulai-tur';
 
-// Sidebar dulu; bila tersembunyi (layar kecil) pakai tautan navigasi lain yang terlihat, mis. navigasi bawah
 const menu = href => `.ui-sb a[href="${href}"], a[href="${href}"]`;
 const PROFIL = '.user-profile-btn, .mitra-profile-btn, .peserta-profile-link';
 

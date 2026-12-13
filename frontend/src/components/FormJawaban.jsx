@@ -2,11 +2,6 @@ import { FileUp, Paperclip, X } from 'lucide-react';
 import { JENIS_BERKAS } from './formPendaftaran';
 import './FormJawaban.css';
 
-/**
- * Isian form pendaftaran kustom untuk peserta.
- * nilai = { [questionId]: string | string[] | File }
- * berkasTersimpan = { [questionId]: namaBerkas } (mode ubah — boleh tidak diunggah ulang)
- */
 export default function FormJawaban({ form, nilai, onChange, galat = {}, berkasTersimpan = {}, disabled = false }) {
   if (!form?.length) return null;
   const set = (id, v) => onChange({ ...nilai, [id]: v });

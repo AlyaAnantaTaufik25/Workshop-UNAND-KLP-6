@@ -50,7 +50,6 @@ const formatTime = value => {
 };
 
 export function AttendancePanel({ workshop, state: stateKey, attendance, registration, onSubmit, initialCode = '', actionsTarget = null }) {
-  // actionsTarget: elemen kaki popup — tombol kirim dipindah ke sana (gaya form Humas)
   const formId = useId();
   const [code, setCode] = useState(initialCode);
   const [scanning, setScanning] = useState(false);
@@ -63,18 +62,15 @@ export function AttendancePanel({ workshop, state: stateKey, attendance, registr
   const [feedbackState, setFeedbackState] = useState(null);
   const onScan = useCallback(({ code: scanned }) => { setCode(scanned); setScanning(false); setFeedbackState(null); }, []);
   const mounted = useRef(true);
-  // The form can close while the browser's location prompt is still open.
   const ref = node => { mounted.current = Boolean(node); };
   const state = attendanceStates[feedbackState || stateKey];
   const online = workshop.mode === 'online';
-  // Kegiatan online: absensi = form unggah bukti per sesi, dibuka setelah kegiatan dinyatakan selesai
   const afterEvent = isProofAfterEvent(workshop);
   const sesiBelum = online ? sesiOnlineBelumHadir(workshop, registration) : [];
   const [sesiDipilih, setSesiDipilih] = useState('');
   const sesiAktif = sesiBelum.includes(sesiDipilih) ? sesiDipilih : sesiBelum[0] || '';
   const nomorSesi = tanggal => (workshop.buktiOnline?.sesi || []).indexOf(tanggal) + 1;
   const labelTanggal = tanggal => new Date(`${tanggal}T12:00:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  // Absensi (online & offline) tutup otomatis tepat pada jam selesai kegiatan
   const jamTutup = workshop.mode === 'online'
     ? (workshop.buktiOnline?.dibuka && workshop.buktiOnline?.batas
       ? new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).format(new Date(workshop.buktiOnline.batas)) + ' WIB'
@@ -115,7 +111,6 @@ export function AttendancePanel({ workshop, state: stateKey, attendance, registr
   };
 
   const useUpload = online;
-  // Mode uji (diatur Humas): lokasi tidak diperiksa sehingga kode saja sudah cukup
   const tanpaLokasi = Boolean(workshop.abaikanLokasi);
   const ready = agreed && (useUpload ? Boolean(file && sesiAktif) : Boolean(code.trim() && (location || tanpaLokasi)));
   const submit = async event => {
@@ -127,10 +122,8 @@ export function AttendancePanel({ workshop, state: stateKey, attendance, registr
       const saved = await onSubmit({ method: useUpload ? 'upload' : online ? 'code' : 'qr-location', ...(useUpload ? { fileName: file.name, file, tanggal: sesiAktif } : { code: code.trim(), location }), submittedAt: new Date().toISOString() });
       if (!saved && mounted.current) { setFeedbackState('error'); setError('Presensi belum tersimpan. Silakan coba kembali.'); }
       if (saved && mounted.current) { setFeedbackState(null); setFile(null); setAgreed(false); }
-      // Langsung tercatat hadir (QR offline maupun form bukti online): rayakan
       if (saved) konfeti();
     } catch (failure) {
-      // Server mengirim kode state presensi (mis. outside-radius, invalid-code) bila ditolak
       if (mounted.current) { setFeedbackState(failure?.state && attendanceStates[failure.state] ? failure.state : 'error'); setError(failure?.message || 'Terjadi kesalahan saat menyimpan presensi.'); }
     } finally {
       if (mounted.current) setSubmitting(false);

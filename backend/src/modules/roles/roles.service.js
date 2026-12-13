@@ -1,8 +1,5 @@
 const rolesRepository = require('./roles.repository');
 
-/**
- * Business Logic Layer untuk modul roles
- */
 class RolesService {
   constructor() {
     this.repository = rolesRepository;

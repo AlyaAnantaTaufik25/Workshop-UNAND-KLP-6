@@ -1,10 +1,8 @@
-/* Kolom cari hero: tanpa kotak fokus ganda di dalam kolom — cincin fokus ada di bingkai kolom */
 :root .rh-search input:focus,
 :root .rh-search input:focus-visible { outline: none; box-shadow: none; }
 .rh-search input::-webkit-search-cancel-button { cursor: pointer; }
 .rh-search:focus-within { box-shadow: 0 0 0 3px rgba(255, 255, 255, .55), 0 10px 24px -14px rgba(0, 0, 0, .45); }
 
-/* Daftar saran — panel kaca di bawah kolom */
 .hs-pop {
   position: fixed; z-index: 1200; max-width: calc(100vw - 24px);
   border-radius: 16px; overflow: hidden;

@@ -1,4 +1,3 @@
-// Label & warna status pengajuan sertifikat (alur baru)
 export const sertStatusLabel = {
   'menunggu-mitra': 'Menunggu TTD Mitra',
   'menunggu-sekretariat': 'Perlu Diperiksa',

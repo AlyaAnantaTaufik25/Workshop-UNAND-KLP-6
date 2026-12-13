@@ -3,16 +3,11 @@ import { X, Download, FileSpreadsheet, Upload, CheckCircle2, AlertTriangle, Load
 import { usersApi } from '../../../api';
 import { downloadUserTemplate, parseUserFile } from '../../../utils/userImport';
 
-// Ketentuan inti (lengkapnya ada di sheet Petunjuk pada template)
 const KETENTUAN = ['Peserta wajib NIM 10 digit', 'Email wajib untuk Sekretariat/Rektor', 'Akun mitra dibuat dari menu Mitra', 'Maks. 500 baris', 'Sandi awal: password123'];
 import './impor-pengguna.css';
 
-/**
- * Impor akun pengguna dari Excel (Humas):
- *  1. Ketentuan + unduh template  2. Unggah & periksa (server memvalidasi tiap baris)  3. Hasil impor
- */
 export default function ImporPenggunaModal({ onClose, onDone }) {
-  const [step, setStep] = useState('awal'); // awal | periksa | selesai
+  const [step, setStep] = useState('awal');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [file, setFile] = useState(null);
@@ -43,7 +38,6 @@ export default function ImporPenggunaModal({ onClose, onDone }) {
       const data = await parseUserFile(f);
       setFile(f);
       setRows(data);
-      // Validasi di server (aturan sama dengan saat menyimpan), tanpa menyimpan
       setCek(await usersApi.importUsers(data, true));
       setStep('periksa');
     } catch (err) {

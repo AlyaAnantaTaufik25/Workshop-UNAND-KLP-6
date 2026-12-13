@@ -1,8 +1,5 @@
 const { pool } = require('../../config/database');
 
-/**
- * Data Access Layer untuk modul locations
- */
 class LocationsRepository {
   constructor() {
     this.db = pool;

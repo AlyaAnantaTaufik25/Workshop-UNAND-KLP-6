@@ -26,7 +26,6 @@
 .dm-legend i, .dm-tip i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 .dm-toggle { display: inline-flex; align-items: center; gap: 5px; border: 1px solid #d1d5db; background: #fff; border-radius: 7px; padding: 4px 10px; font-size: 12px; font-weight: 600; color: #374151; cursor: pointer; }
 
-/* Batang horizontal (sebaran) */
 .dm-hbars, .dm-pair-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .dm-hrow, .dm-pair { position: relative; display: grid; align-items: center; gap: 10px; padding: 5px 6px; border-radius: 6px; outline: none; }
 .dm-hrow { grid-template-columns: minmax(90px, 180px) 1fr 74px; }
@@ -38,7 +37,6 @@
 .dm-hval { font-size: 12.5px; color: #111827; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 .dm-hval small { color: #4b5563; font-weight: 400; margin-left: 4px; }
 
-/* Pendaftar vs hadir: dua batang per kegiatan, jarak 2px */
 .dm-pair { grid-template-columns: minmax(140px, 260px) 1fr 84px; }
 .dm-pair-label { display: flex; flex-direction: column; min-width: 0; }
 .dm-pair-label b { font-size: 12.5px; color: #111827; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -66,7 +64,6 @@
   .dm-pair-label { grid-column: 1 / -1; }
 }
 
-/* Tab Profil peserta & Ulasan di halaman Laporan Mitra */
 .dm-dua { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .dm-dua h4 { margin: 0; font-size: 14px; color: #14271c; }
 @media (max-width: 860px) { .dm-dua { grid-template-columns: 1fr; } }

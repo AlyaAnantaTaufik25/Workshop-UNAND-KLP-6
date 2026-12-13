@@ -9,7 +9,6 @@
   --green-50:  #edf7ef;
 }
 
-/* ── Sidebar sub-menu (Kelola Sertifikat) ── */
 :where(.role-humas) .sidebar-group {
   display: flex;
   flex-direction: column;
@@ -64,7 +63,6 @@
   font-weight: 600;
 }
 
-/* ── Layout notification bell (top-right header) ── */
 :where(.role-humas) .layout-notif-wrapper {
   position: relative;
 }
@@ -106,7 +104,6 @@
   line-height: 1;
 }
 
-/* Dropdown panel notifikasi */
 :where(.role-humas) .layout-notif-dropdown {
   position: absolute;
   top: calc(100% + 8px);
@@ -140,7 +137,6 @@
   overflow-y: auto;
 }
 
-/* PROFIL PAGE */
 :where(.role-humas) .profil-card {
   background: white;
   border: 1px solid var(--gray-200);
@@ -175,7 +171,6 @@
   color: var(--gray-900);
 }
 
-/* Prototype Banner */
 :where(.role-humas) .humas-prototype-banner {
   display: flex;
   align-items: center;
@@ -276,7 +271,6 @@
   text-decoration: underline;
 }
 
-/* Stats Grid */
 :where(.role-humas) .humas-stats-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -366,7 +360,6 @@
   color: var(--green-700);
 }
 
-/* Status Badges (Humas) */
 :where(.role-humas) .humas-badge {
   display: inline-flex;
   align-items: center;
@@ -403,7 +396,6 @@
   color: #b91c1c;
 }
 
-/* Catatan penolakan Sekretariat pada daftar template */
 :where(.role-humas) .humas-catatan-tolak {
   margin-top: 6px;
   max-width: 260px;
@@ -412,7 +404,6 @@
   color: #b91c1c;
 }
 
-/* Tindakan Buttons */
 :where(.role-humas) .humas-tindakan-group {
   display: flex;
   flex-direction: column;
@@ -484,10 +475,6 @@
   background: #fde68a;
 }
 
-
-/* ============================================================
-   MODAL -- TAMBAH KEGIATAN
-   ============================================================ */
 
 :where(.role-humas) .modal-overlay {
   position: fixed;
@@ -774,17 +761,12 @@
   background: #0f3d21;
 }
 
-/* ============================================================
-   HUMAS - DETAIL KEGIATAN PAGE
-   ============================================================ */
-
 :where(.role-humas) .humas-detail-page {
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
 
-/* Event Header */
 :where(.role-humas) .humas-detail-header {
   display: flex;
   align-items: flex-start;
@@ -878,7 +860,6 @@
   background: var(--green-50);
 }
 
-/* Tabs */
 :where(.role-humas) .humas-tabs {
   display: flex;
   gap: 4px;
@@ -908,7 +889,6 @@
   border-bottom-color: var(--green-600);
 }
 
-/* Detail body 2-col */
 :where(.role-humas) .humas-detail-body {
   display: grid;
   grid-template-columns: 1fr 300px;
@@ -948,7 +928,6 @@
   line-height: 1.6;
 }
 
-/* Info Card (sidebar) */
 :where(.role-humas) .humas-detail-sidebar {
   position: sticky;
   top: 88px;
@@ -992,16 +971,11 @@
   font-weight: 500;
 }
 
-/* Tab generic content */
 :where(.role-humas) .humas-tab-content {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
-
-/* ============================================================
-   HUMAS - SHARED LIST PAGE STYLES
-   ============================================================ */
 
 :where(.role-humas) .humas-list-page {
   display: flex;
@@ -1016,7 +990,6 @@
   gap: 16px;
 }
 
-/* Info banners */
 :where(.role-humas) .humas-info-banner {
   display: flex;
   align-items: flex-start;
@@ -1035,21 +1008,18 @@
   color: var(--green-800, #166534);
 }
 
-/* Filter bar - extended for humas pages */
 :where(.role-humas) .humas-list-page .filter-bar,
 :where(.role-humas) .humas-detail-page .filter-bar {
   margin-bottom: 0;
   flex-wrap: wrap;
 }
 
-/* Table footnote */
 :where(.role-humas) .humas-table-footnote {
   font-size: 12.5px;
   color: var(--gray-400);
   padding: 4px 0;
 }
 
-/* Confirm modal */
 :where(.role-humas) .confirm-modal {
   background: white;
   border-radius: 14px;
@@ -1086,7 +1056,6 @@
   border-top: 1px solid var(--gray-100);
 }
 
-/* -- Detail page: back link + toprow -- */
 :where(.role-humas) .humas-detail-toprow {
   display: flex;
   align-items: center;
@@ -1119,7 +1088,6 @@
   gap: 20px;
 }
 
-/* QR info box */
 :where(.role-humas) .humas-qr-info-box {
   background: var(--gray-50);
   border: 1px solid var(--gray-200);
@@ -1160,7 +1128,6 @@
   margin-top: 4px;
 }
 
-/* -- Perbaikan Sertifikat -- */
 :where(.role-humas) .humas-detail-info-card {
   background: var(--gray-50);
   border: 1px solid var(--gray-200);
@@ -1201,7 +1168,6 @@
   margin-bottom: 4px;
 }
 
-/* Certificate Preview */
 :where(.role-humas) .cert-preview-wrapper {
   display: flex;
   justify-content: center;
@@ -1330,7 +1296,6 @@
   color: var(--gray-400);
 }
 
-/* -- Laporan -- */
 :where(.role-humas) .laporan-summary-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -1394,7 +1359,6 @@
   background: var(--green-600);
 }
 
-/* -- Profil -- */
 :where(.role-humas) .profil-card {
   background: white;
   border: 1px solid var(--gray-200);
@@ -1456,10 +1420,6 @@
   padding-top: 8px;
 }
 
-/* ============================================================
-   HUMAS - RINGKASAN PAGE
-   ============================================================ */
-
 :where(.role-humas) .humas-ringkasan-page {
   display: flex;
   flex-direction: column;
@@ -1500,7 +1460,6 @@
   margin: 0;
 }
 
-/* Stats row */
 :where(.role-humas) .ringkasan-stats-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -1577,7 +1536,6 @@
   line-height: 1.35;
 }
 
-/* Card Container (Kegiatan Terdekat, dll) */
 :where(.role-humas) .ringkasan-card-container {
   background: #ffffff;
   border: 1px solid #dfe6e1;
@@ -1683,7 +1641,6 @@
   border-color: #14532d;
 }
 
-/* -- Notifikasi Modal -- */
 :where(.role-humas) .notif-item {
   display: flex;
   gap: 12px;
@@ -1747,17 +1704,12 @@
   color: var(--green-600);
 }
 
-/* ============================================================
-   HUMAS - ROLE STYLES
-   ============================================================ */
-
 :where(.role-humas) .humas-ringkasan {
   display: flex;
   flex-direction: column;
   gap: 24px;
 }
 
-/* Action Row */
 :where(.role-humas) .humas-action-row {
   display: flex;
   align-items: center;
@@ -1765,14 +1717,12 @@
   gap: 10px;
 }
 
-/* Section */
 :where(.role-humas) .humas-section {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-/* Kegiatan Terdekat */
 :where(.role-humas) .humas-terdekat-list {
   display: flex;
   flex-direction: column;
@@ -1864,7 +1814,6 @@
   justify-content: space-between;
 }
 
-/* Presensi placeholder */
 :where(.role-humas) .humas-presensi-placeholder {
   display: flex;
   flex-direction: column;
@@ -1876,7 +1825,6 @@
   border-radius: 12px;
 }
 
-/* Rekap Kehadiran Per Hari di Tab Rekap */
 :where(.role-humas) .rekap-kehadiran-container {
   background: #ffffff;
   border: 1px solid #e2e8f0;
@@ -1895,7 +1843,6 @@
   margin: 0;
 }
 
-/* Detail Data Mitra & Gedung & Pengguna Modal */
 :where(.role-humas) .mitra-detail-row,
 :where(.role-humas) .gedung-detail-row,
 :where(.role-humas) .pengguna-detail-row {
@@ -1943,11 +1890,6 @@
 
 
 
-/* ============================================================
-   KELOLA ABSENSI SEMINAR & JADWAL
-   ============================================================ */
-
-/* Jadwal Seminar di Tab Informasi */
 :where(.role-humas) .jadwal-seminar-section {
   display: flex;
   flex-direction: column;
@@ -1981,7 +1923,6 @@
   color: var(--gray-700);
 }
 
-/* Tombol Kelola Absensi di Sidebar */
 :where(.role-humas) .btn-kelola-absensi {
   width: 100%;
   display: inline-flex;
@@ -2005,7 +1946,6 @@
   border-color: #86efac;
 }
 
-/* Container Kelola Absensi Seminar di Tab Presensi */
 :where(.role-humas) .kelola-absensi-container {
   display: flex;
   flex-direction: column;
@@ -2187,7 +2127,6 @@
   background: #0f3d21;
 }
 
-/* Detail Kehadiran Section */
 :where(.role-humas) .kelola-absensi-kehadiran-section {
   background: #ffffff;
   border: 1px solid #e2e8f0;
@@ -2248,11 +2187,9 @@
 }
 
 
-/* Alur sertifikat otomatis di detail kegiatan */
 .humas-cert-request { width: 100%; margin-top: 10px; }
 .humas-cert-note { margin: 10px 2px 0; font-size: 12.5px; line-height: 1.55; color: #5d6a63; }
 
-/* Form kegiatan: pola jadwal & tanggal terpisah */
 .kg-seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 10px; background: #f0f4f1; flex-wrap: wrap; }
 .kg-seg button { border: 0; border-radius: 8px; padding: 8px 14px; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #4f5c54; cursor: pointer; }
 .kg-seg button.is-active { background: #fff; color: #14532d; box-shadow: 0 1px 3px rgba(16, 41, 27, .12); }
@@ -2264,17 +2201,14 @@
 .kg-date-chips button:hover { background: #fdecea; color: #a8322d; }
 .kg-hint { margin: 8px 0 0; font-size: 12.5px; color: #5d6a63; }
 
-/* Kelola Gedung: tombol peta di form edit */
 .gedung-map-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 14px; font-size: 12.5px; color: #5d6a63; }
 .modal-box .form-input.is-invalid { border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, .12); }
 .gedung-galat { display: block; margin-top: 4px; font-size: 12px; color: #b91c1c; }
 .gedung-galat-server { padding: 9px 12px; border-radius: 6px; border: 1px solid #fecaca; background: #fef2f2; color: #991b1b; font-size: 13px; }
 
-/* Penomoran sertifikat pada form template */
 .tpl-nomor-wrap { padding: 0 24px 14px; }
 
 
-/* ════════ Tab Presensi: linimasa hari + panel kontrol menempel ════════ */
 .ka-layout { display: grid !important; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
 .ka-main { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .ka-timeline { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x proximity; }
@@ -2306,7 +2240,6 @@
   .ka-layout { grid-template-columns: 1fr; }
   .ka-side { position: static; }
 }
-/* Kartu QR di panel samping: tersusun vertikal & terpusat */
 .ka-side .qrp-card { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 12px; padding: 18px 16px; }
 .ka-side .qrp-image { width: 200px; }
 .ka-side .qrp-info { display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -2315,7 +2248,6 @@
 .ka-side .qrp-actions { grid-column: 1; justify-content: center; flex-wrap: wrap; }
 .ka-side .qrp-close { position: absolute; top: 10px; right: 10px; }
 
-/* ── Lencana status kegiatan: satu warna per status (lihat statusKegiatan.js) ── */
 .role-humas .humas-status--draft       { background: #eef1f4 !important; color: #475467 !important; }
 .role-humas .humas-status--diajukan    { background: #efe9fd !important; color: #6d28d9 !important; }
 .role-humas .humas-status--publik      { background: #e0ecff !important; color: #1d4ed8 !important; }
@@ -2324,35 +2256,26 @@
 .role-humas .humas-status--dibatalkan  { background: #ffedd5 !important; color: #c2410c !important; }
 .role-humas .humas-status--ditolak     { background: #fee2e2 !important; color: #b91c1c !important; }
 
-/* ── Revisi Humas ─────────────────────────────────────────── */
-/* Kelola Mitra: akun pengguna mitra yang terhubung ke instansi */
 .mitra-akun-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .mitra-akun-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; line-height: 1.35; }
 .mitra-akun-nama { font-weight: 600; color: #1f2d25; font-size: 13px; }
 .mitra-akun-email { flex-basis: 100%; font-size: 11.5px; }
 .mitra-akun-off { font-size: 10.5px !important; padding: 1px 7px !important; }
 
-/* Kelola Pengguna: instansi akun mitra */
 .pengguna-instansi { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 11.5px; }
 .pengguna-instansi.is-missing { color: #b45309; }
 .form-hint { display: block; margin-top: 6px; font-size: 12px; color: #5d6a63; line-height: 1.4; }
 
-/* Kelola Kegiatan: keterangan status otomatis */
-
-/* Kelola Absensi: jadwal kegiatan sudah lewat */
 .ka-side-lock { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; font-size: 12.5px; line-height: 1.45; }
 .ka-side-lock svg { flex: none; margin-top: 2px; }
 
-/* Tombol bahaya pada modal (mis. Batalkan Kegiatan) */
 .humas-tambah-modal .modal-btn-danger { background: #fff; color: #b91c1c; border: 1px solid #fecaca; transition: background-color .15s ease, color .15s ease, border-color .15s ease; }
 .humas-tambah-modal .modal-btn-danger:hover:not(:disabled) { background: #dc2626; color: #fff; border-color: #dc2626; }
 
-/* Detail kegiatan: tombol laporan & edit berdampingan */
 .humas-detail-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-start; justify-content: flex-end; }
 :where(.role-humas) .humas-edit-btn.humas-laporan-btn { background: #fff; }
 :where(.role-humas) .humas-edit-btn:disabled { opacity: .6; cursor: progress; }
 
-/* Editor sesi, minimal kehadiran, & peringatan bentrok ruangan (form kegiatan) */
 .kg-sesi { margin: 4px 0 12px; }
 .kg-sesi-toggle { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #1f2937; cursor: pointer; }
 .kg-sesi-toggle input { width: 16px; height: 16px; accent-color: #15803d; }
@@ -2370,7 +2293,6 @@
 .kg-bentrok ul { margin: 0; padding-left: 18px; }
 :where(.role-humas) .humas-mode-uji-badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 700; letter-spacing: .03em; }
 
-/* Edit akun mitra: ringkasan akun instansi (hanya status yang diubah di sini) */
 .pengguna-mitra-ringkas { display: grid; gap: 8px; padding: 12px 14px; border-radius: 10px; background: var(--gray-50, #f8fafc); border: 1px solid var(--gray-200, #e5e7eb); }
 .pengguna-mitra-ringkas > div { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
 .pengguna-mitra-ringkas span { color: var(--gray-500, #6b7280); }

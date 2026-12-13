@@ -4,7 +4,6 @@ import { Modal } from './components';
 import StarRating from '../../components/StarRating';
 import '../../components/feedback.css';
 
-/** Dialog ulasan kegiatan (opsional — tidak memengaruhi unduhan sertifikat) */
 export default function ReviewDialog({ workshop, review, onClose, onSaved, notify }) {
   const [rating, setRating] = useState(review?.rating || 0);
   const [ratingPemateri, setRatingPemateri] = useState(review?.ratingPemateri || null);

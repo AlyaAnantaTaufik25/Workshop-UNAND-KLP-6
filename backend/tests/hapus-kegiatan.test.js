@@ -1,7 +1,3 @@
-/**
- * Hapus kegiatan: Humas (semua kegiatan) & Mitra (kegiatan instansinya sendiri).
- * Ditolak bila sertifikat sudah diterbitkan; peserta terdaftar & pihak lain diberi tahu.
- */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, api, login, loginAs, query, createPeserta } = require('./helpers');
@@ -91,10 +87,8 @@ test('kegiatan bersertifikat dapat diarsipkan: hilang dari daftar, sertifikat te
   assert.ok(!publik.body.data.some((k) => k.id === w.id), 'tidak tampil di katalog publik');
   const daftarArsip = await api('GET', '/workshops?arsip=1', { session: humas });
   assert.ok(daftarArsip.body.data.some((k) => k.id === w.id), 'tampil di daftar arsip');
-  // peserta tidak bisa melihat daftar arsip
   const arsipPeserta = await api('GET', '/workshops?arsip=1', { origin: null, headers: { Authorization: `Bearer ${tokenPeserta}` } });
   assert.ok(!arsipPeserta.body.data.some((k) => k.id === w.id));
-  // data sertifikat tetap utuh
   assert.ok((await query('SELECT id FROM certificates WHERE workshop_id = ?', [w.id])).length > 0);
   if (sert?.nomor) {
     const v = await api('GET', `/certificates/verify/${encodeURIComponent(sert.nomor)}`, { origin: null });

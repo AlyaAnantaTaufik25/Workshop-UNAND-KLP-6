@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 import { isSoundEnabled, setSoundEnabled, playNotificationSound } from '../api/realtime';
 
-/** Tombol nyala/mati bunyi notifikasi (disimpan per perangkat) */
 export default function NotifSoundToggle() {
   const [on, setOn] = useState(isSoundEnabled);
   const toggle = () => {

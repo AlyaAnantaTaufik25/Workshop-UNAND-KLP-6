@@ -2,12 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import useAutoRefresh from './useAutoRefresh';
 import { subscribeChanges } from '../api/realtime';
 
-/**
- * Memanggil fungsi API saat komponen dimuat (dan saat deps berubah).
- * Mengembalikan { data, setData, loading, error, reload }.
- *
- *   const { data: kegiatan = [], loading, reload } = useApi(() => workshopsApi.list(), []);
- */
 export default function useApi(fetcher, deps = [], initial = undefined) {
   const [data, setData] = useState(initial);
   const [loading, setLoading] = useState(true);
@@ -38,15 +32,13 @@ export default function useApi(fetcher, deps = [], initial = undefined) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 
-  // Saat tab kembali aktif: ambil ulang tanpa menampilkan loading
   const refresh = useCallback(async () => {
     try {
       const result = await fetchRef.current();
       if (active.current) { setData(result); setError(null); }
-    } catch { /* biarkan data lama tetap tampil */ }
+    } catch { }
   }, []);
   useAutoRefresh(refresh, { minGap: 20000 });
-  // Real-time: data diubah pengguna lain → muat ulang diam-diam (tanpa refresh halaman)
   useEffect(() => subscribeChanges(() => refresh()), [refresh]);
 
   return { data, setData, loading, error, reload };

@@ -1,7 +1,3 @@
-/* ============================================================
-   REKTOR PORTAL STYLES
-   ============================================================ */
-
 :where(.role-rektor) .btn-tandatangan-disabled {
   width: 100%;
   padding: 12px;
@@ -19,7 +15,6 @@
   opacity: 0.85;
 }
 
-/* Tombol Tandatangani Ulang Simulasi untuk Rektor */
 :where(.role-rektor) .dp-btn-tandatangan-ulang {
   padding: 10px 22px;
   border-radius: 8px;
@@ -38,7 +33,6 @@
   background: #5b8269;
 }
 
-/* Badge sumber outline (seperti pada figma riwayat tanda tangan) */
 :where(.role-rektor) .badge-sumber-outline {
   display: inline-block;
   padding: 3px 10px;

@@ -4,7 +4,6 @@ import { dialog } from '../components/Dialog';
 
 const DEFAULT_MESSAGE = 'Perubahan yang Anda isi belum disimpan dan akan hilang jika keluar dari halaman ini.';
 
-/** Tanya konfirmasi sebelum membuang perubahan yang belum disimpan */
 export function confirmDiscard(message = DEFAULT_MESSAGE) {
   return dialog.confirm({
     title: 'Tinggalkan tanpa menyimpan?',
@@ -15,13 +14,6 @@ export function confirmDiscard(message = DEFAULT_MESSAGE) {
   });
 }
 
-/**
- * Lindungi form yang belum disimpan.
- *  - Menutup/refresh tab → peringatan bawaan browser.
- *  - Klik tautan di aplikasi (menu sidebar, dll.) → dialog konfirmasi.
- * Mengembalikan `guard(fn)` untuk membungkus aksi tutup/batal:
- *   onClose={guard(onClose)}
- */
 export default function useUnsavedChanges(dirty, message = DEFAULT_MESSAGE) {
   const navigate = useNavigate();
   const dirtyRef = useRef(dirty);

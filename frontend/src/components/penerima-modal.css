@@ -18,7 +18,6 @@
 }
 .pm-search input, .pm-search input:focus, .pm-search input:focus-visible { border: 0 !important; outline: none !important; box-shadow: none !important; padding: 0 !important; height: 100%; background: transparent !important; }
 
-/* ── Isian nama di sertifikat (mitra penerbit) ── */
 .ns-list li { align-items: start; }
 .ns-list .pm-no { padding-top: 10px; }
 .ns-isi { display: grid; gap: 3px; min-width: 0; }

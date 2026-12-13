@@ -1,9 +1,7 @@
-/* Pemicu: area logo + nama di sidebar */
 .sm-pemicu { all: unset; display: flex; align-items: center; gap: inherit; min-width: 0; flex: 1; cursor: pointer; border-radius: 12px; padding: 2px; margin: -2px; transition: background .15s; }
 .sm-pemicu:hover, .sm-pemicu[aria-expanded='true'] { background: rgba(255, 255, 255, .08); }
 .sm-pemicu:focus-visible { outline: 2px solid #f2b51c; outline-offset: 2px; }
 
-/* Kartu Tentang SERTA & bantuan */
 .sm {
   position: fixed; z-index: 1300; width: 300px; padding: 16px; border-radius: 16px;
   background: #fff; color: #1f2d25; border: 1px solid #e3e9e5;
@@ -30,9 +28,6 @@
 .sm-status.is-gagal { color: #b42318; }
 @media (prefers-reduced-motion: reduce) { .sm { animation: none; } }
 
-/* ── Animasi logo ──
-   Arahkan kursor ke logo: logo berputar 360° (efek koin 3D) lalu memantul;
-   saat kartu terbuka, logo di kartu berputar masuk. */
 .sm-pemicu { perspective: 400px; }
 .sm-pemicu:hover .ui-sb-logo,
 .sm-pemicu:focus-visible .ui-sb-logo { animation: serta-putar .9s cubic-bezier(.34, 1.4, .64, 1); }

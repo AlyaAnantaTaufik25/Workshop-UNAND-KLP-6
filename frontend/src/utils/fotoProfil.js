@@ -1,19 +1,12 @@
-/**
- * Siapkan foto profil sebelum diunggah: cek tipe & ukuran, lalu pengguna menggeser/memperbesar/
- * memutar/mencerminkan foto di area lingkaran; hasil dipotong persegi 512×512 JPEG (±50–150 KB).
- */
 export const FOTO_TIPE = ['image/png', 'image/jpeg', 'image/webp'];
 export const FOTO_MAKS_MB = 10;
 const SISI = 512;
-/** Sisi terpanjang gambar kerja (cukup tajam untuk zoom, tetap ringan di HP) */
 const KERJA_MAKS = 2048;
 
-/** Ukuran asli sumber gambar (HTMLImageElement atau canvas) */
 export function ukuran(src) {
   return { w: src.naturalWidth || src.width, h: src.naturalHeight || src.height };
 }
 
-/** Muat gambar dari berkas (File) atau URL foto yang sudah tersimpan */
 export function muatGambar(sumber) {
   return new Promise((resolve, reject) => {
     const berkas = typeof sumber !== 'string';
@@ -27,7 +20,6 @@ export function muatGambar(sumber) {
   });
 }
 
-/** Validasi berkas foto lalu muat sebagai gambar */
 export async function bacaFotoProfil(file) {
   if (!file) throw new Error('Pilih berkas foto terlebih dahulu.');
   if (!FOTO_TIPE.includes(file.type)) throw new Error('Format foto harus PNG, JPG, atau WebP.');
@@ -37,11 +29,6 @@ export async function bacaFotoProfil(file) {
   return img;
 }
 
-/**
- * Gambar kerja baru dari sumber: diputar (derajat kelipatan 90) dan/atau dicerminkan,
- * sekaligus diperkecil ke sisi maks. 2048 px agar pergeseran tetap mulus di HP.
- * @returns {HTMLCanvasElement}
- */
 export function ubahGambar(src, { putar = 0, cermin = false } = {}) {
   const { w, h } = ukuran(src);
   const k = Math.min(1, KERJA_MAKS / Math.max(w, h));
@@ -60,16 +47,11 @@ export function ubahGambar(src, { putar = 0, cermin = false } = {}) {
   return canvas;
 }
 
-/** Skala tampilan: foto menutupi area (cover) lalu dikali zoom */
 export function skalaTampil(img, view, zoom) {
   const { w, h } = ukuran(img);
   return (view / Math.min(w, h)) * zoom;
 }
 
-/**
- * Batasi geseran: foto bebas digeser ke segala arah (kanan-kiri & atas-bawah) — minimal
- * seperempat lebar lingkaran meski foto pas/lebih kecil; area kosong diisi putih saat disimpan.
- */
 export function batasiGeser(img, view, zoom, { x, y }) {
   const { w, h } = ukuran(img);
   const s = skalaTampil(img, view, zoom);
@@ -79,12 +61,6 @@ export function batasiGeser(img, view, zoom, { x, y }) {
   return { x: Math.min(mx, Math.max(-mx, x)), y: Math.min(my, Math.max(-my, y)) };
 }
 
-/**
- * Potong sesuai posisi di editor.
- * @param {HTMLImageElement|HTMLCanvasElement} img
- * @param {{ view: number, zoom: number, x: number, y: number }} posisi — x/y = geseran (px tampilan) dari tengah
- * @returns {string} data URL JPEG persegi
- */
 export function potongFotoProfil(img, { view, zoom, x, y }) {
   const { w, h } = ukuran(img);
   const s = skalaTampil(img, view, zoom);
@@ -102,7 +78,6 @@ export function potongFotoProfil(img, { view, zoom, x, y }) {
   return canvas.toDataURL('image/jpeg', 0.88);
 }
 
-/** Kompatibilitas: potong persegi di tengah tanpa editor */
 export async function siapkanFotoProfil(file) {
   const img = await bacaFotoProfil(file);
   return potongFotoProfil(img, { view: 200, zoom: 1, x: 0, y: 0 });

@@ -1,10 +1,3 @@
-/* ============================================================
-   ROLE MITRA - SIM WORKSHOP UNAND
-   Desain terinspirasi dan selaras dengan tampilan Role Peserta
-   ============================================================ */
-
-/* Variabel juga tersedia global: beberapa class (mis. .modal-btn-publish) dipakai
-   portal lain, dan tanpa ini latar tombolnya menjadi transparan (teks putih tak terlihat). */
 :root {
   --mitra-green: #14532d;
   --mitra-green-dark: #0f3d21;
@@ -38,7 +31,6 @@
 .mitra-shell :focus-visible { outline: 2px solid var(--mitra-accent); outline-offset: 2px; }
 .mitra-shell svg { flex-shrink: 0; }
 
-/* ── SIDEBAR ── */
 .mitra-sidebar {
   position: fixed;
   inset: 0 auto 0 0;
@@ -169,7 +161,6 @@
   background: transparent;
 }
 
-/* ── MAIN CONTENT ── */
 .mitra-main {
   min-width: 0;
   min-height: 100vh;
@@ -219,7 +210,6 @@
   gap: 18px;
 }
 
-/* ── TOPBAR NOTIFICATIONS ── */
 .mitra-notifications {
   position: relative;
 }
@@ -390,7 +380,6 @@
   gap: 20px;
 }
 
-/* ── PROTOTYPE BANNER ── */
 .mitra-prototype-banner {
   display: flex;
   align-items: center;
@@ -427,7 +416,6 @@
   color: var(--mitra-muted);
 }
 
-/* ── NOTIFICATION BUTTON ── */
 .mitra-notif-row {
   display: flex;
   justify-content: flex-end;
@@ -453,7 +441,6 @@
   border-color: #b9cec0;
 }
 
-/* ── PAGE INTRO & HEADERS ── */
 .mitra-intro h2,
 .mitra-section-title {
   font-size: 18px;
@@ -475,7 +462,6 @@
   gap: 16px;
 }
 
-/* ── FILTER BAR ── */
 .mitra-filterbar,
 .mitra-shell .filter-bar {
   display: flex;
@@ -574,7 +560,6 @@
   border-color: transparent;
 }
 
-/* ── DATA TABLE ── */
 .mitra-table-card,
 .mitra-shell .table-container {
   border: 1px solid var(--mitra-line);
@@ -655,7 +640,6 @@
   text-decoration: underline;
 }
 
-/* ── STATUS & MODE BADGES ── */
 .mitra-badge,
 .mitra-badge-status {
   display: inline-flex;
@@ -745,7 +729,6 @@
   background: currentColor;
 }
 
-/* ── TINDAKAN BUTTONS ── */
 .mitra-tindakan-group {
   display: flex;
   flex-direction: column;
@@ -802,7 +785,6 @@
   background: #c8dfe8;
 }
 
-/* ── BUTTONS ── */
 .mitra-btn,
 .mitra-primary-btn {
   display: inline-flex;
@@ -866,7 +848,6 @@
   justify-content: space-between;
 }
 
-/* ── DETAIL CARD & INFO ── */
 .mitra-detail-card,
 .mitra-card {
   padding: 24px;
@@ -1039,7 +1020,6 @@
   gap: 16px;
 }
 
-/* ── MODALS ── */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -1150,7 +1130,6 @@
   background: #b91c1c;
 }
 
-/* ── FORMS INSIDE MODAL / PAGES ── */
 .form-group {
   display: flex;
   flex-direction: column;
@@ -1210,7 +1189,6 @@
   background: var(--mitra-tint);
 }
 
-/* ── CERTIFICATE PREVIEW ── */
 .cert-preview-wrapper {
   background: #f8fafc;
   border: 1px solid var(--mitra-line);
@@ -1308,7 +1286,6 @@
   color: var(--mitra-muted);
 }
 
-/* ── PROFIL CARD ── */
 .mitra-profil-card {
   background: #ffffff;
   border: 1px solid var(--mitra-line);
@@ -1374,7 +1351,6 @@
   border-top: 1px solid var(--mitra-line);
 }
 
-/* ── LAPORAN EXPORT BUTTONS ── */
 .mitra-export-btn {
   display: inline-flex;
   align-items: center;
@@ -1415,7 +1391,6 @@
   border-color: var(--mitra-green-dark);
 }
 
-/* ── PROFIL MITRA (PERSIS GAMBAR DESAIN) ── */
 .mitra-profil-container {
   background: #ffffff;
   border: 1px solid #E5E7EB;
@@ -1621,17 +1596,14 @@
   gap: 10px;
 }
 
-/* Penomoran sertifikat pada form template mitra */
 .tpl-nomor-mitra { margin-bottom: 18px; }
 
-/* Presensi per hari + presensi manual */
 .mitra-presensi-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .mitra-presensi-bar .ui-select, .mitra-presensi-bar select { min-width: 260px; }
 .mitra-presensi-sum { font-size: 13px; font-weight: 600; color: #1a7f45; }
 .mitra-presensi-note { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: #f3faf6; border: 1px solid #cfe3d6; font-size: 13px; color: #33433a; }
 .mitra-btn--sm { min-height: 32px; padding: 0 10px; font-size: 12.5px; gap: 6px; }
 
-/* ── Detail kegiatan: poster & tab Rekap ── */
 .mitra-detail-poster {
   height: 240px; border-radius: 12px; overflow: hidden; background: #eef3ef;
   box-shadow: 0 8px 20px -14px rgba(16, 41, 27, .45);
@@ -1646,12 +1618,10 @@
 @media (max-width: 1000px) { .mitra-rekap-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .mitra-rekap-bar > .mitra-btn { margin-left: 0; width: 100%; justify-content: center; } }
 
-/* Verifikasi bukti presensi online */
 .mitra-bukti-link { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; font-size: 12.5px; font-weight: 600; color: #14532d; }
 .mitra-bukti-alasan { display: block; margin-top: 4px; font-size: 12px; color: #a8322d; }
 .mitra-verif-actions { display: inline-flex; gap: 6px; flex-wrap: wrap; }
 
-/* ── Alur Tanda Tangan & Informasi Kegiatan (Halaman Tanda Tangan Mitra) ── */
 .mitra-flow-card {
   background: rgba(255, 255, 255, 0.68);
   -webkit-backdrop-filter: blur(var(--glass-r, 12px)) saturate(1.6);
@@ -1857,11 +1827,9 @@
   .mitra-flow-steps { grid-template-columns: 1fr; }
 }
 
-/* Detail kegiatan: aksi header & kartu presensi */
 .mitra-detail-header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
 .mitra-presensi-card { margin-bottom: 16px; }
 .mitra-presensi-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
 .mitra-presensi-head > div { min-width: 0; flex: 1 1 260px; }
 
-/* Tombol buka/tutup absensi & QR pada kartu presensi mitra */
 .mitra-presensi-aksi { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }

@@ -13,14 +13,9 @@ import Select from './Select';
 import './profile.css';
 import useUnsavedChanges from '../hooks/useUnsavedChanges';
 
-/**
- * Halaman profil seragam untuk semua role.
- * Field ditentukan per role; email & NIP pegawai bersifat resmi (hanya-baca).
- */
 const ROLE_CONFIG = {
   peserta: {
     intro: 'Data peserta dipakai pada sertifikat dan dikunci. Anda dapat mengganti foto profil dan kata sandi.',
-    // Data peserta hanya-baca — perubahan data melalui Humas
     locked: true,
     personal: [
       { key: 'nama', label: 'Nama lengkap', full: true, icon: UserRound, hint: 'Tercetak persis seperti ini pada sertifikat.' },
@@ -32,7 +27,6 @@ const ROLE_CONFIG = {
   },
   humas: {
     intro: 'Kelola informasi akun Humas. Akun Humas berperan sebagai administrator sistem dan selalu aktif.',
-    // Humas = administrator: tanpa NIP / unit kerja / status; jabatan baku & tidak dapat diubah
     cardTitle: 'Informasi',
     cardSub: 'Data akun administrator SERTA UNAND.',
     hideStatus: true,
@@ -136,7 +130,6 @@ function SecretInput({ id, label, value, onChange, numeric, autoComplete }) {
   );
 }
 
-/** Kartu ganti kata sandi */
 function PasswordCard() {
   const [form, setForm] = useState({ oldPassword: '', newPassword: '', confirm: '' });
   const [saving, setSaving] = useState(false);
@@ -179,7 +172,6 @@ function PasswordCard() {
   );
 }
 
-/** Kartu PIN tanda tangan elektronik (Rektor & Mitra) */
 function PinCard() {
   const [form, setForm] = useState({ oldPin: '', newPin: '', confirm: '' });
   const [saving, setSaving] = useState(false);
@@ -234,7 +226,6 @@ function PinCard() {
   );
 }
 
-/** Data peserta hanya-baca (dikunci) */
 function LockedData({ fields }) {
   const [params, setParams] = useSearchParams();
   const fokusId = Number(params.get('keluhan')) || null;
@@ -269,7 +260,6 @@ function LockedData({ fields }) {
   );
 }
 
-/** Ringkasan aktivitas belajar peserta */
 function ActivityCard({ stats }) {
   return (
     <section className="pf-card">
@@ -299,7 +289,6 @@ export default function ProfilePage({ role, stats }) {
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
 
-  // Sinkron saat data user dimuat ulang dari server
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { setForm(fromUser()); }, [user]);
 
@@ -359,14 +348,12 @@ export default function ProfilePage({ role, stats }) {
 
   return (
     <div className="pf-page pf-page--humas">
-      {/* ── Judul halaman (pola sama dengan halaman lain) ── */}
       <header className="pf-header">
         <h2>Profil saya</h2>
         <p>{config.intro}</p>
       </header>
 
       <div className="pf-shell">
-        {/* ── Baris 1 kiri: kartu identitas ── */}
         <aside className="pf-card pf-identity" aria-label="Ringkasan akun">
           <span className="pf-summary-band" aria-hidden="true" />
           <div className="pf-identity-inner">
@@ -388,7 +375,6 @@ export default function ProfilePage({ role, stats }) {
           </div>
         </aside>
 
-        {/* ── Baris 1 kanan: data utama (satu kartu) ── */}
         <div className="pf-main">
           {config.locked ? (
             <LockedData fields={visible(config.personal).map(f => ({ ...f, value: user[f.key] }))} />
@@ -422,7 +408,6 @@ export default function ProfilePage({ role, stats }) {
           )}
         </div>
 
-        {/* ── Baris 2 (selebar halaman): aktivitas & keamanan akun ── */}
         <section className={`pf-security pf-security--${securityCount}`} aria-label="Aktivitas dan keamanan akun">
           {hasActivity && <ActivityCard stats={stats} />}
           <PasswordCard />

@@ -1,4 +1,3 @@
-// Data contoh untuk unit test portal peserta (tidak dipakai aplikasi)
 import { certificateRecords, certificateRegistrations, certificateWorkshops } from './certificateExamples.js';
 
 export const initialProfile = {
@@ -187,7 +186,6 @@ const catalogWorkshops = [
   },
 ];
 
-// Each saved workshop provides a different registration or attendance flow in Workshop Saya.
 const exampleWorkshops = [
   {
     id: 'desain-presentasi-digital', title: 'Desain Presentasi Digital yang Efektif', mode: 'online',

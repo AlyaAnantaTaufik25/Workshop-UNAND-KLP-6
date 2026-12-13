@@ -1,18 +1,9 @@
-/**
- * Masukan uji coba (Des 2026):
- *  - jadwal yang sudah lewat tidak dapat dipakai saat membuat/mengedit kegiatan,
- *  - status selesai tepat pada jam selesai yang tampil (tanpa "batas_selesai"),
- *  - satu template sertifikat hanya untuk satu kegiatan; daftar hanya kegiatan yang dapat dipilih,
- *  - akun mitra di Kelola Pengguna hanya dapat diubah status akunnya; penanggung jawab (kontak Humas) diatur
- *    di Kelola Mitra dan TIDAK mengubah nama akun mitra (nama penandatangan sertifikat diatur mitra sendiri).
- */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, api, loginAs, query } = require('./helpers');
 
 const ymd = (offsetDays) => new Date(Date.now() + 7 * 3600000 + offsetDays * 86400000).toISOString().slice(0, 10);
 const jamLalu = () => {
-  // Jam WIB 1 menit lalu (dibatasi 00:00 bila baru lewat tengah malam)
   const d = new Date(Date.now() + 7 * 3600000 - 60000);
   return d.toISOString().slice(0, 10) === ymd(0) ? d.toISOString().slice(11, 16) : '00:00';
 };
@@ -30,11 +21,10 @@ after(teardown);
 
 test('kegiatan baru tidak boleh memakai jam yang sudah lewat hari ini', async () => {
   const jam = jamLalu();
-  if (jam === '00:00') return; // tepat tengah malam: tidak ada jam lampau di hari ini
+  if (jam === '00:00') return;
   const res = await api('POST', '/workshops', { session: humas, body: body('Uji Jam Lewat', { tanggalMulai: ymd(0), tanggalSelesai: ymd(0), waktuMulai: jam, waktuSelesai: '23:59' }) });
   assert.equal(res.status, 400);
   assert.match(res.body.message, /sudah lewat/);
-  // Jadwal per sesi: sesi pertama hari ini dengan jam lampau juga ditolak
   const sesi = await api('POST', '/workshops', { session: humas, body: body('Uji Sesi Lewat', {
     tanggalMulai: ymd(0), tanggalSelesai: ymd(1), waktuMulai: '23:58', waktuSelesai: '23:59',
     jadwalSesi: [{ tanggal: ymd(0), mulai: jam, selesai: '23:59' }, { tanggal: ymd(1), mulai: '09:00', selesai: '10:00' }],
@@ -51,7 +41,6 @@ test('mengedit: jadwal dipindah ke jam lampau ditolak; sesi berjalan boleh diper
     const ubah = await api('PUT', `/workshops/${id}`, { session: humas, body: { tanggalMulai: ymd(0), tanggalSelesai: ymd(0), waktuMulai: jam, waktuSelesai: '23:59' } });
     assert.equal(ubah.status, 400);
   }
-  // Kegiatan yang sedang berlangsung (dimulai kemarin) tetap bisa diedit tanpa mengubah jadwal
   await query("UPDATE workshops SET status = 'berlangsung', tanggal_mulai = ?, tanggal_selesai = ?, waktu_mulai = '08:00', waktu_selesai = '23:59' WHERE id = ?", [ymd(-1), ymd(1), id]);
   const judul = await api('PUT', `/workshops/${id}`, { session: humas, body: { nama: 'Uji Edit Jadwal (diubah)', tanggalMulai: ymd(-1), tanggalSelesai: ymd(1), waktuMulai: '08:00', waktuSelesai: '23:59' } });
   assert.equal(judul.status, 200, judul.body.message);
@@ -60,7 +49,6 @@ test('mengedit: jadwal dipindah ke jam lampau ditolak; sesi berjalan boleh diper
 test('status selesai mengikuti jam selesai yang tampil, walau jadwal pernah dimajukan', async () => {
   const workshopsService = require('../src/modules/workshops/workshops.service');
   const [w] = await query("SELECT id FROM workshops WHERE status IN ('publik','berlangsung') ORDER BY id DESC LIMIT 1");
-  // batas_selesai lama (sisa aturan lama) tidak lagi menunda status selesai
   await query("UPDATE workshops SET status = 'berlangsung', tanggal_mulai = ?, tanggal_selesai = ?, tanggal_list = NULL, jadwal_sesi = NULL, waktu_mulai = '00:00:00', waktu_selesai = '00:01:00', batas_selesai = ? WHERE id = ?",
     [ymd(-1), ymd(-1), `${ymd(2)} 20:00:00`, w.id]);
   await workshopsService.autoCompleteFinished();
@@ -84,7 +72,6 @@ test('satu template hanya untuk satu kegiatan', async () => {
   const lain = await api('POST', `/certificates/templates/${tpl.id}/pakai`, { session: humas, body: { workshopIds: [ids[1]] } });
   assert.equal(lain.body.data.results[0].ok, false);
   assert.match(lain.body.data.results[0].message, /sudah dipakai/);
-  // Daftar pilihan: hanya kegiatan yang bisa dipilih (kegiatan lain tidak ditampilkan)
   const daftar = await api('GET', `/certificates/templates/${tpl.id}/kegiatan`, { session: humas });
   assert.equal(daftar.status, 200);
   assert.ok(daftar.body.data.every((w) => w.bisa), 'tidak ada kegiatan yang tidak dapat dipilih');
@@ -100,13 +87,11 @@ test('akun mitra di Kelola Pengguna: hanya status akun; penanggung jawab dari Ke
   assert.equal(res.body.data.email, akun.email, 'email tidak berubah dari Kelola Pengguna');
   assert.ok(res.body.data.penanggungJawab, 'penanggung jawab instansi ikut ditampilkan');
   await api('PUT', `/users/${akun.id}`, { session: humas, body: { status: 'Aktif' } });
-  // Penanggung jawab diubah di Kelola Mitra → nama akun mitra (nama penandatangan) TIDAK ikut berubah
   const pj = await api('PUT', `/partners/${akun.partner_id}`, { session: humas, body: { penanggungJawab: 'Budi Santoso' } });
   assert.equal(pj.status, 200, pj.body.message);
   assert.equal(pj.body.data.penanggungJawab, 'Budi Santoso');
   const [baru] = await query('SELECT nama FROM users WHERE id = ?', [akun.id]);
   assert.equal(baru.nama, akun.nama);
-  // Mitra baru: akun instansi memakai nama instansi, bukan nama penanggung jawab
   const m = await api('POST', '/partners', { session: humas, body: { nama: 'CV Uji PJ', jenis: 'Eksternal', penanggungJawab: 'Sinta Lestari', emailPenanggungJawab: 'Sinta@CVUji.co.id', email: 'cv.uji.pj@example.com' } });
   assert.equal(m.status, 201, m.body.message);
   assert.equal(m.body.data.emailPenanggungJawab, 'sinta@cvuji.co.id');

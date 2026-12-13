@@ -1,7 +1,3 @@
-/* ============================================================
-   SERTIFIKAT PESERTA — gaya laci berkas:
-   tab penanda tahun → ruang laci → map berkas dengan lembar sertifikat menyembul
-   ============================================================ */
 .lc {
   --lc-laci: #f4f0e6;
   --lc-laci-garis: #ddd5c2;
@@ -10,7 +6,6 @@
   --lc-map-tepi: #d9c182;
 }
 
-/* ── Pencarian ── */
 .lc-cari {
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
   padding: 12px; border: 1px solid var(--peserta-line); border-radius: 14px; background: #fff;
@@ -18,7 +13,6 @@
 .lc-cari-kotak { flex: 1 1 300px; min-width: 0; }
 .lc-cari .ui-select, .lc-cari select { min-width: 180px; }
 
-/* ── Laci ── */
 .lc-laci { display: grid; }
 .lc-penanda { display: flex; gap: 4px; padding: 0 16px; overflow-x: auto; scrollbar-width: thin; position: relative; z-index: 1; }
 .lc-penanda-tab {
@@ -46,16 +40,13 @@
     var(--lc-laci);
   box-shadow: inset 0 10px 18px -14px rgba(60, 45, 15, .45), 0 10px 24px -18px rgba(60, 45, 15, .5);
 }
-/* bibir depan laci */
 .lc-laci-isi::after {
   content: ''; position: absolute; left: 18px; right: 18px; bottom: -7px; height: 7px;
   border-radius: 0 0 10px 10px; background: #e4dccb; border: 1px solid var(--lc-laci-garis); border-top: 0;
 }
 
-/* ── Map berkas ── */
 .lc-rak { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 30px 20px; }
 .lc-map { position: relative; padding-top: 24px; display: flex; flex-direction: column; }
-/* sisi belakang map */
 .lc-map::before {
   content: ''; position: absolute; inset: 24px 0 0 0; border-radius: 4px 12px 12px 12px;
   background: var(--lc-map-belakang); box-shadow: 0 1px 0 var(--lc-map-tepi) inset;
@@ -71,7 +62,6 @@
 .lc-map--mitra .lc-map-tab { color: #1e3a8a; }
 .lc-map--mitra .lc-map-tab::before { background: #2563eb; }
 
-/* lembar sertifikat yang menyembul */
 .lc-map-kertas {
   position: relative; z-index: 1; display: block; height: 136px; margin: 10px 12px 0; overflow: hidden;
   border-radius: 4px 4px 0 0; text-decoration: none;
@@ -80,14 +70,13 @@
 .lc-map:hover .lc-map-kertas, .lc-map-kertas:focus-visible { transform: translateY(-10px); }
 .lc-map-kertas:focus-visible { outline: 2px solid var(--peserta-accent); outline-offset: 2px; }
 
-/* sisi depan map */
 .lc-map-depan {
   position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; gap: 5px;
   margin-top: -30px; padding: 18px 16px 16px;
   border-radius: 4px 4px 12px 12px; background: var(--lc-map-depan);
   box-shadow: 0 -4px 10px -6px rgba(90, 70, 20, .35), 0 8px 16px -12px rgba(90, 70, 20, .45);
 }
-.lc-map-depan::before { /* garis lipatan atas map */
+.lc-map-depan::before {
   content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(255, 255, 255, .7);
 }
 .lc-map-depan h3 {
@@ -108,7 +97,6 @@
   box-shadow: 0 2px 6px rgba(180, 83, 9, .35);
 }
 
-/* ── Lembar sertifikat ── */
 .lc-lembar {
   --lc-warna: #14532d; --lc-emas: #b08d3c;
   position: relative; aspect-ratio: 1.414 / 1; padding: 6px; background: #fffdf8;

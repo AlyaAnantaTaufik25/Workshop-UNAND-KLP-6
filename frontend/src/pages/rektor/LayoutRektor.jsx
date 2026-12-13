@@ -32,7 +32,6 @@ const pageTitles = {
 };
 
 export default function LayoutRektor() {
-  // Navigasi sidebar untuk layar kecil
   const { navClass, toggle: navToggle, overlay: navOverlay } = useMobileNav();
   const { currentRektor } = usePortalData();
   const { hoverProps, hoverCard } = useProfileHover({ user: currentRektor });
@@ -51,13 +50,10 @@ export default function LayoutRektor() {
   return (
     <div className={`app-layout role-rektor${navClass}`}>
       {navOverlay}
-      {/* ── SIDEBAR REKTOR (Selaras dengan Peserta) ── */}
       <Sidebar className="sidebar" ariaLabel="Navigasi Rektor" portal="Rektor" sections={SECTIONS} />
 
-      {/* ── MAIN CONTENT AREA ── */}
       <div className="main-content">
 
-        {/* Top Header (Selaras dengan Peserta) */}
         <header className="top-header">
           <div className="top-header-left">
             {navToggle}
@@ -66,10 +62,8 @@ export default function LayoutRektor() {
           </div>
 
           <div className="top-header-right">
-            {/* Notifikasi (komponen seragam semua peran) */}
             <NotifikasiMenu items={notifications} unread={unread} markRead={markRead} />
 
-            {/* Profile User */}
             <button
               className="user-profile-btn"
               onClick={() => navigate('/rektor/profil')}
@@ -86,7 +80,6 @@ export default function LayoutRektor() {
           </div>
         </header>
 
-        {/* Page Content */}
         <main className="content-container">
           <Suspense fallback={<PageLoader />}><Outlet /></Suspense>
         </main>

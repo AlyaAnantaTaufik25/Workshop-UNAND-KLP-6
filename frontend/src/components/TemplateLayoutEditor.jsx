@@ -6,12 +6,6 @@ import './template-layout.css';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
 
-/**
- * Editor tata letak isian di atas berkas template (PDF/PNG/JPG) yang diunggah.
- * Rumus posisi & ukuran SAMA dengan backend (services/certificateLayout.js & certificatePdf.service.js):
- *  x / y = titik tengah isian dalam persen halaman (y dari atas),
- *  ukuran tampil = size × u × (lebar tampil ÷ lebar halaman), u = min(lebar, tinggi) ÷ 595.
- */
 const SERIF = 'Times New Roman, serif';
 const SANS = 'Helvetica, Arial, sans-serif';
 const LAYOUT_FIELDS = [
@@ -34,10 +28,9 @@ const REQUIRED_KEYS = new Set(LAYOUT_FIELDS.filter(f => f.required).map(f => f.k
 const mergeLayout = l => Object.fromEntries(Object.entries(DEFAULT_LAYOUT).map(([k, v]) => [k, { ...v, ...(l?.[k] || {}), ...(REQUIRED_KEYS.has(k) ? { show: true } : {}) }]));
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-const SNAP = 1.5; // jarak (persen) untuk menempel ke garis tengah
-const INK_LIMIT = 0.035; // proporsi tepi tajam (huruf/garis) di bawah isian → dianggap menimpa desain
+const SNAP = 1.5;
+const INK_LIMIT = 0.035;
 
-/** Muat halaman pertama berkas → { draw(canvas, cssWidth), pageW, pageH } */
 async function loadPage(source) {
   const bytes = source instanceof Blob ? new Uint8Array(await source.arrayBuffer()) : new Uint8Array(await (await fetch(source)).arrayBuffer());
   const isPdf = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46;
@@ -66,11 +59,6 @@ async function loadPage(source) {
   };
 }
 
-/**
- * Peta "tinta" desain: tandai piksel bertepi tajam (huruf, garis, logo) lalu simpan sebagai
- * integral image agar kepadatan tinta pada kotak mana pun bisa dihitung cepat.
- * Koordinat dalam satuan halaman (1 unit = 1 pt).
- */
 async function buildInkMap(doc) {
   const c = document.createElement('canvas');
   await doc.draw(c, doc.pageW, 1);
@@ -106,7 +94,6 @@ const textWidth = (text, size, font, weight) => {
   return measureCtx.measureText(text).width;
 };
 
-/** Kotak isian dalam satuan halaman (sama dengan yang dicetak backend) */
 function fieldBox(f, l, doc, data) {
   const u = Math.min(doc.pageW, doc.pageH) / 595;
   let w; let h;
@@ -119,7 +106,6 @@ function fieldBox(f, l, doc, data) {
 
 const overlaps = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
-/** Isian teks opsional yang menimpa teks desain → disembunyikan (desain sudah memuatnya) */
 function autoHide(layout, doc, ink, data) {
   const hidden = [];
   const next = { ...layout };
@@ -147,7 +133,6 @@ export default function TemplateLayoutEditor({ source, value, onChange, sample =
 
   const data = { nomor: sample.nomor || '001/UN16/WS/XII/2026', kegiatan: sample.kegiatan || 'Nama Kegiatan' };
 
-  // Muat berkas template + analisis area yang sudah berisi teks/gambar desain
   useEffect(() => {
     let off = false;
     if (!source) return undefined;
@@ -157,7 +142,6 @@ export default function TemplateLayoutEditor({ source, value, onChange, sample =
       const map = await buildInkMap(d).catch(() => null);
       if (off || !map) return;
       setInk(() => map);
-      // Template baru (belum pernah diatur): sembunyikan isian yang sudah tercetak di desain
       const cur = latest.current;
       if (!cur.value) {
         const dt = { nomor: cur.sample.nomor || '001/UN16/WS/XII/2026', kegiatan: cur.sample.kegiatan || 'Nama Kegiatan' };
@@ -169,7 +153,6 @@ export default function TemplateLayoutEditor({ source, value, onChange, sample =
     return () => { off = true; };
   }, [source]);
 
-  // Lebar area tampil (responsif)
   useEffect(() => {
     if (!wrap.current) return undefined;
     const ro = new ResizeObserver(([e]) => setCssW(Math.round(e.contentRect.width)));
@@ -181,7 +164,6 @@ export default function TemplateLayoutEditor({ source, value, onChange, sample =
 
   const set = (key, patch) => onChange({ ...layout, [key]: { ...layout[key], ...patch } });
 
-  /** Batasi agar seluruh kotak isian tetap di dalam halaman & tempelkan ke garis tengah */
   const place = (key, x, y) => {
     const f = LAYOUT_FIELDS.find(ff => ff.key === key);
     const b = doc ? fieldBox(f, layout[key], doc, data) : { w: 0, h: 0 };
@@ -230,10 +212,9 @@ export default function TemplateLayoutEditor({ source, value, onChange, sample =
 
   const k = doc && cssW ? cssW / doc.pageW : 0;
   const u = doc ? Math.min(doc.pageW, doc.pageH) / 595 : 1;
-  const px = size => size * u * k; // ukuran pada layar
+  const px = size => size * u * k;
   const act = LAYOUT_FIELDS.find(f => f.key === active) || LAYOUT_FIELDS[0];
 
-  // Periksa tumpang tindih: antar-isian & dengan teks/gambar desain
   const shown = doc ? LAYOUT_FIELDS.filter(f => layout[f.key].show) : [];
   const boxes = Object.fromEntries(shown.map(f => [f.key, fieldBox(f, layout[f.key], doc, data)]));
   const issues = {};

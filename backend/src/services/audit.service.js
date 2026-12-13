@@ -3,19 +3,11 @@ const { pool } = require('../config/database');
 const { getContext } = require('../utils/requestContext');
 const logger = require('../utils/logger.util');
 
-/** SHA-256 dari isi dokumen (string/objek) — bukti versi dokumen saat ditandatangani */
 function hashDocument(content) {
   const text = typeof content === 'string' ? content : JSON.stringify(content);
   return crypto.createHash('sha256').update(text).digest('hex');
 }
 
-/**
- * Catat tindakan penting ke audit_logs. Tidak pernah melempar error
- * (kegagalan audit tidak boleh menggagalkan tindakan utama), tetapi dicatat ke log.
- *
- * audit({ action: 'certificate.sign', entity: 'certificate_submission', entityId: 5,
- *         description: '...', docHash, meta, user })
- */
 async function audit({ action, entity = null, entityId = null, description = null, docHash = null, meta = null, user = null }) {
   const ctx = getContext();
   const actor = user || ctx.user || {};

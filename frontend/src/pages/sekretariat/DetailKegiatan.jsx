@@ -12,10 +12,8 @@ import { certificatesApi } from '../../api';
 import { sertStatusClass, sertStatusLabel } from './utils/sertifikatStatus';
 import TtdWakilRektorModal from './TtdWakilRektorModal';
 
-/* ─── Alur: (Mitra) → Sekretariat → Rektor → Sekretariat kirim ─── */
 const URUTAN = ['menunggu-mitra', 'menunggu-sekretariat', 'menunggu-rektor', 'siap-dikirim', 'diterbitkan'];
 function getSteps(sert) {
-  // Ditolak = kembali ke tahap pemeriksaan Sekretariat (menunggu perbaikan Humas)
   const ditolak = sert.statusTandaTangan === 'ditolak-sekretariat';
   const pos = URUTAN.indexOf(ditolak ? 'menunggu-sekretariat' : sert.statusTandaTangan);
   const steps = [];
@@ -50,7 +48,6 @@ export default function DetailKegiatan() {
 
   const sert = sertifikatData.find(s => String(s.id) === id);
 
-  // Daftar template: template UNAND + template yang sedang dipakai pengajuan (mis. template mitra)
   const templateOptions = sert && sert.templateId && !humasTemplates.some(t => t.id === sert.templateId)
     ? [{ id: sert.templateId, nama: sert.template, desainKey: sert.desainKey }, ...humasTemplates]
     : humasTemplates;
@@ -60,7 +57,6 @@ export default function DetailKegiatan() {
   });
   const [nomor, setNomor] = useState(() => (sert ? nomorDari(sert) : nomorDari({})));
 
-  // Sinkronkan isian bila data pengajuan berubah dari server (SSE/reload)
   const sertKey = sert ? `${sert.id}|${sert.nomorMode}|${sert.nomorFormat}|${sert.nomorAwal}` : '';
   useEffect(() => {
     if (!sert) return;
@@ -144,7 +140,6 @@ export default function DetailKegiatan() {
     await jalan(() => certificatesApi.forwardSubmission(sert.id, { ...nomor }), 'Pengajuan diteruskan ke Rektor.');
   };
 
-  // Kegiatan UNAND saja: template dari Humas bisa ditolak dengan catatan (kembali ke Humas untuk diperbaiki)
   const bisaTolak = status === 'menunggu-sekretariat' && !sert.perluMitra;
   const tolak = async () => {
     const catatan = await dialog.prompt({
@@ -200,14 +195,12 @@ export default function DetailKegiatan() {
       </div>
 
       <div className="detail-layout">
-        {/* KIRI: pratinjau sertifikat, lalu alur tanda tangan & tindakan di bawahnya */}
         <div className="sk-left-col">
         <div className="detail-preview-panel">
           <div className="detail-preview-header">
             <span className="detail-preview-label">Pratinjau Sertifikat</span>
           </div>
           <div style={{ padding: '4px' }}>
-            {/* PDF dari server: template, tata letak, nomor, TTD & stempel = sertifikat yang nanti terbit */}
             <SubmissionPdfPreview submissionId={sert.id} templateId={selectedTemplate?.id} nomor={nomor} />
           </div>
         </div>
@@ -346,7 +339,6 @@ export default function DetailKegiatan() {
             )}
           </div>
 
-          {/* Nomor sertifikat: diisi Sekretariat sebelum diteruskan ke Rektor */}
           <div className="info-card sk-nomor-card" ref={nomorCardRef}>
             <p className="info-card-title">Nomor Sertifikat</p>
             <NomorSertifikatFields bare required={bolehEditNomor} value={nomor} onChange={setNomor} disabled={saving || !bolehEditNomor} jumlahPeserta={sert.jumlahSertifikat} />

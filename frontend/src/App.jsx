@@ -4,7 +4,6 @@ import RequireRole, { PageLoader } from './components/RequireRole';
 import { PortalDataProvider } from './context/PortalData';
 import Login from './pages/Login';
 
-// Halaman dimuat per role/per halaman agar bundle awal kecil
 const VerifikasiSertifikat = lazy(() => import('./pages/VerifikasiSertifikat'));
 const LayoutPeserta = lazy(() => import('./pages/peserta/LayoutPeserta'));
 const BerandaPeserta = lazy(() => import('./pages/peserta/Beranda'));
@@ -48,21 +47,12 @@ const Laporan = lazy(() => import('./pages/humas/Laporan'));
 const KeluhanHumas = lazy(() => import('./pages/humas/KeluhanHumas'));
 const ProfilHumas = lazy(() => import('./pages/humas/ProfilHumas'));
 
-// Sekretariat Rektor
-
-// Rektor
-
-// Humas
-
-// Mitra
-
 function App() {
   return (
     <BrowserRouter>
       <Suspense fallback={<PageLoader full />}>
       <Routes>
         <Route path="/" element={<Login />} />
-        {/* Publik: verifikasi keaslian sertifikat (tujuan QR di PDF) */}
         <Route path="/verifikasi" element={<VerifikasiSertifikat />} />
         <Route path="/verifikasi/*" element={<VerifikasiSertifikat />} />
         <Route path="/peserta" element={<RequireRole role="peserta"><LayoutPeserta /></RequireRole>}>
@@ -77,7 +67,6 @@ function App() {
           <Route path="pratinjau-kondisi" element={<Navigate to="/peserta/workshop-saya" replace />} />
         </Route>
 
-        {/* ── ROLE: SEKRETARIAT REKTOR ── */}
         <Route path="/sekretariat" element={<RequireRole role="sekretariat"><PortalDataProvider role="sekretariat"><Layout /></PortalDataProvider></RequireRole>}>
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<DashboardSekretariat />} />
@@ -89,7 +78,6 @@ function App() {
           <Route path="profil" element={<Profil />} />
         </Route>
 
-        {/* ── ROLE: REKTOR ── */}
         <Route path="/rektor" element={<RequireRole role="rektor"><PortalDataProvider role="rektor"><LayoutRektor /></PortalDataProvider></RequireRole>}>
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<DashboardRektor />} />
@@ -100,7 +88,6 @@ function App() {
           <Route path="profil" element={<ProfilRektor />} />
         </Route>
 
-        {/* ── ROLE: HUMAS ── */}
         <Route path="/humas" element={<RequireRole role="humas"><LayoutHumas /></RequireRole>}>
           <Route index element={<Navigate to="ringkasan" replace />} />
           <Route path="ringkasan" element={<RingkasanHumas />} />
@@ -115,7 +102,6 @@ function App() {
           <Route path="profil" element={<ProfilHumas />} />
         </Route>
 
-        {/* ── ROLE: MITRA ── */}
         <Route path="/mitra" element={<RequireRole role="mitra"><PortalDataProvider role="mitra"><LayoutMitra /></PortalDataProvider></RequireRole>}>
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<DashboardMitra />} />

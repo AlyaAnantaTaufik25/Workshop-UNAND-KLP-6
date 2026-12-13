@@ -1,16 +1,3 @@
-/**
- * Backup database otomatis (mysqldump → .sql.gz) dengan retensi.
- *
- * Konfigurasi (.env):
- *   BACKUP_ENABLED=true          aktifkan backup terjadwal (default: true)
- *   BACKUP_JAM=02:00             jam backup harian (WIB)
- *   BACKUP_DIR=./backups         folder tujuan (relatif ke folder backend)
- *   BACKUP_RETENSI_HARI=14       hapus backup lebih lama dari N hari (minimal 3 berkas terbaru tetap disimpan)
- *   MYSQLDUMP_PATH=mysqldump     lokasi mysqldump bila tidak ada di PATH
- *
- * Kata sandi database dikirim lewat variabel lingkungan MYSQL_PWD (tidak tampil di daftar proses).
- * Manual: `npm run backup` (lihat database/tools/backup.js).
- */
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
@@ -35,10 +22,8 @@ const konfigurasi = () => ({
   },
 });
 
-/** Waktu WIB sebagai 'YYYYMMDD-HHmm' */
 const capWaktu = (d = new Date()) => new Date(d.getTime() + 7 * 3600000).toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
 
-/** Daftar berkas backup (terbaru dulu) */
 function daftarBackup(dir = konfigurasi().dir) {
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir)
@@ -47,11 +32,6 @@ function daftarBackup(dir = konfigurasi().dir) {
     .sort((a, b) => b.dibuat - a.dibuat);
 }
 
-/**
- * Jalankan mysqldump → gzip. Ditulis ke berkas .part lalu di-rename agar backup
- * yang gagal di tengah jalan tidak pernah terlihat sebagai backup utuh.
- * @returns {{ berkas, ukuran, durasiMs }}
- */
 function jalankanBackup({ alasan = 'terjadwal' } = {}) {
   const cfg = konfigurasi();
   fs.mkdirSync(cfg.dir, { recursive: true });
@@ -93,7 +73,6 @@ function jalankanBackup({ alasan = 'terjadwal' } = {}) {
   });
 }
 
-/** Hapus backup yang melewati masa retensi (selalu menyisakan MIN_SIMPAN berkas terbaru) */
 function bersihkanLama(now = new Date()) {
   const cfg = konfigurasi();
   const batas = now.getTime() - cfg.retensiHari * 86400000;
@@ -108,10 +87,6 @@ function bersihkanLama(now = new Date()) {
   return dihapus;
 }
 
-/**
- * Dipanggil scheduler berkala: backup sekali per hari setelah BACKUP_JAM (WIB).
- * Bila server mati pada jam itu, backup dibuat saat pengecekan berikutnya pada hari yang sama.
- */
 async function backupTerjadwal(now = new Date()) {
   const cfg = konfigurasi();
   if (!cfg.aktif) return null;

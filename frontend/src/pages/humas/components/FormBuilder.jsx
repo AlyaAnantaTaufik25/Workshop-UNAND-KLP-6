@@ -3,10 +3,6 @@ import Select from '../../../components/Select';
 import { JENIS_BERKAS, MAKS_PERTANYAAN, TEMPLAT_PERTANYAAN, TIPE_PERTANYAAN, pertanyaanBaru } from '../../../components/formPendaftaran';
 import './FormBuilder.css';
 
-/**
- * Penyusun form pendaftaran kustom per kegiatan (Humas/Mitra).
- * value = [{ id, label, tipe, wajib, petunjuk?, opsi?, terima? }]
- */
 export default function FormBuilder({ value = [], onChange, adaPendaftar = false }) {
   const penuh = value.length >= MAKS_PERTANYAAN;
   const ubah = (i, patch) => onChange(value.map((q, j) => {

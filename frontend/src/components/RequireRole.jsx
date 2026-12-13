@@ -2,10 +2,6 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { ROLE_HOME, useAuth } from '../context/AuthContext';
 import WajibGantiSandi from './WajibGantiSandi';
 
-/**
- * Melindungi portal per role. Belum login -> ke halaman masuk;
- * login dengan role lain -> ke portal miliknya sendiri.
- */
 export default function RequireRole({ role, children }) {
   const { user, checking } = useAuth();
   const location = useLocation();
@@ -13,17 +9,11 @@ export default function RequireRole({ role, children }) {
   if (checking) return <PageLoader label="Memeriksa sesi…" />;
   if (!user) return <Navigate to="/" replace state={{ from: location.pathname + location.search }} />;
   if (user.role !== role) return <Navigate to={ROLE_HOME[user.role] || '/'} replace />;
-  // Kata sandi baru saja direset Humas → wajib membuat kata sandi baru dulu
   if (user.wajibGantiSandi) return <WajibGantiSandi />;
   return children;
 }
 
-/**
- * Kerangka (skeleton) halaman saat data dimuat: kepala, kartu ringkas, dan baris tabel.
- * full = layar penuh (sebelum layout tersedia, mis. memeriksa sesi).
- */
 export function PageLoader({ label = 'Memuat data…', full = false, rows = 6, variant = 'list' }) {
-  // Kerangka dashboard: hero, 4 kartu statistik, dua panel — sesuai tata letak dashboard aslinya
   if (variant === 'dashboard') {
     return (
       <div className="ui-skeleton" role="status" aria-live="polite" aria-busy="true">

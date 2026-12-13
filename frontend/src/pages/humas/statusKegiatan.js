@@ -1,5 +1,3 @@
-// Lencana status kegiatan Humas — setiap status punya warna sendiri agar mudah dibedakan.
-// Warna selaras dengan lencana status di portal Mitra (pages/mitra/statusPelaksanaan.js).
 const kelas = s => `humas-badge humas-status humas-status--${s}`;
 
 export const STATUS_KEGIATAN = {
@@ -12,7 +10,6 @@ export const STATUS_KEGIATAN = {
   ditolak:     { label: 'Ditolak',              className: kelas('ditolak') },
 };
 
-/** Penjelasan singkat tiap status (tooltip) */
 export const STATUS_INFO = {
   draft: 'Belum dipublikasikan — belum tampil untuk peserta',
   diajukan: 'Diajukan mitra — menunggu persetujuan Humas',

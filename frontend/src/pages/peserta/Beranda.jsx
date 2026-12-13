@@ -22,10 +22,6 @@ const tanggalBadge = iso => {
 };
 
 
-/**
- * Beranda peserta: agenda kegiatan, hal yang perlu ditindaklanjuti,
- * sertifikat terbaru, dan rekomendasi workshop.
- */
 export default function BerandaPeserta() {
   const { profile, workshops, registrations, certificates } = useOutletContext();
   const byId = Object.fromEntries(workshops.map(w => [w.id, w]));
@@ -35,20 +31,15 @@ export default function BerandaPeserta() {
   const terdaftar = aktif.filter(r => r.status === 'registered');
   const selesai = registrations.filter(r => r.status === 'completed');
 
-  // Agenda: kegiatan aktif yang diikuti, urut tanggal terdekat
   const agenda = aktif
     .map(r => ({ reg: r, w: byId[r.workshopId] }))
     .sort((a, b) => (a.w.isoDate || '').localeCompare(b.w.isoDate || ''));
 
-  // Presensi yang bisa dikirim sekarang
   const presensi = registrations
     .filter(r => byId[r.workshopId] && canSubmitAttendance(byId[r.workshopId], r))
     .map(r => byId[r.workshopId]);
   const bisaPresensi = new Set(presensi.map(w => w.id));
 
-  // Tanggapan penerbit yang belum dibaca
-
-  // Rekomendasi: pendaftaran masih dibuka dan belum diikuti
   const rekomendasi = workshops
     .filter(w => !regOf(w.id) || regOf(w.id).status === 'cancelled')
     .filter(w => registrationStates[getRegistrationAvailability(w)]?.canRegister)

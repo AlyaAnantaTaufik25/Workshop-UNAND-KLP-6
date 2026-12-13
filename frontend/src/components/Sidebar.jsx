@@ -11,13 +11,6 @@ import { dialog } from './Dialog';
 import { subscribeNotifications, subscribeChanges } from '../api/realtime';
 import './sidebar.css';
 
-/**
- * Sidebar bersama untuk kelima portal.
- * Elemen <aside> tetap memakai kelas posisi milik tiap portal (className) agar
- * perilaku tetap/geser di layar kecil tidak berubah; isi & tampilannya seragam.
- *
- * sections: [{ title?, items: [{ to, label, icon, match?: string[], badge?: (tasks) => number }] }]
- */
 export default function Sidebar({ className = '', ariaLabel, portal, sections, onClose, asideRef, ...rest }) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -25,7 +18,6 @@ export default function Sidebar({ className = '', ariaLabel, portal, sections, o
   const tasks = useSidebarTasks(sections.some(s => s.items.some(i => i.badge)));
   const [collapsed, setCollapsed] = useSidebarCollapsed();
   const [tip, setTip] = useState(null);
-  // Mode ciut: label disembunyikan, jadi tampilkan tooltip di samping ikon
   const showTip = (label, extra) => e => {
     if (!collapsed || !document.documentElement.classList.contains('sb-collapsed') || window.innerWidth <= 1050) return;
     const r = e.currentTarget.getBoundingClientRect();
@@ -91,7 +83,6 @@ export default function Sidebar({ className = '', ariaLabel, portal, sections, o
           <span className="ui-sb-label">Keluar</span>
         </button>
       </div>
-      {/* Tombol ciut di tepi kanan sidebar (di luar <aside> yang overflow:hidden) */}
       {createPortal(
         <button type="button" className="ui-sb-toggle" onClick={() => { hideTip(); toggleCollapsed(!collapsed, setCollapsed); }}
           aria-pressed={collapsed} aria-label={collapsed ? 'Perluas menu' : 'Ciutkan menu'} title={collapsed ? 'Perluas menu' : 'Ciutkan menu'}>
@@ -112,10 +103,6 @@ export default function Sidebar({ className = '', ariaLabel, portal, sections, o
 
 const SB_EASE = 'cubic-bezier(.22, 1, .36, 1)';
 const SB_MS = 280;
-/**
- * Ciut/perluas dengan teknik FLIP: tata letak konten diubah sekali, lalu konten digeser
- * memakai transform (GPU) dari posisi lama ke posisi baru — tanpa reflow di setiap frame.
- */
 function toggleCollapsed(next, setCollapsed) {
   const root = document.documentElement;
   const main = document.querySelector('.mitra-main, .peserta-main, .main-content, .main-area');
@@ -136,27 +123,25 @@ function toggleCollapsed(next, setCollapsed) {
   anim.oncancel = done;
 }
 
-/** Status ciut sidebar: disimpan di localStorage & dipasang sebagai kelas <html> agar CSS tata letak ikut menyesuaikan */
 function useSidebarCollapsed() {
   const [collapsed, setCollapsed] = useState(() => {
     try { return localStorage.getItem('wu-sb-collapsed') === '1'; } catch { return false; }
   });
   useEffect(() => {
     document.documentElement.classList.toggle('sb-collapsed', collapsed);
-    try { localStorage.setItem('wu-sb-collapsed', collapsed ? '1' : '0'); } catch { /* abaikan */ }
+    try { localStorage.setItem('wu-sb-collapsed', collapsed ? '1' : '0'); } catch { }
     return () => document.documentElement.classList.remove('sb-collapsed');
   }, [collapsed]);
   return [collapsed, setCollapsed];
 }
 
-/** Jumlah tugas tertunda (untuk lencana menu); diperbarui berkala & saat tab kembali aktif */
 function useSidebarTasks(enabled) {
   const [tasks, setTasks] = useState(null);
   const load = useCallback(async () => {
     try {
       const data = await reportsApi.dashboard();
       setTasks(data?.tasks || null);
-    } catch { /* lencana bersifat tambahan; abaikan kegagalan */ }
+    } catch { }
   }, []);
   useEffect(() => {
     if (!enabled) return undefined;

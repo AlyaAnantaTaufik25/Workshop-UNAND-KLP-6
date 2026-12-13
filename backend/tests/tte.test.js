@@ -1,4 +1,3 @@
-/** Alur tanda tangan elektronik: PIN, penguncian PIN, Mitra → Sekretariat → Rektor → Sekretariat kirim, nomor, stempel, audit + hash, PDF & verifikasi */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, api, loginAs, login, query, PIN } = require('./helpers');
@@ -65,11 +64,9 @@ test('Mitra menandatangani (+stempel) → Sekretariat; tanda tangan tersimpan di
   assert.equal(res.status, 200, res.body.message);
   assert.equal(res.body.data.penandatanganMitra, 'Ir. Budi Santoso, M.T.');
   assert.equal(res.body.data.jabatanMitra, 'Direktur Utama');
-  // Isian diingat per instansi untuk tanda tangan berikutnya
   const [pt] = await query('SELECT p.ttd_nama, p.ttd_jabatan FROM partners p JOIN workshops w ON w.partner_id = p.id WHERE w.id = ?', [submission.workshop_id]);
   assert.deepEqual({ ...pt }, { ttd_nama: 'Ir. Budi Santoso, M.T.', ttd_jabatan: 'Direktur Utama' });
   const [s] = await query('SELECT status, mitra_signature, mitra_stamp, mitra_ttd_posisi FROM certificate_submissions WHERE id = ?', [submission.id]);
-  // Posisi TTD & stempel tersimpan (dibatasi ke area slot)
   assert.deepEqual(JSON.parse(s.mitra_ttd_posisi), { ttd: { x: 120, y: 30, s: 1.4 }, stempel: { x: 190, y: 0, s: 2 } });
   assert.equal(s.status, 'menunggu-sekretariat');
   assert.match(s.mitra_signature, /^\/uploads\/signatures\//);
@@ -108,7 +105,6 @@ test('Rektor menandatangani → kembali ke Sekretariat (siap dikirim), belum ter
 });
 
 test('Sekretariat mengirim → sertifikat terbit dengan nomor urut sesuai format', async () => {
-  // Kegiatan yang melibatkan UNAND diterbitkan Sekretariat Rektor, bukan mitra
   const olehMitra = await api('POST', `/certificates/submissions/${submission.id}/send`, { session: mitra });
   assert.equal(olehMitra.status, 403, 'mitra tidak boleh menerbitkan sertifikat kegiatan bersama UNAND');
   const res = await api('POST', `/certificates/submissions/${submission.id}/send`, { session: sekretariat });

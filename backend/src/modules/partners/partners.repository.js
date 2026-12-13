@@ -1,8 +1,5 @@
 const { pool } = require('../../config/database');
 
-/**
- * Data Access Layer untuk modul partners
- */
 class PartnersRepository {
   constructor() {
     this.db = pool;
@@ -18,7 +15,6 @@ class PartnersRepository {
        GROUP BY p.id ORDER BY p.nama`,
       partnerId ? [partnerId] : []
     );
-    // Akun pengguna mitra per instansi (query terpisah: tidak bergantung GROUP_CONCAT / pemisah teks)
     if (rows.length) {
       const [akun] = await this.db.query(
         `SELECT u.id, u.partner_id, u.status, u.email, u.nama FROM users u JOIN roles r ON r.id = u.role_id

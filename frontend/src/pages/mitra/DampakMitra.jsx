@@ -5,7 +5,6 @@ import './DampakMitra.css';
 
 const fmt = n => new Intl.NumberFormat('id-ID').format(n ?? 0);
 
-/** Tooltip mengikuti baris yang di-hover / difokus */
 function useTip() {
   const [tip, setTip] = useState(null);
   const bind = (key, content) => ({
@@ -18,8 +17,6 @@ function useTip() {
   return { tip, bind };
 }
 
-/** Grafik batang horizontal satu seri (sebaran) */
-// Satu warna netral untuk semua grafik sebaran (bukan warna seri pendaftar/hadir)
 const WARNA_SEBARAN = '#52705f';
 
 function BarSebaran({ data, total, warna = WARNA_SEBARAN, labelKey = 'label', emptyText }) {
@@ -46,13 +43,11 @@ function BarSebaran({ data, total, warna = WARNA_SEBARAN, labelKey = 'label', em
   );
 }
 
-/** Data dampak kerja sama (ringkasan, sebaran ulasan, asal peserta) — dipakai halaman Laporan Mitra */
 // oxlint-disable-next-line react/only-export-components -- hook data milik komponen-komponen di modul ini
 export function useDampakMitra() {
   return useApi(() => reportsApi.dampak(), []);
 }
 
-/** Tab "Profil peserta": asal peserta menurut jenis + program studi / unit kerja teratas */
 export function ProfilPeserta({ data }) {
   if (!data) return <p className="dm-kosong">Memuat profil peserta…</p>;
   const r = data.ringkasan;
@@ -73,7 +68,6 @@ export function ProfilPeserta({ data }) {
   );
 }
 
-/** Sebaran bintang ulasan (bagian atas tab "Ulasan"; rata-rata & jumlah ada di rekap evaluasi) */
 export function SebaranUlasan({ data }) {
   if (!data) return null;
   const total = data.distribusiRating.reduce((n, d) => n + d.jumlah, 0);

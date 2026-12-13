@@ -19,17 +19,6 @@ import JenisBars from '../../components/JenisBars';
 
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
-/* ══════════════════════════════════════════
-   DATA
-══════════════════════════════════════════ */
-// Data laporan diambil dari API /reports (lihat komponen Laporan)
-
-/* ══════════════════════════════════════════
-   HELPERS
-══════════════════════════════════════════ */
-/* ══════════════════════════════════════════
-   BUILD HTML UNTUK WINDOW PRINT
-══════════════════════════════════════════ */
 function buildPrintHTML({ data, rentangLabel, filterJenis, penandatangan = '' }) {
   const totalPendaftar = data.reduce((s, k) => s + k.pendaftar, 0);
   const totalHadir     = data.reduce((s, k) => s + k.hadir, 0);
@@ -156,21 +145,15 @@ function buildPrintHTML({ data, rentangLabel, filterJenis, penandatangan = '' })
 </html>`;
 }
 
-/* ══════════════════════════════════════════
-   MAIN COMPONENT
-══════════════════════════════════════════ */
 export default function Laporan() {
   const navigate = useNavigate();
   const currentUser = useCurrentUser();
   const [search,         setSearch]         = useUrlState('q');
   const [filterJenis,    setFilterJenis]    = useUrlState('jenis');
   const [filterKegiatan, setFilterKegiatan] = useUrlState('kegiatan');
-  // Bulan pelaksanaan (YYYY-MM) — dipilih dengan mengklik kolom grafik tren
   const [filterBulan,    setFilterBulan]    = useUrlState('bulan');
-  // Rentang waktu grafik & laporan (lihat RentangWaktu)
   const [filterRentang,  setFilterRentang]  = useUrlState('rentang');
   const rentangAktif = resolveRentang(filterRentang);
-  // Satu-satunya filter periode (berlaku untuk ringkasan, grafik, tabel, dan ekspor)
   const rentangLabel = rentangAktif ? `${labelBulan(rentangAktif.dari)} – ${labelBulan(rentangAktif.sampai)}` : 'Semua waktu';
   const { data: laporan, loading, error, reload } = useApi(() => reportsApi.workshops(), []);
   const kegiatanList = useMemo(() => laporan || [], [laporan]);
@@ -185,10 +168,7 @@ export default function Laporan() {
       return matchSearch && matchJenis && matchKegiatan && dalamRentang(l.tanggalISO, rentang);
     });
   }, [kegiatanList, search, filterJenis, filterKegiatan, filterRentang]);
-  // Grafik tren memakai data sebelum filter bulan (agar bulan lain tetap bisa dipilih);
-  // tabel, ringkasan, dan grafik lain mengikuti bulan yang dipilih
   const tampilKegiatan = useMemo(() => (filterBulan ? filteredKegiatan.filter(l => (l.tanggalISO || '').startsWith(filterBulan)) : filteredKegiatan), [filteredKegiatan, filterBulan]);
-  // Paginasi tabel
   const { pageItems: pg_filteredKegiatan, pager: pager_filteredKegiatan } = usePagination(tampilKegiatan, 10);
 
 
@@ -203,7 +183,6 @@ export default function Laporan() {
   const totalMenunggu  = tampilKegiatan.reduce((s, k) => s + (k.menungguVerifikasi || 0), 0);
   const totalDitolak   = tampilKegiatan.reduce((s, k) => s + (k.ditolak || 0), 0);
 
-  // Data grafik (mengikuti filter yang aktif)
   const perBulan = {};
   const perJenis = {};
   filteredKegiatan.forEach(k => {
@@ -217,11 +196,9 @@ export default function Laporan() {
     perJenis[k.jenis] = perJenis[k.jenis] || { jenis: k.jenis, pendaftar: 0, hadir: 0, kegiatan: 0 };
     perJenis[k.jenis].pendaftar += k.pendaftar; perJenis[k.jenis].hadir += k.hadir; perJenis[k.jenis].kegiatan += 1;
   });
-  // Tanpa rentang: 12 bulan terakhir; dengan rentang: seluruh bulan dalam rentang
   const trendData = Object.values(perBulan).sort((a, b) => a.bulan.localeCompare(b.bulan)).slice(filterRentang ? -36 : -12);
   const jenisData = Object.values(perJenis).sort((a, b) => b.pendaftar - a.pendaftar);
 
-  /* ── Export Excel ── */
   const handleExportExcel = async () => {
     try {
       await exportExcel({
@@ -261,7 +238,6 @@ export default function Laporan() {
     }
   };
 
-  /* ── Export PDF – buka window baru ── */
   const handleExportPDF = () => {
     const html = buildPrintHTML({ data: tampilKegiatan, rentangLabel, filterJenis, penandatangan: currentUser.nama });
     const win = window.open('', '_blank', 'width=1200,height=850');
@@ -270,7 +246,6 @@ export default function Laporan() {
     win.document.close();
   };
 
-  /* ── Render ── */
   return (
     <div className="humas-list-page">
 
@@ -283,7 +258,6 @@ export default function Laporan() {
         </>}
       />
 
-      {/* Filter Bar */}
       <div className="filter-bar" style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 8, padding: '10px 14px', display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
         <div className="search-wrap" style={{ flex: 1, minWidth: 220 }}>
           <Search size={15} className="search-icon" />
@@ -302,14 +276,12 @@ export default function Laporan() {
       </div>
 
 
-      {/* Summary Cards */}
       <div className="laporan-summary-row" style={{ marginBottom: 20 }}>
         <StatTile icon={Users} label="Pendaftar" tone="biru" value={totalPendaftar} />
         <StatTile icon={UserCheck} label="Hadir (tercatat)" tone="hijau" value={totalHadir} />
         <StatTile icon={UserX} label="Belum absen / tidak hadir" tone="merah" value={totalBelum} />
       </div>
 
-      {/* Grafik */}
       <RentangWaktu value={filterRentang} onChange={v => { setFilterRentang(v); setFilterBulan(''); }} bulanData={kegiatanList.map(k => (k.tanggalISO || '').slice(0, 7)).filter(Boolean)} />
       <div className="laporan-charts">
         <TrendChart data={trendData} subtitle={filterRentang ? `Per bulan pelaksanaan · ${labelBulan(resolveRentang(filterRentang)?.dari)} – ${labelBulan(resolveRentang(filterRentang)?.sampai)}` : 'Per bulan pelaksanaan, 12 bulan terakhir yang ada datanya'} selected={filterBulan} onSelect={setFilterBulan} />
@@ -328,7 +300,6 @@ export default function Laporan() {
         />
       </div>
 
-      {/* Tabel Kegiatan */}
       <div className="table-container" style={{ marginBottom: 24 }}>
         <table className="data-table">
           <thead>

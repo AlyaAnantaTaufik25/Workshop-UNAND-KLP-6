@@ -6,11 +6,6 @@ import './time-input.css';
 const JAM = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
 const MENIT = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0'));
 
-/**
- * Input jam 24 jam yang memformat otomatis ke "HH:MM" saat diketik (semua portal).
- * onChange menerima string jam (bukan event).
- * `picker`: tampilkan tombol ikon jam yang membuka pilihan jam & menit (selain mengetik).
- */
 export default function TimeInput({ value, onChange, onBlur, className = 'form-input', placeholder = '09:00', picker = false, ...rest }) {
   const [buka, setBuka] = useState(false);
   const wrap = useRef(null);
@@ -22,7 +17,6 @@ export default function TimeInput({ value, onChange, onBlur, className = 'form-i
     const esc = e => { if (e.key === 'Escape') setBuka(false); };
     document.addEventListener('mousedown', tutup);
     document.addEventListener('keydown', esc);
-    // Gulir ke jam/menit terpilih
     wrap.current?.querySelectorAll('.ti-kolom .is-aktif').forEach(el => el.scrollIntoView({ block: 'center' }));
     return () => { document.removeEventListener('mousedown', tutup); document.removeEventListener('keydown', esc); };
   }, [buka]);

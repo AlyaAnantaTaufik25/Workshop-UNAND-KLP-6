@@ -20,10 +20,7 @@ function serialize(p) {
     bidangUsaha: p.bidang_usaha || '',
     alamat: p.alamat || '',
     kegiatanTerkait: p.kegiatan ? p.kegiatan.split('\n') : [],
-    // Mitra hanya dapat dipilih sebagai penyelenggara bila punya akun mitra aktif (yang mengelola & menyetujui)
     jumlahAkunAktif: Number(p.akun_aktif || 0),
-    // Akun pengguna mitra yang terhubung ke instansi ini (dibuat di Kelola Pengguna)
-    // Akun utama = akun dengan email instansi; tetap sama walau penanggung jawab/jabatan berganti
     akun: (Array.isArray(p.akun) ? p.akun : []).map((a) => ({ ...a, utama: !!p.email && a.email === p.email })),
   };
 }
@@ -45,17 +42,12 @@ function toColumns(body) {
   return data;
 }
 
-/**
- * Business Logic Layer untuk modul partners
- */
 class PartnersService {
   constructor() {
     this.repository = partnersRepository;
   }
 
   async list(user, query = {}) {
-    // Mitra memilih rekan kolaborasi saat membuat kegiatan: selain UNAND, hanya MITRA FAKULTAS yang punya
-    // akun aktif (nama & jenis saja, tanpa kontak / data penanggung jawab)
     if (user.role === 'mitra' && (query.kolaborasi === '1' || query.kolaborasi === 'true')) {
       const semua = await this.repository.findAll(null);
       return semua.filter((p) => p.jenis === 'Fakultas' && p.id !== user.partnerId && Number(p.akun_aktif || 0) > 0)
@@ -72,10 +64,6 @@ class PartnersService {
     return serialize(p);
   }
 
-  /**
-   * Mitra baru langsung mendapat akun login dengan email instansi (email perusahaan), sehingga
-   * akses tetap melekat pada instansi walau penanggung jawab/jabatan berganti.
-   */
   async create(body) {
     const data = toColumns({ ...body, email: body.email ?? '' });
     if (!data.nama) throw badRequest('Nama instansi wajib diisi');
@@ -89,7 +77,6 @@ class PartnersService {
       id = res.insertId;
       const [[role]] = await conn.query("SELECT id FROM roles WHERE code = 'mitra'");
       await conn.query('INSERT INTO users SET ?', [{
-        // Penanggung jawab hanya kontak untuk Humas; nama penandatangan sertifikat diatur mitra sendiri (Profil)
         nama: data.nama, email: data.email, role_id: role.id, status: 'Aktif', partner_id: id,
         telepon: data.kontak || null, jabatan: 'Akun instansi',
         password_hash: await bcrypt.hash(DEFAULT_PASSWORD, 10), must_change_password: 1,
@@ -106,7 +93,6 @@ class PartnersService {
     return { ...serialize(await this.repository.findById(id)), kataSandiBawaan: DEFAULT_PASSWORD };
   }
 
-  /** Perubahan email instansi ikut memindahkan email akun utama (akun tetap sama, riwayat tetap) */
   async update(id, body) {
     const lama = await this.get(id, { role: 'humas' });
     const data = toColumns(body);

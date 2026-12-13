@@ -1,11 +1,9 @@
-/** Foto profil (semua aktor) & penguncian data peserta */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const { setup, teardown, api, loginAs, query } = require('./helpers');
 const { resolvePath } = require('../src/services/storage.service');
 
-// PNG 1×1 piksel yang valid
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
 let sessions;
@@ -77,7 +75,6 @@ test('peserta tidak dapat mengubah datanya sendiri (kecuali kata sandi & foto)',
   const after = await api('GET', '/auth/me', { session });
   assert.equal(after.body.data.nama, before.body.data.nama, 'nama tidak berubah');
 
-  // Aktor lain tetap dapat memperbarui profilnya
   const humas = await api('PUT', '/auth/me', { session: sessions.humas, body: { telepon: '081234567890' } });
   assert.equal(humas.status, 200);
 });

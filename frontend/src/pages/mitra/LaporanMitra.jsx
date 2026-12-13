@@ -33,9 +33,7 @@ export default function LaporanMitra() {
   const [search, setSearch] = useUrlState('q');
   const [filterJenis, setFilterJenis] = useUrlState('jenis');
   const [filterKegiatan, setFilterKegiatan] = useUrlState('kegiatan');
-  // Bulan pelaksanaan (YYYY-MM) — dipilih dengan mengklik kolom grafik tren
   const [filterBulan, setFilterBulan] = useUrlState('bulan');
-  // Rentang waktu grafik & laporan (lihat RentangWaktu)
   const [filterRentang, setFilterRentang] = useUrlState('rentang');
   const rentang = resolveRentang(filterRentang);
   const [exportToast, setExportToast] = useState('');
@@ -50,7 +48,6 @@ export default function LaporanMitra() {
   });
   const filtered = filterBulan ? sebelumBulan.filter(k => (k.isoTanggal || '').startsWith(filterBulan)) : sebelumBulan;
 
-  // Data grafik: tren per bulan (sebelum filter bulan agar bulan lain tetap bisa dipilih), per jenis, komposisi
   const perBulan = {};
   sebelumBulan.forEach(k => {
     const key = (k.isoTanggal || '').slice(0, 7);
@@ -58,7 +55,6 @@ export default function LaporanMitra() {
     perBulan[key] = perBulan[key] || { bulan: key, label: `${BULAN[Number(key.slice(5, 7)) - 1]} ${key.slice(0, 4)}`, pendaftar: 0, hadir: 0, kegiatan: 0 };
     perBulan[key].pendaftar += k.pendaftar || 0; perBulan[key].hadir += k.hadir || 0; perBulan[key].kegiatan += 1;
   });
-  // Tanpa rentang: 12 bulan terakhir; dengan rentang: seluruh bulan dalam rentang
   const trendData = Object.values(perBulan).sort((a, b) => a.bulan.localeCompare(b.bulan)).slice(filterRentang ? -36 : -12);
   const perJenis = {};
   filtered.forEach(k => {
@@ -66,7 +62,6 @@ export default function LaporanMitra() {
     perJenis[k.jenis].pendaftar += k.pendaftar || 0; perJenis[k.jenis].hadir += k.hadir || 0; perJenis[k.jenis].kegiatan += 1;
   });
   const jenisData = Object.values(perJenis).sort((a, b) => b.pendaftar - a.pendaftar);
-  // Paginasi tabel
   const { pageItems: pg_filtered, pager: pager_filtered } = usePagination(filtered, 10);
 
   const totalPendaftar = filtered.reduce((s, k) => s + (k.pendaftar || 0), 0);
@@ -83,7 +78,6 @@ export default function LaporanMitra() {
     setFilterRentang('');
   };
 
-  // ── Ekspor Excel (.xlsx) ──
   const handleExportExcel = async () => {
     try {
       await exportExcel({
@@ -122,7 +116,6 @@ export default function LaporanMitra() {
     setTimeout(() => setExportToast(''), 3500);
   };
 
-  // ── FUNGSI EKSPOR PDF (Blob Printable Page Resmi UNAND) ──
   const handleExportPDF = () => {
     const printDate = new Date().toLocaleDateString('id-ID', {
       day: 'numeric',
@@ -451,7 +444,6 @@ export default function LaporanMitra() {
 
   return (
     <div className="mitra-stack lm">
-      {/* Judul + ekspor */}
       <div className="mitra-list-header">
         <div className="mitra-intro">
           <h2>Laporan Kegiatan</h2>
@@ -469,7 +461,6 @@ export default function LaporanMitra() {
 
       {exportToast && <div className="lm-toast"><CheckCircle2 size={16} /> {exportToast}</div>}
 
-      {/* Filter (berlaku untuk angka, grafik, dan tabel di bawah) */}
       <div className="mitra-filterbar">
         <label className="mitra-searchbox">
           <Search size={18} />
@@ -490,7 +481,6 @@ export default function LaporanMitra() {
         )}
       </div>
 
-      {/* Angka utama — satu baris */}
       <div className="lm-kpi">
         <StatTile icon={Briefcase} tone="biru" label="Kegiatan" value={filtered.length} hint={`${filtered.filter(k => k.status === 'selesai').length} selesai`} />
         <StatTile icon={Users} tone="ungu" label="Pendaftar" value={totalPendaftar} hint={pesertaUnik != null && !adaFilter ? `${pesertaUnik.toLocaleString('id-ID')} orang berbeda` : 'total pendaftaran'} />
@@ -499,7 +489,6 @@ export default function LaporanMitra() {
         <StatTile icon={Award} tone="kuning" label="Sertifikat terbit" value={dampak?.ringkasan?.sertifikat ?? 0} hint={dampak?.ringkasan?.rataRating != null ? `rating ${String(dampak.ringkasan.rataRating).replace('.', ',')} / 5` : 'belum ada ulasan'} />
       </div>
 
-      {/* Grafik dalam satu kartu bertab */}
       <section className="lm-panel">
         <div className="lm-tabs" role="tablist" aria-label="Pilih grafik">
           {TAB.map(t => (
@@ -507,7 +496,6 @@ export default function LaporanMitra() {
           ))}
         </div>
         <div className="lm-tab-body" role="tabpanel">
-          {/* Satu-satunya filter periode: berlaku untuk angka, semua grafik, tabel, dan ekspor */}
           <RentangWaktu value={filterRentang} onChange={v => { setFilterRentang(v); setFilterBulan(''); }} bulanData={mitraKegiatan.map(k => (k.isoTanggal || '').slice(0, 7)).filter(Boolean)} />
           {tab === 'tren' && (
             <>
@@ -539,7 +527,6 @@ export default function LaporanMitra() {
         </div>
       </section>
 
-      {/* Tabel rekap per kegiatan */}
       <div className="mitra-table-card">
         <table className="mitra-table lm-tabel">
           <thead>

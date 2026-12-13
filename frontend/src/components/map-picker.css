@@ -15,7 +15,6 @@
 .mp-radius { grid-column: 1 / -1; }
 .mp-radius input { accent-color: #15803d; }
 .mp-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
-/* Pin */
 .mp-pin { background: none; border: 0; }
 .mp-pin-body { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50% 50% 50% 0; background: #15803d; transform: rotate(-45deg); box-shadow: 0 3px 8px rgba(0, 0, 0, .3); }
 .mp-pin-dot { width: 10px; height: 10px; border-radius: 50%; background: #fff; }

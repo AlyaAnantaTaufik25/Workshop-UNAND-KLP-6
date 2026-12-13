@@ -28,13 +28,10 @@ function usePesertaKegiatan(w) {
     .map(p => ({ id: p.id, nama: p.namaPeserta, nim: p.nim, prodi: p.prodi, kegiatan: w.nama, statusPendaftaran: 'Terdaftar', waktu: p.waktuPresensi, status: LABEL_HADIR[p.statusKehadiran] || 'Belum hadir', statusKehadiran: LABEL_HADIR[p.statusKehadiran] || 'Belum hadir' }));
 }
 
-// ── Tab: Informasi ───────────────────────────────────────────
 function TabInformasi({ w }) {
   return (
     <div className="dk-two-col">
-      {/* LEFT */}
       <div className="dk-left">
-        {/* Banner image */}
         <div className="dk-img-wrap">
           <img
             src={w.imageUrl}
@@ -69,7 +66,6 @@ function TabInformasi({ w }) {
         </div>
       </div>
 
-      {/* RIGHT: Info panel */}
       <div className="dk-right">
         <div className="dk-info-panel">
           <p className="dk-info-panel-title">Informasi kegiatan</p>
@@ -109,7 +105,6 @@ function TabInformasi({ w }) {
   );
 }
 
-// ── Tab: Rekap (ringkasan kehadiran + data peserta, bisa diunduh) ──
 const BADGE_HADIR = { Hadir: 'badge badge-green', 'Menunggu verifikasi': 'badge badge-amber', Ditolak: 'badge badge-orange', 'Tidak hadir': 'badge badge-orange' };
 function TabRekap({ w }) {
   const peserta = usePesertaKegiatan(w);
@@ -189,7 +184,6 @@ function TabRekap({ w }) {
   );
 }
 
-// ── Main Component ───────────────────────────────────────────
 export default function DetailKegiatanKegiatan() {
   const { workshops } = usePortalData();
   const { id }      = useParams();
@@ -212,12 +206,9 @@ export default function DetailKegiatanKegiatan() {
 
   return (
     <div>
-      {/* Back button */}
       <BackButton to="/sekretariat/kegiatan" label="Kembali ke Daftar Kegiatan" />
 
-      {/* Main card */}
       <div className="dk-card">
-        {/* Card header */}
         <div className="dk-card-header">
           <p className="dk-jenis-label">{w.jenis.toUpperCase()}</p>
           <h2 className="dk-title">{w.nama}</h2>
@@ -232,7 +223,6 @@ export default function DetailKegiatanKegiatan() {
           </div>
         </div>
 
-        {/* Tabs */}
         <div className="dk-tabs">
           {tabs.map(tab => (
             <button
@@ -245,7 +235,6 @@ export default function DetailKegiatanKegiatan() {
           ))}
         </div>
 
-        {/* Tab content */}
         <div className="dk-tab-content">
           {activeTab === 'Informasi' && <TabInformasi w={w} />}
           {activeTab === 'Rekap'     && (

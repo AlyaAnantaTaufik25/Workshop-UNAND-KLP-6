@@ -11,7 +11,7 @@ const PRESET = [
   { key: 'tahun', label: 'Tahun ini' },
 ];
 
-const bulanIni = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 7); // WIB
+const bulanIni = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 7);
 const geserBulan = (ym, n) => {
   const [y, m] = ym.split('-').map(Number);
   const d = new Date(Date.UTC(y, m - 1 + n, 1));
@@ -20,11 +20,6 @@ const geserBulan = (ym, n) => {
 // oxlint-disable-next-line react/only-export-components -- utilitas rentang diekspor bersama komponennya
 export const labelBulan = ym => (ym ? `${BULAN[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}` : '');
 
-/**
- * Nilai rentang (disimpan di URL): '' semua · '3' | '6' | '12' N bulan terakhir (s.d. bulan ini)
- * · 'tahun' tahun berjalan · 'YYYY-MM_YYYY-MM' rentang bulan pilihan sendiri.
- * Hasil: { dari, sampai } (YYYY-MM, inklusif) atau null bila semua.
- */
 // eslint-disable-next-line react-refresh/only-export-components
 export function resolveRentang(value) {
   if (!value) return null;
@@ -36,7 +31,6 @@ export function resolveRentang(value) {
   return m[1] <= m[2] ? { dari: m[1], sampai: m[2] } : { dari: m[2], sampai: m[1] };
 }
 
-/** Apakah tanggal ISO (YYYY-MM-DD) masuk rentang */
 // eslint-disable-next-line react-refresh/only-export-components
 export function dalamRentang(iso, rentang) {
   if (!rentang) return true;
@@ -44,7 +38,6 @@ export function dalamRentang(iso, rentang) {
   return Boolean(ym) && ym >= rentang.dari && ym <= rentang.sampai;
 }
 
-/** Pemilih rentang waktu untuk grafik & laporan */
 export default function RentangWaktu({ value = '', onChange, bulanData = [] }) {
   const custom = /_/.test(value);
   const [buka, setBuka] = useState(custom);

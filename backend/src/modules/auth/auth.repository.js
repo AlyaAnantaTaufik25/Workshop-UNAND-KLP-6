@@ -1,8 +1,5 @@
 const { pool } = require('../../config/database');
 
-/**
- * Data Access Layer untuk modul auth
- */
 class AuthRepository {
   constructor() {
     this.db = pool;
@@ -17,7 +14,6 @@ class AuthRepository {
     return rows[0] || null;
   }
 
-  /** Cari akun dari isian "Email / NIM": 10 digit angka = NIM peserta, selain itu email */
   async findByLogin(identitas) {
     const id = String(identitas || '').trim().toLowerCase();
     if (!id) return null;

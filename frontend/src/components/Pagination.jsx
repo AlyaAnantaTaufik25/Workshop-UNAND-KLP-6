@@ -3,23 +3,15 @@ import { useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import './ui-polish.css';
 
-/**
- * Paginasi sisi klien untuk tabel/daftar panjang.
- *   const { pageItems, pager } = usePagination(filtered, 10);
- *   ...{pageItems.map(...)} ... {pager}
- */
 // eslint-disable-next-line react-refresh/only-export-components
 export function usePagination(items, pageSize = 10, urlKey = 'page') {
-  // Nomor halaman disimpan di URL (?page=2) agar tetap sama saat kembali dari detail / refresh
   const [params, setParams] = useSearchParams();
   const page = Math.max(1, parseInt(params.get(urlKey), 10) || 1);
   const setPage = useCallback(next => {
-    // Sudah di halaman tsb → jangan navigasi (setParams memakai path saat render; bila halaman baru saja
-    // berpindah, mis. ke detail setelah menyimpan, navigasi ini akan menarik kembali ke daftar)
     const sekarang = new URLSearchParams(window.location.search).get(urlKey);
     if ((next <= 1 && !sekarang) || String(next) === sekarang) return;
     setParams(() => {
-      const out = new URLSearchParams(window.location.search); // URL terkini, lihat useUrlState
+      const out = new URLSearchParams(window.location.search);
       if (next <= 1) out.delete(urlKey); else out.set(urlKey, String(next));
       return out;
     }, { replace: true });
@@ -28,8 +20,6 @@ export function usePagination(items, pageSize = 10, urlKey = 'page') {
   const total = items.length;
   const pages = Math.max(1, Math.ceil(total / pageSize));
 
-  // Kembali ke halaman 1 saat hasil filter berubah jumlahnya
-  // (bukan saat data pertama kali datang, agar halaman dari URL tidak hilang)
   const prevTotal = useRef(total);
   useEffect(() => {
     if (prevTotal.current !== 0 && prevTotal.current !== total) setPage(1);
@@ -53,7 +43,6 @@ export default function Pagination({ page, pages, total, pageSize, onChange }) {
   const from = (page - 1) * pageSize + 1;
   const to = Math.min(total, page * pageSize);
 
-  // Nomor halaman ringkas: 1 … 4 5 6 … 12
   const nums = [];
   for (let i = 1; i <= pages; i += 1) {
     if (i === 1 || i === pages || Math.abs(i - page) <= 1) nums.push(i);
@@ -82,7 +71,6 @@ export default function Pagination({ page, pages, total, pageSize, onChange }) {
   );
 }
 
-/** Tombol aksi ikon ringkas untuk kolom "Tindakan" tabel */
 export function IconAction({ icon: Icon, label, tone = 'default', onClick, disabled }) {
   return (
     <button type="button" className={`ui-icon-action ui-icon-action--${tone}`} onClick={onClick} disabled={disabled} title={label} aria-label={label}>

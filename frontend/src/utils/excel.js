@@ -1,26 +1,3 @@
-/**
- * Ekspor laporan ke Excel (.xlsx) yang rapi: kop laporan, tabel bergaris, header berwarna,
- * baris zebra, total otomatis (rumus SUM), kolom selebar isinya, header dibekukan + filter,
- * dan siap cetak (landscape, muat satu lebar halaman, header berulang).
- *
- * ExcelJS dimuat saat tombol ekspor ditekan agar tidak membebani bundle awal.
- *
- * exportExcel({
- *   fileName: 'Laporan_Kegiatan',            // tanpa ekstensi; tanggal ditambahkan otomatis
- *   title: 'Laporan Kegiatan Workshop',
- *   subtitle: 'Hubungan Masyarakat',          // opsional
- *   info: [['Periode', 'Semua periode']],     // opsional, baris keterangan di bawah judul
- *   sheets: [{
- *     name: 'Rekap Kegiatan',
- *     numbered: true,                         // tambah kolom "No"
- *     columns: [{ header: 'Kegiatan', key: 'nama', width?: 40, type?: 'text'|'number'|'percent', align? }],
- *     rows: [{ nama: '...' }],
- *     totals: true,                           // baris total untuk kolom number
- *     emptyText: 'Tidak ada data',
- *   }],
- * })
- */
-
 const C = {
   brand: 'FF14532D',
   brandSoft: 'FFE8F2EC',
@@ -57,7 +34,6 @@ function cellValue(col, raw) {
   return String(raw);
 }
 
-/** Nada warna teks untuk kolom status (Hadir = hijau, Tidak hadir/Ditolak = merah, Menunggu = kuning) */
 const TONE = {
   ok: 'FF15803D',
   bad: 'FFB42318',
@@ -94,8 +70,6 @@ function buildSheet(wb, sheet, meta, usedNames) {
     headerFooter: { oddFooter: `&L&8${meta.title}&R&8Halaman &P dari &N` },
   });
 
-  // ── Lebar kolom dihitung lebih dulu (dipakai untuk menata blok keterangan)
-  // +3 ruang untuk tombol filter di header agar judul kolom tidak tertutup
   const widths = columns.map(col => {
     if (col.width) return col.width;
     const longest = rows.reduce((m, row) => {
@@ -107,7 +81,6 @@ function buildSheet(wb, sheet, meta, usedNames) {
   });
   widths.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
 
-  // ── Kop laporan (rata tengah selebar tabel)
   let r = 1;
   const merged = (text, font, height) => {
     if (ncol > 1) ws.mergeCells(`A${r}:${last}${r}`);
@@ -121,14 +94,12 @@ function buildSheet(wb, sheet, meta, usedNames) {
   merged('UNIVERSITAS ANDALAS', { size: 11, bold: true, color: { argb: C.brand } }, 18);
   merged(meta.title, { size: 16, bold: true, color: { argb: C.text } }, 26);
   if (meta.subtitle) merged(meta.subtitle, { size: 10, color: { argb: C.muted } }, 16);
-  // Garis pemisah kop (pita hijau tipis)
   for (let i = 1; i <= ncol; i += 1) {
     ws.getRow(r).getCell(i).border = { bottom: { style: 'medium', color: { argb: C.brand } } };
   }
   ws.getRow(r).height = 6;
   r += 2;
 
-  // ── Blok keterangan: label (lebar cukup, tanpa melebarkan kolom "No") + nilai, dalam kotak lembut
   const info = [...(meta.info || []), ['Dicetak', meta.printedAt]];
   let labelSpan = 1;
   for (let acc = widths[0]; acc < 16 && labelSpan < ncol - 1; labelSpan += 1) acc += widths[labelSpan];
@@ -159,9 +130,8 @@ function buildSheet(wb, sheet, meta, usedNames) {
     ws.getRow(r).height = 18;
     r += 1;
   });
-  r += 1; // baris kosong
+  r += 1;
 
-  // ── Header tabel
   const headerRow = r;
   const hr = ws.getRow(headerRow);
   columns.forEach((col, i) => {
@@ -175,7 +145,6 @@ function buildSheet(wb, sheet, meta, usedNames) {
   hr.height = 32;
   r += 1;
 
-  // ── Isi
   const firstData = r;
   if (!rows.length) {
     if (ncol > 1) ws.mergeCells(`A${r}:${last}${r}`);
@@ -203,17 +172,15 @@ function buildSheet(wb, sheet, meta, usedNames) {
       cell.border = { top: thin(C.border), bottom: thin(C.border), left: thin(C.border), right: thin(C.border) };
       if (idx % 2 === 1) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: C.zebra } };
       if (!numeric) {
-        const perLine = Math.max(1, Math.floor(widths[i] * 1.25) - 2); // Calibri 10 ≈ 1,25 karakter per satuan lebar
+        const perLine = Math.max(1, Math.floor(widths[i] * 1.25) - 2);
         lines = Math.max(lines, String(value).split('\n').reduce((n, part) => n + Math.max(1, Math.ceil(part.length / perLine)), 0));
       }
     });
-    // Tinggi baris mengikuti teks terpanjang yang terbungkus
     xr.height = Math.min(120, 20 + (lines - 1) * 13);
     r += 1;
   });
   const lastData = r - 1;
 
-  // ── Total (rumus SUM agar tetap benar bila data diedit di Excel)
   if (sheet.totals && rows.length) {
     const tr = ws.getRow(r);
     const labelSpanTotal = Math.max(1, columns.findIndex(c => c.type === 'number' || c.type === 'percent'));
@@ -236,7 +203,6 @@ function buildSheet(wb, sheet, meta, usedNames) {
     r += 1;
   }
 
-  // ── Catatan kaki
   r += 1;
   if (ncol > 1) ws.mergeCells(`A${r}:${last}${r}`);
   const foot = ws.getCell(`A${r}`);

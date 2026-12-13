@@ -1,4 +1,3 @@
-/** Mitra baru langsung mendapat akun login dengan email instansi (email perusahaan) */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, api, loginAs, login, query } = require('./helpers');
@@ -27,7 +26,6 @@ test('tambah mitra: email wajib, akun instansi otomatis dibuat & bisa login', as
   assert.equal(me.status, 200);
   assert.equal(me.body.data.partnerId, res.body.data.id);
 
-  // Ganti email instansi → akun yang sama ikut pindah email (bukan akun baru)
   const [akunLama] = await query("SELECT id FROM users WHERE email = 'kontak@contohabadi.co.id'");
   const ubah = await api('PUT', `/partners/${res.body.data.id}`, { session: humas, body: { email: 'humas@contohabadi.co.id', penanggungJawab: 'Direktur Baru' } });
   assert.equal(ubah.status, 200, ubah.body.message);

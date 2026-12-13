@@ -18,21 +18,17 @@ import { TaskPanel, ListCard } from '../../components/Dashboard';
 import { ClipboardCheck, FileSignature } from 'lucide-react';
 import { Building2, BarChart3, Inbox, Video, Handshake, Send, UserCog } from 'lucide-react';
 
-// ─── helpers ────────────────────────────────────────────
 const statusConfig = STATUS_KEGIATAN;
 
-// ─── Main Component ──────────────────────────────────────
 export default function RingkasanHumas() {
   const { kegiatan, loading, error, reload } = useKegiatan();
   const { data: dash } = useApi(() => reportsApi.dashboard(), [kegiatan.length]);
   const summary = dash?.summary;
   const user = useCurrentUser();
-  // Statistik
   const totalPendaftar = summary?.totalPendaftar ?? kegiatan.reduce((s, k) => s + (k.pendaftar || 0), 0);
   const totalKegiatan  = summary?.totalKegiatan ?? kegiatan.length;
   const pesertaHadir   = summary?.pesertaHadir ?? kegiatan.reduce((s, k) => s + (k.hadir || 0), 0);
 
-  // Kegiatan terdekat: publik/berlangsung, urut tanggal terdekat
   const kegiatanTerdekat = kegiatan
     .filter(k => ['publik', 'berlangsung'].includes(k.status))
     .sort((x, y) => x.tanggalMulai.localeCompare(y.tanggalMulai))
@@ -62,7 +58,6 @@ export default function RingkasanHumas() {
         </Link>
       ),
     },
-    // Antrean tambahan: hanya tampil bila ada yang perlu ditindaklanjuti (tidak memenuhi daftar "beres")
     {
       key: 'persetujuan', icon: Inbox, tone: 'danger', optional: true, title: 'Pengajuan kegiatan menunggu persetujuan', unit: 'kegiatan diajukan mitra',
       total: dash?.tasks?.menungguPersetujuan?.total || 0, items: dash?.tasks?.menungguPersetujuan?.items || [],

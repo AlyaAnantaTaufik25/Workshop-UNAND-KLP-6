@@ -1,9 +1,6 @@
 const partnersService = require('./partners.service');
 const { successResponse } = require('../../utils/response.util');
 
-/**
- * Controller Layer untuk modul partners
- */
 class PartnersController {
   constructor() {
     this.service = partnersService;

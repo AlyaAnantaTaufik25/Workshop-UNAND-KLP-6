@@ -25,7 +25,6 @@ const STATUS = [
 ];
 const formatWaktu = v => (v ? new Date(v).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
 
-/** Halaman Humas: keluhan / laporan dari pengguna (peserta, mitra, dsb.) */
 export default function KeluhanHumas() {
   const [params, setParams] = useSearchParams();
   const [status, setStatus] = useState('');

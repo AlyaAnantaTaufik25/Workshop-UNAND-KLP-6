@@ -1,7 +1,3 @@
-/**
- * Keluhan pengguna ke Humas: peserta melapor → Humas mendapat notifikasi & mengelola di halaman Keluhan
- * → tanggapan/status dikirim balik sebagai notifikasi ke pelapor.
- */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, api, loginAs, query } = require('./helpers');
@@ -44,7 +40,6 @@ test('hanya Humas yang dapat melihat daftar & menanggapi; peserta tidak', async 
 
 test('Humas menanggapi → pelapor diberi notifikasi; selesai wajib bertanggapan', async () => {
   const [lain] = await query("SELECT id FROM users WHERE email = 'peserta@unand.ac.id'");
-  // Tidak bisa langsung selesai tanpa tanggapan
   assert.equal((await api('PATCH', `/keluhan/${keluhan.id}`, { session: humas, body: { status: 'selesai' } })).status, 400);
   const proses = await api('PATCH', `/keluhan/${keluhan.id}`, { session: humas, body: { status: 'diproses' } });
   assert.equal(proses.status, 200, proses.body.message);

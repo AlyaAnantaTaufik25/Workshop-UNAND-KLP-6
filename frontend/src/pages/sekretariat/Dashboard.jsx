@@ -8,10 +8,6 @@ import RoleHero from '../../components/RoleHero';
 import { StatTile, ListCard, SertBadge } from '../../components/Dashboard';
 import '../../components/analytics-panel.css';
 
-/**
- * Dashboard Sekretariat Rektor — sederhana, berfokus pada tugas utamanya:
- * memeriksa nomor & template sertifikat, meneruskan ke Rektor, lalu mengirim ke peserta.
- */
 export default function DashboardSekretariat() {
   const user = useCurrentUser();
   const { data, loading, error, reload } = useApi(() => reportsApi.dashboard(), []);

@@ -1,11 +1,3 @@
-/* ══════════════════════════════════════════════════════════════
-   Bahasa desain bersama untuk SEMUA portal
-   (Peserta, Humas, Sekretariat, Rektor, Mitra)
-
-   File ini dimuat paling akhir. Ia menyamakan elemen yang di tiap portal
-   punya nama kelas berbeda: kepala halaman, tombol kembali, kartu statistik,
-   lencana status, tombol aksi di tabel, dan panel informasi.
-══════════════════════════════════════════════════════════════ */
 :root {
   --ui-ink: #10291b;
   --ui-text: #33433a;
@@ -22,7 +14,6 @@
   --ui-radius-sm: 10px;
   --ui-shadow: 0 1px 2px rgba(16, 41, 27, .04);
 
-  /* Nada semantik lencana */
   --ui-good-fg: #17663a;  --ui-good-bg: #e6f4ec;
   --ui-warn-fg: #8a5300;  --ui-warn-bg: #fff4dc;
   --ui-info-fg: #1f5f8b;  --ui-info-bg: #e8f2fa;
@@ -30,7 +21,6 @@
   --ui-mute-fg: #5d6a63;  --ui-mute-bg: #eef1ef;
 }
 
-/* ── 1. Kepala halaman ─────────────────────────────────────── */
 .ui-page-head {
   display: flex;
   align-items: flex-end;
@@ -66,15 +56,12 @@
   line-height: 1.55;
   color: var(--ui-muted);
 }
-/* Label kecil di atas judul tidak dipakai lagi */
 .peserta-certificate-heading .peserta-tag,
 .ui-eyebrow { display: none !important; }
 
-/* Baris judul + aksi milik portal lama: ratakan bawah seperti .ui-page-head */
 :root .humas-list-header,
 :root .mitra-list-header { align-items: flex-end; margin-bottom: 20px; }
 
-/* ── 2. Tombol ─────────────────────────────────────────────── */
 .ui-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 38px; padding: 0 16px;
@@ -97,7 +84,6 @@
   background: rgba(255, 255, 255, .75); font-size: 11.5px; font-weight: 700;
 }
 
-/* ── 3. Tombol kembali ─────────────────────────────────────── */
 .ui-back,
 button.mitra-back-btn,
 a.mitra-back-btn,
@@ -139,8 +125,6 @@ a.mitra-back-btn,
 .peserta-back-link svg,
 .humas-detail-back-link svg { flex: none; }
 
-/* ── 4. Kartu statistik ────────────────────────────────────── */
-/* Acuan: .dash-stat (kartu di Dashboard). Kartu lain disamakan. */
 .mitra-stats-grid,
 .laporan-summary-row,
 .peserta-stat-grid,
@@ -157,7 +141,6 @@ a.mitra-back-btn,
   box-shadow: var(--ui-shadow) !important;
   padding: 16px 18px !important;
 }
-/* Kartu mitra: ikon di kiri seperti kartu dashboard */
 .mitra-stat-box {
   display: grid !important;
   grid-template-columns: auto minmax(0, 1fr);
@@ -202,13 +185,10 @@ a.mitra-back-btn,
   color: #14271c !important;
   font-variant-numeric: tabular-nums;
 }
-/* Kartu yang bisa diklik sebagai filter */
 .peserta-stat:hover,
 .mitra-stat-box[title]:hover { border-color: #b9cec0 !important; }
 .peserta-stat.is-selected { border-color: var(--ui-accent) !important; background: #f5faf7 !important; box-shadow: inset 0 0 0 1px var(--ui-accent) !important; }
 
-/* ── 5. Lencana status ─────────────────────────────────────── */
-/* Bentuk seragam: pil lembut, teks 12px tebal */
 .badge,
 .humas-badge,
 .mitra-badge,
@@ -239,7 +219,6 @@ a.mitra-back-btn,
   text-transform: none !important;
   white-space: nowrap;
 }
-/* Lencana kategori (jenis/sumber/mode): abu-abu netral, bukan blok gelap */
 .mitra-jenis-badge,
 .humas-jenis-badge,
 .humas-pelaksanaan-badge,
@@ -250,8 +229,6 @@ a.mitra-back-btn,
   color: var(--ui-mute-fg) !important;
 }
 
-/* ── 6. Aksi baris tabel ───────────────────────────────────── */
-/* Tautan teks "Lihat Detail →" & tombol kecil disamakan menjadi tombol garis */
 .table-action-link,
 .mitra-action-link,
 .btn-lihat-dokumen-figma,
@@ -283,7 +260,6 @@ a.mitra-back-btn,
   color: var(--ui-brand) !important;
 }
 
-/* ── 7. Kartu & panel ──────────────────────────────────────── */
 .ui-card {
   border: 1px solid var(--ui-line);
   border-radius: var(--ui-radius);
@@ -303,7 +279,6 @@ a.mitra-back-btn,
   .peserta-certificate-heading h2 { font-size: 19px; }
 }
 
-/* Tautan teks di dalam kalimat */
 .ui-link {
   padding: 0; border: 0; background: none;
   font: inherit; font-weight: 600; color: var(--ui-accent);
@@ -311,7 +286,6 @@ a.mitra-back-btn,
 }
 .ui-link:hover { color: var(--ui-brand); }
 
-/* ── 8. Lencana sumber (UNAND / Mitra) ─────────────────────── */
 :root .source-tag {
   display: inline-flex; align-items: center;
   padding: 3px 10px; border-radius: 999px; border: 0;
@@ -320,7 +294,6 @@ a.mitra-back-btn,
 :root .source-tag.source-unand { background: var(--ui-good-bg); color: var(--ui-good-fg); }
 :root .source-tag.source-mitra { background: var(--ui-info-bg); color: var(--ui-info-fg); }
 
-/* ── 9. Bilah atas (judul halaman di header) ───────────────── */
 :root .top-header-crumb,
 :root .mitra-topbar .mitra-eyebrow,
 :root .peserta-topbar .peserta-eyebrow {
@@ -342,7 +315,6 @@ a.mitra-back-btn,
   letter-spacing: 0;
 }
 
-/* ── 10. Panel informasi (label kiri, nilai kanan) ─────────── */
 :root .humas-info-card,
 :root .mitra-info-card,
 :root .dk-info-panel {
@@ -402,7 +374,6 @@ a.mitra-back-btn,
   overflow-wrap: anywhere;
 }
 
-/* ── 11. Skeleton loading ──────────────────────────────────── */
 .ui-sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .ui-skeleton { display: flex; flex-direction: column; gap: 18px; padding: 4px 0 24px; animation: ui-skel-fade .25s ease-out .12s backwards; }
 .ui-skeleton--full { min-height: 100vh; padding: 48px max(24px, 8vw); background: #f6f8f7; }
@@ -415,7 +386,6 @@ a.mitra-back-btn,
   overflow: hidden;
   background: #e9eeeb;
 }
-/* Kilau digeser dengan transform (dikerjakan GPU, tanpa repaint per frame) */
 .ui-skel::after {
   content: '';
   position: absolute;
@@ -437,7 +407,6 @@ a.mitra-back-btn,
 @media (max-width: 640px) { .ui-skel-cards { grid-template-columns: 1fr; } .ui-skel-card { height: 64px; } }
 @media (prefers-reduced-motion: reduce) { .ui-skel { animation: none; } .ui-skeleton { animation: none; } }
 
-/* ── 12. Tabel menjadi kartu di layar kecil ────────────────── */
 @media (max-width: 720px) {
   table.ui-cardable { display: block; width: 100% !important; min-width: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
   table.ui-cardable thead { display: none; }
@@ -477,13 +446,11 @@ a.mitra-back-btn,
   }
   table.ui-cardable td[data-label=""]::before,
   table.ui-cardable td.ui-cell-span::before { display: none; }
-  /* Kolom pertama = judul kartu */
   table.ui-cardable td:first-child { display: block !important; text-align: left !important; border-top: 0 !important; font-weight: 600; }
   table.ui-cardable td:first-child::before { display: block; max-width: none; margin-bottom: 2px; font-size: 11px; }
   table.ui-cardable td > * { max-width: 100%; }
   table.ui-cardable td:last-child { justify-content: flex-end; flex-wrap: wrap; }
   table.ui-cardable td.ui-cell-span { display: block !important; text-align: center !important; }
-  /* Pembungkus tabel tidak perlu gulir horizontal lagi */
   .table-wrap:has(table.ui-cardable),
   .table-container:has(table.ui-cardable),
   .mitra-table-wrap:has(table.ui-cardable),
@@ -491,7 +458,6 @@ a.mitra-back-btn,
   div:has(> table.ui-cardable) { overflow: visible !important; border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; }
 }
 
-/* ── 13. Ikon kartu statistik peserta & titik lencana Mitra ── */
 :root .peserta-stat {
   display: grid !important;
   grid-template-columns: auto minmax(0, 1fr);
@@ -524,14 +490,12 @@ a.mitra-back-btn,
   background: currentColor;
 }
 
-/* ── 14. Aksesibilitas: fokus keyboard yang jelas & seragam ── */
 :root :where(button, a, [role="button"], select, input, textarea, summary):focus-visible {
   outline: 2px solid var(--ui-accent);
   outline-offset: 2px;
 }
 :root :where(input, select, textarea):focus-visible { outline-offset: 0; }
 
-/* ── 15. Tampilan kosong & galat yang seragam ──────────────── */
 :root td.ui-empty-cell { padding: 0 !important; text-align: center !important; }
 :root .ui-empty,
 :root .mitra-empty,
@@ -577,7 +541,6 @@ a.mitra-back-btn,
 }
 .ui-error-retry:hover { background: #fff6f5; }
 
-/* ── 16. Kontras teks minimal WCAG AA (4,5:1) ─────────────── */
 :root .peserta-card-theme { color: #1a7f45; }
 :root .peserta-status--gray,
 :root .peserta-datebox.is-muted,
@@ -591,20 +554,15 @@ a.mitra-back-btn,
 :root .badge-blue { color: #1d4fbf !important; }
 :root .mitra-badge-ditolak { color: #a8322d !important; }
 
-/* Bilah atas: tanggal hari ini (judul halaman cukup sekali di PageHeader) */
 .topbar-date { margin: 0; font-size: 15px; font-weight: 600; color: #1f2d25; line-height: 1.3; }
 @media (max-width: 560px) { .topbar-date { font-size: 13px; } }
 
-/* Kerangka dashboard */
 .ui-skel.ui-skel-hero { display: block; height: 210px; border-radius: 20px; }
 .ui-skel-cards--4 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
 .ui-skel-split { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; }
 .ui-skel.ui-skel-panel { display: block; height: 260px; border-radius: 16px; }
 @media (max-width: 900px) { .ui-skel-cards--4 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .ui-skel-split { grid-template-columns: 1fr; } }
 
-/* ── 4b. Warna pembeda kartu statistik ───────────────────────
-   Tiap kartu punya warna sesuai artinya (biru = total/terdaftar, kuning = menunggu/berlangsung,
-   hijau = selesai/hadir, merah = batal/tidak hadir, ungu = lainnya): ikon, garis aksen, dan angka. */
 .tone-biru   { --tone-fg: #1d5fa8; --tone-bg: #e8f1fb; --tone-line: #4f8fd6; --tone-val: #17467c; }
 .tone-kuning { --tone-fg: #a15c07; --tone-bg: #fdf1d8; --tone-line: #e5a50a; --tone-val: #7c4a06; }
 .tone-hijau  { --tone-fg: #15803d; --tone-bg: #e3f6ea; --tone-line: #22a05a; --tone-val: #14532d; }
@@ -625,7 +583,6 @@ a.mitra-back-btn,
   :is(.dash-stat-value, .mitra-stat-val, strong, .rekap-stat-value, .kelola-absensi-stat-num) {
   color: var(--tone-val) !important;
 }
-/* Kartu filter yang sedang dipilih: bingkai ikut warna kartunya */
 :root .peserta-stat.is-selected:is(.tone-biru, .tone-kuning, .tone-hijau, .tone-merah, .tone-ungu) {
   border-color: var(--tone-line) !important;
   box-shadow: inset 4px 0 0 var(--tone-line), inset 0 0 0 1px var(--tone-line) !important;

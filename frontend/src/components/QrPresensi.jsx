@@ -18,18 +18,12 @@ function useNow() {
 
 function useCountdown(expiresAt, now) {
   const left = Math.max(0, new Date(expiresAt).getTime() - now);
-  // Format jam:menit:detik, mis. 02:57:38
   const totalDetik = Math.floor(left / 1000);
   const pad = n => String(n).padStart(2, '0');
   const label = `${pad(Math.floor(totalDetik / 3600))}:${pad(Math.floor((totalDetik % 3600) / 60))}:${pad(totalDetik % 60)}`;
   return { expired: left === 0, label };
 }
 
-/**
- * Kartu QR presensi untuk panitia: QR DINAMIS (kode berganti setiap 30 detik sehingga foto QR tidak bisa
- * dipakai ulang), kode cadangan, hitung mundur, layar penuh, unduh.
- * `workshopId` dipakai untuk mengambil kode terbaru dari server setiap kali kode berganti.
- */
 export default function QrPresensi({ qr: qrAwal, workshopId, slug, title, onClose, onRenew, online = false }) {
   const [src, setSrc] = useState('');
   const [full, setFull] = useState(false);
@@ -38,11 +32,9 @@ export default function QrPresensi({ qr: qrAwal, workshopId, slug, title, onClos
   const { expired, label } = useCountdown(qr.expiresAt, now);
   const id = workshopId ?? qr.workshopId;
 
-  // Sesi baru dari induk (mis. "Buat kode baru") → pakai kode tersebut
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { setQr(qrAwal); }, [qrAwal.token, qrAwal.expiresAt]);
 
-  // Ambil kode baru tepat saat kode lama berganti
   useEffect(() => {
     if (!qr.gantiPada || !id || expired) return undefined;
     let alive = true;
@@ -57,9 +49,8 @@ export default function QrPresensi({ qr: qrAwal, workshopId, slug, title, onClos
   const gantiDetik = qr.gantiPada ? Math.max(0, Math.ceil((new Date(qr.gantiPada).getTime() - now) / 1000)) : null;
 
   useEffect(() => {
-    if (online) return undefined; // kegiatan online: cukup kode, tanpa gambar QR
+    if (online) return undefined;
     let alive = true;
-    // Alamat publik (bukan localhost) agar QR bisa dibuka langsung dengan kamera HP
     alamatWeb().then(base => QRCode.toDataURL(presensiLink(slug, qr.token, base), { width: 640, margin: 1, errorCorrectionLevel: 'M', color: { dark: '#0f3d24', light: '#ffffff' } }))
       .then(url => { if (alive) setSrc(url); });
     return () => { alive = false; };

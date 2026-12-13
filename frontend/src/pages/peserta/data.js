@@ -1,5 +1,3 @@
-// Helper tampilan portal peserta
-
 export function getWorkshopLocation(workshop, format = 'default') {
   if (workshop.mode === 'online') return 'Online';
   if (format === 'short') return workshop.shortPlace || workshop.place;
@@ -7,7 +5,6 @@ export function getWorkshopLocation(workshop, format = 'default') {
   return workshop.place;
 }
 
-// Gambar cadangan untuk kegiatan tanpa poster (foto yang sama dengan seeder)
 const FALLBACK_IMG = {
   data: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=800&q=80',
   seminar: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&q=80',
@@ -32,7 +29,6 @@ const FALLBACK_RULES = [
 
 export const DEFAULT_WORKSHOP_IMAGE = FALLBACK_IMG.seminar;
 
-/** Poster kegiatan, atau gambar cadangan sesuai judul/tema bila poster belum diunggah. */
 export function getWorkshopImage(workshop) {
   if (workshop?.image) return workshop.image;
   const text = `${workshop?.title || ''} ${workshop?.theme || ''}`.toLowerCase();
@@ -42,7 +38,6 @@ export function getWorkshopImage(workshop) {
   return FALLBACK_IMG[keys[Math.abs(Number(workshop?.id) || 0) % keys.length]];
 }
 
-/** onError <img>: ganti ke gambar default sekali saja bila URL poster rusak. */
 export function handleWorkshopImageError(e) {
   if (e.currentTarget.dataset.fallback) return;
   e.currentTarget.dataset.fallback = '1';

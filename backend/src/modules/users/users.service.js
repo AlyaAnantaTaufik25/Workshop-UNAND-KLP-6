@@ -8,9 +8,7 @@ const { publicUrl } = require('../../services/storage.service');
 
 const DEFAULT_PASSWORD = 'password123';
 
-// NIM UNAND 10 digit (Peraturan Rektor No. 14/2020 Pasal 10): TT + jenjang + fakultas(2) + prodi + jalur + urut(3)
 const { cekNim } = require('../../utils/nim.util');
-// Peran yang hanya boleh punya SATU akun aktif (akun lama dinonaktifkan agar riwayatnya tetap ada)
 const PERAN_TUNGGAL = { rektor: 'Rektor', sekretariat: 'Sekretariat Rektor' };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -27,7 +25,6 @@ function serialize(u) {
     nim: u.nim || '',
     prodi: u.prodi || '',
     instansi: u.partner_nama || '',
-    // Akun mitra = akun instansi; penanggung jawabnya diatur di Kelola Mitra
     penanggungJawab: u.partner_pj || '',
     emailPenanggungJawab: u.partner_email_pj || '',
     partnerId: u.partner_id,
@@ -37,9 +34,6 @@ function serialize(u) {
   };
 }
 
-/**
- * Business Logic Layer untuk modul users (Kelola Pengguna oleh Humas)
- */
 class UsersService {
   constructor() {
     this.repository = usersRepository;
@@ -75,7 +69,6 @@ class UsersService {
     if (body.role !== undefined) {
       const role = await this.repository.roleByCodeOrName(body.role);
       if (!role) throw badRequest('Role tidak dikenal');
-      // Akun Humas hanya satu (akun institusi "Humas UNAND")
       if (role.code === 'humas') throw badRequest('Akun Humas hanya satu (Humas UNAND) dan tidak dapat ditambah');
       data.role_id = role.id;
     }
@@ -95,10 +88,6 @@ class UsersService {
     return data;
   }
 
-  /**
-   * Aturan identitas akun: peserta = mahasiswa UNAND → wajib NIM 10 digit unik, email opsional;
-   * peran lain wajib email dan tidak memakai NIM.
-   */
   async aturIdentitas(data, current = null) {
     const roleId = data.role_id ?? current?.role_id;
     const role = roleId ? await this.repository.roleById(roleId) : null;
@@ -121,11 +110,6 @@ class UsersService {
     return data;
   }
 
-  /**
-   * Impor akun massal dari Excel (Humas). Setiap baris divalidasi tersendiri;
-   * baris bermasalah dilewati dan dilaporkan. dryRun = hanya memeriksa, tidak menyimpan.
-   * Akun baru memakai kata sandi bawaan dan wajib menggantinya saat pertama masuk.
-   */
   async importUsers({ rows, dryRun = false }, user) {
     if (!Array.isArray(rows) || !rows.length) throw badRequest('Berkas tidak berisi data pengguna');
     if (rows.length > 500) throw badRequest('Maksimal 500 pengguna per impor');
@@ -202,7 +186,6 @@ class UsersService {
     return { dryRun: !!dryRun, total: hasil.length, berhasil, gagal: hasil.length - berhasil, hasil };
   }
 
-  /** Humas mereset kata sandi pengguna ke bawaan; pengguna wajib menggantinya setelah masuk */
   async resetPassword(id, user) {
     const u = await this.repository.findById(id);
     if (!u) throw notFound('Pengguna tidak ditemukan');
@@ -212,10 +195,6 @@ class UsersService {
     return { ...(await this.get(id)), kataSandiBawaan: DEFAULT_PASSWORD };
   }
 
-  /**
-   * Akun mitra wajib terhubung ke satu instansi mitra: setelah masuk, akun hanya melihat
-   * kegiatan, sertifikat, dan data instansi tersebut. Peran lain tidak terhubung ke instansi.
-   */
   async enforcePartnerLink(data, current = null) {
     const roleId = data.role_id ?? current?.role_id;
     const role = roleId ? await this.repository.roleById(roleId) : null;
@@ -228,10 +207,6 @@ class UsersService {
     return data;
   }
 
-  /**
-   * Rektor & Sekretariat Rektor aktif masing-masing hanya boleh satu: akun Rektor baru (atau pengaktifan / pemindahan peran ke Rektor)
-   * ditolak selama masih ada akun Rektor lain yang berstatus Aktif.
-   */
   async cekRektorTunggal(data, current = null) {
     const roleId = data.role_id ?? current?.role_id;
     const status = data.status ?? current?.status ?? 'Aktif';
@@ -243,11 +218,9 @@ class UsersService {
       "SELECT u.nama FROM users u JOIN roles r ON r.id = u.role_id WHERE r.code = ? AND u.status = 'Aktif' AND u.id <> ? LIMIT 1",
       [role.code, current?.id || 0],
     );
-    // Akun lama dinonaktifkan (bukan diedit/dihapus) agar riwayat tindakannya tetap tercatat
     if (lain) throw conflict(`Masih ada akun ${label} yang aktif (${lain.nama}). Nonaktifkan akun tersebut terlebih dahulu sebelum menambah/mengaktifkan ${label} baru.`);
   }
 
-  /** Humas menambah satu akun. Pemilik akun wajib mengganti kata sandi saat pertama kali masuk */
   async create(body) {
     const data = await this.toColumns({ role: 'peserta', status: 'Aktif', ...body });
     if (!data.nama) throw badRequest('Nama wajib diisi');
@@ -256,7 +229,6 @@ class UsersService {
     await this.aturIdentitas(data);
     await this.cekRektorTunggal(data);
     if (!data.password_hash) data.password_hash = await bcrypt.hash(DEFAULT_PASSWORD, 10);
-    // Akun dibuat Humas (kata sandi bawaan / diketahui Humas) → wajib diganti saat pertama masuk
     data.must_change_password = 1;
     try {
       const id = await this.repository.create(data);
@@ -269,18 +241,12 @@ class UsersService {
 
   async update(id, body, user) {
     const target = await this.get(id, user);
-    // Data peserta dikunci — hanya Humas yang dapat mengoreksinya
     if (user.role === 'peserta') throw forbidden('Data peserta tidak dapat diubah. Hubungi Humas bila ada kesalahan data.');
-    // Selain humas hanya boleh mengubah data dasar miliknya sendiri
     let allowed = user.role === 'humas' ? { ...body } : { nama: body.nama, telepon: body.telepon };
-    // Akun mitra (akun instansi): Humas hanya mengubah status akun di sini;
-    // nama instansi, email, dan penanggung jawab diubah lewat Kelola Mitra
     if (user.role === 'humas' && target.roleCode === 'mitra' && Number(id) !== user.id) {
       allowed = body.status !== undefined ? { status: body.status } : {};
     }
-    // Peran akun Humas (satu-satunya) tidak diubah lewat form ini
     if (target.role === 'Humas' || target.roleCode === 'humas') delete allowed.role;
-    // Akun Humas (administrator) tidak dikelola lewat Kelola Pengguna — ubah lewat menu Profil
     if (user.role === 'humas' && target.roleCode === 'humas' && Number(id) !== user.id) throw forbidden('Akun Humas tidak dapat diubah dari Kelola Pengguna');
     const data = await this.toColumns(allowed);
     if (user.role === 'humas' && data.role_id !== undefined && target.roleCode !== 'mitra'

@@ -1,8 +1,3 @@
-/**
- * Kegiatan dengan 2 mitra: Humas membuat draf → kedua mitra mengedit & menyetujui → Humas menyetujui / menolak.
- * Mitra mengelola presensi & sertifikat (template oleh mitra pertama yang mengunggah, TTD kedua pimpinan,
- * diterbitkan mitra tanpa Sekretariat/Rektor). Humas hanya memantau.
- */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, api, login, loginAs, query, PIN } = require('./helpers');
@@ -10,7 +5,7 @@ const { setup, teardown, api, login, loginAs, query, PIN } = require('./helpers'
 const SIGNATURE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const besok = new Date(Date.now() + 7 * 3600000 + 5 * 86400000).toISOString().slice(0, 10);
 let humas; let semen; let nagari; let telkom; let peserta; let sekretariat;
-let w; // data kegiatan dari API
+let w;
 
 const baris = async () => (await query('SELECT * FROM workshops WHERE id = ?', [w.id]))[0];
 
@@ -55,10 +50,8 @@ test('mitra kedua mengedit tanpa membatalkan persetujuan pembuat; pembuat menged
   assert.equal(s1.body.data.status, 'draft');
   assert.ok((await baris()).setuju_mitra1_at);
 
-  // Mitra kedua meninjau & mengedit → persetujuan mitra pertama tetap
   await api('PUT', `/workshops/${w.id}`, { session: nagari, body: { manfaat: 'Sertifikat & relasi' } });
   assert.ok((await baris()).setuju_mitra1_at);
-  // Mitra pertama mengubah lagi → persetujuannya sendiri diulang
   await api('PUT', `/workshops/${w.id}`, { session: semen, body: { manfaat: 'Sertifikat, relasi & materi' } });
   assert.equal((await baris()).setuju_mitra1_at, null);
 
@@ -70,7 +63,6 @@ test('mitra kedua mengedit tanpa membatalkan persetujuan pembuat; pembuat menged
   assert.ok(notif, 'Humas diberi tahu');
 
   assert.equal((await api('PUT', `/workshops/${w.id}`, { session: semen, body: { tema: 'Lain' } })).status, 422, 'menunggu Humas → tidak bisa diedit');
-  // Humas (administrator) tetap dapat merapikan detail; status tetap menunggu keputusan
   const rapikan = await api('PUT', `/workshops/${w.id}`, { session: humas, body: { tema: 'Lain' } });
   assert.equal(rapikan.status, 200, rapikan.body.message);
   assert.equal(rapikan.body.data.status, 'diajukan');
@@ -129,13 +121,11 @@ test('disetujui Humas → tampil ke peserta; absensi dibuka & ditutup mitra peng
   assert.equal(res.status, 200, res.body.message);
   assert.equal(res.body.data.status, 'publik');
   assert.equal((await api('GET', `/workshops/${w.slug}`, { session: peserta })).status, 200);
-  // Humas (administrator) dapat mengedit seluruh kegiatan, termasuk kegiatan bermitra yang sudah terbit
   assert.equal((await api('PUT', `/workshops/${w.id}`, { session: humas, body: { tema: 'Diubah Humas' } })).status, 200);
   assert.equal((await api('PUT', `/workshops/${w.id}`, { session: nagari, body: { tema: 'Diubah' } })).status, 422, 'detail terkunci setelah terbit');
   assert.equal((await api('PATCH', `/workshops/${w.id}/status`, { session: nagari, body: { statusPresensi: 'dibuka' } })).status, 403, 'mitra kedua tidak membuka absensi');
   assert.equal((await api('PATCH', `/workshops/${w.id}/status`, { session: humas, body: { statusPresensi: 'dibuka' } })).status, 403, 'kegiatan dua mitra: absensi oleh mitra pengusul');
   assert.equal((await api('PATCH', `/workshops/${w.id}/status`, { session: humas, body: { status: 'selesai' } })).status, 422, 'kolaborasi dua mitra: selesai dinyatakan mitra');
-  // Absensi hanya dapat dibuka saat jadwal berlangsung: kegiatan mendatang ditolak, hari pelaksanaan diterima
   assert.equal((await api('PATCH', `/workshops/${w.id}/status`, { session: semen, body: { statusPresensi: 'dibuka' } })).status, 422, 'belum hari pelaksanaan');
   await query(
     `UPDATE workshops SET mode = 'offline', tanggal_list = NULL, tanggal_mulai = CURDATE(), tanggal_selesai = CURDATE(),
@@ -174,24 +164,20 @@ test('template milik instansi: tiap mitra punya template sendiri yang bisa dipak
   tplSemen = t.body.data;
   const lain = await api('POST', '/certificates/templates', { session: nagari, body: { nama: 'Template Nagari' } });
   assert.equal(lain.status, 201, lain.body.message);
-  // Template instansi lain tidak terlihat / tidak bisa diubah sebelum dipakai di kegiatan bersama
   const daftar = await api('GET', '/certificates/templates', { session: nagari });
   assert.ok(!daftar.body.data.some((x) => x.id === tplSemen.id));
   assert.equal((await api('PUT', `/certificates/templates/${tplSemen.id}`, { session: nagari, body: { nama: 'Ubah' } })).status, 403);
-  // Kegiatan belum selesai → template belum bisa dipakai
   const belum = await api('POST', `/certificates/templates/${tplSemen.id}/pakai`, { session: semen, body: { workshopIds: [w.id] } });
   assert.equal(belum.body.data.results[0].ok, false);
 });
 
 test('sertifikat: TTD pimpinan kedua mitra lalu diterbitkan mitra (tanpa Sekretariat/Rektor)', async () => {
-  // Satu peserta hadir, kegiatan selesai → pengajuan dibuat otomatis
   const [u] = await query("SELECT id FROM users WHERE email = 'peserta@unand.ac.id'");
   const reg = await query("INSERT INTO registrations (workshop_id, user_id, status) VALUES (?, ?, 'selesai')", [w.id, u.id]);
   await query("INSERT INTO attendances (registration_id, tanggal, status, method) VALUES (?, ?, 'hadir', 'upload')", [reg.insertId, besok]);
   const svc = require('../src/modules/certificates/certificates.service');
   assert.equal(await svc.ensureSubmission(w.id), null, 'belum selesai → belum ada pengajuan');
   await query("UPDATE workshops SET status = 'selesai' WHERE id = ?", [w.id]);
-  // Mitra memakai template instansinya untuk kegiatan yang sudah selesai
   const pakai = await api('POST', `/certificates/templates/${tplSemen.id}/pakai`, { session: semen, body: { workshopIds: [w.id] } });
   assert.equal(pakai.status, 200, pakai.body.message);
   assert.equal(pakai.body.data.results[0].ok, true, pakai.body.data.results[0].message);
@@ -199,12 +185,10 @@ test('sertifikat: TTD pimpinan kedua mitra lalu diterbitkan mitra (tanpa Sekreta
   const [s] = await query('SELECT status, perlu_mitra, perlu_rektor, template_id FROM certificate_submissions WHERE id = ?', [id]);
   assert.equal(s.status, 'menunggu-mitra');
   assert.equal(s.template_id, tplSemen.id);
-  // Mitra kedua kini bisa melihat template yang dipakai kegiatan bersama, tetap tidak bisa mengubah/memakainya
   assert.equal((await api('GET', `/certificates/templates/${tplSemen.id}/preview`, { session: nagari })).status, 200);
   assert.equal((await api('POST', `/certificates/templates/${tplSemen.id}/pakai`, { session: nagari, body: { workshopIds: [w.id] } })).status, 403);
   assert.equal(Number(s.perlu_rektor), 0);
 
-  // Penandatangan diisi masing-masing mitra (jabatan kosong → "Pimpinan <instansi>")
   assert.equal((await api('GET', `/certificates/submissions/${id}`, { session: nagari })).body.data.penandatanganBawaan.jabatan, 'Pimpinan Bank Nagari');
   const ttd1 = await api('POST', `/certificates/submissions/${id}/sign`, { session: semen, body: { pin: PIN, signature: SIGNATURE, namaPenandatangan: 'Ir. Direktur Semen', jabatanPenandatangan: 'Direktur Utama PT Semen Padang' } });
   assert.equal(ttd1.status, 200, ttd1.body.message);
@@ -221,7 +205,6 @@ test('sertifikat: TTD pimpinan kedua mitra lalu diterbitkan mitra (tanpa Sekreta
   assert.ok(!daftarSek.body.data.some((x) => x.id === id), 'tidak masuk Sekretariat');
   assert.equal((await api('POST', `/certificates/submissions/${id}/send`, { session: sekretariat })).status, 403);
 
-  // Mitra tidak dapat mengubah nama peserta di sertifikat (nama diambil dari akun peserta)
   const awal = await api('GET', `/certificates/submissions/${id}`, { session: nagari });
   assert.equal(awal.body.data.bolehUbahNama, undefined);
   assert.equal((await api('PUT', `/certificates/submissions/${id}/nama-penerima`, { session: nagari, body: { items: [{ userId: u.id, nama: 'Dr. Peserta Contoh' }] } })).status, 404);
@@ -244,13 +227,11 @@ test('sertifikat: TTD pimpinan kedua mitra lalu diterbitkan mitra (tanpa Sekreta
 
 test('mitra tanpa akun aktif tidak dapat dipilih sebagai penyelenggara', async () => {
   const body = { nama: 'Seminar Tanpa Akun Mitra', tanggalMulai: besok, tanggalSelesai: besok, mode: 'online' };
-  // Fakultas Ekonomi dan Bisnis tidak punya akun mitra di data seed
   const res = await api('POST', '/workshops', { session: humas, body: { ...body, penyelenggara: 'Fakultas Ekonomi dan Bisnis UNAND' } });
   assert.equal(res.status, 422);
   assert.match(res.body.message, /belum memiliki akun mitra aktif/);
   const res2 = await api('POST', '/workshops', { session: humas, body: { ...body, penyelenggara: 'PT Semen Padang', penyelenggara2: 'Fakultas Ekonomi dan Bisnis UNAND' } });
   assert.equal(res2.status, 422, 'berlaku juga untuk mitra kedua');
-  // Fakultas Teknologi Informasi punya akun → boleh, dan daftar mitra menampilkan jumlah akun aktif
   const ok = await api('POST', '/workshops', { session: humas, body: { ...body, penyelenggara: 'Fakultas Teknologi Informasi UNAND', penyelenggara2: 'Telkom Indonesia' } });
   assert.equal(ok.status, 201, ok.body.message);
   const daftar = await api('GET', '/partners', { session: humas });

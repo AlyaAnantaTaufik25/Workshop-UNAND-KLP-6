@@ -1,8 +1,5 @@
 const { pool } = require('../../config/database');
 
-/**
- * Data Access Layer untuk modul roles
- */
 class RolesRepository {
   constructor() {
     this.db = pool;

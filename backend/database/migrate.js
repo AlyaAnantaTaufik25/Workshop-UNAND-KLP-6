@@ -1,19 +1,3 @@
-/**
- * Migrasi database BERTAHAP.
- *
- * Setiap berkas di database/migrations (.sql atau .js) dijalankan SEKALI, berurutan
- * menurut nama, lalu dicatat di tabel `schema_migrations`. Menjalankan ulang
- * `npm run db:migrate` hanya menerapkan migrasi baru — data yang ada TIDAK hilang.
- *
- *   npm run db:migrate          # terapkan migrasi yang belum dijalankan
- *   npm run db:migrate:status   # lihat migrasi yang sudah / belum dijalankan
- *   npm run db:fresh            # HAPUS database, buat ulang dari nol, lalu seed (khusus pengembangan)
- *
- * Menambah perubahan skema: buat berkas baru, mis. `005_tambah_kolom_x.sql`.
- * Jangan mengubah berkas migrasi yang sudah pernah di-push.
- *
- * Berkas .js mengekspor `async function up(conn)` (untuk migrasi data).
- */
 const fs = require('fs');
 const path = require('path');
 const mysql = require('mysql2/promise');
@@ -46,7 +30,6 @@ async function connect({ fresh = false } = {}) {
 async function applied(conn) {
   const [rows] = await conn.query('SELECT name FROM schema_migrations');
   const set = new Set(rows.map((r) => r.name));
-  // Database lama (dibuat sebelum ada schema_migrations): tandai skema awal sudah diterapkan
   if (!set.size) {
     const [[{ n }]] = await conn.query(
       "SELECT COUNT(*) AS n FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'users'"

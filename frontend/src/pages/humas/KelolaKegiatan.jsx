@@ -40,7 +40,6 @@ export default function KelolaKegiatan() {
     return matchSearch && matchJenis && matchStatus;
   });
 
-  // Simpan ke database; error ditampilkan di dalam modal
   const handleSave = (payload) => save(payload);
 
   const handleHapus = (k) => hapusKegiatan(k, { onSelesai: reload });
@@ -55,7 +54,6 @@ export default function KelolaKegiatan() {
         <ErrorNotice error={error} onRetry={reload} />
         {loading && !kegiatan.length && <PageLoader />}
 
-        {/* Page heading + actions */}
         <div className="humas-list-header">
           <div>
             <h2 className="humas-section-title">Kelola Kegiatan</h2>
@@ -78,7 +76,6 @@ export default function KelolaKegiatan() {
         {tampilan === 'kalender' ? (
           <KalenderKegiatan basePath="/humas/kelola-kegiatan" onTambah={t => { setEditTarget(null); setTanggalBaru(t); setShowTambah(true); }} />
         ) : (<>
-        {/* Filter bar */}
         <div className="filter-bar">
           <div className="search-wrap" style={{ flex: 1 }}>
             <Search size={15} className="search-icon" />
@@ -104,7 +101,6 @@ export default function KelolaKegiatan() {
         {showArsip && <ArsipKegiatanModal onClose={() => setShowArsip(false)} onBerubah={reload} />}
 
 
-        {/* Table */}
         <div className="table-container">
           <table className="data-table">
             <thead>
@@ -157,7 +153,6 @@ export default function KelolaKegiatan() {
         </>)}
       </div>
 
-      {/* Tambah / Edit Kegiatan Modal */}
       {showTambah && (
         <TambahKegiatanModal
           onClose={() => { setShowTambah(false); setEditTarget(null); setTanggalBaru(''); }}

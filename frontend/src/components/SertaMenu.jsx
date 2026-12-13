@@ -8,16 +8,12 @@ import './serta-menu.css';
 
 const VERSI = '1.0';
 
-/**
- * Logo + nama sistem di sidebar. Kursor diarahkan (atau diketuk di layar sentuh) →
- * kartu "Tentang SERTA": info sistem, tombol mengulang tur pengenalan, dan status koneksi server.
- */
 export default function SertaMenu({ children }) {
   const ref = useRef(null);
   const panelRef = useRef(null);
   const timer = useRef(null);
   const [pos, setPos] = useState(null);
-  const [server, setServer] = useState('cek'); // cek | ok | gagal
+  const [server, setServer] = useState('cek');
 
   const buka = () => {
     clearTimeout(timer.current);
@@ -31,7 +27,6 @@ export default function SertaMenu({ children }) {
   const tutupNanti = () => { clearTimeout(timer.current); timer.current = setTimeout(() => setPos(null), 180); };
   const masuk = () => { clearTimeout(timer.current); timer.current = setTimeout(buka, 250); };
 
-  // Cek koneksi server setiap kali kartu dibuka
   useEffect(() => {
     if (!pos) return undefined;
     let aktif = true;

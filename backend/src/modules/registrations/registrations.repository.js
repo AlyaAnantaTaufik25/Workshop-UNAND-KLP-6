@@ -1,8 +1,5 @@
 const { pool } = require('../../config/database');
 
-/**
- * Data Access Layer untuk modul registrations
- */
 class RegistrationsRepository {
   constructor() {
     this.db = pool;
@@ -40,7 +37,6 @@ class RegistrationsRepository {
   }
 
 
-  /** Seluruh peserta (opsional dibatasi kegiatan milik mitra) */
   async listAll({ partnerId, workshopId } = {}) {
     const where = [];
     const params = [];

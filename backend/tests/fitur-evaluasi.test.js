@@ -1,11 +1,10 @@
-/** Fitur baru: ulasan kegiatan, pengumuman ke peserta, laporan evaluasi, tren tahunan, TTE massal */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, api, login, loginAs, query, createPeserta, PIN } = require('./helpers');
 
 let humas; let peserta; let rektor; let mitra;
-let selesai; // kegiatan selesai yang dihadiri peserta demo
-let belumSelesai; // kegiatan yang belum berakhir
+let selesai;
+let belumSelesai;
 
 before(async () => {
   await setup();

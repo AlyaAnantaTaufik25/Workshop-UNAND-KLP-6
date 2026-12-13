@@ -1,9 +1,6 @@
 const locationsService = require('./locations.service');
 const { successResponse } = require('../../utils/response.util');
 
-/**
- * Controller Layer untuk modul locations
- */
 class LocationsController {
   constructor() {
     this.service = locationsService;

@@ -9,7 +9,6 @@ import Select from '../../components/Select';
 import useUrlState from '../../hooks/useUrlState';
 import { hariIniWIB } from '../../utils/presensiManual';
 
-/** Label penanda di atas foto kartu: sisa kursi sedikit & pendaftaran segera ditutup */
 function urgencyBadges(workshop, canRegister) {
   const out = [];
   if (!canRegister) return out;
@@ -34,18 +33,16 @@ export default function CariWorkshop() {
   const [adaKuota, setAdaKuota] = useUrlState('kuota');
   const [rekomendasi, setRekomendasi] = useState([]);
 
-  // Rekomendasi dari server: kategori yang pernah diikuti & jenis peserta
   useEffect(() => {
     let aktif = true;
     workshopsApi.rekomendasi({ limit: 3 })
       .then(res => { if (aktif) setRekomendasi(res?.items || []); })
-      .catch(() => { /* rekomendasi opsional */ });
+      .catch(() => { });
     return () => { aktif = false; };
   }, []);
 
   const available = workshops.filter(workshop => !workshop.completed);
 
-  // Tanggal hari ini (WIB) dihitung sekali per kunjungan halaman
   const [today] = useState(() => new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jakarta' })));
   const filtered = useMemo(() => available.filter(workshop => {
     const matchSearch = `${workshop.title} ${workshop.speaker}`.toLocaleLowerCase('id-ID').includes(search.trim().toLocaleLowerCase('id-ID'));
@@ -113,7 +110,6 @@ export default function CariWorkshop() {
         <p>Jelajahi kegiatan terbaru dari Universitas Andalas dan mitra.</p>
       </section>
 
-      {/* Filter Bar */}
       <section className="peserta-filterbar" aria-label="Filter workshop">
         <label className="peserta-searchbox">
           <Search size={20} />

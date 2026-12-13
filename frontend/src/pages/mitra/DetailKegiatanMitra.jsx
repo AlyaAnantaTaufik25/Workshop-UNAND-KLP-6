@@ -48,7 +48,6 @@ export default function DetailKegiatanMitra() {
   const [cari, setCari] = useState('');
   const [busy, setBusy] = useState(false);
   const [busyLaporan, setBusyLaporan] = useState(false);
-  // Laporan pertanggungjawaban kegiatan (PDF dari server)
   const unduhLaporan = async () => {
     setBusyLaporan(true);
     try { await workshopsApi.laporanPdf(kegiatan.id, kegiatan.nama); toast('LPJ kegiatan (PDF) berhasil diunduh.'); }
@@ -59,7 +58,6 @@ export default function DetailKegiatanMitra() {
   const [qr, setQr] = useState(null);
 
   const kegiatan = mitraKegiatan.find(k => k.id === Number(id));
-  // Jawaban form pendaftaran hanya ada di detail kegiatan (dimuat bila kegiatan memakai form)
   const adaForm = (kegiatan?.formPendaftaran || []).length > 0;
   const { data: detailServer } = useApi(() => (kegiatan ? workshopsApi.get(kegiatan.id) : Promise.resolve(null)), [kegiatan?.id, kegiatan?.pendaftar]);
   const infoDaftar = Object.fromEntries((detailServer?.peserta || []).map(p => [p.registrationId, p]));
@@ -69,7 +67,6 @@ export default function DetailKegiatanMitra() {
     peserta: [], rekap: { totalPendaftar: kegiatan?.pendaftar || 0, pesertaHadir: 0 },
   };
 
-  // Peserta terkonfirmasi + presensi per hari kegiatan
   const hariList = daftarHari(kegiatan);
   const hari = hariList.includes(hariPilih) ? hariPilih : (hariList.filter(d => d <= hariIniWIB()).pop() || hariList[0]);
   const peserta = (detail.peserta || []).filter(p => ['terdaftar', 'selesai'].includes(p.registrationStatus));
@@ -82,7 +79,6 @@ export default function DetailKegiatanMitra() {
     return { id: p.id, nama: p.nama, nim: p.nim || '-', waktu: att && att.status !== 'tidak-hadir' ? att.waktu : null, metode: att?.metode || null, status, attendanceId: att?.id || null, buktiUrl: att?.fileUrl || null, fileName: att?.fileName || '', alasan: att?.alasanTolak || '', kehadiran: p.kehadiran, lokasiCuriga: att?.lokasiCuriga || null, percobaanLokasiPalsu: p.percobaanLokasiPalsu || 0, lokasiPalsuTerakhir: p.lokasiPalsuTerakhir || null };
   });
   const q = cari.trim().toLowerCase();
-  // Yang belum absen paling atas, lalu bukti yang menunggu verifikasi
   const tampil = barisHari.filter(p => !q || p.nama.toLowerCase().includes(q))
     .sort((x, y) => urutanPresensi(x.status) - urutanPresensi(y.status));
   const { pageItems, pager } = usePagination(tampil, 15);
@@ -105,7 +101,6 @@ export default function DetailKegiatanMitra() {
     catch (err) { toast(err.message, { tone: 'error' }); return false; }
     finally { setBusy(false); }
   };
-  // Mitra kolaborasi meninjau lalu "Buat Kegiatan" → diajukan ke Humas
   const setujui = async () => {
     const ok = await dialog.confirm({
       title: 'Buat kegiatan & ajukan ke Humas?',
@@ -116,12 +111,10 @@ export default function DetailKegiatanMitra() {
     });
     if (ok) await jalankan(() => workshopsApi.setujuiMitra(kegiatan.id), 'Berhasil! Persetujuan instansi Anda tersimpan.');
   };
-  // Absensi dibuka & ditutup oleh penyelenggara: Humas atau mitra; kolaborasi dua mitra → mitra pengusul saja
   const presensiAktif = ['publik', 'berlangsung', 'selesai'].includes(kegiatan.status);
   const absensiOpen = kegiatan.statusPresensi === 'dibuka';
   const absensiOnline = kegiatan.mode === 'online';
   const bolehKelolaAbsensi = !kegiatan.partner2Id || kegiatan.partnerId === currentMitra?.partnerId;
-  // Offline: dapat dibuka saat jadwal berlangsung; online: dibuka otomatis saat selesai, lalu buka/tutup manual
   const bisaBukaAbsensi = absensiOnline ? kegiatan.status === 'selesai' : kegiatan.absensiBisaDibuka !== false && !kegiatan.jadwalBerakhir;
   const toggleAbsensi = () => jalankan(async () => {
     const buka = !absensiOpen;
@@ -133,7 +126,6 @@ export default function DetailKegiatanMitra() {
     setQr(aktif || await attendanceApi.generateQr(kegiatan.id, kegiatan.mode === 'online' ? 120 : 30));
   });
   const kodeAktif = qr || (absensiOpen && kegiatan.kodePresensiAktif ? kegiatan.kodePresensiAktif : null);
-  // Mitra penyelenggara menandai kegiatan berlangsung / selesai
   const ubahPelaksanaan = async status => {
     const selesai = status === 'selesai';
     const ok = await dialog.confirm({
@@ -171,7 +163,6 @@ export default function DetailKegiatanMitra() {
     }
   };
 
-  // Verifikasi bukti presensi online (terima / tolak dengan alasan)
   const verifikasi = async (p, status) => {
     let reason;
     if (status === 'ditolak') {
@@ -193,10 +184,7 @@ export default function DetailKegiatanMitra() {
     }
   };
   const adaPending = barisHari.some(r => r.status === 'menunggu-verifikasi');
-  // Bukti unggahan bisa diterima / ditolak kapan saja (mis. tangkapan layar yang janggal setelah dicek ulang)
-  // Setelah sertifikat terbit, peserta yang hadir sudah menerima sertifikat → kehadirannya terkunci
   const kehadiranTerkunci = p => kegiatan.statusSertifikat === 'diterbitkan' && p.status === 'hadir-valid';
-  // Presensi online maupun offline (QR & GPS) bisa ditolak bila janggal; presensi manual dikoreksi lewat "Batalkan"
   const bisaVerifikasi = p => Boolean(p.attendanceId) && !kehadiranTerkunci(p)
     && (p.status === 'menunggu-verifikasi' || (p.metode !== 'manual' && ['hadir-valid', 'ditolak'].includes(p.status)));
   const kolomAksi = manualAktif || barisHari.some(bisaVerifikasi);
@@ -207,7 +195,6 @@ export default function DetailKegiatanMitra() {
   const persenHadir = totalPendaftar ? Math.round((pesertaHadir / totalPendaftar) * 100) : 0;
   const poster = kegiatan.imageUrl || detail.imageUrl;
 
-  // Unduh rekap: data peserta + status kehadiran setiap hari kegiatan (satu berkas Excel)
   const unduhRekap = () => exportExcel({
     fileName: `Rekap_Peserta_${kegiatan.nama}`,
     title: 'Rekap Peserta & Presensi Kegiatan',
@@ -242,7 +229,6 @@ export default function DetailKegiatanMitra() {
       ],
       rows: peserta,
     }, {
-      // Ringkasan kehadiran per hari pelaksanaan
       name: 'Ringkasan per Hari',
       numbered: true,
       totals: hariList.length > 1,
@@ -277,7 +263,6 @@ export default function DetailKegiatanMitra() {
       </div>
 
       <div className="mitra-card">
-        {/* Header kegiatan */}
         <div className="mitra-detail-header">
           <div className="mitra-detail-header-left">
             <span className="mitra-jenis-badge">{kegiatan.jenis.toUpperCase()}</span>
@@ -323,7 +308,6 @@ export default function DetailKegiatanMitra() {
           ))}
         </div>
 
-        {/* ── Informasi ── */}
         {activeTab === 'Informasi' && (
           <div className="mitra-detail-body">
             <div className="mitra-detail-main">
@@ -373,11 +357,9 @@ export default function DetailKegiatanMitra() {
           </div>
         )}
 
-        {/* ── Rekap: ringkasan + data peserta & presensi (bisa diunduh) ── */}
         {activeTab === 'Rekap' && (
           <div className="mitra-tab-content mitra-rekap">
             <SertifikatKegiatanPanel workshopId={kegiatan.id} namaKegiatan={kegiatan.nama} />
-            {/* Presensi: dibuka Humas; mitra melihat status, menampilkan QR dinamis, dan mencatat manual */}
             {presensiAktif && (
               <div className="mitra-info-card mitra-presensi-card">
                 <div className="mitra-presensi-head">

@@ -1,17 +1,9 @@
-/**
- * Kontrak API untuk aplikasi mobile peserta (Flutter).
- *
- * Klien mobile berbeda dari browser: tidak memakai cookie dan tidak mengirim header Origin,
- * melainkan menyimpan token dari respons login lalu mengirim `Authorization: Bearer <token>`.
- * Berkas ini memastikan seluruh alur peserta berjalan dengan cara tersebut.
- */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, api, query, createPeserta, PASSWORD } = require('./helpers');
 
 const PNG_1PX = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
-/** Permintaan gaya mobile: tanpa Origin, tanpa cookie, token Bearer bila ada */
 const mobile = (method, url, { token, body } = {}) =>
   api(method, url, { body, origin: null, headers: token ? { Authorization: `Bearer ${token}` } : {} });
 
@@ -20,7 +12,6 @@ let workshop;
 
 before(async () => {
   await setup();
-  // Pendaftaran berakhir saat kegiatan dimulai → kegiatan dengan pendaftaran dibuka dijadwalkan ke depan
   await query("UPDATE workshops SET tanggal_mulai = CURDATE() + INTERVAL 7 DAY, tanggal_selesai = CURDATE() + INTERVAL 7 DAY, tanggal_list = NULL WHERE status = 'publik' AND status_pendaftaran IN ('dibuka', 'segera-ditutup')");
 });
 after(teardown);
@@ -92,7 +83,6 @@ test('mendaftar, membatalkan, lalu mendaftar ulang kegiatan', async () => {
   assert.equal(dup.status, 409);
 
   const regId = reg.body.data.myRegistration.registrationId;
-  // Pembatalan hanya boleh > 24 jam sebelum kegiatan: geser jadwal sementara ke minggu depan
   const [jadwal] = await query('SELECT tanggal_mulai, tanggal_selesai, tanggal_list FROM workshops WHERE slug = ?', [workshop.slug]);
   await query('UPDATE workshops SET tanggal_mulai = DATE_ADD(CURDATE(), INTERVAL 7 DAY), tanggal_selesai = DATE_ADD(CURDATE(), INTERVAL 7 DAY), tanggal_list = NULL WHERE slug = ?', [workshop.slug]);
   const cancel = await mobile('PATCH', `/registrations/${regId}/cancel`, { token });
@@ -113,7 +103,6 @@ test('mendaftar, membatalkan, lalu mendaftar ulang kegiatan', async () => {
 test('presensi online: setelah kegiatan selesai, form unggah bukti per sesi langsung hadir (tanpa verifikasi)', async () => {
   const [awal] = await query('SELECT status, status_presensi FROM workshops WHERE slug = ?', [workshop.slug]);
   await query("UPDATE workshops SET mode = 'online', status = 'selesai', status_presensi = 'dibuka', tanggal_list = NULL, tanggal_mulai = CURDATE(), tanggal_selesai = CURDATE() WHERE slug = ?", [workshop.slug]);
-  // Kegiatan online tidak memakai QR/kode → check-in ditolak
   const bypass = await mobile('POST', '/attendance/check-in', { token, body: { workshopId: workshop.slug } });
   assert.equal(bypass.status, 422);
   assert.equal(bypass.body.errors[0].state, 'not-open');

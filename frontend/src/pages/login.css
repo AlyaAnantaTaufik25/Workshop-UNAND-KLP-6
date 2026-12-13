@@ -1,7 +1,3 @@
-/* ============================================================
-   LOGIN PAGE
-   ============================================================ */
-
 .login-root {
   display: flex;
   min-height: 100vh;
@@ -231,13 +227,11 @@
   margin-bottom: 24px;
 }
 
-/* Lupa kata sandi */
 .login-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .login-forgot { padding: 0; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 600; color: #1a7f45; cursor: pointer; }
 .login-forgot:hover { text-decoration: underline; }
 
 
-/* ════════ Tampilan login baru ════════ */
 :root .login-root { background: #f4f7f5; }
 :root .login-left {
   position: relative;
@@ -311,7 +305,6 @@
 }
 
 
-/* ════════ Login minimalis ════════ */
 :root .login-tagline-heading {
   font-size: clamp(32px, 3.2vw, 48px) !important;
   line-height: 1.12 !important;
@@ -335,7 +328,6 @@
 }
 .login-demo-chip:hover { border-color: #9cc7ad; background: #f3faf6; }
 .login-demo-chip.is-active { border-color: #14532d; background: #14532d; color: #fff; }
-/* Panel pilih akun uji coba: melayang di atas chip demo, tidak menambah tinggi halaman */
 .login-demo-wrap { position: relative; }
 .login-akun {
   position: absolute; left: 0; right: 0; bottom: calc(100% - 10px); z-index: 20;
@@ -377,7 +369,6 @@
   :root .login-right { background: linear-gradient(180deg, #14532d 0, #1f7a43 190px, #f4f7f5 190px) !important; }
 }
 
-/* Foto Gedung Rektorat Universitas Andalas */
 :root .login-left {
   background:
     linear-gradient(180deg, rgba(10, 46, 26, .55) 0%, rgba(10, 46, 26, .25) 35%, rgba(10, 46, 26, .78) 72%, rgba(10, 46, 26, .95) 100%),
@@ -386,7 +377,6 @@
 .login-photo-credit { margin: 6px 0 0; font-size: 10.5px; color: rgba(255, 255, 255, .5); }
 .login-photo-credit a { color: inherit; text-decoration: underline; }
 
-/* Akun nonaktif → minta Humas meninjau akun */
 .login-reaktivasi { display: grid; gap: 8px; margin: -4px 0 14px; padding: 12px; border: 1px solid #fde68a; background: #fffbeb; border-radius: 10px; }
 :root .login-form-container .login-reaktivasi-text { height: auto; min-height: 58px; padding: 8px 12px; resize: vertical; font: inherit; font-size: 13px; }
 .login-reaktivasi-btn { justify-self: start; border: 1px solid #b45309; background: #fff; color: #92400e; font-weight: 600; font-size: 13px; padding: 8px 14px; border-radius: 999px; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
@@ -394,7 +384,6 @@
 .login-reaktivasi-btn:disabled { opacity: .6; cursor: progress; }
 .login-reaktivasi-ok { margin: 0; color: #166534; font-size: 13px; }
 
-/* ── Brand SERTA ── */
 .login-logo-icon.login-logo-serta { width: 48px; height: 48px; padding: 0; background: transparent; border: 0; border-radius: 12px; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .28), 0 10px 24px -12px rgba(0, 0, 0, .6); }
 .login-logo-name { letter-spacing: .08em; }
 .login-logo-unand { width: 34px; height: auto; margin-left: 6px; padding-left: 14px; border-left: 1px solid rgba(255, 255, 255, .3); box-sizing: content-box; }

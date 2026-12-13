@@ -36,12 +36,10 @@ export default function TandaTanganMitra() {
   const [filterStatus, setFilterStatus] = useUrlState('status');
   const [filterTanggal, setFilterTanggal] = useUrlState('periode');
 
-  // Mode View: 'list' | 'detail' | 'sign'
   const { id: routeId } = useParams();
   const [viewMode, setViewMode] = useState(routeId ? 'detail' : 'list');
   const [selectedId, setSelectedId] = useState(routeId ? Number(routeId) : null);
 
-  // State untuk halaman tanda tangan
   const [tool, setTool] = useState('pen');
   const [lineWidth, setLineWidth] = useState(3);
   const [color, setColor] = useState('#000000');
@@ -52,12 +50,10 @@ export default function TandaTanganMitra() {
   const [signPage, setSignPage] = useState(1);
   const canvasRef = useRef(null);
 
-  // Toast seragam (komponen Dialog global)
   const showToast = (msg) => toast(msg, { tone: /gagal|salah|tidak|ditolak/i.test(msg) ? 'error' : 'success' });
 
   const selectedItem = data.find((d) => d.id === selectedId) || data[0];
 
-  // Nama & jabatan penandatangan instansi (dicetak di sertifikat) — diisi mitra, awal = isian terakhir instansi
   const [penandatangan, setPenandatangan] = useState({ nama: '', jabatan: '' });
   useOnChange(viewMode === 'sign' ? selectedItem?.id : null, (id) => {
     if (id == null) return;
@@ -65,8 +61,6 @@ export default function TandaTanganMitra() {
     setPenandatangan({ nama: b.nama || '', jabatan: b.jabatan || `Pimpinan ${currentMitra?.instansi || 'Mitra'}` });
   });
 
-  // Hitungan Statistik — per kegiatan/batch
-  // Sertifikat kegiatan bermitra diterbitkan sendiri oleh mitra setelah seluruh pimpinan mitra tanda tangan
   const [busyTerbit, setBusyTerbit] = useState(false);
   const terbitkan = async () => {
     const ok = await dialog.confirm({
@@ -91,10 +85,8 @@ export default function TandaTanganMitra() {
   const countSudahTtd         = data.filter(d => d.statusTandaTangan === 'diterbitkan' || d.statusTandaTangan === 'sudah-ditandatangani' || d.statusTandaTangan === 'selesai').length;
   const countMenungguRektor   = data.filter(d => ['menunggu-mitra-lain', 'menunggu-sekretariat', 'menunggu-rektor', 'siap-dikirim'].includes(d.statusTandaTangan)).length;
 
-  // Daftar Kegiatan Unik untuk Filter
   const kegiatanList = Array.from(new Set(data.map(d => d.namaKegiatan)));
 
-  // Filter Data
   const filtered = data.filter(d => {
     const q = search.toLowerCase();
     const matchSearch =
@@ -108,7 +100,6 @@ export default function TandaTanganMitra() {
     const matchTanggal  = inPeriode(d.isoTanggal, filterTanggal);
     return matchSearch && matchJenis && matchKegiatan && matchStatus && matchTanggal;
   });
-  // Paginasi tabel
   const { pageItems: pg_filtered, pager: pager_filtered } = usePagination(filtered, 10);
 
   const resetFilter = () => {
@@ -124,7 +115,6 @@ export default function TandaTanganMitra() {
     setViewMode('detail');
   };
 
-  // Konfirmasi dan Pembubuhan TTE — dipanggil dari view 'sign'
   const handleProsesTTE = async () => {
     if (!signPin || signPin.length !== 6) {
       setSignPinError('PIN harus 6 digit');
@@ -144,8 +134,6 @@ export default function TandaTanganMitra() {
       setSignPinError('Isi jabatan penandatangan (minimal 3 karakter)');
       return;
     }
-    // PIN diverifikasi server; status lanjut ke Rektor atau langsung terbit
-    // Status berikutnya ditentukan server: menunggu mitra lain, siap diterbitkan, atau ke Sekretariat
     let hasil;
     try {
       const raw = canvasRef.current?.getDataURL();
@@ -181,7 +169,6 @@ export default function TandaTanganMitra() {
       )
     );
 
-    // reset state sign
     canvasRef.current?.clear();
     setSignPin('');
     setSignPinError('');
@@ -192,14 +179,9 @@ export default function TandaTanganMitra() {
     showToast('Tanda tangan berhasil dibubuhkan. Berkas diteruskan ke Sekretariat Rektor.');
   };
 
-  // Fungsi Pratinjau PDF Sertifikat Formal (contoh satu peserta dari batch)
-  // Pratinjau PDF resmi: dibuat server dari template & tata letak yang sama dengan sertifikat terbit
   const [pdfOpen, setPdfOpen] = useState(false);
   const handlePratinjauPDF = () => setPdfOpen(true);
 
-  // =========================================================================
-  // TAMPILAN 2: DETAIL KEGIATAN BATCH & PROSES PENANDATANGANAN
-  // =========================================================================
   if (viewMode === 'detail' && selectedItem) {
     return (
       <>
@@ -215,20 +197,13 @@ export default function TandaTanganMitra() {
     );
   }
 
-  // =========================================================================
-  // TAMPILAN 3: HALAMAN TANDA TANGAN TEMPLATE (canvas + tools + PIN)
-  // =========================================================================
   if (viewMode === 'sign' && selectedItem) {
     return <SignView {...{ color, setSignPin, setLineWidth, signPinError, setTool, selectedItem, tool, canvasRef, handleProsesTTE, signPin, lineWidth, setColor, stampImg, signPage, setSignPage, setViewMode, setStampImg, posisiTtd, setPosisiTtd, currentMitra, penandatangan, setPenandatangan }} />;
   }
 
-  // =========================================================================
-  // TAMPILAN 1: HALAMAN DAFTAR SERTIFIKAT TTE (DEFAULT)
-  // =========================================================================
   return (
     <div className="mitra-stack">
 
-      {/* Header Halaman Sesuai Desain */}
       <div className="mitra-list-header">
         <div className="mitra-intro">
           <h2 className="ix-f185995">Tanda Tangan</h2>
@@ -236,7 +211,6 @@ export default function TandaTanganMitra() {
         </div>
       </div>
 
-      {/* Ringkasan Statistik (3 Cards dengan Ikon Formal) */}
       <div className="mitra-stats-grid">
         <div className="mitra-stat-box tone-kuning">
           <div className="mitra-stat-top">
@@ -269,15 +243,12 @@ export default function TandaTanganMitra() {
         </div>
       </div>
 
-      {/* ── BAGIAN DAFTAR SERTIFIKAT & FILTER ── */}
       <div className="ix-5007bfb">
         <h3 className="ix-a6e47fb">
           Daftar Kegiatan Sertifikat
         </h3>
 
-        {/* Filter Bar */}
         <div className="mitra-filterbar">
-          {/* Pencarian */}
           <label className="mitra-searchbox">
             <Search size={18} />
             <input
@@ -288,7 +259,6 @@ export default function TandaTanganMitra() {
             />
           </label>
 
-          {/* Filter Jenis Kegiatan */}
           <Select
             value={filterJenis}
             onChange={e => setFilterJenis(e.target.value)}
@@ -299,7 +269,6 @@ export default function TandaTanganMitra() {
             <option value="Kuliah Umum">Kuliah Umum</option>
           </Select>
 
-          {/* Filter Nama Kegiatan */}
           <Select
             value={filterKegiatan}
             onChange={e => setFilterKegiatan(e.target.value)}
@@ -311,7 +280,6 @@ export default function TandaTanganMitra() {
             ))}
           </Select>
 
-          {/* Filter Status Tanda Tangan */}
           <Select
             value={filterStatus}
             onChange={e => setFilterStatus(e.target.value)}
@@ -325,7 +293,6 @@ export default function TandaTanganMitra() {
             <option value="diterbitkan">Terkirim ke Peserta</option>
           </Select>
 
-          {/* Filter Periode */}
           <Select className="filter-select ix-79f72d2" value={filterTanggal} onChange={e => setFilterTanggal(e.target.value)} aria-label="Filter periode">
             {PERIODE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </Select>
@@ -340,7 +307,6 @@ export default function TandaTanganMitra() {
         </div>
       </div>
 
-      {/* ── TABEL DAFTAR KEGIATAN SERTIFIKAT (PER BATCH KEGIATAN) ── */}
       <div className="mitra-table-card">
         <table className="mitra-table">
           <thead>

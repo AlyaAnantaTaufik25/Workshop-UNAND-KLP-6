@@ -2,10 +2,6 @@ import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import './password-input.css';
 
-/**
- * Input kata sandi / PIN dengan tombol mata untuk menampilkan atau menyembunyikan isi.
- * Semua prop diteruskan ke <input>; `className` dipakai untuk input-nya.
- */
 export default function PasswordInput({ className = '', wrapperClassName = '', ...props }) {
   const [show, setShow] = useState(false);
   return (
@@ -14,7 +10,6 @@ export default function PasswordInput({ className = '', wrapperClassName = '', .
       <button
         type="button"
         className="ui-pw-toggle"
-        // Jangan ambil fokus dari kolom sandi: kursor & keyboard tetap di input
         onMouseDown={e => e.preventDefault()}
         onClick={() => setShow(v => !v)}
         aria-label={show ? 'Sembunyikan' : 'Tampilkan'}

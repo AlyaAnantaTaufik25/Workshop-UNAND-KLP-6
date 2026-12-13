@@ -1,11 +1,5 @@
 import { useEffect, useRef } from 'react';
 
-/**
- * Memperbarui data otomatis tanpa reload halaman:
- *  - saat tab/jendela kembali aktif (dibatasi minGap agar tidak beruntun), dan
- *  - berkala setiap `interval` ms selama tab terlihat (0 = tidak berkala).
- * `refresh` sebaiknya "diam" (tidak memunculkan loading penuh).
- */
 export default function useAutoRefresh(refresh, { interval = 0, minGap = 15000, enabled = true } = {}) {
   const fn = useRef(refresh);
   useEffect(() => { fn.current = refresh; });

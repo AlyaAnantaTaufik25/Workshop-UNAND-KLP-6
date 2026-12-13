@@ -1,4 +1,3 @@
-/** Pengingat harian link pertemuan kegiatan online: H-7 s.d. H-1 ke mitra, mulai H-3 juga ke Humas */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, api, loginAs, query } = require('./helpers');
@@ -56,7 +55,6 @@ test('kegiatan UNAND online diingatkan ke Humas sejak H-7; yang sudah ada link /
 
 test('hanya sekali per hari; link diisi → pengingat berhenti', async () => {
   assert.equal(await sendMeetingLinkReminders(), 0, 'dijalankan ulang di hari yang sama tidak mengirim lagi');
-  // Hari berikutnya (simulasi: hapus catatan hari ini) — kegiatan yang sudah diisi linknya tidak diingatkan lagi
   await query("UPDATE workshops SET meeting_url = 'https://zoom.us/j/999' WHERE id = ?", [ids.mitraH5]);
   await query('DELETE FROM meeting_link_reminders');
   await query('DELETE FROM notifications WHERE link LIKE ?', [`%/${ids.mitraH5}`]);

@@ -10,12 +10,6 @@ const JENIS_SERIES = [
 const fmt = n => Number(n || 0).toLocaleString('id-ID');
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 
-/**
- * Perbandingan per jenis kegiatan: batang horizontal berkelompok (Pendaftar vs Hadir),
- * satu sumbu (orang). Legenda (klik untuk menyembunyikan seri) + label nilai langsung, tooltip,
- * tampilan tabel, dan (bila onSelect diisi) klik baris untuk memfilter jenis tersebut.
- * data: [{ jenis, kegiatan, pendaftar, hadir }]
- */
 export default function JenisBars({ data = [], title = 'Perbandingan per jenis kegiatan', subtitle = 'Pendaftar dan kehadiran tercatat', selected = '', onSelect }) {
   const [asTable, setAsTable] = useState(false);
   const [hover, setHover] = useState(null);

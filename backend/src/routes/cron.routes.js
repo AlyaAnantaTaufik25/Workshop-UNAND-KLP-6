@@ -2,13 +2,6 @@ const crypto = require('crypto');
 const express = require('express');
 const scheduler = require('../services/scheduler.service');
 
-/**
- * Pemicu tugas terjadwal untuk hosting tanpa proses latar (SCHEDULER_MODE=cron).
- * Dipanggil cronjob tiap menit, mis.:
- *   curl -fsS "https://domain/api/v1/cron/run?key=<CRON_SECRET>" > /dev/null
- * Kunci juga bisa dikirim lewat header "X-Cron-Key". Tanpa CRON_SECRET endpoint ini nonaktif (404).
- * ?semua=1 menjalankan semua tugas tanpa memeriksa jadwal (untuk uji manual).
- */
 const router = express.Router();
 
 function kunciCocok(dikirim, rahasia) {

@@ -67,7 +67,6 @@
 .ip-result th:nth-child(3) { width: 32%; }
 .ip-result .ip-tag { display: flex; white-space: normal; }
 
-/* Langkah 1 ringkas: dua kartu (unduh → unggah), ketentuan singkat, contoh dilipat */
 .ip-flow { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .ip-flow-card {
   position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 22px 18px 18px; text-align: center;

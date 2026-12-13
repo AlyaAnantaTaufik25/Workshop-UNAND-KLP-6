@@ -22,7 +22,6 @@ function toColumns(body) {
   if (body.gedung !== undefined) data.gedung = String(body.gedung).trim();
   if (body.ruangan !== undefined) data.ruangan = String(body.ruangan).trim();
   if (body.lokasi !== undefined) data.lokasi = body.lokasi || null;
-  // Koordinat boleh memakai koma desimal ("-0,914488") — format angka Indonesia
   const num = (v, label) => {
     if (v === '' || v === null || v === undefined) return null;
     const n = Number(String(v).trim().replace(',', '.'));
@@ -37,9 +36,6 @@ function toColumns(body) {
   return data;
 }
 
-/**
- * Business Logic Layer untuk modul locations (gedung & ruangan)
- */
 class LocationsService {
   constructor() {
     this.repository = locationsRepository;
@@ -55,10 +51,6 @@ class LocationsService {
     return serialize(l);
   }
 
-  /**
-   * Kalender ketersediaan: pemakaian ruangan per sesi pada rentang tanggal (maks. 62 hari).
-   * ?dari=YYYY-MM-DD&sampai=YYYY-MM-DD&locationId=…
-   */
   async jadwal(query = {}, user = null) {
     const dari = tgl(query.dari);
     const sampai = tgl(query.sampai);
@@ -67,8 +59,6 @@ class LocationsService {
     if ((Date.parse(sampai) - Date.parse(dari)) / 86400000 > 62) throw badRequest('Rentang kalender maksimal 62 hari');
     const locationId = query.locationId ? Number(query.locationId) : null;
     const [ruangan, pemakaian] = await Promise.all([this.list(), ruang.pemakaianRuangan({ locationId, dari, sampai })]);
-    // Mitra: data kegiatan hanya untuk instansi penyelenggaranya — kegiatan instansi lain disamarkan
-    // (hanya terlihat ruangannya terpakai, tanpa nama/status)
     const { STATUS_BELUM_PUBLIK } = require('../../utils/partner.util');
     const tampil = pemakaian.map(({ partnerIds, ...p }) => {
       const milik = user?.role !== 'mitra' || partnerIds.includes(user.partnerId);
@@ -82,7 +72,7 @@ class LocationsService {
         jenis: null,
         penyelenggara: null,
         judul: null,
-        status: p.status, // status asli (sama dengan data Humas), hanya identitas kegiatan yang disamarkan
+        status: p.status,
         poster: null,
         pemateri: null,
         tema: null,
@@ -95,10 +85,6 @@ class LocationsService {
     return { dari, sampai, ruangan: locationId ? ruangan.filter((r) => r.id === locationId) : ruangan, pemakaian: tampil };
   }
 
-  /**
-   * Cek bentrok sebelum menyimpan kegiatan (dipakai form kegiatan):
-   * body { locationId, tanggalMulai, tanggalSelesai?, tanggalList?, waktuMulai?, waktuSelesai?, jadwalSesi?, kecualiId? }
-   */
   async cekBentrok(body = {}) {
     const mulai = tgl(body.tanggalMulai) || (Array.isArray(body.tanggalList) && body.tanggalList.length ? String(body.tanggalList[0]).slice(0, 10) : null);
     let locationId = Number(body.locationId) || null;
@@ -132,14 +118,12 @@ class LocationsService {
   async update(id, body) {
     await this.get(id);
     const data = toColumns(body);
-    // Nama gedung/ruangan tidak boleh dikosongkan saat mengubah data
     if (data.gedung !== undefined && !data.gedung) throw badRequest('Nama gedung wajib diisi');
     if (data.ruangan !== undefined && !data.ruangan) throw badRequest('Nama ruangan wajib diisi');
     await this.repository.update(id, data);
     return this.get(id);
   }
 
-  /** Ruangan yang masih dipakai kegiatan (status apa pun) tidak dapat dihapus */
   async remove(id) {
     const l = await this.get(id);
     if (l.jumlahKegiatan > 0) {

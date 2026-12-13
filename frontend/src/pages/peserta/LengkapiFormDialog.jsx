@@ -6,7 +6,6 @@ import { registrationsApi } from '../../api';
 import FormJawaban from '../../components/FormJawaban';
 import { nilaiDariJawaban, periksaJawaban, siapkanJawaban } from '../../components/formPendaftaran';
 
-/** Melengkapi / mengubah jawaban formulir pendaftaran  */
 export default function LengkapiFormDialog({ workshop, registration, onClose }) {
   const { reload, notify } = useOutletContext();
   const form = workshop.formPendaftaran || [];

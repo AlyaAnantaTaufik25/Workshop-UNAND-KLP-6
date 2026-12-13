@@ -22,17 +22,11 @@ function judulRentang(a, b) {
   return `${a.getDate()} – ${b.getDate()} ${BULAN[b.getMonth()]} ${b.getFullYear()}`;
 }
 
-/**
- * Kalender ketersediaan ruangan (per minggu): baris = ruangan (dikelompokkan per gedung), kolom = hari.
- * Setiap sel menampilkan sesi kegiatan offline yang memakai ruangan itu; sesi yang beririsan
- * dengan kegiatan lain ditandai "Bentrok". Sel kosong = ruangan tersedia sepanjang hari.
- */
 export default function KalenderRuangan({ basePath = '/humas/kelola-kegiatan' }) {
   const navigate = useNavigate();
   const tanggalRef = useRef(null);
   const [awal, setAwal] = useState(() => senin(new Date()));
   const [gedung, setGedung] = useState('');
-  // Kartu info saat kursor diarahkan ke kegiatan (muncul setelah jeda singkat agar tidak berkedip)
   const [hover, setHover] = useState(null);
   const timer = useRef(null);
   const masuk = (p, el) => {
@@ -54,7 +48,6 @@ export default function KalenderRuangan({ basePath = '/humas/kelola-kegiatan' })
   const sampai = iso(hari[6]);
   const [hariIni] = useState(() => iso(new Date()));
   const mingguIni = hari.some(d => iso(d) === hariIni);
-  // Ikut diperbarui otomatis saat ada perubahan kegiatan (realtime useApi)
   const { data, loading, error } = useApi(() => locationsApi.jadwal({ dari, sampai }), [dari, sampai]);
 
   const daftarGedung = useMemo(() => [...new Set((data?.ruangan || []).map(r => r.gedung))].sort(), [data]);
@@ -96,7 +89,6 @@ export default function KalenderRuangan({ basePath = '/humas/kelola-kegiatan' })
 
   return (
     <section className="kr" aria-label="Kalender ketersediaan ruangan">
-      {/* ── Toolbar: navigasi minggu + filter gedung ── */}
       <div className="kr-toolbar">
         <div className="kr-nav">
           <div className="kr-seg" role="group" aria-label="Navigasi minggu">
@@ -119,7 +111,6 @@ export default function KalenderRuangan({ basePath = '/humas/kelola-kegiatan' })
         </div>
       </div>
 
-      {/* ── Ringkasan minggu ── */}
       <div className="kr-stat" aria-live="polite">
         <div className="kr-stat-item">
           <span className="kr-stat-ikon is-hijau"><DoorOpen size={18} /></span>
@@ -146,7 +137,6 @@ export default function KalenderRuangan({ basePath = '/humas/kelola-kegiatan' })
 
       <ErrorNotice error={error} />
 
-      {/* ── Grid ruangan × hari ── */}
       <div className={`kr-scroll${loading ? ' kr-loading' : ''}`}>
         <table className="kr-grid">
           <colgroup>

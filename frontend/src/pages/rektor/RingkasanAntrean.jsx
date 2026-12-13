@@ -2,10 +2,6 @@ import { AlertTriangle, Hourglass } from 'lucide-react';
 
 import { BATAS_HARI, usiaHari, labelUsia } from './antrean';
 
-/**
- * Ringkasan antrean tanda tangan Rektor dalam satu baris:
- * "1 pengajuan menunggu · 70 sertifikat · terlama 10 hari" + tombol saring yang lama menunggu.
- */
 export default function RingkasanAntrean({ items, now, filterUsia, onFilterUsia }) {
   const menunggu = items.filter(s => s.statusTandaTangan === 'menunggu-rektor');
   if (!menunggu.length) return null;
@@ -32,7 +28,6 @@ export default function RingkasanAntrean({ items, now, filterUsia, onFilterUsia 
   );
 }
 
-/** Badge usia antrean pada baris tabel */
 export function UsiaAntrean({ item, now }) {
   if (item.statusTandaTangan !== 'menunggu-rektor' || !item.menungguRektorSejak) return null;
   const h = usiaHari(item, now);

@@ -1,4 +1,3 @@
-/** Filter katalog (kategori/jenis/mode/tanggal/kuota), rekomendasi kegiatan, & push notification mobile (FCM) */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, api, loginAs, query, createPeserta } = require('./helpers');
@@ -6,8 +5,8 @@ const push = require('../src/services/push.service');
 
 let humas;
 const slug = {};
-let ani; // peserta mahasiswa (punya riwayat kategori "Uji Robotika")
-let bara; // peserta (mahasiswa) tanpa riwayat
+let ani;
+let bara;
 const terkirim = [];
 
 const bearer = (t) => ({ Authorization: `Bearer ${t}` });
@@ -59,11 +58,9 @@ test('filter katalog: kategori, jenis, mode, rentang tanggal, masih ada kuota', 
   assert.deepEqual(namaDari(await api('GET', '/workshops?tema=Uji%20Robotika')).sort(), ['Uji Robot Dasar', 'Uji Robot Lanjut']);
   assert.deepEqual(namaDari(await api('GET', '/workshops?kategori=Uji%20Robotika,Uji%20Seni&jenis=Seminar')), ['Uji Seni Digital']);
   assert.deepEqual(namaDari(await api('GET', '/workshops?tema=Uji%20Robotika&mode=online')), ['Uji Robot Lanjut']);
-  // Rentang beririsan: kegiatan 5–6 April masuk rentang 6–30 April
   assert.deepEqual(namaDari(await api('GET', '/workshops?dari=2030-04-06&sampai=2030-04-30')), ['Uji Robot Lanjut']);
   const kuota = namaDari(await api('GET', '/workshops?tema=Uji%20Seni&adaKuota=1'));
   assert.deepEqual(kuota, ['Uji Seni Digital'], 'kegiatan yang kuotanya penuh disembunyikan');
-  // Nilai tidak valid diabaikan, bukan error
   assert.equal((await api('GET', '/workshops?mode=hybrid&dari=kemarin')).status, 200);
 });
 
@@ -90,7 +87,6 @@ test('push: token perangkat didaftarkan & notifikasi pribadi terkirim ke perangk
   const ok = await sebagai(ani, 'POST', '/notifications/devices', { token: 'token-ani-perangkat-1234567890', platform: 'android' });
   assert.equal(ok.status, 200, ok.body.message);
   await sebagai(ani, 'POST', '/notifications/devices', { token: 'token-ani-kedaluwarsa-1234567890' });
-  // Mendaftar ulang token yang sama tidak menggandakan baris
   await sebagai(ani, 'POST', '/notifications/devices', { token: 'token-ani-perangkat-1234567890' });
   const [{ n }] = await query("SELECT COUNT(*) AS n FROM device_tokens WHERE token LIKE 'token-ani-%'");
   assert.equal(Number(n), 2);
@@ -109,7 +105,6 @@ test('push: token perangkat didaftarkan & notifikasi pribadi terkirim ke perangk
 });
 
 test('push: link pertemuan diisi saat masa dibagikan (H-1) → peserta terdaftar diberi tahu', async () => {
-  // Kegiatan online besok, ani terdaftar
   const besok = new Date(Date.now() + 7 * 3600000 + 86400000).toISOString().slice(0, 10);
   const s = await buat('Uji Link Besok', { mode: 'online', tanggalMulai: besok, tanggalSelesai: besok, tempat: '' });
   assert.equal((await sebagai(ani, 'POST', '/registrations', { workshopId: s })).status, 201);

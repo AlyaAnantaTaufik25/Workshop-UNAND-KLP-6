@@ -1,11 +1,3 @@
-/**
- * Email notifikasi lewat antrean `email_outbox`.
- *
- * - queue(): menyimpan email (cepat, tidak menunggu SMTP).
- * - flush(): dikirim berkala oleh scheduler. Dengan SMTP_HOST di .env email dikirim
- *   sungguhan; tanpa SMTP (pengembangan) email ditandai 'logged' dan ditulis ke log
- *   sehingga isinya tetap bisa diperiksa di tabel email_outbox.
- */
 const nodemailer = require('nodemailer');
 const { pool } = require('../config/database');
 const logger = require('../utils/logger.util');
@@ -35,7 +27,6 @@ function getTransport() {
 
 const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-/** Templat email sederhana bergaya portal */
 function render({ judul, deskripsi, link, nama }) {
   const url = link ? `${APP_URL}${link}` : APP_URL;
   const text = `Halo ${nama || ''},\n\n${judul}\n${deskripsi || ''}\n\nBuka di portal: ${url}\n\n— SERTA UNAND`;
@@ -54,7 +45,6 @@ function render({ judul, deskripsi, link, nama }) {
   return { text, html };
 }
 
-/** Masukkan email ke antrean untuk daftar penerima [{ email, nama }] */
 async function queue(recipients, { judul, deskripsi, link }) {
   if (!ENABLED || !recipients?.length) return 0;
   const rows = recipients.filter((r) => r?.email).map((r) => {
@@ -66,7 +56,6 @@ async function queue(recipients, { judul, deskripsi, link }) {
   return rows.length;
 }
 
-/** Kirim email yang tertunda (dipanggil berkala) */
 async function flush(limit = 20) {
   const [rows] = await pool.query(
     "SELECT * FROM email_outbox WHERE status = 'pending' OR (status = 'failed' AND attempts < 3) ORDER BY id LIMIT ?", [limit]

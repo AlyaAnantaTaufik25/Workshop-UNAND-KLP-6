@@ -87,7 +87,6 @@ function buildSteps(item) {
   return steps.map((s, i) => ({ ...s, current: i === firstOpen }));
 }
 
-/** Tampilan dipisah dari TandaTanganMitra.jsx */
 export default function DetailView({ handlePratinjauPDF, setSignPinError, setSignPin, setSignPage, setTool, setViewMode, selectedItem, setStampImg, onTerbitkan, busyTerbit = false }) {
   const fetchKey = `${selectedItem.id}|${selectedItem.statusTandaTangan}`;
   const [detailState, setDetailState] = useState({ key: '', penerima: [] });
@@ -115,7 +114,6 @@ export default function DetailView({ handlePratinjauPDF, setSignPinError, setSig
 
   return (
     <div className="mitra-stack">
-      {/* Back Button */}
       <div>
         <button
           type="button"
@@ -126,7 +124,6 @@ export default function DetailView({ handlePratinjauPDF, setSignPinError, setSig
         </button>
       </div>
 
-      {/* Header Detail */}
       <div className="mitra-list-header">
         <div className="mitra-intro">
           <div className="ix-86a9eb1">
@@ -137,9 +134,7 @@ export default function DetailView({ handlePratinjauPDF, setSignPinError, setSig
         </div>
       </div>
 
-      {/* ── 2 KOLOM UTAMA: PRATINJAU + ALUR TTD (KIRI) & INFORMASI KEGIATAN + TINDAKAN (KANAN) ── */}
       <div className="mitra-ttd-detail-grid">
-        {/* SISI KIRI: PRATINJAU SERTIFIKAT & ALUR TANDA TANGAN */}
         <div className="mitra-ttd-left-col">
           <div className="mitra-profil-container ix-cb120a0">
             <div className="ix-d386188">
@@ -230,9 +225,7 @@ export default function DetailView({ handlePratinjauPDF, setSignPinError, setSig
           </div>
         </div>
 
-        {/* SISI KANAN: INFORMASI KEGIATAN BATCH & TINDAKAN */}
         <div className="mitra-ttd-right-col">
-          {/* Tabel Informasi Kegiatan Batch */}
           <div className="mitra-profil-container ix-cb120a0">
             <h3 className="ix-6430d3c">
               Informasi Kegiatan
@@ -320,7 +313,6 @@ export default function DetailView({ handlePratinjauPDF, setSignPinError, setSig
             </div>
           </div>
 
-          {/* Kartu Tindakan */}
           <div className="mitra-profil-container ix-cb120a0" >
             <h3 className="ix-95e712f">
               Tindakan
@@ -330,14 +322,12 @@ export default function DetailView({ handlePratinjauPDF, setSignPinError, setSig
             </p>
 
             <div className="ix-b4c4077">
-              {/* Tombol Pratinjau PDF (Harus ada agar Mitra dapat memeriksa dokumen) */}
               <button type="button" className="mitra-btn mitra-btn--secondary ix-bfe7ab0" onClick={handlePratinjauPDF}
                 
               >
                 <FileText size={16} /> Pratinjau PDF
               </button>
 
-              {/* Tombol Konfirmasi TTE jika status menunggu-ttd */}
               {selectedItem.statusTandaTangan === 'menunggu-ttd' ? (
                 <button type="button" className="mitra-btn ix-bfe7ab0" onClick={() => { setSignPin(''); setSignPinError(''); setStampImg(null); setSignPage(1); setTool('pen'); setViewMode('sign'); }}
                   
@@ -345,7 +335,6 @@ export default function DetailView({ handlePratinjauPDF, setSignPinError, setSig
                   <ShieldCheck size={16} /> Konfirmasi dan Tanda Tangani
                 </button>
               ) : terbitMitra && selectedItem.statusTandaTangan === 'siap-dikirim' ? (
-                // Seluruh pimpinan mitra sudah tanda tangan → mitra menerbitkan sendiri
                 <button type="button" className="mitra-btn ix-bfe7ab0" onClick={onTerbitkan} disabled={busyTerbit}>
                   <Send size={16} /> {busyTerbit ? 'Menerbitkan…' : 'Terbitkan ke Peserta'}
                 </button>

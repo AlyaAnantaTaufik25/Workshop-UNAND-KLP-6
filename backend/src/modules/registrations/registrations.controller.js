@@ -1,9 +1,6 @@
 const registrationsService = require('./registrations.service');
 const { successResponse } = require('../../utils/response.util');
 
-/**
- * Controller Layer untuk modul registrations
- */
 class RegistrationsController {
   constructor() {
     this.service = registrationsService;

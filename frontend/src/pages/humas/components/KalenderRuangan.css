@@ -1,6 +1,5 @@
 .kr { display: flex; flex-direction: column; gap: 14px; }
 
-/* ── Toolbar ── */
 .kr-toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
 .kr-nav { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; position: relative; }
 .kr-seg { display: inline-flex; align-items: stretch; background: #fff; border: 1px solid #dfe6e1; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgba(20, 39, 28, .05); }
@@ -16,7 +15,6 @@
 .kr-filter { display: inline-flex; align-items: center; gap: 8px; color: #55625b; }
 .kr-gedung { width: 230px; }
 
-/* ── Ringkasan ── */
 .kr-stat { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 10px; align-items: stretch; }
 .kr-stat-item { display: flex; gap: 12px; align-items: center; padding: 12px 14px; background: #fff; border: 1px solid #e5ebe7; border-radius: 12px; }
 .kr-stat-item > div { min-width: 0; flex: 1; }
@@ -38,7 +36,6 @@
 .kr-sw.is-pakai { background: #dcfce7; border: 0; box-shadow: inset 3px 0 0 #15803d; }
 .kr-sw.is-bentrok { background: #fee2e2; border: 0; box-shadow: inset 3px 0 0 #b91c1c; }
 
-/* ── Grid ── */
 .kr-scroll { overflow: auto; max-height: 70vh; border: 1px solid #e5ebe7; border-radius: 14px; background: #fff; transition: opacity .15s; box-shadow: 0 1px 3px rgba(20, 39, 28, .04); }
 .kr-loading { opacity: .55; }
 .kr-grid { width: 100%; min-width: 960px; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 12px; }
@@ -89,7 +86,6 @@
 .kr-sesi { align-self: flex-start; margin-top: 1px; padding: 0 6px; border-radius: 99px; background: rgba(255, 255, 255, .7); font-size: 10px; font-weight: 600; color: #4b5563; }
 .kr-catatan { margin: -4px 0 0; font-size: 12.5px; color: #3d8b5a; }
 
-/* ── Tab Daftar / Kalender (KelolaGedung) ── */
 .gedung-tabs { display: inline-flex; gap: 4px; background: #f1f5f9; padding: 4px; border-radius: 8px; margin-bottom: 16px; }
 .gedung-tabs button { border: 0; background: transparent; padding: 7px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; color: #4b5563; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .gedung-tabs button[aria-selected='true'] { background: #fff; color: #14532d; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
@@ -105,7 +101,6 @@
   .kr-judul { font-size: 15px; }
 }
 
-/* Tabel global portal memakai huruf kapital & lebar tombol otomatis — kalender memakai gaya sendiri */
 .kr .kr-grid tbody th, .kr .kr-grid tbody th * { text-transform: none; letter-spacing: 0; }
 .kr .kr-grid .kr-gedung-baris th { text-transform: uppercase; letter-spacing: .05em; font-size: 11px; }
 .kr .kr-grid .kr-gedung-baris th span { text-transform: none; letter-spacing: 0; }

@@ -3,7 +3,6 @@ import { useEffect } from 'react';
 const BASE_ICON = '/serta-64.png';
 let baseImage = null;
 
-/** Gambar ulang favicon: logo UNAND + lencana merah berisi jumlah notifikasi */
 function drawFavicon(count) {
   const link = document.querySelector('link[rel~="icon"]');
   if (!link) return;
@@ -30,7 +29,7 @@ function drawFavicon(count) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(label, size - r, r + 1);
-    try { link.href = canvas.toDataURL('image/png'); } catch { /* abaikan */ }
+    try { link.href = canvas.toDataURL('image/png'); } catch { }
   };
   if (baseImage?.complete) { paint(); return; }
   baseImage = new Image();
@@ -38,11 +37,6 @@ function drawFavicon(count) {
   baseImage.src = BASE_ICON;
 }
 
-/**
- * Bilah atas tidak mengulang judul halaman (judul sudah ada di PageHeader).
- * Judul tab browser = judul halaman, diawali jumlah notifikasi belum dibaca, mis. "(3) Dashboard · SERTA UNAND".
- * Favicon ikut menampilkan lencana jumlah notifikasi.
- */
 export default function useTopbar(pageTitle, unread = 0) {
   useEffect(() => {
     const judul = pageTitle ? `${pageTitle} · SERTA UNAND` : 'SERTA UNAND';
@@ -51,6 +45,5 @@ export default function useTopbar(pageTitle, unread = 0) {
   useEffect(() => {
     drawFavicon(unread);
   }, [unread]);
-  // Kembalikan favicon & judul bawaan saat keluar dari portal
   useEffect(() => () => { drawFavicon(0); document.title = 'SERTA UNAND'; }, []);
 }

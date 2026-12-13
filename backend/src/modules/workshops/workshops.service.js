@@ -12,23 +12,12 @@ const microCache = require('../../utils/microCache.util');
 
 const STATUSES = ['draft', 'diajukan', 'publik', 'berlangsung', 'selesai', 'dibatalkan', 'ditolak'];
 
-// Kegiatan bermitra: field yang boleh diubah mitra setelah kegiatan dipublikasikan (operasional harian).
-// Absensi (statusPresensi) dibuka & ditutup oleh Humas; mitra melihat statusnya & dapat mencatat hadir manual.
 const KUNCI_OPERASIONAL = ['statusPendaftaran', 'statusPresensi', 'meetingUrl', 'status'];
-// Penyelenggara kegiatan hanya diatur Humas
 const KUNCI_MITRA = ['penyelenggara', 'penyelenggara2', 'partnerId', 'partner2Id', 'sumber', 'abaikanLokasi'];
-// Isi body yang benar-benar dikirim (abaikan undefined)
 const kunciTerisi = (body) => Object.keys(body || {}).filter((k) => body[k] !== undefined);
 const REG_STATUSES = ['belum-dibuka', 'dibuka', 'segera-ditutup', 'ditutup'];
 const ATT_STATUSES = ['belum-dibuka', 'dibuka', 'ditutup'];
 
-/**
- * Status pendaftaran menurut periode pendaftaran (WIB). null = tidak ditentukan otomatis
- * (periode belum diisi / kegiatan belum dipublikasikan).
- *  - sebelum tanggal pembukaan        → belum-dibuka
- *  - dalam periode                    → dibuka (≤ 2 hari menjelang penutupan: segera-ditutup)
- *  - lewat tanggal penutupan / kegiatan sudah dimulai → ditutup
- */
 function targetStatusPendaftaran(row, now = new Date()) {
   if (['selesai', 'dibatalkan', 'berlangsung'].includes(row.status)) return 'ditutup';
   if (row.status !== 'publik') return null;
@@ -45,11 +34,6 @@ function targetStatusPendaftaran(row, now = new Date()) {
   return 'dibuka';
 }
 
-/**
- * Jadwal yang sudah lewat tidak dapat dipakai (dibuat/diubah). Saat mengedit, sesi yang sudah dimulai
- * boleh dipertahankan selama tanggal & jam mulainya tidak diubah (jam selesainya hanya boleh
- * diubah ke waktu yang belum lewat). Jadwal yang tidak berubah sama sekali selalu lolos.
- */
 function pastikanJadwalBelumLewat(lama, baru, now = new Date()) {
   const { jadwalSesi, formatTanggal } = require('../../utils/format.util');
   const sesiBaru = jadwalSesi(baru);
@@ -70,7 +54,6 @@ function pastikanJadwalBelumLewat(lama, baru, now = new Date()) {
   }
 }
 
-/** Label kolom untuk riwayat perubahan kegiatan */
 const LABEL_KOLOM = {
   nama: 'Judul', jenis: 'Jenis kegiatan', tema: 'Tema', deskripsi: 'Deskripsi', manfaat: 'Manfaat', target_peserta: 'Target peserta',
   ringkasan: 'Ringkasan', pemateri: 'Pemateri', pemateri_peran: 'Peran pemateri', meeting_url: 'Link pertemuan',
@@ -83,7 +66,6 @@ const LABEL_KOLOM = {
 const KOLOM_TANGGAL = ['tanggal_mulai', 'tanggal_selesai', 'pembukaan', 'penutupan'];
 const KOLOM_JAM = ['waktu_mulai', 'waktu_selesai'];
 
-/** Nilai kolom yang dapat dibandingkan & ditampilkan (tanggal ISO, jam HH:MM, teks dipangkas) */
 function nilaiRiwayat(col, v) {
   if (v === undefined || v === null || v === '') return null;
   if (KOLOM_TANGGAL.includes(col)) return toISODate(v);
@@ -94,7 +76,6 @@ function nilaiRiwayat(col, v) {
   return String(v).trim();
 }
 
-/** Daftar perubahan { field, label, dari, ke } antara baris lama & kolom baru */
 function bandingkanKolom(row, data) {
   const out = [];
   for (const [col, baru] of Object.entries(data)) {
@@ -110,7 +91,6 @@ function bandingkanKolom(row, data) {
   return out;
 }
 
-/** Tanggal (YYYY-MM-DD) tautan rapat mulai dibagikan ke peserta: H-1 sesi pertama */
 function meetingAvailableFrom(row) {
   let list = [];
   try { list = row.tanggal_list ? (typeof row.tanggal_list === 'string' ? JSON.parse(row.tanggal_list) : row.tanggal_list) : []; } catch { list = []; }
@@ -121,11 +101,6 @@ function meetingAvailableFrom(row) {
   return d.toISOString().slice(0, 10);
 }
 
-/**
- * Tautan rapat online tidak boleh bocor: staf UNAND & mitra pemilik selalu melihatnya,
- * peserta hanya bila terdaftar dan sudah H-1, pengunjung tanpa login tidak pernah.
- * `registration` = myRegistration peserta (format serializeMyRegistration) atau null.
- */
 function gateMeeting(workshop, row, user, registration) {
   const from = row.mode === 'online' ? meetingAvailableFrom(row) : null;
   workshop.meetingUrlTersediaMulai = from;
@@ -143,7 +118,6 @@ const daftarNilai = (v) => (Array.isArray(v) ? v : String(v || '').split(','))
   .map((x) => String(x).trim()).filter(Boolean).slice(0, 20);
 const tanggalValid = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : null);
 
-/** Parameter filter katalog dari query string (?tema=a,b&jenis=Seminar&mode=online&dari=&sampai=&adaKuota=1) */
 function filterKatalog(q = {}) {
   return {
     tema: daftarNilai(q.tema || q.kategori),
@@ -155,7 +129,6 @@ function filterKatalog(q = {}) {
   };
 }
 
-/** Validasi & rapikan jadwal per sesi dari form: [{ tanggal, mulai, selesai, judul }] → JSON | null */
 function normalisasiJadwalSesi(input) {
   if (input === null || input === '' || (Array.isArray(input) && !input.length)) return null;
   if (!Array.isArray(input)) throw badRequest('Format jadwal sesi tidak valid');
@@ -173,15 +146,11 @@ function normalisasiJadwalSesi(input) {
   return JSON.stringify(out);
 }
 
-/**
- * Business Logic Layer untuk modul workshops
- */
 class WorkshopsService {
   constructor() {
     this.repository = workshopsRepository;
   }
 
-  /** Batasan data per role */
   scopeFor(user) {
     if (!user) return { publicOnly: true };
     if (user.role === 'mitra') return { partnerId: user.partnerId || -1 };
@@ -190,13 +159,9 @@ class WorkshopsService {
   }
 
   async list(user, query = {}) {
-    // Daftar arsip hanya untuk pengelola (Humas/Sekretariat/Mitra); peserta & publik tidak melihat arsip
     const scope = this.scopeFor(user);
     const arsip = !scope.publicOnly && ['1', 'true', 'ya'].includes(String(query.arsip || '').toLowerCase());
     const filter = { ...scope, status: query.status, search: query.search, ...filterKatalog(query), arsip };
-    // Katalog dibuka sangat sering (publik, peserta, polling) → hasil kueri + serialisasi di-cache singkat
-    // dan dibuang setiap ada perubahan data (utils/microCache.util.js). Data per pengguna ditambahkan di bawah
-    // pada salinan dangkal, sehingga isi cache tidak pernah berubah.
     const { rows, dasar } = await microCache.ambil(`katalog:${JSON.stringify(filter)}`, async () => {
       const hasil = await this.repository.findAll(filter);
       return { rows: hasil, dasar: hasil.map(serializeWorkshop) };
@@ -212,29 +177,18 @@ class WorkshopsService {
     return items;
   }
 
-  /** Tolak (409) bila ruangan sudah dipakai kegiatan lain pada sesi yang beririsan */
   async pastikanRuanganTersedia(row, kecualiId = null) {
     const ruang = require('../../services/jadwalRuangan.service');
     const bentrok = await ruang.cariBentrok(row, kecualiId);
     if (bentrok.length) throw conflict(ruang.pesanBentrok(bentrok), ruang.ringkasBentrok(bentrok));
   }
 
-  /** Pilihan filter katalog: kategori (tema) & jenis kegiatan beserta jumlahnya */
   async kategori() {
     const { tema, jenis } = await this.repository.kategori();
     const map = (r) => ({ nama: r.nama, jumlah: Number(r.jumlah) });
     return { tema: tema.map(map), jenis: jenis.map(map), mode: ['offline', 'online'] };
   }
 
-  /**
-   * Rekomendasi kegiatan untuk peserta — kegiatan yang pendaftarannya masih dibuka & belum didaftari,
-   * diberi skor dari:
-   *  - tema (kategori) yang pernah diikuti  : +5 per kegiatan (paling menentukan)
-   *  - jenis kegiatan yang pernah diikuti    : +1 per kegiatan (maks. +2)
-   *  - sasaran peserta cocok jenis peserta  : +2 (mis. "Mahasiswa" ⊂ "Mahasiswa dan umum")
-   *  - kuota masih tersisa                   : +0,5; segera dimulai sedikit diutamakan
-   * Peserta baru (tanpa riwayat) tetap mendapat rekomendasi dari jenis peserta & ketersediaan.
-   */
   async rekomendasi(user, query = {}) {
     const limit = Math.min(Math.max(Number(query.limit) || 6, 1), 20);
     const { rows: minat, jenisPeserta } = await this.repository.minatPeserta(user.id);
@@ -250,7 +204,6 @@ class WorkshopsService {
       const t = String(target || '').toLowerCase();
       if (!jp || !t) return false;
       if (t.includes(jp)) return true;
-      // sinonim sederhana pada teks sasaran peserta
       const sinonim = { dosen: ['akademisi', 'peneliti'], profesional: ['praktisi', 'industri', 'pelaku usaha'], umum: ['umum', 'masyarakat'] };
       return (sinonim[jp] || []).some((k) => t.includes(k));
     };
@@ -283,11 +236,8 @@ class WorkshopsService {
     return row;
   }
 
-  /** Detail kegiatan + daftar peserta, presensi harian, dan rekap */
   async detail(idOrSlug, user) {
     const row = await this.getRow(idOrSlug, user);
-    // Absensi yang masih terbuka padahal jam selesai sesi sudah lewat → langsung ditutup
-    // (tidak menunggu scheduler, mis. server baru menyala)
     if (row.status_presensi === 'dibuka') {
       const { onlineAttendanceDeadline } = require('../../utils/format.util');
       const d = onlineAttendanceDeadline(row);
@@ -305,13 +255,11 @@ class WorkshopsService {
     gateMeeting(workshop, row, user, null);
     if (!user) return workshop;
 
-    // Template sertifikat kegiatan (dipakai Humas untuk melihat bentuk sertifikat kegiatan bermitra)
     const [[tpl]] = await this.repository.db.query(
       'SELECT id FROM certificate_templates WHERE workshop_id = ? ORDER BY (partner_id IS NOT NULL) DESC, id DESC LIMIT 1', [row.id]
     );
     workshop.templateSertifikatId = tpl ? tpl.id : null;
     if (['humas', 'mitra'].includes(user.role)) {
-      // Kode presensi DINAMIS (berganti tiap 30 detik) dari sesi absensi aktif
       const [[tok]] = await this.repository.db.query('SELECT token, expires_at FROM attendance_tokens WHERE workshop_id = ? AND expires_at > NOW() ORDER BY id DESC LIMIT 1', [row.id]);
       workshop.kodePresensiAktif = tok ? { ...kodeAktif(row.id, tok.token), expiresAt: new Date(String(tok.expires_at).replace(' ', 'T') + '+07:00').toISOString() } : null;
     }
@@ -320,7 +268,6 @@ class WorkshopsService {
     atts.forEach((a) => { (attsByReg[a.registration_id] = attsByReg[a.registration_id] || []).push(a); });
     const syarat = { totalSesi: workshopDays(row.tanggal_mulai, row.tanggal_selesai, row.tanggal_list).length };
     const peserta = regs.map((r) => serializeParticipant(r, attsByReg[r.id] || [], row.nama, row.jenis, syarat));
-    // Jawaban form pendaftaran kustom (Humas/Mitra/pimpinan)
     if (regs.length) {
       const form = parseForm(row.form_pendaftaran);
       const [answers] = await this.repository.db.query('SELECT * FROM registration_answers WHERE registration_id IN (?)', [regs.map((r) => r.id)]);
@@ -331,7 +278,6 @@ class WorkshopsService {
       });
     }
 
-    // Presensi: satu baris per peserta terdaftar per hari kegiatan
     const presensi = [];
     regs.filter((r) => ['terdaftar', 'selesai'].includes(r.status)).forEach((r) => {
       const list = attsByReg[r.id] || [];
@@ -345,7 +291,6 @@ class WorkshopsService {
       });
     });
 
-    // Anti fake GPS: jumlah percobaan presensi yang ditolak karena lokasi palsu, per peserta
     if (regs.length) {
       const [palsu] = await this.repository.db.query(
         `SELECT user_id, COUNT(*) AS n, MAX(created_at) AS terakhir FROM audit_logs
@@ -379,10 +324,6 @@ class WorkshopsService {
     return this.lengkapiPendaftaran(out, regs);
   }
 
-  /**
-   * Tambahkan jawaban form pendaftaran ke daftar pendaftaran (milik peserta).
-   *   formBelumLengkap = ada pertanyaan wajib yang belum dijawab
-   */
   async lengkapiPendaftaran(list, regs) {
     const ids = regs.map((r) => r.id);
     if (!ids.length) return list;
@@ -402,7 +343,6 @@ class WorkshopsService {
     });
   }
 
-  /** Kalender kegiatan Humas/Mitra: { dari, sampai, kegiatan: [sesi…] } — rentang maks 62 hari */
   async kalender(user, query = {}) {
     const tgl = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : null);
     const dari = tgl(query.dari);
@@ -414,7 +354,6 @@ class WorkshopsService {
     return { dari, sampai, kegiatan: await kalenderKegiatan({ dari, sampai, user }) };
   }
 
-  /** Ubah body form (TambahKegiatanModal) menjadi kolom tabel */
   async toColumns(body, existing = null) {
     const data = {};
     const nama = body.nama ?? body.judul ?? body.title;
@@ -428,7 +367,6 @@ class WorkshopsService {
     for (const [key, col] of Object.entries(map)) {
       if (body[key] !== undefined) data[col] = body[key] === '' ? null : body[key];
     }
-    // Beberapa pemateri dipisahkan dengan titik koma (;) karena gelar memakai koma
     if (body.pemateri !== undefined) data.pemateri = String(body.pemateri).trim() || null;
     if (body.jenisPelaksanaan !== undefined || body.mode !== undefined) {
       data.mode = String(body.mode || body.jenisPelaksanaan).toLowerCase() === 'online' ? 'online' : 'offline';
@@ -437,7 +375,6 @@ class WorkshopsService {
       data.poster = typeof body.poster === 'string' && body.poster.startsWith('data:') ? storage.saveDataUrl(body.poster, 'posters') : null;
     }
     if (body.kuotaJenis !== undefined || body.kuota !== undefined) {
-      // kuotaJenis: 'Terbatas' | 'Tanpa Batas'
       const unlimited = body.kuotaJenis !== undefined && body.kuotaJenis !== 'Terbatas';
       data.kuota = unlimited || body.kuota === null || body.kuota === '' ? null : Math.max(1, parseInt(body.kuota, 10) || 0);
     }
@@ -454,12 +391,10 @@ class WorkshopsService {
       data.status_presensi = body.statusPresensi;
     }
 
-    // Penyelenggara -> mitra pertama & (opsional) mitra kedua. "UNAND" / kosong = tanpa mitra.
     const cariMitra = async (id, nama) => {
       if (!id && (!nama || nama === 'UNAND' || nama === 'Universitas Andalas')) return null;
       const p = id ? await this.repository.findPartnerById(id) : await this.repository.findPartnerByName(nama);
       if (!p) throw badRequest(`Mitra "${nama || id}" tidak terdaftar`);
-      // Tanpa akun mitra aktif tidak ada yang dapat melengkapi, menyetujui, maupun menandatangani
       const pakaiSebelumnya = existing && [existing.partner_id, existing.partner2_id].includes(p.id);
       if (!pakaiSebelumnya && !(await this.repository.partnerHasActiveAccount(p.id))) {
         throw unprocessable(`${p.nama} belum memiliki akun mitra aktif. Buat akunnya di menu Kelola Pengguna terlebih dahulu.`);
@@ -476,14 +411,12 @@ class WorkshopsService {
       data.partner_id = p1 ? p1.id : null;
       data.partner2_id = p1 && p2 ? p2.id : null;
       if (ubahMitra1) data.penyelenggara = (p1 && body.penyelenggara) || (p1 ? existing?.penyelenggara || 'Mitra' : 'Universitas Andalas');
-      // Mitra kegiatan yang sudah berjalan tidak dapat diganti (hak kelola & tanda tangan sudah melekat)
       if (existing && existing.status !== 'draft'
         && (data.partner_id !== (existing.partner_id || null) || data.partner2_id !== (existing.partner2_id || null))) {
         throw unprocessable('Mitra penyelenggara hanya dapat diubah selama kegiatan masih draf');
       }
     }
 
-    // Lokasi
     const mode = data.mode || (existing && existing.mode);
     if (mode === 'online') {
       data.location_id = null;
@@ -496,7 +429,6 @@ class WorkshopsService {
       data.tempat = loc ? null : [body.gedung, body.ruangan].filter(Boolean).join(' · ') || null;
     }
 
-    // Jadwal tidak berurutan: daftar tanggal (mis. 3, 5, 10 Juni) → mulai/selesai = tanggal pertama/terakhir
     if (body.jadwalMode === 'rentang' || (Array.isArray(body.tanggalList) && body.tanggalList.length < 2)) data.tanggal_list = null;
     if (Array.isArray(body.tanggalList) && body.tanggalList.length >= 2 && body.jadwalMode !== 'rentang') {
       const list = [...new Set(body.tanggalList.map((d) => String(d).slice(0, 10)).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
@@ -508,8 +440,6 @@ class WorkshopsService {
     }
     if (data.tanggal_mulai && !data.tanggal_selesai && !existing) data.tanggal_selesai = data.tanggal_mulai;
     if (data.tanggal_mulai && data.tanggal_selesai && data.tanggal_selesai < data.tanggal_mulai) throw badRequest('Tanggal selesai tidak boleh sebelum tanggal mulai');
-    // Periode pendaftaran: pembukaan ≤ penutupan ≤ tanggal kegiatan dimulai
-    // (pada hari pelaksanaan, pendaftaran otomatis berakhir saat jam mulai kegiatan)
     const iso = (v) => (v ? toISODate(v) : null);
     const buka = data.pembukaan !== undefined ? iso(data.pembukaan) : iso(existing?.pembukaan);
     const tutup = data.penutupan !== undefined ? iso(data.penutupan) : iso(existing?.penutupan);
@@ -519,19 +449,12 @@ class WorkshopsService {
     if (cekPeriode && tutup && mulaiKegiatan && tutup > mulaiKegiatan) throw badRequest('Penutupan pendaftaran paling lambat pada tanggal kegiatan dimulai');
     if (cekPeriode && buka && mulaiKegiatan && buka > mulaiKegiatan) throw badRequest('Pembukaan pendaftaran harus sebelum kegiatan dimulai');
     if (body.meetingUrl !== undefined && body.meetingUrl && !/^https?:\/\//i.test(String(body.meetingUrl).trim())) throw badRequest('Link pertemuan harus diawali http:// atau https://');
-    // Multi-sesi: jam & judul per sesi (opsional, per hari pelaksanaan)
     if (body.jadwalSesi !== undefined) data.jadwal_sesi = normalisasiJadwalSesi(body.jadwalSesi);
     if (body.formPendaftaran !== undefined) data.form_pendaftaran = normalisasiForm(body.formPendaftaran);
-    // Mode uji: presensi offline tanpa validasi radius lokasi
     if (body.abaikanLokasi !== undefined) data.abaikan_lokasi = body.abaikanLokasi ? 1 : 0;
     return data;
   }
 
-  /**
-   * Nama kegiatan harus unik di antara kegiatan yang MASIH AKTIF (belum selesai / dibatalkan /
-   * ditolak / diarsipkan). Huruf besar-kecil & spasi berlebih diabaikan. Kegiatan lama yang sudah
-   * selesai boleh dipakai ulang namanya (mis. acara tahunan).
-   */
   async pastikanNamaUnik(nama, user, kecualiId = null) {
     const bersih = String(nama || '').replace(/\s+/g, ' ').trim().toLowerCase();
     if (!bersih) return;
@@ -541,18 +464,12 @@ class WorkshopsService {
     if (kecualiId) { sql += ' AND id <> ?'; params.push(kecualiId); }
     const [[ada]] = await this.repository.db.query(`${sql} ORDER BY id LIMIT 1`, params);
     if (!ada) return;
-    // Detail kegiatan lain hanya ditunjukkan ke Humas (draf instansi lain tidak dibocorkan ke mitra)
     const info = user?.role === 'humas' ? ` (status ${ada.status}, mulai ${toISODate(ada.tanggal_mulai)})` : '';
     throw conflict(
       `Nama kegiatan "${String(nama).trim()}" sudah dipakai kegiatan lain yang masih aktif${info}. Gunakan nama yang berbeda, mis. tambahkan angkatan, batch, atau tahun.`,
       [{ field: 'nama', ...(user?.role === 'humas' ? { workshopId: ada.id } : {}) }]);
   }
 
-  /**
-   * Cegah kegiatan ganda: pembuat yang sama mengirim kegiatan berjudul & bertanggal sama dalam
-   * 10 menit terakhir (mis. menekan Simpan ulang karena mengira penyimpanan pertama gagal).
-   * Mode/ruangan sengaja tidak dibandingkan — percobaan ulang sering mengganti mode agar lolos bentrok.
-   */
   async tolakKegiatanGanda(data, user) {
     const [[ada]] = await this.repository.db.query(
       `SELECT id, slug, nama, status FROM workshops
@@ -567,10 +484,6 @@ class WorkshopsService {
     }
   }
 
-  /**
-   * Kegiatan sudah tersimpan: langkah lanjutan (notifikasi, audit, memuat detail) tidak boleh
-   * membuat permintaan dianggap gagal — itu yang memicu pengguna menyimpan ulang & kegiatan ganda.
-   */
   async hasilBuat(id, data, user) {
     try {
       return await this.detail(id, user);
@@ -580,7 +493,6 @@ class WorkshopsService {
     }
   }
 
-  /** Jalankan efek samping setelah kegiatan tersimpan tanpa menggagalkan permintaan */
   static async aman(label, fn) {
     try { await fn(); } catch (err) { console.error(`[workshops] ${label} gagal:`, err.message); }
   }
@@ -604,7 +516,6 @@ class WorkshopsService {
     }
     if (!data.penyelenggara) data.penyelenggara = 'Universitas Andalas';
     if (data.partner_id) {
-      // Kegiatan bermitra: draf dari Humas → dilengkapi & disetujui mitra → disetujui Humas → tampil ke peserta
       if (STATUS_BELUM_PUBLIK.includes(data.status) || data.status === 'publik') data.status = 'draft';
       if (body.sumber === undefined) data.sumber = 'Mitra';
     }
@@ -623,18 +534,10 @@ class WorkshopsService {
     return this.hasilBuat(id, data, user);
   }
 
-  /**
-   * Mitra membuat kegiatan:
-   *  - kolaborasi dengan mitra lain (penyelenggara2 / partner2Id) → draf; instansi pembuat dianggap
-   *    sudah setuju. Mitra kedua meninjau & boleh mengedit, lalu klik "Buat Kegiatan" → diajukan ke Humas.
-   *  - kolaborasi dengan UNAND (tanpa mitra kedua) → langsung diajukan ke Humas.
-   * Humas lalu menerima (dipublikasikan ke peserta) atau menolak.
-   */
   async createByMitra(body, user) {
     if (!user.partnerId) throw forbidden('Akun mitra belum terhubung ke instansi');
     const [[saya]] = await this.repository.db.query('SELECT id, nama FROM partners WHERE id = ?', [user.partnerId]);
     if (!saya) throw forbidden('Instansi mitra tidak ditemukan');
-    // Penyelenggara pertama selalu instansi pembuat; mitra kedua opsional
     const input = { ...body, partnerId: saya.id, penyelenggara: saya.nama, status: undefined };
     if (body.partner2Id === undefined && body.penyelenggara2 === undefined) input.penyelenggara2 = '';
     const data = await this.toColumns(input);
@@ -646,7 +549,6 @@ class WorkshopsService {
     let i = 2;
     while (await this.repository.slugExists(slug)) slug = `${slugify(data.nama)}-${i++}`;
     const kolaborasiMitra = Boolean(data.partner2_id);
-    // Kolaborasi hanya dengan UNAND (tanpa mitra kedua) atau mitra fakultas
     if (kolaborasiMitra) {
       const [[p2]] = await this.repository.db.query('SELECT jenis FROM partners WHERE id = ?', [data.partner2_id]);
       if (!p2 || p2.jenis !== 'Fakultas') throw unprocessable('Kegiatan dari mitra hanya dapat dikolaborasikan dengan UNAND atau mitra fakultas.');
@@ -679,14 +581,6 @@ class WorkshopsService {
     return this.hasilBuat(id, data, user);
   }
 
-  /**
-   * Absensi dibuka / ditutup Humas → kabari mitra penyelenggara (bisa melihat absensi & mencatat
-   * hadir manual) dan peserta terdaftar (scan QR / isi kode).
-   */
-  /**
-   * Link pertemuan baru / diganti saat sudah masuk masa dibagikan (H-1 s.d. selesai) → peserta terdaftar
-   * diberi tahu (lonceng + email + push mobile). Sebelum H-1, link dibagikan lewat pengingat H-1.
-   */
   async notifyLinkMeeting(row, urlBaru, urlLama = row.meeting_url) {
     const url = String(urlBaru || '').trim();
     if (!url || url === String(urlLama || '').trim() || row.mode !== 'online') return 0;
@@ -725,7 +619,6 @@ class WorkshopsService {
     }
   }
 
-  /** Kegiatan dinyatakan selesai → pihak lain diberi tahu & diarahkan ke langkah sertifikat */
   async notifySelesai(row, user) {
     const notifier = require('../../services/notifier.service');
     const oleh = user.role === 'mitra' ? 'mitra penyelenggara' : 'Humas';
@@ -740,10 +633,8 @@ class WorkshopsService {
         judul: 'Kegiatan Selesai', deskripsi: `${row.nama} dinyatakan selesai oleh ${oleh}`, link: `/humas/kelola-kegiatan/${row.id}`,
       });
     }
-    // Kegiatan online tidak membuka absensi susulan: absensi tutup pada jam selesai kegiatan
   }
 
-  /** Kegiatan dibatalkan → peserta terdaftar/antre & mitra penyelenggara diberi tahu */
   async notifyBatal(row, user) {
     const notifier = require('../../services/notifier.service');
     const [regs] = await this.repository.db.query("SELECT user_id FROM registrations WHERE workshop_id = ? AND status = 'terdaftar'", [row.id]);
@@ -759,10 +650,6 @@ class WorkshopsService {
     await audit({ action: 'workshop.cancel', entity: 'workshop', entityId: row.id, description: `Kegiatan "${row.nama}" dibatalkan (${regs.length} peserta diberi tahu)` });
   }
 
-  /**
-   * Detail penting kegiatan berubah (judul, jadwal, tempat, mode, pemateri) → peserta terdaftar
-   * diberi tahu apa saja yang berubah. Notifikasi membuka halaman detail kegiatan tersebut.
-   */
   async notifyPerubahanPeserta(row, data, perubahan) {
     if (!['publik', 'berlangsung'].includes(data.status || row.status)) return 0;
     const { formatTanggal } = require('../../utils/format.util');
@@ -791,7 +678,6 @@ class WorkshopsService {
     return regs.length;
   }
 
-  /** Kirim notifikasi ke seluruh mitra penyelenggara kegiatan */
   async notifyPartners(row, isi, { kecuali = null } = {}) {
     const notifier = require('../../services/notifier.service');
     for (const pid of partnersOf(row)) {
@@ -800,18 +686,12 @@ class WorkshopsService {
     }
   }
 
-  /**
-   * Hak ubah kegiatan bermitra:
-   *  - Mitra: detail hanya saat draf; setelah dipublikasikan hanya hal operasional (presensi, pendaftaran, link, berlangsung/selesai)
-   *  - Humas: hanya saat draf (memperbaiki draf / mitra); setelah itu cukup memantau, menyetujui, atau membatalkan
-   */
   guardUpdate(row, body, user) {
     const kunci = kunciTerisi(body);
     if (body.statusPresensi !== undefined && body.statusPresensi !== row.status_presensi) {
       const { bolehKelolaAbsensi, ALASAN_KELOLA_ABSENSI } = require('../../utils/partner.util');
       if (!bolehKelolaAbsensi(row, user)) throw forbidden(ALASAN_KELOLA_ABSENSI);
     }
-    // Kegiatan yang sudah dipublikasikan tidak dikembalikan menjadi draf (peserta sudah dapat mendaftar)
     if (body.status === 'draft' && ['publik', 'berlangsung', 'selesai'].includes(row.status)) {
       throw unprocessable('Kegiatan yang sudah dipublikasikan tidak dapat dikembalikan menjadi draf');
     }
@@ -831,11 +711,7 @@ class WorkshopsService {
       return;
     }
     if (user.role === 'humas' && row.partner_id) {
-      // Humas (administrator) dapat mengedit detail kegiatan bermitra kapan saja.
-      // Publikasi tetap lewat persetujuan: draf bermitra baru bisa dipublikasikan setelah seluruh mitra setuju.
       if (body.status === undefined || body.status === row.status || ['draft', 'dibatalkan'].includes(body.status)) return;
-      // Kegiatan mitra bersama UNAND: Humas juga dapat menyatakan berlangsung / selesai
-      // (kolaborasi dua mitra dikelola mitra sendiri)
       if (['berlangsung', 'selesai'].includes(body.status)) {
         if (!row.partner2_id && ['publik', 'berlangsung'].includes(row.status)) return;
         throw unprocessable(row.partner2_id
@@ -851,7 +727,6 @@ class WorkshopsService {
     }
   }
 
-  /** Mitra menyetujui draf; bila seluruh mitra sudah setuju, kegiatan diajukan ke Humas */
   async setujuiMitra(id, user) {
     const row = await this.getRow(id, user);
     const slot = partnerSlot(row, user.partnerId);
@@ -888,7 +763,6 @@ class WorkshopsService {
     return this.detail(row.id, user);
   }
 
-  /** Humas menyetujui (publikasi ke peserta) atau menolak (kembali ke draf + catatan) kegiatan bermitra */
   async keputusanHumas(id, body, user) {
     const row = await this.getRow(id, user);
     if (!row.partner_id) throw unprocessable('Hanya kegiatan bermitra yang memerlukan persetujuan');
@@ -899,7 +773,6 @@ class WorkshopsService {
       await this.notifyPartners(row, { judul: 'Kegiatan Diterima Humas', deskripsi: `${row.nama} sudah dipublikasikan dan tampil untuk peserta`, link: `/mitra/kegiatan-kerja-sama/${row.id}` });
       await audit({ action: 'workshop.approve', entity: 'workshop', entityId: row.id, description: `Humas menyetujui & mempublikasikan "${row.nama}"` });
     } else if (body?.keputusan === 'tolak') {
-      // Ditolak: kegiatan tidak dipublikasikan & tidak pernah tampil ke peserta
       const catatan = String(body.catatan || '').trim();
       if (catatan.length < 5) throw badRequest('Tuliskan alasan penolakan untuk mitra (minimal 5 karakter)');
       await this.repository.update(row.id, {
@@ -916,8 +789,6 @@ class WorkshopsService {
 
   async update(id, body, user) {
     const row = await this.getRow(id, user);
-    // Kegiatan yang sudah selesai dikunci: data menjadi arsip resmi (LPJ, sertifikat)
-    // Pengecualian: penyelenggara (Humas/Mitra) menutup / membuka lagi absensi kegiatan ONLINE yang sudah selesai
     const hanyaAbsensiOnline = row.status === 'selesai' && row.mode === 'online'
       && kunciTerisi(body).every((k) => k === 'statusPresensi') && body.statusPresensi !== undefined;
     if (hanyaAbsensiOnline) {
@@ -937,8 +808,6 @@ class WorkshopsService {
     if (row.mode === 'online' && body.statusPresensi === 'dibuka' && row.status_presensi !== 'dibuka') {
       throw unprocessable('Absensi kegiatan online dibuka otomatis setelah kegiatan dinyatakan selesai.');
     }
-    // Absensi hanya dapat dibuka saat jadwal kegiatan sedang berlangsung (hari pelaksanaan,
-    // 30 menit sebelum jam mulai s.d. jam selesai); kegiatan selesai/dibatalkan tidak dapat dibuka lagi
     if (body.statusPresensi === 'dibuka' && row.status_presensi !== 'dibuka') {
       if (['selesai', 'dibatalkan'].includes(row.status)) {
         throw unprocessable('Jadwal pelaksanaan kegiatan sudah lewat, sehingga absensi tidak dapat dibuka lagi.');
@@ -947,38 +816,26 @@ class WorkshopsService {
       const jendela = attendanceOpenWindow(row);
       if (!jendela.boleh) throw unprocessable(jendela.alasan);
     }
-    // Mitra tidak mengubah status lewat form detail (mis. tombol simpan mengirim status yang sama)
     if (user.role === 'mitra' && body.status === row.status) body = { ...body, status: undefined };
     const data = await this.toColumns(body, row);
     if (data.nama === '') throw badRequest('Judul kegiatan wajib diisi');
-    // Draf bermitra berubah:
-    //  - diedit Humas → persetujuan seluruh mitra diulang
-    //  - diedit mitra peninjau → cukup persetujuan instansinya sendiri yang diulang, sehingga klik
-    //    "Buat Kegiatan" setelah mengedit langsung mengajukan kegiatan ke Humas
     const ubahDetail = kunciTerisi(body).some((k) => !KUNCI_OPERASIONAL.includes(k));
-    // Dibatalkan: pendaftaran & absensi ikut ditutup
     if (data.status === 'dibatalkan') Object.assign(data, { status_pendaftaran: 'ditutup', status_presensi: 'ditutup' });
-    // Kegiatan online dinyatakan selesai → peserta mengisi absensi (form unggah bukti) per sesi
     if (data.status === 'selesai' && row.status !== 'selesai') data.status_presensi = (data.mode || row.mode) === 'online' ? 'dibuka' : 'ditutup';
-    // Humas menerbitkan pengajuan mitra lewat form edit = menyetujui pengajuan
     if (user.role === 'humas' && row.status === 'diajukan' && data.status === 'publik') data.catatan_revisi = null;
     if (row.status === 'draft' && (row.partner_id || data.partner_id) && ubahDetail) {
       const slot = user.role === 'mitra' ? partnerSlot(row, user.partnerId) : 0;
       if (slot) Object.assign(data, { [`setuju_mitra${slot}_at`]: null, [`setuju_mitra${slot}_by`]: null });
       else Object.assign(data, { setuju_mitra1_at: null, setuju_mitra1_by: null, setuju_mitra2_at: null, setuju_mitra2_by: null });
     }
-    // Periode/jadwal diubah tanpa memilih status pendaftaran → status pendaftaran dihitung ulang dari periode
     const ubahPeriode = ['pembukaan', 'penutupan', 'tanggal_mulai', 'tanggal_list', 'waktu_mulai', 'status'].some((k) => data[k] !== undefined);
     if (ubahPeriode && data.status_pendaftaran === undefined && data.status !== 'dibatalkan') {
       const target = targetStatusPendaftaran({ ...row, ...data });
       if (target && target !== row.status_pendaftaran) data.status_pendaftaran = target;
     }
-    // Humas menambahkan mitra pada draf UNAND → tetap draf (tidak langsung terbit) & mitra diberi tahu
     const mitraBaru = !row.partner_id && data.partner_id;
     if (mitraBaru && row.status === 'draft' && data.status && data.status !== 'dibatalkan') data.status = 'draft';
     const gantiNama = data.nama !== undefined && String(data.nama).replace(/\s+/g, ' ').trim().toLowerCase() !== String(row.nama || '').replace(/\s+/g, ' ').trim().toLowerCase();
-    // Kegiatan selesai/dibatalkan/ditolak yang diaktifkan lagi: namanya diperiksa ulang;
-    // yang dibatalkan/ditolak (tidak memesan ruangan) juga diperiksa ulang ruangannya
     const nonaktif = ['selesai', 'dibatalkan', 'ditolak'];
     const aktifLagi = data.status !== undefined && nonaktif.includes(row.status) && !nonaktif.includes(data.status);
     const pesanRuangLagi = aktifLagi && row.status !== 'selesai';
@@ -1010,7 +867,6 @@ class WorkshopsService {
     }
     if (data.status === 'selesai' && row.status !== 'selesai') {
       await this.repository.completeRegistrations(row.id);
-      // Permintaan tanda tangan sertifikat otomatis (require lambat: hindari dependensi melingkar)
       await require('../certificates/certificates.service').ensureSubmission(row.id);
       await this.notifySelesai(row, user);
     }
@@ -1022,11 +878,6 @@ class WorkshopsService {
     return this.detail(row.id, user);
   }
 
-  /**
-   * Status pendaftaran otomatis mengikuti periode pendaftaran (dicek scheduler tiap menit).
-   * Pendaftaran yang sudah DITUTUP (otomatis atau manual oleh Humas/mitra) tidak dibuka kembali;
-   * untuk membukanya lagi ubah periode pendaftaran di form kegiatan. Mengembalikan jumlah yang berubah.
-   */
   async syncRegistrationStatus(now = new Date()) {
     const [rows] = await this.repository.db.query(
       `SELECT id, nama, status, status_pendaftaran, pembukaan, penutupan, tanggal_mulai, tanggal_selesai, tanggal_list, jadwal_sesi, waktu_mulai
@@ -1049,14 +900,6 @@ class WorkshopsService {
     return berubah.length;
   }
 
-  /**
-   * Status kegiatan otomatis mengikuti jadwal (WIB), dicek scheduler tiap menit:
-   *  - publik → BERLANGSUNG saat jam mulai sesi pertama tiba,
-   *  - publik/berlangsung → SELESAI saat jam selesai sesi terakhir lewat — sama seperti Humas
-   *    menandai selesai: absensi ditutup, pendaftaran peserta selesai, dan permintaan tanda
-   *    tangan sertifikat dibuat otomatis.
-   * Mengembalikan jumlah kegiatan yang menjadi selesai.
-   */
   async autoCompleteFinished(now = new Date()) {
     const { jadwalSesi } = require('../../utils/format.util');
     const [rows] = await this.repository.db.query(
@@ -1067,18 +910,15 @@ class WorkshopsService {
     const selesai = [];
     const mulai = [];
     for (const r of rows) {
-      // Jam per sesi: mulai sesi pertama & selesai sesi terakhir (multi-sesi)
       const sesi = jadwalSesi(r);
       if (!sesi.length) continue;
       const awal = new Date(`${sesi[0].tanggal}T${sesi[0].mulai || '00:00'}:00+07:00`);
-      // Selesai tepat pada jam selesai sesi terakhir yang tampil di jadwal
       const akhir = new Date(`${sesi[sesi.length - 1].tanggal}T${sesi[sesi.length - 1].selesai || '23:59'}:00+07:00`);
       if (now >= akhir) selesai.push(r);
       else if (r.status === 'publik' && now >= awal) mulai.push(r);
     }
     for (const r of mulai) await this.repository.update(r.id, { status: 'berlangsung' });
     for (const r of selesai) {
-      // Online: absensi (form unggah bukti) dibuka saat kegiatan selesai; offline: ditutup
       await this.repository.update(r.id, { status: 'selesai', status_presensi: r.mode === 'online' ? 'dibuka' : 'ditutup' });
       if (r.mode === 'online') await this.notifyPresensi(r, 'dibuka');
       await this.repository.completeRegistrations(r.id);
@@ -1097,10 +937,6 @@ class WorkshopsService {
     return selesai.length;
   }
 
-  /**
-   * Absensi kegiatan (online & offline) ditutup otomatis tepat pada jam selesai sesi hari itu (WIB).
-   * Dipanggil scheduler tiap menit; peserta juga ditolak langsung saat jam lewat (attendance.service).
-   */
   async closeExpiredAttendance(now = new Date()) {
     const { onlineAttendanceDeadline } = require('../../utils/format.util');
     const [rows] = await this.repository.db.query(
@@ -1124,19 +960,13 @@ class WorkshopsService {
     return ditutup.length;
   }
 
-  /** Kode presensi aktif (dibuat otomatis saat absensi dibuka; berlaku 3 jam) */
   async ensureAttendanceCode(workshopId, user) {
     const [[active]] = await this.repository.db.query('SELECT id FROM attendance_tokens WHERE workshop_id = ? AND expires_at > NOW() LIMIT 1', [workshopId]);
     if (active) return;
-    // Benih acak sesi; kode yang ditampilkan berganti setiap 30 detik (utils/qrRotasi.util.js)
     const token = crypto.randomBytes(8).toString('hex');
     await this.repository.db.query('INSERT INTO attendance_tokens SET ?', [{ workshop_id: workshopId, token, expires_at: new Date(Date.now() + 180 * 60000), created_by: user ? user.id : null }]);
   }
 
-  /**
-   * Laporan pertanggungjawaban kegiatan (PDF): informasi kegiatan, ringkasan peserta, kehadiran per hari,
-   * hasil evaluasi, status sertifikat, dan lampiran daftar peserta. Humas: semua; mitra: kegiatannya.
-   */
   async laporanPdf(id, user) {
     const { workshopDays, formatTanggal, formatTanggalJam } = require('../../utils/format.util');
     const { buildLaporanKegiatanPdf, posterBuffer } = require('../../services/laporanKegiatanPdf.service');
@@ -1230,7 +1060,6 @@ class WorkshopsService {
     return { buffer, filename: `LPJ_Kegiatan_${aman}.pdf` };
   }
 
-  // ── Dokumentasi kegiatan (foto untuk LPJ)
   static get MAKS_FOTO() { return 30; }
 
   async dokumentasi(id, user) {
@@ -1242,7 +1071,6 @@ class WorkshopsService {
     return rows.map((r) => ({
       id: r.id, url: storage.publicUrl(r.file_path), keterangan: r.keterangan || '', pengunggah: r.pengunggah || null,
       diunggahPada: toISOStringWIB(r.created_at),
-      // Humas dapat menghapus semua foto; mitra hanya foto unggahannya sendiri
       bisaHapus: user.role !== 'mitra' || r.uploaded_by === user.id,
     }));
   }
@@ -1267,14 +1095,12 @@ class WorkshopsService {
     const row = await this.getRow(id, user);
     const [[foto]] = await this.repository.db.query('SELECT * FROM workshop_photos WHERE id = ? AND workshop_id = ?', [Number(fotoId), row.id]);
     if (!foto) throw notFound('Foto dokumentasi tidak ditemukan');
-    // Mitra hanya dapat menghapus foto yang diunggahnya sendiri; Humas semua
     if (user.role === 'mitra' && foto.uploaded_by !== user.id) throw forbidden('Foto ini diunggah pihak lain');
     await this.repository.db.query('DELETE FROM workshop_photos WHERE id = ?', [foto.id]);
-    try { storage.removeFile(foto.file_path); } catch { /* berkas sudah tidak ada */ }
+    try { storage.removeFile(foto.file_path); } catch { }
     return this.dokumentasi(row.id, user);
   }
 
-  /** Humas atau Mitra penyelenggara mengubah link pertemuan online (Zoom/Meet) */
   async updateMeetingLink(id, meetingUrl, user) {
     const row = await this.getRow(id, user);
     if (row.mode !== 'online') throw unprocessable('Link pertemuan hanya untuk kegiatan online');
@@ -1291,12 +1117,6 @@ class WorkshopsService {
     return this.detail(row.id, user);
   }
 
-  /**
-   * Hapus kegiatan secara permanen (Humas: semua kegiatan; Mitra: kegiatan instansinya sendiri).
-   * Pendaftaran, presensi, dokumentasi, dan pengajuan sertifikat ikut terhapus (FK CASCADE).
-   * Ditolak bila sertifikat sudah diterbitkan — sertifikat yang dipegang peserta harus tetap
-   * dapat diverifikasi. Peserta terdaftar & pihak penyelenggara lain diberi tahu.
-   */
   async remove(id, user) {
     const row = await this.getRow(id, user);
     const db = this.repository.db;
@@ -1313,10 +1133,9 @@ class WorkshopsService {
 
     await this.repository.remove(row.id);
 
-    for (const f of fotos) { try { storage.removeFile(f.file_path); } catch { /* berkas sudah tidak ada */ } }
+    for (const f of fotos) { try { storage.removeFile(f.file_path); } catch { } }
     const notifier = require('../../services/notifier.service');
     const oleh = user.role === 'humas' ? 'Humas UNAND' : 'penyelenggara';
-    // Kegiatan yang belum dipublikasikan belum terlihat peserta → tidak perlu pemberitahuan
     if (!STATUS_BELUM_PUBLIK.includes(row.status) && row.status !== 'dibatalkan') {
       for (const r of regs) {
         await notifier.notify({ userId: r.user_id }, {
@@ -1326,7 +1145,6 @@ class WorkshopsService {
         });
       }
     }
-    // Pihak penyelenggara lain: mitra (bila dihapus Humas / mitra lain) & Humas (bila dihapus mitra)
     for (const pid of partnersOf(row)) {
       if (user.role === 'mitra' && Number(pid) === Number(user.partnerId)) continue;
       await notifier.notify({ roleCode: 'mitra', partnerId: pid }, {
@@ -1343,11 +1161,6 @@ class WorkshopsService {
       description: `Menghapus kegiatan "${row.nama}" (status ${row.status}, ${regs.length} peserta terdaftar diberi tahu)` });
   }
 
-  /**
-   * Arsipkan / pulihkan kegiatan (Humas: semua; Mitra: kegiatan instansinya).
-   * Hanya kegiatan yang sudah selesai atau dibatalkan. Data & sertifikat peserta tidak berubah:
-   * kegiatan hanya disembunyikan dari daftar kegiatan dan katalog.
-   */
   async arsipkan(id, user, arsip = true) {
     const row = await this.getRow(id, user);
     if (arsip) {

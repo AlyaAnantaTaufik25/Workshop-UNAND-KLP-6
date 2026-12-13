@@ -6,10 +6,8 @@ import { getWorkshopLocation } from './data';
 import './hero-search.css';
 
 const MAX = 6;
-// Pencocokan tanpa memedulikan huruf besar/kecil & tanda aksen
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase('id-ID');
 
-/** Tebalkan bagian teks yang cocok dengan kata kunci */
 function Sorot({ text, q }) {
   const t = String(text || '');
   const i = q ? norm(t).indexOf(q) : -1;
@@ -17,11 +15,6 @@ function Sorot({ text, q }) {
   return <>{t.slice(0, i)}<mark>{t.slice(i, i + q.length)}</mark>{t.slice(i + q.length)}</>;
 }
 
-/**
- * Kolom pencarian di hero Beranda peserta dengan saran otomatis:
- * saat mengetik, kegiatan yang cocok (judul, narasumber, tema, lokasi) tampil di bawah kolom.
- * Navigasi: ↑/↓ memilih, Enter membuka, Esc menutup.
- */
 export default function HeroSearch({ workshops = [], registrations = [] }) {
   const navigate = useNavigate();
   const listId = useId();
@@ -48,13 +41,11 @@ export default function HeroSearch({ workshops = [], registrations = [] }) {
         return { w, skor };
       })
       .filter(x => x.skor >= 0)
-      // Yang paling cocok dulu, lalu kegiatan yang belum selesai, lalu tanggal terdekat
       .sort((a, b) => a.skor - b.skor || Number(!!a.w.completed) - Number(!!b.w.completed) || (a.w.isoDate || '').localeCompare(b.w.isoDate || ''))
       .slice(0, MAX)
       .map(x => x.w);
   }, [q, workshops]);
 
-  // Baris terakhir selalu "cari semua"
   const total = saran.length + 1;
   const tampil = open && q.length > 0;
 
@@ -68,7 +59,6 @@ export default function HeroSearch({ workshops = [], registrations = [] }) {
     else keHasil();
   };
 
-  // Posisi daftar saran mengikuti kolom (dirender di body agar tidak terpotong hero)
   const ukur = () => {
     const r = form.current?.getBoundingClientRect();
     if (r) setPos({ top: r.bottom + 8, left: r.left, width: r.width });

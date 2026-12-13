@@ -1,8 +1,4 @@
-/* ══════════════════════════════════════════════════
-   LAPORAN PRINT STYLES  –  only applied when printing
-   ══════════════════════════════════════════════════ */
 @media print {
-  /* Sembunyikan seluruh UI kecuali area print */
   body > #root > * {
     display: none !important;
   }
@@ -16,18 +12,15 @@
     margin: 0;
   }
 
-  /* Pastikan semua child element terlihat */
   #laporan-print-area * {
     display: revert !important;
   }
 
-  /* Pengaturan halaman */
   @page {
     size: A4 landscape;
     margin: 15mm 20mm 15mm 20mm;
   }
 
-  /* Hindari page-break di tengah baris tabel */
   tr {
     page-break-inside: avoid;
   }
@@ -41,7 +34,6 @@
   }
 }
 
-/* Grafik laporan */
 .laporan-charts { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; margin-bottom: 20px; }
 @media (max-width: 1100px) { .laporan-charts { grid-template-columns: 1fr; } }
 @media print { .laporan-charts { break-inside: avoid; } }

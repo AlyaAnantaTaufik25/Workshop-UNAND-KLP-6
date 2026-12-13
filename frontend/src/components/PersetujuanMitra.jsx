@@ -1,14 +1,6 @@
 import { CheckCircle2, Clock3, Handshake, Send, X, AlertTriangle, Pencil, Ban } from 'lucide-react';
 import './persetujuan-mitra.css';
 
-/**
- * Alur kegiatan bermitra (1 atau 2 mitra):
- *   Mitra membuat kegiatan → (kolaborasi mitra lain) mitra kedua meninjau, mengedit, lalu klik "Buat Kegiatan"
- *   → diajukan ke Humas → Humas menerima (tampil ke peserta) / menolak (tidak dipublikasikan).
- *   Draf buatan Humas tetap didukung: seluruh mitra melengkapi & menyetujui lalu diajukan.
- *
- * role: 'humas' | 'mitra'. myPartnerId: instansi mitra yang sedang login (role mitra).
- */
 export default function PersetujuanMitra({ kegiatan, role, myPartnerId = null, busy = false, onEdit, onSetujui, onPublikasikan, onTolak }) {
   if (!kegiatan?.dikelolaMitra) return null;
   const status = kegiatan.status;

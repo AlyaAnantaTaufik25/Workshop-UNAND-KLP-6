@@ -1,4 +1,3 @@
-/** Hasil nomor untuk urutan ke-n (sama dengan aturan backend) */
 export function contohNomor({ nomorMode, nomorFormat, nomorAwal }, urutan = 1, jumlah = 100) {
   const fmt = String(nomorFormat || '').trim();
   if (!fmt) return 'Nomor otomatis sistem';
@@ -9,7 +8,6 @@ export function contohNomor({ nomorMode, nomorFormat, nomorAwal }, urutan = 1, j
   return fmt.includes('{n}') ? fmt.replace('{n}', num) : fmt;
 }
 
-/** Pesan galat penomoran (null bila valid): mode urut wajib memuat {n} di format nomor */
 export function galatNomor({ nomorMode, nomorFormat }) {
   const fmt = String(nomorFormat || '').trim();
   if (nomorMode !== 'sama' && fmt && !fmt.includes('{n}')) {

@@ -1,4 +1,3 @@
-/** Kalender kegiatan (Humas & Mitra) + penyamaran kegiatan instansi lain yang belum dipublikasikan */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, api, loginAs, login } = require('./helpers');
@@ -17,7 +16,6 @@ before(async () => {
     assert.equal(res.status, 201, res.body.message);
     return res.body.data;
   };
-  // Draf Humas (tanpa mitra) di Convention Hall · Ruang A
   draf = await buat({
     nama: 'Rapat Internal Rahasia', mode: 'offline', gedung: 'Convention Hall', ruangan: 'Ruang A',
     tanggalMulai: '2031-07-01', tanggalSelesai: '2031-07-02', waktuMulai: '09:00', waktuSelesai: '12:00', status: 'draft',
@@ -46,7 +44,6 @@ test('kalender kegiatan: semua mode per sesi dengan gedung/ruangan; validasi ren
 
   assert.equal((await api('GET', '/workshops/kalender?dari=2031-07-01', { session: humas })).status, 400);
   assert.equal((await api('GET', '/workshops/kalender?dari=2031-01-01&sampai=2031-06-01', { session: humas })).status, 400);
-  // Sekretariat Rektor (internal UNAND) melihat seluruh kegiatan
   const sekretariat = await login('sekretariat@unand.ac.id');
   const sek = await api('GET', `/workshops/kalender${RENTANG}`, { session: sekretariat });
   assert.equal(sek.status, 200);
@@ -62,7 +59,6 @@ test('mitra: kegiatan instansi lain disamarkan di kalender kegiatan & kalender g
   assert.equal(samar.length, 1, 'ruangan tetap terlihat terpakai');
   assert.equal(samar[0].workshopId, null);
   assert.equal(samar[0].milik, false);
-  // Data kegiatan hanya untuk penyelenggaranya: kegiatan publik instansi lain pun tidak tampil detailnya
   assert.ok(!kal.some((k) => k.nama === 'Webinar Kalender'), 'kegiatan instansi lain tidak tampil');
   assert.ok(kal.every((k) => k.milik || (k.workshopId === null && k.penyelenggara === null && /kegiatan lain/i.test(k.nama))), 'kegiatan instansi lain disamarkan (status tetap asli)');
 
@@ -73,7 +69,6 @@ test('mitra: kegiatan instansi lain disamarkan di kalender kegiatan & kalender g
   assert.ok(!('partnerIds' in r[0]), 'data internal tidak dikirim');
   assert.ok(!JSON.stringify(ruang).includes('Rapat Internal Rahasia'));
 
-  // Humas tetap melihat nama aslinya
   const h = (await api('GET', `/locations/jadwal${RENTANG}`, { session: humas })).body.data.pemakaian;
   assert.ok(h.some((p) => p.nama === 'Rapat Internal Rahasia' && p.milik === true));
 });

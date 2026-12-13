@@ -18,29 +18,22 @@ async function loadUser(token) {
 
 const SESSION_COOKIE = 'wu_session';
 
-/** Token sesi: cookie httpOnly (browser) atau header Authorization Bearer (klien API/pengujian) */
 function readToken(req) {
   const header = req.headers.authorization || '';
   if (header.startsWith('Bearer ')) return header.slice(7);
   return req.cookies?.[SESSION_COOKIE] || null;
 }
 
-/** Opsi cookie sesi: httpOnly (tidak bisa dibaca JavaScript), SameSite=Lax, Secure di production */
 function sessionCookieOptions() {
   return {
     httpOnly: true,
     sameSite: 'lax',
-    // HTTPS: Secure=true. Bisa dipaksa lewat COOKIE_SECURE (mis. false saat uji Docker via http://)
     secure: process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === 'true' : config.app.env === 'production',
     path: '/',
     maxAge: 24 * 60 * 60 * 1000,
   };
 }
 
-/**
- * Wajib login. Memverifikasi JWT dan memasang req.user
- * { id, nama, email, role, partnerId }.
- */
 async function authenticate(req, res, next) {
   const token = readToken(req);
   if (!token) {
@@ -57,7 +50,6 @@ async function authenticate(req, res, next) {
   }
 }
 
-/** Login opsional: memasang req.user bila token valid, tanpa menolak request publik. */
 async function optionalAuth(req, res, next) {
   const token = readToken(req);
   if (token) {

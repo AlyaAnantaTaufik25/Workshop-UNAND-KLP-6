@@ -1,14 +1,3 @@
-/**
- * Push notification ke aplikasi mobile lewat Firebase Cloud Messaging (FCM HTTP v1).
- * Tanpa dependensi tambahan: token akses OAuth2 dibuat dari service account (JWT RS256).
- *
- * Aktif bila salah satu env berikut diisi (lihat docs/PUSH-NOTIFICATION.md):
- *   FCM_SERVICE_ACCOUNT_FILE=./firebase-service-account.json
- *   FCM_SERVICE_ACCOUNT_JSON=<isi JSON service account, atau base64-nya>
- * Bila tidak diisi, push dilewati diam-diam (notifikasi lonceng/SSE/email tetap jalan).
- *
- * Dipanggil oleh notifier.service setiap kali notifikasi dibuat — tidak memblokir pemanggil.
- */
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -16,9 +5,9 @@ const { pool } = require('../config/database');
 const logger = require('../utils/logger.util');
 
 const SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
-let akun; // service account (cache); null = tidak dikonfigurasi
-let aksesToken = null; // { token, exp }
-let transportUji = null; // tes: tangkap pesan tanpa memanggil FCM
+let akun;
+let aksesToken = null;
+let transportUji = null;
 
 function serviceAccount() {
   if (akun !== undefined) return akun;
@@ -63,7 +52,6 @@ async function tokenAkses() {
   return aksesToken.token;
 }
 
-/** Kirim satu pesan; mengembalikan 'ok' | 'invalid' (token tak berlaku) | 'error' */
 async function kirimSatu(token, pesan) {
   if (transportUji) return transportUji(token, pesan);
   const sa = serviceAccount();
@@ -88,7 +76,6 @@ async function kirimSatu(token, pesan) {
   return 'error';
 }
 
-/** Token perangkat milik penerima notifikasi (user tertentu atau satu role / mitra) */
 async function tokenPenerima({ userId, roleCode, partnerId }) {
   if (userId) {
     const [rows] = await pool.query(
@@ -105,7 +92,6 @@ async function tokenPenerima({ userId, roleCode, partnerId }) {
   return rows.map((r) => r.token);
 }
 
-/** Kirim push ke semua perangkat penerima. Token yang tidak berlaku lagi dihapus. */
 async function kirim(target, pesan) {
   if (!aktif()) return { terkirim: 0, dihapus: 0 };
   const tokens = await tokenPenerima(target);
@@ -124,7 +110,6 @@ async function kirim(target, pesan) {
   return { terkirim, dihapus: invalid.length };
 }
 
-/** Daftarkan / perbarui token perangkat untuk user yang login */
 async function daftarkan(userId, token, platform = 'android') {
   const t = String(token || '').trim();
   if (t.length < 20 || t.length > 255) return false;
@@ -142,7 +127,6 @@ async function hapus(userId, token) {
   return res.affectedRows > 0;
 }
 
-/** Khusus tes: ganti pengiriman FCM dengan fungsi penangkap (null = kembali normal) */
 function setTransportUji(fn) { transportUji = fn; }
 
 module.exports = { kirim, daftarkan, hapus, aktif, setTransportUji };

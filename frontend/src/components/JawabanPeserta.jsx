@@ -5,7 +5,6 @@ import { registrationsApi } from '../api';
 import { toast } from './Dialog';
 import './JawabanPeserta.css';
 
-/** Penanda singkat di tabel peserta: status formulir */
 export function LabelPendaftaran({ peserta, adaForm }) {
   if (!peserta) return null;
   return <>
@@ -13,7 +12,6 @@ export function LabelPendaftaran({ peserta, adaForm }) {
   </>;
 }
 
-/** Tombol "Jawaban" + modal jawaban formulir pendaftaran seorang peserta (Humas/Mitra) */
 export function TombolJawaban({ peserta, className = '' }) {
   const [buka, setBuka] = useState(false);
   if (!peserta) return null;

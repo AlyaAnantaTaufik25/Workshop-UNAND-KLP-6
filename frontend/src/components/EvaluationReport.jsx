@@ -20,7 +20,6 @@ const tanggalSingkat = t => {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
-/** Satu komentar: dipotong 2 baris, klik "selengkapnya" untuk membuka */
 function Komentar({ c, detailPath }) {
   const [buka, setBuka] = useState(false);
   const panjang = c.komentar.length > 140;
@@ -40,12 +39,6 @@ function Komentar({ c, detailPath }) {
   );
 }
 
-/**
- * Laporan evaluasi otomatis dari ulasan peserta: ringkasan, rata-rata per kegiatan,
- * serta satu panel bertab (komentar · peringkat pemateri) dengan tinggi tetap,
- * sehingga halaman tidak memanjang walau ulasannya banyak.
- * detailPath(id) → tautan ke detail kegiatan sesuai portal.
- */
 export default function EvaluationReport({ detailPath }) {
   const { data, loading, error } = useApi(() => reportsApi.evaluations(), []);
   const rows = useMemo(() => (data?.kegiatan || []).filter(k => k.jumlahUlasan > 0), [data]);
@@ -112,7 +105,6 @@ export default function EvaluationReport({ detailPath }) {
           {pager}
         </div>
 
-        {/* Panel ulasan: satu kartu bertab dengan tinggi tetap (daftar bergulir di dalam) */}
         <div className="fb-card ev-panel">
           <div className="ev-tabs" role="tablist" aria-label="Rincian ulasan">
             <button type="button" role="tab" aria-selected={tab === 'komentar'} className={tab === 'komentar' ? 'is-aktif' : ''} onClick={() => setTab('komentar')}>

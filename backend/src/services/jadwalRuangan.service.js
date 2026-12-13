@@ -1,11 +1,3 @@
-/**
- * Jadwal pemakaian ruangan & deteksi bentrok.
- *
- * Satu kegiatan OFFLINE yang memakai ruangan (location_id) memesan ruangan itu pada setiap sesinya
- * (tanggal + jam per sesi, lihat jadwalSesi). Dua kegiatan bentrok bila memakai ruangan yang sama
- * pada tanggal yang sama dan rentang jamnya beririsan. Sesi tanpa jam dianggap sehari penuh.
- * Kegiatan yang dibatalkan / ditolak tidak lagi memesan ruangan.
- */
 const { pool } = require('../config/database');
 const storage = require('./storage.service');
 const { jadwalSesi, toISODate, formatTanggal } = require('../utils/format.util');
@@ -24,10 +16,6 @@ const beririsan = (a, b) => {
 };
 const jamLabel = (s) => (s.mulai || s.selesai ? `${(s.mulai || '00:00').replace(':', '.')}–${(s.selesai || '23:59').replace(':', '.')}` : 'sehari penuh');
 
-/**
- * Pemakaian ruangan (per sesi) dalam rentang tanggal.
- * @returns [{ workshopId, slug, nama, status, penyelenggara, locationId, gedung, ruangan, tanggal, mulai, selesai, judul, ke, jumlahSesi }]
- */
 async function pemakaianRuangan({ locationId = null, dari, sampai, kecualiId = null } = {}) {
   const where = ['w.location_id IS NOT NULL', "w.mode = 'offline'", `w.status NOT IN (${STATUS_TIDAK_MEMESAN.map(() => '?').join(',')})`];
   const params = [...STATUS_TIDAK_MEMESAN];
@@ -62,18 +50,12 @@ async function pemakaianRuangan({ locationId = null, dari, sampai, kecualiId = n
       });
     }
   }
-  // Tandai sesi yang beririsan dengan kegiatan lain di ruangan & tanggal yang sama (data lama sebelum validasi)
   for (const x of out) {
     x.bentrok = out.some((y) => y !== x && y.workshopId !== x.workshopId && y.locationId === x.locationId && y.tanggal === x.tanggal && beririsan(x, y));
   }
   return out.sort((a, b) => a.tanggal.localeCompare(b.tanggal) || String(a.mulai || '').localeCompare(String(b.mulai || '')));
 }
 
-/**
- * Sesi kegiatan [row] yang bentrok dengan pemakaian ruangan oleh kegiatan lain.
- * row = baris workshops (gabungan data lama + perubahan). Mengembalikan [] bila tidak bentrok
- * atau kegiatan tidak memakai ruangan (online / lokasi teks bebas / dibatalkan).
- */
 async function cariBentrok(row, kecualiId = null) {
   if (!row || row.mode === 'online' || !row.location_id || STATUS_TIDAK_MEMESAN.includes(row.status)) return [];
   const sesi = jadwalSesi(row);
@@ -90,7 +72,6 @@ async function cariBentrok(row, kecualiId = null) {
   return bentrok;
 }
 
-/** Pesan galat yang jelas untuk pengguna (bentrok pertama + jumlah lainnya) */
 function pesanBentrok(bentrok) {
   const [x] = bentrok;
   const sisa = bentrok.length - 1;
@@ -103,12 +84,6 @@ const ringkasBentrok = (bentrok) => bentrok.map((b) => ({
   ruangan: `${b.dengan.ruangan}, ${b.dengan.gedung}`,
 }));
 
-/**
- * Kalender kegiatan (semua mode) dalam rentang tanggal — dipakai Humas & Mitra sebelum menjadwalkan kegiatan.
- * Setiap sesi membawa lokasi (gedung/ruangan, teks bebas, atau Online) dan tanda `bentrok`
- * (ruangan sama, tanggal sama, jam beririsan dengan kegiatan lain).
- * Mitra: kegiatan instansi lain yang belum dipublikasikan disamarkan (hanya terlihat ruangannya terpakai).
- */
 async function kalenderKegiatan({ dari, sampai, user } = {}) {
   const { isPartnerOf, STATUS_BELUM_PUBLIK } = require('../utils/partner.util');
   const [rows] = await pool.query(
@@ -125,8 +100,6 @@ async function kalenderKegiatan({ dari, sampai, user } = {}) {
   const out = [];
   for (const w of rows) {
     const milik = user?.role !== 'mitra' || isPartnerOf(w, user.partnerId);
-    // Mitra hanya melihat data kegiatannya sendiri: kegiatan instansi lain disamarkan (ruangan terpakai saja),
-    // kegiatan online instansi lain tidak ditampilkan
     if (!milik && w.mode === 'online') continue;
     const samar = !milik;
     const sesi = jadwalSesi(w);
@@ -135,13 +108,12 @@ async function kalenderKegiatan({ dari, sampai, user } = {}) {
       out.push({
         workshopId: samar ? null : w.id, slug: samar ? null : w.slug,
         nama: samar ? (STATUS_BELUM_PUBLIK.includes(w.status) ? 'Kegiatan lain (belum dipublikasikan)' : 'Ruangan terpakai (kegiatan lain)') : w.nama,
-        jenis: samar ? null : w.jenis, status: w.status, // status asli (sama dengan data Humas)
+        jenis: samar ? null : w.jenis, status: w.status,
         penyelenggara: samar ? null : (w.partner_nama || w.penyelenggara), milik,
         mode: w.mode, locationId: w.mode === 'offline' ? w.location_id : null,
         gedung: w.mode === 'offline' ? w.gedung || null : null, ruangan: w.mode === 'offline' ? w.ruangan || null : null,
         tempat: w.mode === 'offline' && !w.gedung ? w.tempat || null : null,
         tanggal: s.tanggal, mulai: s.mulai, selesai: s.selesai, judul: samar ? null : s.judul, ke: s.ke, jumlahSesi: sesi.length,
-        // Info kartu hover kalender (tidak dikirim untuk kegiatan instansi lain yang disamarkan)
         ...(samar ? {} : {
           poster: w.poster ? storage.publicUrl(w.poster) : null,
           pemateri: w.pemateri ? String(w.pemateri).split(/\s*;\s*/).filter(Boolean).join(', ') : null,

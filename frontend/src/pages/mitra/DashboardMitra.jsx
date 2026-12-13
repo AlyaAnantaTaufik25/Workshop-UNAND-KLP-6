@@ -8,10 +8,6 @@ import RoleHero from '../../components/RoleHero';
 import { StatTile, ListCard, SertBadge } from '../../components/Dashboard';
 import '../../components/analytics-panel.css';
 
-/**
- * Dashboard Mitra — ringkasan kegiatan kerja sama instansi & hal yang perlu ditindaklanjuti:
- * persetujuan draf kegiatan, tanda tangan sertifikat, dan kegiatan terdekat.
- */
 export default function DashboardMitra() {
   const { currentMitra, mitraKegiatan = [] } = usePortalData();
   const { data, loading, error, reload } = useApi(() => reportsApi.dashboard(), []);
@@ -23,7 +19,6 @@ export default function DashboardMitra() {
   const ttd = tasks.menungguTtdSaya;
   const pid = currentMitra?.partnerId;
 
-  // Hal yang perlu tindakan instansi ini (paling penting di atas)
   const perluSetuju = mitraKegiatan.filter(k => k.status === 'draft' && (k.mitraList || []).some(m => m.id === pid && !m.setujuAt));
   const ditolak = mitraKegiatan.filter(k => k.status === 'ditolak');
   const tindakan = [

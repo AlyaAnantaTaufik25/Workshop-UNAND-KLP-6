@@ -1,7 +1,3 @@
-/**
- * Form pendaftaran kustom per kegiatan: validasi definisi pertanyaan (Humas/Mitra)
- * dan validasi jawaban peserta.
- */
 const crypto = require('crypto');
 const storage = require('../services/storage.service');
 const { badRequest, unprocessable } = require('./http.util');
@@ -15,7 +11,6 @@ const parseForm = (raw) => {
   try { const v = typeof raw === 'string' ? JSON.parse(raw) : raw; return Array.isArray(v) ? v : []; } catch { return []; }
 };
 
-/** Normalisasi definisi form dari body Humas/Mitra → string JSON atau null */
 function normalisasiForm(input) {
   if (input === null || input === '' || (Array.isArray(input) && !input.length)) return null;
   if (!Array.isArray(input)) throw badRequest('Format form pendaftaran tidak valid');
@@ -48,12 +43,6 @@ function normalisasiForm(input) {
 
 const kosong = (v) => v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
 
-/**
- * Validasi jawaban terhadap form. jawaban = { [questionId]: nilai }
- *   centang → array string; berkas → { dataUrl, nama } (atau dibiarkan bila sudah ada & tidak diganti)
- * @param sudahAda Set questionId yang sudah punya berkas tersimpan (untuk ubah jawaban)
- * @returns [{ q, nilai, berkas? }] — berkas = { parsed, nama }
- */
 function validasiJawaban(form, jawaban = {}, { sudahAda = new Set(), wajibDiisi = true } = {}) {
   const hasil = [];
   const src = jawaban && typeof jawaban === 'object' ? jawaban : {};
@@ -100,23 +89,20 @@ function validasiJawaban(form, jawaban = {}, { sudahAda = new Set(), wajibDiisi 
   return hasil;
 }
 
-/** Pertanyaan wajib yang belum dijawab (untuk penanda "lengkapi formulir") */
 function wajibBelumDijawab(form, answers) {
   const terjawab = new Set(answers.filter((a) => a.jawaban || a.file_path).map((a) => a.question_id));
   return form.filter((q) => q.wajib && !terjawab.has(q.id)).map((q) => q.id);
 }
 
-/** Jawaban diurutkan mengikuti urutan pertanyaan di form (pertanyaan yang sudah dihapus di akhir) */
 function urutkanJawaban(answers, form) {
   const idx = (a) => { const i = form.findIndex((q) => q.id === a.question_id); return i < 0 ? 999 : i; };
   return [...answers].sort((a, b) => idx(a) - idx(b));
 }
 
-/** Tampilan jawaban (untuk Humas/Mitra & peserta) */
 function tampilJawaban(a, form = []) {
   const q = form.find((x) => x.id === a.question_id);
   let nilai = a.jawaban;
-  if (q?.tipe === 'centang' || (nilai && nilai.startsWith('['))) { try { nilai = JSON.parse(nilai).join(', '); } catch { /* teks biasa */ } }
+  if (q?.tipe === 'centang' || (nilai && nilai.startsWith('['))) { try { nilai = JSON.parse(nilai).join(', '); } catch { } }
   return {
     questionId: a.question_id, label: q?.label || a.label, tipe: q?.tipe || (a.file_path ? 'berkas' : 'teks'),
     jawaban: nilai || null, berkas: a.file_path ? { nama: a.file_name || 'berkas' } : null,

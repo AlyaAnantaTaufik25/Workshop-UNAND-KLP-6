@@ -1,7 +1,3 @@
-/**
- * Satu template hanya untuk satu kegiatan, dan hanya untuk kegiatan yang SUDAH SELESAI.
- * Kegiatan UNAND: Humas "Pakai untuk kegiatan" → langsung diajukan ke Sekretariat → tolak (catatan) / terima → Rektor.
- */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, api, loginAs, query, PIN } = require('./helpers');
@@ -77,7 +73,6 @@ test('satu template untuk satu kegiatan UNAND → langsung diajukan ke Sekretari
 
   const lagi = await pakai(template.id, [workshop.id]);
   assert.equal(lagi.body.data.results[0].ok, false, 'tidak bisa diajukan dua kali');
-  // Mitra tidak bisa memakai template milik UNAND
   assert.equal((await pakai(template.id, [workshop.id], mitra)).status, 403);
 });
 
@@ -110,7 +105,6 @@ test('Humas mengajukan ulang → Sekretariat menerima → Rektor menandatangani'
   assert.equal(ttd.status, 200, ttd.body.message);
   assert.equal((await statusPengajuan()).status, 'siap-dikirim');
 
-  // Template yang sudah ditandatangani desainnya terkunci
   const edit = await api('PUT', `/certificates/templates/${template.id}`, { session: humas, body: { nama: 'Ubah' } });
   assert.equal(edit.status, 422);
 });

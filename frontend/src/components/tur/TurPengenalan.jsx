@@ -10,7 +10,6 @@ const kunci = id => `serta-tur-v1-${id}`;
 const LEBAR = 320;
 const JARAK = 14;
 
-/** Elemen pertama yang cocok & benar-benar terlihat di layar */
 function cariTarget(selector) {
   if (!selector) return null;
   for (const el of document.querySelectorAll(selector)) {
@@ -21,10 +20,6 @@ function cariTarget(selector) {
   return null;
 }
 
-/**
- * Tur pengenalan saat pertama kali masuk: menyorot menu satu per satu dengan penjelasan
- * sesuai peran. Tersimpan per akun di perangkat ini; bisa diulang lewat menu logo SERTA.
- */
 export default function TurPengenalan() {
   const { user } = useAuth();
   const [langkah, setLangkah] = useState(-1);
@@ -35,7 +30,6 @@ export default function TurPengenalan() {
   const daftar = user && LANGKAH_TUR[user.role] ? LANGKAH_TUR[user.role](user.nama) : [];
   const jumlah = daftar.length;
   const aktif = langkah >= 0 && langkah < jumlah ? daftar[langkah] : null;
-  // Selector target sebagai string (stabil antar-render) untuk dependensi efek
   const target = aktif ? aktif.target || '' : null;
   const userId = user?.id;
 
@@ -46,7 +40,6 @@ export default function TurPengenalan() {
   const lanjut = () => (langkah + 1 >= jumlah ? selesai() : setLangkah(langkah + 1));
   const kembali = () => setLangkah(Math.max(0, langkah - 1));
 
-  // Mulai otomatis saat pertama masuk (setelah halaman selesai dimuat)
   useEffect(() => {
     if (!userId || !LANGKAH_TUR[user?.role] || localStorage.getItem(kunci(userId))) return undefined;
     const t = setTimeout(() => setLangkah(0), 1200);
@@ -59,7 +52,6 @@ export default function TurPengenalan() {
     return () => window.removeEventListener(EVENT_TUR, mulai);
   }, []);
 
-  // Ukur posisi elemen yang disorot (ikut berubah saat ukuran layar / scroll)
   useLayoutEffect(() => {
     if (target === null) return undefined;
     const ukur = () => {
@@ -75,7 +67,6 @@ export default function TurPengenalan() {
     return () => { window.removeEventListener('resize', ukur); window.removeEventListener('scroll', ukur, true); };
   }, [target, langkah]);
 
-  // Letakkan kartu di samping sorotan (kanan → bawah → kiri), atau di tengah bila tanpa target
   useLayoutEffect(() => {
     if (target === null) return;
     const h = kartuRef.current?.offsetHeight || 200;
@@ -92,7 +83,6 @@ export default function TurPengenalan() {
     setPosKartu({ left, top, lebar, tengah: false });
   }, [target, kotak, langkah]);
 
-  // Keyboard: panah/Enter untuk pindah, Escape untuk melewati
   const kbRef = useRef(null);
   useLayoutEffect(() => {
     kbRef.current = e => {

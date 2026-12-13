@@ -4,18 +4,12 @@ import { ArrowRight, CheckCircle2, Clock3, FileSignature, Table2, BarChart3, Cli
 import './dashboard.css';
 import CountUp from './CountUp';
 
-/**
- * Komponen dashboard bersama untuk semua portal.
- * Warna seri (tervalidasi CVD & kontras): Pendaftar = biru, Hadir = hijau UNAND.
- */
 // oxlint-disable-next-line react/only-export-components -- sengaja diekspor bersama komponen (API bersama modul ini)
 export const SERIES = { pendaftar: '#2a78d6', hadir: '#1a7f45' };
 
-/** Tanggal hari ini untuk sapaan dashboard, mis. "selasa, 24 november 2026" */
 // eslint-disable-next-line react-refresh/only-export-components
 export const todayLabel = () => new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' }).format(new Date());
 
-/** Sapaan di atas dashboard */
 export function DashHero({ title, subtitle, children }) {
   return (
     <div className="dash-hero">
@@ -28,7 +22,6 @@ export function DashHero({ title, subtitle, children }) {
   );
 }
 
-/** Kartu antrean tugas: judul, jumlah, daftar singkat, dan tautan ke halaman kerjanya */
 export function TaskCard({ icon: Icon = Clock3, title, total, unit = 'item', items = [], to, actionLabel = 'Buka', renderItem, emptyText = 'Tidak ada yang perlu ditindaklanjuti.', tone = 'default' }) {
   const done = !total;
   return (
@@ -55,14 +48,8 @@ export function TaskCard({ icon: Icon = Clock3, title, total, unit = 'item', ite
   );
 }
 
-/**
- * Panel "Perlu tindakan": semua antrean tugas dalam satu kartu.
- * Tugas yang beres cukup satu baris ringkas, sehingga tidak ada kotak kosong besar.
- *   tasks: [{ key, icon, tone, title, unit, total, items, renderItem, to, actionLabel, doneText }]
- */
 export function TaskPanel({ title = 'Perlu tindakan', subtitle, tasks = [], maxItems = 3, columns = 1 }) {
   const pending = tasks.filter(t => t.total > 0);
-  // optional: antrean yang hanya ditampilkan bila ada isinya (tidak masuk daftar "sudah beres")
   const done = tasks.filter(t => !t.total && !t.optional);
   const totalAll = pending.reduce((a, t) => a + t.total, 0);
   return (
@@ -109,7 +96,6 @@ export function TaskPanel({ title = 'Perlu tindakan', subtitle, tasks = [], maxI
   );
 }
 
-/** Kartu angka utama */
 export function StatTile({ label, value, hint, icon: Icon, to, tone }) {
   const body = (
     <>
@@ -125,7 +111,6 @@ export function StatTile({ label, value, hint, icon: Icon, to, tone }) {
   return to ? <Link to={to} className={`${cls} is-link`}>{body}</Link> : <div className={cls}>{body}</div>;
 }
 
-/** Alur sertifikat: tiga tahap berurutan dengan ikon + label (bukan warna saja) */
 export function PipelineCard({ pipeline, to, vertical = false }) {
   const steps = [
     { key: 'menungguMitra', label: 'Menunggu TTE Mitra', icon: FileSignature, tone: 'warning' },
@@ -159,7 +144,6 @@ export function PipelineCard({ pipeline, to, vertical = false }) {
   );
 }
 
-/** Pembulatan ke atas ke angka "bagus" untuk sumbu */
 function niceMax(v) {
   if (v <= 0) return 10;
   const p = 10 ** Math.floor(Math.log10(v));
@@ -167,7 +151,6 @@ function niceMax(v) {
   return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
 }
 
-/** true satu frame setelah tampil → batang "tumbuh" dari garis dasar (animasi masuk) */
 // eslint-disable-next-line react-refresh/only-export-components
 export function useGrow() {
   const [grown, setGrown] = useState(false);
@@ -181,7 +164,6 @@ export function useGrow() {
 const fmt = n => Number(n || 0).toLocaleString('id-ID');
 const persen = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 
-/** Legenda yang juga tombol: klik untuk menyembunyikan / menampilkan seri */
 export function SeriesLegend({ series, hidden, onToggle }) {
   return (
     <ul className="dash-legend dash-legend--toggle" aria-label="Legenda (klik untuk menyembunyikan seri)">
@@ -202,12 +184,6 @@ const TREND_SERIES = [
   { key: 'hadir', label: 'Hadir', color: SERIES.hadir },
 ];
 
-/**
- * Grafik kolom berkelompok: pendaftar vs hadir per bulan (satu sumbu, satuan orang).
- * Interaktif: sorot & tooltip per bulan, legenda untuk menyembunyikan seri, garis rata-rata,
- * dan (bila onSelect diisi) klik kolom untuk memfilter data per bulan.
- * data: [{ bulan: 'YYYY-MM', label, pendaftar, hadir, kegiatan }]
- */
 export function TrendChart({ data = [], title = 'Tren pendaftar & kehadiran', subtitle = 'Per bulan pelaksanaan kegiatan', selected = '', onSelect }) {
   const [hover, setHover] = useState(null);
   const [asTable, setAsTable] = useState(false);
@@ -305,11 +281,6 @@ export function TrendChart({ data = [], title = 'Tren pendaftar & kehadiran', su
   );
 }
 
-/**
- * Komposisi satu keseluruhan (tall segmented bar): tiap bagian satu blok, persentase tercetak
- * bila muat, legenda dengan angka di bawahnya, tooltip saat disorot.
- * parts: [{ key, label, value, color, ink? }]  ink = warna teks di atas blok
- */
 const persenLabel = (a, b) => { const v = persen(a, b); return a > 0 && v === 0 ? '<1%' : `${v}%`; };
 
 export function KomposisiBar({ parts = [], title, subtitle, unit = 'peserta' }) {
@@ -361,7 +332,6 @@ export function KomposisiBar({ parts = [], title, subtitle, unit = 'peserta' }) 
   );
 }
 
-/** Batang horizontal: persentase kehadiran per kegiatan (satu seri, tanpa legenda) */
 export function RateBars({ data = [], title = 'Tingkat kehadiran per kegiatan', subtitle, limit = 8, linkTo }) {
   const [hover, setHover] = useState(null);
   const rows = data.slice(0, limit);
@@ -403,7 +373,6 @@ export function RateBars({ data = [], title = 'Tingkat kehadiran per kegiatan', 
   );
 }
 
-/** Daftar singkat dengan judul & tautan */
 export function ListCard({ title, subtitle, to, linkLabel = 'Lihat semua', children, empty }) {
   return (
     <section className="dash-card dash-listcard">
@@ -419,7 +388,6 @@ export function ListCard({ title, subtitle, to, linkLabel = 'Lihat semua', child
   );
 }
 
-/** Badge status sertifikat (ikon + label) */
 export function SertBadge({ status }) {
   const map = {
     'menunggu-mitra': ['dash-badge--warning', 'Menunggu Mitra'],

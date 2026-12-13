@@ -1,7 +1,3 @@
-/**
- * Error HTTP yang dapat dilempar dari service/controller dan
- * ditangani oleh errorHandler.middleware.
- */
 class HttpError extends Error {
   constructor(statusCode, message, errors = []) {
     super(message);
@@ -18,10 +14,8 @@ const conflict = (msg, errors) => new HttpError(409, msg, errors);
 const unprocessable = (msg, errors) => new HttpError(422, msg, errors);
 const tooMany = (msg = 'Terlalu banyak percobaan, coba lagi nanti') => new HttpError(429, msg);
 
-/** Membungkus handler async agar error diteruskan ke errorHandler */
 const asyncHandler = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
-/** Validasi field wajib; mengembalikan daftar pesan error */
 function requireFields(body, fields) {
   return fields
     .filter((f) => body[f] === undefined || body[f] === null || String(body[f]).trim() === '')

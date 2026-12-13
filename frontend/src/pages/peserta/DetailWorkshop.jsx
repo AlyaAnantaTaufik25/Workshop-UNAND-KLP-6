@@ -22,7 +22,6 @@ export default function DetailWorkshop() {
   if (!workshop) return <EmptyState icon={SearchX} title="Workshop tidak ditemukan" action={<Link to="/peserta/cari-workshop" className="peserta-button">Cari Workshop</Link>}>Kegiatan ini tidak tersedia.</EmptyState>;
   const state = getRegistrationState(workshop, registration);
   const openDialog = value => setDialog(value);
-  // Manfaat diisi Humas/Mitra; satu poin per baris atau dipisah titik koma
   const manfaat = [...new Set(String(workshop.manfaat || '').split(/[\n;]+/).map(m => m.replace(/^\s*(?:[-•*]|\d+[.)])\s*/, '').trim()).filter(Boolean))];
 
   return <div className="peserta-stack">

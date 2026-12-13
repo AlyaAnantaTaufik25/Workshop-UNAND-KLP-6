@@ -1,10 +1,5 @@
 import { MapPinOff, TriangleAlert } from 'lucide-react';
 
-/**
- * Peringatan anti fake GPS untuk panitia:
- *  - percobaan presensi yang DITOLAK server karena lokasi palsu (mock location, perpindahan mustahil, dll.)
- *  - tanda LUNAK pada presensi yang diterima (mis. koordinat identik dengan peserta lain)
- */
 export default function PeringatanLokasi({ curiga, percobaan = 0, terakhir = null }) {
   if (!curiga && !percobaan) return null;
   return (

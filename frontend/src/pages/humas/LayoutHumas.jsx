@@ -46,7 +46,6 @@ const pageTitles = {
 };
 
 export default function LayoutHumas() {
-  // Navigasi sidebar untuk layar kecil
   const { navClass, toggle: navToggle, overlay: navOverlay } = useMobileNav();
   const navigate = useNavigate();
   const location = useLocation();
@@ -66,13 +65,10 @@ export default function LayoutHumas() {
     <div className={`app-layout role-humas${navClass}`}>
       {navOverlay}
 
-      {/* ── SIDEBAR ── */}
       <Sidebar className="sidebar" ariaLabel="Navigasi Humas" portal="Humas" sections={SECTIONS} />
 
-      {/* ── MAIN CONTENT AREA ── */}
       <div className="main-content">
 
-        {/* Top Header */}
         <header className="top-header">
           <div className="top-header-left">
             {navToggle}
@@ -81,7 +77,6 @@ export default function LayoutHumas() {
           </div>
 
           <div className="top-header-right">
-            {/* Notifikasi (komponen seragam semua peran) */}
             <NotifikasiMenu items={notifikasiData} unread={unreadCount} markRead={markRead} />
 
             <button
@@ -101,7 +96,6 @@ export default function LayoutHumas() {
           </div>
         </header>
 
-        {/* Page Content */}
         <main className="content-container">
           <Suspense fallback={<PageLoader />}><Outlet /></Suspense>
         </main>

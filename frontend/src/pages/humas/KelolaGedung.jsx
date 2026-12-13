@@ -20,13 +20,8 @@ const defaultForm = {
   radius: '',
 };
 
-/**
- * Isian koordinat: menerima koma desimal ("-0,914488") dan tempelan pasangan "lat, lng"
- * dari Google Maps ("-0.914488, 100.466542") — pasangan otomatis dipecah ke dua kolom.
- */
 function ubahKoordinat(setForm, key, raw) {
   const teks = String(raw).trim();
-  // Pasangan: dipisah "; " / spasi, atau "a.b, c.d" (titik desimal + koma pemisah)
   const pasangan = teks.match(/^(-?\d+(?:[.,]\d+)?)\s*(?:;|\s)\s*(-?\d+(?:[.,]\d+)?)$/) || teks.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
   if (pasangan && /[.;\s]/.test(teks)) {
     setForm(prev => ({ ...prev, lat: pasangan[1].replace(',', '.'), lng: pasangan[2].replace(',', '.') }));
@@ -35,7 +30,6 @@ function ubahKoordinat(setForm, key, raw) {
   setForm(prev => ({ ...prev, [key]: teks.replace(',', '.').replace(/[^\d.-]/g, '') }));
 }
 
-/** Isian wajib (bertanda *) yang belum benar → { kolom: pesan } */
 function validasiLokasi(f) {
   const g = {};
   const kosong = v => !String(v ?? '').trim();
@@ -60,13 +54,10 @@ export default function KelolaGedung() {
   const { items, loading, error, reload, actionError, setActionError, create, update, remove } = useCrud(locationsApi);
   const gedung = items;
   const [search, setSearch] = useUrlState('q');
-  // Tab: daftar ruangan | kalender ketersediaan
   const [tab, setTab] = useUrlState('tab', 'daftar');
 
-  // Modals state
   const [showTambah, setShowTambah] = useState(false);
   const [tambahForm, setTambahForm] = useState(defaultForm);
-  // Peta pemilih titik: 'tambah' | 'edit' | null
   const [mapTarget, setMapTarget] = useState(null);
 
   const [detailData, setDetailData] = useState(null);
@@ -74,7 +65,6 @@ export default function KelolaGedung() {
   const [editData, setEditData] = useState(null);
   const [editForm, setEditForm] = useState(defaultForm);
 
-  // Pesan galat per kolom muncul setelah tombol simpan ditekan, lalu hilang sendiri saat diperbaiki
   const [cobaTambah, setCobaTambah] = useState(false);
   const [cobaEdit, setCobaEdit] = useState(false);
   const galatTambah = cobaTambah ? validasiLokasi(tambahForm) : {};
@@ -86,10 +76,8 @@ export default function KelolaGedung() {
       g.ruangan.toLowerCase().includes(search.toLowerCase()) ||
       g.lokasi.toLowerCase().includes(search.toLowerCase())
   );
-  // Paginasi tabel
   const { pageItems: pg_filtered, pager: pager_filtered } = usePagination(filtered, 10);
 
-  // ── Handlers Tambah ──
   const handleSimpanTambah = async () => {
     setCobaTambah(true);
     const g = validasiLokasi(tambahForm);
@@ -101,7 +89,6 @@ export default function KelolaGedung() {
     }
   };
 
-  // ── Handlers Edit ──
   const handleOpenEdit = g => {
     setDetailData(null);
     setActionError('');
@@ -124,8 +111,6 @@ export default function KelolaGedung() {
     if (await update(editData.id, { ...editForm, radius: Number(editForm.radius) || editData.radius })) setEditData(null);
   };
 
-  // ── Handlers Hapus ──
-  // Ruangan yang masih dipakai kegiatan tidak dapat dihapus (sesuai A3); server juga menolaknya
   const handleHapus = async g => {
     if (g.jumlahKegiatan > 0) {
       await dialog.alert({
@@ -144,7 +129,6 @@ export default function KelolaGedung() {
         <ErrorNotice error={error} onRetry={reload} />
         {actionError && <ErrorNotice error={{ message: actionError }} />}
         {loading && !items.length && <PageLoader />}
-        {/* Top Header Row */}
         <div
           style={{
             display: 'flex',
@@ -196,7 +180,6 @@ export default function KelolaGedung() {
         </div>
 
         {tab === 'kalender' ? <KalenderRuangan /> : (<>
-        {/* Search Bar Full Width */}
         <div className="filter-bar" style={{ marginBottom: 16 }}>
           <div className="search-wrap" style={{ flex: 1, width: '100%' }}>
             <Search size={15} className="search-icon" />
@@ -210,7 +193,6 @@ export default function KelolaGedung() {
           </div>
         </div>
 
-        {/* Table */}
         <div className="table-container">
           <table className="data-table">
             <thead>
@@ -251,9 +233,6 @@ export default function KelolaGedung() {
         </>)}
       </div>
 
-      {/* ────────────────────────────────────────────────────────── */}
-      {/* 1. MODAL TAMBAH GEDUNG / RUANGAN                          */}
-      {/* ────────────────────────────────────────────────────────── */}
       {showTambah && (
         <div className="modal-overlay" onClick={() => setShowTambah(false)}>
           <div
@@ -273,7 +252,6 @@ export default function KelolaGedung() {
 
             <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 16 }}>
               {actionError && <div className="gedung-galat-server" role="alert">{actionError}</div>}
-              {/* Row 1 */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
                 <div className="form-group">
                   <label className="form-label">
@@ -301,7 +279,6 @@ export default function KelolaGedung() {
                 </div>
               </div>
 
-              {/* Row 2 */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
                 <div className="form-group">
                   <label className="form-label">
@@ -329,7 +306,6 @@ export default function KelolaGedung() {
                 </div>
               </div>
 
-              {/* Row 3 */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
                 <div className="form-group">
                   <label className="form-label">
@@ -358,7 +334,6 @@ export default function KelolaGedung() {
                 </div>
               </div>
 
-              {/* Opsi Pilih Lewat Peta */}
               <div style={{ marginTop: 4 }}>
                 <button
                   type="button"
@@ -437,9 +412,6 @@ export default function KelolaGedung() {
         </div>
       )}
 
-      {/* ────────────────────────────────────────────────────────── */}
-      {/* 1.1 MODAL TITIK PUSAT & RADIUS GEOFENCE (LEAFLET MAP)    */}
-      {/* ────────────────────────────────────────────────────────── */}
       {mapTarget && (
         <MapPicker
           title={mapTarget === 'edit' ? 'Ubah titik & radius geofence' : 'Tentukan titik & radius geofence'}
@@ -449,9 +421,6 @@ export default function KelolaGedung() {
         />
       )}
 
-      {/* ────────────────────────────────────────────────────────── */}
-      {/* 2. MODAL DETAIL DATA                                       */}
-      {/* ────────────────────────────────────────────────────────── */}
       {detailData && (
         <div className="modal-overlay" onClick={() => setDetailData(null)}>
           <div
@@ -570,9 +539,6 @@ export default function KelolaGedung() {
         </div>
       )}
 
-      {/* ────────────────────────────────────────────────────────── */}
-      {/* 3. MODAL EDIT LOKASI                                      */}
-      {/* ────────────────────────────────────────────────────────── */}
       {editData && (
         <div className="modal-overlay" onClick={() => setEditData(null)}>
           <div
@@ -592,7 +558,6 @@ export default function KelolaGedung() {
 
             <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 16 }}>
               {actionError && <div className="gedung-galat-server" role="alert">{actionError}</div>}
-              {/* Row 1 */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
                 <div className="form-group">
                   <label className="form-label">
@@ -620,7 +585,6 @@ export default function KelolaGedung() {
                 </div>
               </div>
 
-              {/* Row 2 */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
                 <div className="form-group">
                   <label className="form-label">
@@ -648,7 +612,6 @@ export default function KelolaGedung() {
                 </div>
               </div>
 
-              {/* Row 3 */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
                 <div className="form-group">
                   <label className="form-label">

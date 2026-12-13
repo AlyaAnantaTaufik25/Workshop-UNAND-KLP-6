@@ -1,12 +1,3 @@
-/**
- * Titik tunggal pembuatan notifikasi:
- *   1. disimpan ke tabel notifications (lonceng di portal),
- *   2. didorong real-time ke klien yang sedang terhubung (SSE),
- *   3. dimasukkan ke antrean email penerima,
- *   4. dikirim sebagai push notification ke aplikasi mobile (FCM, bila dikonfigurasi).
- *
- * notify({ userId } | { roleCode, partnerId? }, { judul, deskripsi, link }, { email: true })
- */
 const { pool } = require('../config/database');
 const realtime = require('./realtime.service');
 const mailer = require('./mailer.service');
@@ -36,7 +27,6 @@ async function notify(target, { judul, deskripsi = '', link = null }, { email = 
   };
   const [res] = await pool.query('INSERT INTO notifications SET ?', [row]);
   realtime.publish(target, { id: res.insertId, judul: row.judul, deskripsi: row.deskripsi || '', link });
-  // Push ke aplikasi mobile (FCM) — tidak menunggu, kegagalan tidak membatalkan notifikasi
   push.kirim(target, { id: res.insertId, judul: row.judul, deskripsi: row.deskripsi, link })
     .catch((err) => logger.warn(`[Notifier] Push gagal: ${err.message}`));
   if (email) {
@@ -49,7 +39,6 @@ async function notify(target, { judul, deskripsi = '', link = null }, { email = 
   return res.insertId;
 }
 
-/** Adaptor untuk pemanggil lama: { user_id | role_code, partner_id?, judul, deskripsi, link } */
 function notifyRow(data, opts) {
   return notify(
     { userId: data.user_id || null, roleCode: data.role_code || null, partnerId: data.partner_id || null },

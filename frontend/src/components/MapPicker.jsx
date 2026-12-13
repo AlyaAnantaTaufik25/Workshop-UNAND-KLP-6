@@ -4,7 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import { LocateFixed, X } from 'lucide-react';
 import './map-picker.css';
 
-const UNAND = { lat: -0.9145, lng: 100.4602 }; // Kampus Limau Manis
+const UNAND = { lat: -0.9145, lng: 100.4602 };
 
 const pinIcon = L.divIcon({
   className: 'mp-pin',
@@ -13,13 +13,6 @@ const pinIcon = L.divIcon({
   iconAnchor: [15, 38],
 });
 
-/**
- * Pemilih titik & radius geofence di peta sungguhan (Leaflet + OpenStreetMap).
- * Klik peta atau geser pin untuk memindahkan titik; slider/isian untuk radius;
- * koordinat juga bisa diketik manual.
- *
- * props: value { lat, lng, radius }, onApply(value), onClose()
- */
 export default function MapPicker({ value, onApply, onClose, title = 'Titik pusat & radius geofence' }) {
   const start = {
     lat: Number(value?.lat) || UNAND.lat,
@@ -33,12 +26,10 @@ export default function MapPicker({ value, onApply, onClose, title = 'Titik pusa
   const markerRef = useRef(null);
   const circleRef = useRef(null);
 
-  // Inisialisasi peta sekali
   useEffect(() => {
     const map = L.map(mapEl.current, { zoomControl: true, attributionControl: true }).setView([start.lat, start.lng], 17);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
-      // Server tile OSM menolak permintaan tanpa header Referer ("Access blocked")
       referrerPolicy: 'strict-origin-when-cross-origin',
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(map);
@@ -48,13 +39,11 @@ export default function MapPicker({ value, onApply, onClose, title = 'Titik pusa
     marker.on('dragend', () => move(marker.getLatLng()));
     map.on('click', e => move(e.latlng));
     mapRef.current = map; markerRef.current = marker; circleRef.current = circle;
-    // Ukuran peta dihitung ulang setelah modal tampil
     setTimeout(() => map.invalidateSize(), 60);
     return () => map.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Sinkronkan pin & lingkaran dengan state
   useEffect(() => {
     if (!markerRef.current) return;
     const lat = Number(pos.lat);

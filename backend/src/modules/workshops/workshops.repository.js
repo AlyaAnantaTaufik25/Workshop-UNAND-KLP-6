@@ -1,7 +1,6 @@
 const { pool } = require('../../config/database');
 const { partnerSql, partnerParams } = require('../../utils/partner.util');
 
-/** Query dasar kegiatan beserta lokasi, mitra, status sertifikat, dan statistik peserta */
 const BASE_SELECT = `
   SELECT w.*, l.gedung, l.ruangan, l.lokasi AS lokasi_alamat, l.latitude, l.longitude, l.radius,
          p.nama AS partner_nama, p.jenis AS partner_jenis, p2.nama AS partner2_nama, p2.jenis AS partner2_jenis,
@@ -28,12 +27,6 @@ const BASE_SELECT = `
   ) st ON st.workshop_id = w.id
 `;
 
-/**
- * Versi untuk SATU kegiatan (detail, presensi, pendaftaran): statistik dihitung hanya dari pendaftaran
- * kegiatan itu (memakai indeks), bukan dari seluruh tabel. Hasil identik dengan BASE_SELECT.
- * Sengaja TANPA `LATERAL` agar jalan di MySQL 5.7/8 maupun MariaDB (hosting bersama): id kegiatan
- * dikirim sebagai parameter ke subquery statistik (lihat findOne).
- */
 const SELECT_SATU = BASE_SELECT.slice(0, BASE_SELECT.indexOf('LEFT JOIN (')) + `LEFT JOIN (
     SELECT ? AS workshop_id,
       SUM(x.status IN ('terdaftar','selesai')) AS pendaftar,
@@ -51,28 +44,16 @@ const SELECT_SATU = BASE_SELECT.slice(0, BASE_SELECT.indexOf('LEFT JOIN (')) + `
   ) st ON st.workshop_id = w.id
 `;
 
-/**
- * Data Access Layer untuk modul workshops
- */
 class WorkshopsRepository {
   constructor() {
     this.db = pool;
   }
 
-  /**
-   * Filter katalog:
-   *  - tema / jenis : satu atau beberapa nilai (array) — kategori kegiatan
-   *  - mode         : 'online' | 'offline'
-   *  - dari / sampai: rentang tanggal (YYYY-MM-DD), kegiatan yang beririsan dengan rentang
-   *  - adaKuota     : hanya kegiatan yang kuotanya masih tersisa (atau tanpa batas)
-   */
   async findAll({ partnerId, publicOnly, status, search, tema, jenis, mode, dari, sampai, adaKuota, arsip = false } = {}) {
     const where = [];
     const params = [];
-    // Kegiatan diarsipkan disembunyikan dari daftar; arsip=true → hanya daftar arsip
     where.push(arsip ? 'w.diarsipkan_at IS NOT NULL' : 'w.diarsipkan_at IS NULL');
     if (partnerId) { where.push(partnerSql('w')); params.push(...partnerParams(partnerId)); }
-    // Draf & kegiatan yang menunggu persetujuan Humas belum tampil ke peserta / publik
     if (publicOnly) where.push("w.status NOT IN ('draft', 'diajukan', 'ditolak')");
     if (status) { where.push('w.status = ?'); params.push(status); }
     if (search) {
@@ -92,7 +73,6 @@ class WorkshopsRepository {
     return rows;
   }
 
-  /** Nilai kategori (tema & jenis) yang dipakai kegiatan publik — untuk pilihan filter katalog */
   async kategori() {
     const [tema] = await this.db.query(
       `SELECT tema AS nama, COUNT(*) AS jumlah FROM workshops
@@ -106,7 +86,6 @@ class WorkshopsRepository {
     return { tema, jenis };
   }
 
-  /** Riwayat minat peserta: tema & jenis kegiatan yang pernah didaftari (bukan dibatalkan) */
   async minatPeserta(userId) {
     const [rows] = await this.db.query(
       `SELECT w.tema, w.jenis, COUNT(*) AS n FROM registrations r JOIN workshops w ON w.id = r.workshop_id
@@ -117,7 +96,6 @@ class WorkshopsRepository {
     return { rows, jenisPeserta: u?.jenis_peserta || null };
   }
 
-  /** Cari berdasarkan id numerik atau slug */
   async findOne(idOrSlug) {
     const isNum = /^\d+$/.test(String(idOrSlug));
     let id = isNum ? Number(idOrSlug) : null;
@@ -154,7 +132,6 @@ class WorkshopsRepository {
     return rows[0] || null;
   }
 
-  /** Instansi mitra punya minimal satu akun mitra berstatus aktif? */
   async partnerHasActiveAccount(partnerId) {
     const [[row]] = await this.db.query(
       `SELECT COUNT(*) AS n FROM users u JOIN roles r ON r.id = u.role_id
@@ -191,7 +168,6 @@ class WorkshopsRepository {
     await this.db.query("UPDATE registrations SET status = 'selesai' WHERE workshop_id = ? AND status = 'terdaftar'", [id]);
   }
 
-  /** Pendaftaran milik user (portal peserta) */
   async registrationsOfUser(userId) {
     const [regs] = await this.db.query(
       `SELECT r.*, w.slug, w.tanggal_mulai, w.tanggal_selesai, w.tanggal_list

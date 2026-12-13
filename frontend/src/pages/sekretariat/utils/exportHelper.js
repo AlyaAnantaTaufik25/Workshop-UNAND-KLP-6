@@ -1,4 +1,3 @@
-// Unduh rekap peserta & kehadiran satu kegiatan (Sekretariat Rektor) sebagai Excel (.xlsx) yang rapi
 import { exportExcel } from '../../../utils/excel';
 
 const STATUS_LABEL = {
@@ -12,7 +11,6 @@ const statusLabel = p => {
   const s = p.statusKehadiran || p.status || '';
   return STATUS_LABEL[s] || s || 'Belum hadir';
 };
-/** Rekap satu kegiatan: ringkasan kehadiran + data seluruh peserta (satu berkas Excel) */
 export function downloadRekapKegiatan(w, dataPeserta) {
   const hadir = dataPeserta.filter(p => statusLabel(p) === 'Hadir').length;
   const total = dataPeserta.length;

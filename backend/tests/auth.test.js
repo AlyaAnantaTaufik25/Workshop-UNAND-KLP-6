@@ -1,4 +1,3 @@
-/** Autentikasi & keamanan: sesi cookie httpOnly, penguncian login, CSRF, audit */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, api, login, query, PASSWORD } = require('./helpers');
@@ -45,7 +44,6 @@ test('peringatan sisa percobaan muncul sebelum penguncian', async () => {
   let last;
   for (let i = 0; i < 3; i++) last = await api('POST', '/auth/login', { body: { email, password: 'keliru' } });
   assert.match(last.body.message, /Sisa 2 percobaan/);
-  // Login benar mengatur ulang hitungan kegagalan
   await login(email);
   const [row] = await query('SELECT login_failed_count AS n FROM users WHERE email = ?', [email]);
   assert.equal(Number(row.n), 0);
@@ -63,7 +61,6 @@ test('login, kegagalan, dan penguncian tercatat di audit log', async () => {
   const rows = await query("SELECT action FROM audit_logs WHERE action LIKE 'auth.%'");
   const actions = new Set(rows.map((r) => r.action));
   for (const a of ['auth.login', 'auth.login_failed', 'auth.login_locked', 'auth.login_blocked']) assert.ok(actions.has(a), `audit ${a}`);
-  // Log audit hanya dicatat internal — tidak ada lagi endpoint untuk membacanya
   const humas = await login('humas@unand.ac.id');
   assert.equal((await api('GET', '/audit-logs', { session: humas })).status, 404);
 });
@@ -104,12 +101,10 @@ test('peserta (mahasiswa) masuk memakai NIM, bukan email', async () => {
   const salah = await api('POST', '/auth/login', { body: { email: '2111522099', password: PASSWORD } });
   assert.equal(salah.status, 401);
   assert.match(salah.body.message, /Email\/NIM atau kata sandi salah/);
-  // Peran lain tetap memakai email
   assert.equal((await api('POST', '/auth/login', { body: { email: 'humas@unand.ac.id', password: PASSWORD } })).status, 200);
 });
 
 test('uji coba: daftar akun per peran untuk halaman login (tanpa kata sandi)', async () => {
-  // .env server publik mematikan fitur ini (DEMO_LOGIN=false); tes menyalakannya sendiri
   process.env.DEMO_LOGIN = 'true';
   const pes = await api('GET', '/auth/akun-demo?role=peserta&q=Nadia');
   assert.equal(pes.status, 200);

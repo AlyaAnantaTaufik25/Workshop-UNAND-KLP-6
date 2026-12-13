@@ -1,13 +1,8 @@
-/**
- * Berkas kalender iCalendar (.ics) untuk satu kegiatan — bisa diimpor ke
- * Google Calendar, Outlook, atau Kalender iPhone/Android. Waktu memakai WIB (Asia/Jakarta).
- */
 const APP_URL = (process.env.APP_URL || 'http://localhost:5173').replace(/\/$/, '');
 
 const pad = (n) => String(n).padStart(2, '0');
 const icsDate = (date, time) => `${String(date).slice(0, 10).replace(/-/g, '')}T${String(time || '00:00:00').slice(0, 8).replace(/:/g, '').padEnd(6, '0')}`;
 const escape = (s) => String(s ?? '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1');
-/** Lipat baris > 75 oktet sesuai RFC 5545 */
 const fold = (line) => {
   const out = []; let rest = line;
   while (Buffer.byteLength(rest) > 74) {
@@ -23,9 +18,6 @@ const stamp = () => {
   return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
 };
 
-/**
- * @param w { id, slug, nama, deskripsi, tanggal_mulai, tanggal_selesai, waktu_mulai, waktu_selesai, mode, meeting_url, lokasiTeks }
- */
 function buildIcs(w) {
   const url = `${APP_URL}/peserta/workshop/${w.slug || w.id}`;
   const lokasi = w.mode === 'online' ? `Online${w.meeting_url ? ` — ${w.meeting_url}` : ''}` : (w.lokasiTeks || 'Universitas Andalas, Padang');

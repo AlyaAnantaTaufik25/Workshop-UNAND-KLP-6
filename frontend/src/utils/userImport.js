@@ -1,9 +1,3 @@
-/**
- * Impor akun pengguna dari Excel: template (dengan petunjuk & contoh) dan pembaca berkas.
- * ExcelJS dimuat saat dibutuhkan agar tidak membebani bundle awal.
- */
-
-/** Kolom template — urutan & judul harus sama dengan yang dibaca parseUserFile */
 export const IMPORT_COLUMNS = [
   { key: 'nama', header: 'Nama Lengkap *', width: 30, note: 'Wajib. Nama sesuai identitas, dipakai di sertifikat.' },
   { key: 'peran', header: 'Peran *', width: 20, note: 'Peserta, Sekretariat Rektor, atau Rektor. Akun mitra dibuat dari menu Mitra.' },
@@ -60,19 +54,16 @@ async function saveWorkbook(wb, fileName) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** Unduh template .xlsx: sheet data (dengan pilihan dropdown), contoh pengisian, dan petunjuk */
 export async function downloadUserTemplate() {
   const { default: ExcelJS } = await import('exceljs');
   const wb = new ExcelJS.Workbook();
   wb.creator = 'SERTA UNAND';
 
-  // 1. Data Pengguna (diisi Humas)
   const data = wb.addWorksheet('Data Pengguna', { views: [{ state: 'frozen', ySplit: 1 }] });
   data.columns = IMPORT_COLUMNS.map(c => ({ header: c.header, key: c.key, width: c.width }));
   styleHeader(data.getRow(1));
   IMPORT_COLUMNS.forEach((c, i) => { data.getRow(1).getCell(i + 1).note = c.note; });
   const col = key => String.fromCharCode(65 + IMPORT_COLUMNS.findIndex(c => c.key === key));
-  // Validasi berbasis rentang (tidak membuat 500 baris kosong di berkas)
   const list = (ref, values) => {
     data.dataValidations.add(`${ref}2:${ref}501`, { type: 'list', allowBlank: true, formulae: [values], showErrorMessage: true, errorTitle: 'Pilihan tidak valid', error: 'Pilih dari daftar yang tersedia.' });
   };
@@ -81,7 +72,6 @@ export async function downloadUserTemplate() {
   data.getColumn(col('telepon')).numFmt = '@';
   data.getColumn(col('nim')).numFmt = '@';
 
-  // 2. Contoh Pengisian
   const contoh = wb.addWorksheet('Contoh Pengisian');
   contoh.columns = IMPORT_COLUMNS.map(c => ({ header: c.header, key: c.key, width: c.width }));
   styleHeader(contoh.getRow(1));
@@ -92,7 +82,6 @@ export async function downloadUserTemplate() {
   contoh.addRow([]);
   contoh.addRow(['Baris di atas hanya contoh. Isi data asli di sheet "Data Pengguna".']).getCell(1).font = { italic: true, color: { argb: 'FF6B7280' } };
 
-  // 3. Petunjuk
   const p = wb.addWorksheet('Petunjuk');
   p.getColumn(1).width = 4;
   p.getColumn(2).width = 110;
@@ -106,7 +95,6 @@ export async function downloadUserTemplate() {
     p.getCell(`B${4 + i}`).alignment = { wrapText: true };
   });
 
-  // Buka sheet data saat berkas dibuka
   wb.views = [{ activeTab: 0 }];
   await saveWorkbook(wb, 'Template_Impor_Pengguna_SERTA_UNAND.xlsx');
 }
@@ -122,7 +110,6 @@ const cellText = v => {
   return String(v);
 };
 
-/** Baca berkas .xlsx → [{ baris, nama, email, ... }] (baris kosong dilewati) */
 export async function parseUserFile(file) {
   if (!/\.xlsx$/i.test(file.name)) throw new Error('Gunakan berkas Excel .xlsx dari template.');
   if (file.size > 5 * 1024 * 1024) throw new Error('Ukuran berkas maksimal 5 MB.');
@@ -131,7 +118,6 @@ export async function parseUserFile(file) {
   await wb.xlsx.load(await file.arrayBuffer());
   const ws = wb.getWorksheet('Data Pengguna') || wb.worksheets[0];
   if (!ws) throw new Error('Sheet "Data Pengguna" tidak ditemukan.');
-  // Cocokkan kolom berdasarkan judul (toleran terhadap tanda *)
   const norm = s => cellText(s).replace('*', '').trim().toLowerCase();
   const headerMap = {};
   ws.getRow(1).eachCell((c, i) => {

@@ -1,9 +1,8 @@
-/** Presensi offline: kode QR dari panitia + validasi radius lokasi (geofence) */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, api, loginAs, query } = require('./helpers');
 
-const LOKASI = { lat: -0.9145, lng: 100.4602 }; // titik gedung kegiatan
+const LOKASI = { lat: -0.9145, lng: 100.4602 };
 let workshop;
 let peserta;
 let humas;
@@ -11,7 +10,6 @@ let mitra;
 
 before(async () => {
   await setup();
-  // Kegiatan offline yang diikuti akun peserta demo, dengan presensi dibuka & geofence 100 m
   const [w] = await query(
     `SELECT w.id, w.slug FROM workshops w JOIN registrations r ON r.workshop_id = w.id
      JOIN users u ON u.id = r.user_id
@@ -20,7 +18,6 @@ before(async () => {
   );
   assert.ok(w, 'seed harus memiliki kegiatan offline yang diikuti peserta demo');
   workshop = w;
-  // Absensi tutup otomatis pada jam selesai sesi hari ini → sesi hari ini dengan jam selesai 23.59 agar tes tidak bergantung jam
   await query("UPDATE workshops SET status_presensi = 'dibuka', tanggal_list = NULL, tanggal_mulai = LEAST(tanggal_mulai, CURDATE()), tanggal_selesai = GREATEST(tanggal_selesai, CURDATE()), waktu_selesai = '23:59:59' WHERE id = ?", [w.id]);
   await query('UPDATE locations l JOIN workshops w ON w.location_id = l.id SET l.latitude = ?, l.longitude = ?, l.radius = 100 WHERE w.id = ?', [LOKASI.lat, LOKASI.lng, w.id]);
   await query(`DELETE a FROM attendances a JOIN registrations r ON r.id = a.registration_id JOIN users u ON u.id = r.user_id
@@ -58,7 +55,6 @@ test('kode salah ditolak', async () => {
 });
 
 test('di luar radius ditolak dengan jarak yang jelas', async () => {
-  // ±1,1 km dari lokasi kegiatan
   const res = await api('POST', '/attendance/check-in', { session: peserta, body: { workshopId: workshop.slug, code: kode, latitude: LOKASI.lat + 0.01, longitude: LOKASI.lng } });
   assert.ok(res.status >= 400);
   assert.match(res.body.message, /maksimal 100 m/);
@@ -84,8 +80,7 @@ test('bukti presensi online disimpan sebagai berkas di disk, bukan base64 di dat
     `SELECT w.id, w.slug FROM workshops w JOIN registrations r ON r.workshop_id = w.id JOIN users u ON u.id = r.user_id
      WHERE u.email = 'peserta@unand.ac.id' AND r.status = 'terdaftar' AND w.mode = 'online' AND w.status <> 'dibatalkan' LIMIT 1`
   );
-  if (!w) return; // seed tanpa kegiatan online yang diikuti peserta demo
-  // Absensi online (form unggah bukti) dibuka setelah kegiatan dinyatakan selesai
+  if (!w) return;
   const [awal] = await query('SELECT status, status_presensi, tanggal_mulai, tanggal_selesai, tanggal_list FROM workshops WHERE id = ?', [w.id]);
   await query("UPDATE workshops SET status = 'selesai', status_presensi = 'dibuka', tanggal_list = NULL, tanggal_mulai = CURDATE(), tanggal_selesai = CURDATE() WHERE id = ?", [w.id]);
   await query(`DELETE a FROM attendances a JOIN registrations r ON r.id = a.registration_id JOIN users u ON u.id = r.user_id
@@ -126,7 +121,6 @@ test('presensi manual oleh panitia: wajib alasan, peserta tidak boleh, tercatat 
 });
 
 test('presensi manual saat absensi dibuka sebelum kegiatan berstatus berlangsung', async () => {
-  // Kegiatan dengan pendaftar terkonfirmasi, dijadikan kegiatan mendatang (status masih "publik")
   const [w0] = await query(
     `SELECT w.id FROM workshops w WHERE w.status <> 'dibatalkan' AND w.partner_id IS NULL
        AND EXISTS (SELECT 1 FROM registrations r WHERE r.workshop_id = w.id AND r.status = 'terdaftar') LIMIT 1`
@@ -155,7 +149,6 @@ test('presensi manual tidak berlaku untuk kegiatan online (hanya lewat bukti)', 
        AND EXISTS (SELECT 1 FROM registrations r WHERE r.workshop_id = w.id AND r.status IN ('terdaftar','selesai')) LIMIT 1`
   );
   assert.ok(w0, 'seed harus memiliki kegiatan dengan peserta');
-  // Jadikan kegiatan online yang sudah selesai (kondisi yang biasanya boleh presensi manual)
   await query("UPDATE workshops SET mode = 'online', status = 'selesai', tanggal_list = NULL, tanggal_mulai = DATE_SUB(CURDATE(), INTERVAL 3 DAY), tanggal_selesai = DATE_SUB(CURDATE(), INTERVAL 3 DAY) WHERE id = ?", [w0.id]);
   const [w] = await query("SELECT id, DATE_FORMAT(tanggal_mulai, '%Y-%m-%d') AS mulai FROM workshops WHERE id = ?", [w0.id]);
   const [reg] = await query("SELECT id FROM registrations WHERE workshop_id = ? AND status IN ('terdaftar','selesai') LIMIT 1", [w.id]);

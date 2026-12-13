@@ -1,8 +1,3 @@
-/**
- * Data gedung & ruangan (temuan uji HM-14, HM-15):
- *  - nama gedung/ruangan kosong ditolak dengan pesan yang jelas (tambah & ubah)
- *  - ruangan yang masih dipakai kegiatan tidak dapat dihapus
- */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, api, loginAs, query } = require('./helpers');

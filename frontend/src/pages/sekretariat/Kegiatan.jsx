@@ -37,7 +37,6 @@ export default function Kegiatan() {
     const matchStatus = filterStatus ? w.statusSertifikat === filterStatus : true;
     return matchSearch && matchJenis && matchMode && matchStatus;
   });
-  // Paginasi tabel
   const { pageItems: pg_filtered, pager: pager_filtered } = usePagination(filtered, 10);
 
   return (
@@ -55,7 +54,6 @@ export default function Kegiatan() {
       {tampilan === 'kalender' ? (
         <KalenderKegiatan basePath="/sekretariat/kegiatan" />
       ) : (<>
-      {/* Filter bar */}
       <div className="filter-bar">
         <div className="search-wrap">
           <Search size={15} className="search-icon" />
@@ -99,7 +97,6 @@ export default function Kegiatan() {
         </Select>
       </div>
 
-      {/* Table */}
       <div className="table-container">
         <table className="data-table">
           <thead>

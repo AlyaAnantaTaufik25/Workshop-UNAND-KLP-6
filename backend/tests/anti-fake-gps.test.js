@@ -1,4 +1,3 @@
-/** Anti fake GPS: deteksi lokasi palsu saat presensi offline */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, api, loginAs, query } = require('./helpers');
@@ -10,8 +9,6 @@ let peserta;
 let humas;
 let kode;
 let pesertaId;
-
-// ---------- Unit: aturan deteksi ----------
 
 test('mock location dari perangkat ditolak', () => {
   const h = periksaLokasi(bacaLokasi({ latitude: 1.1234567, longitude: 2.1234567, accuracy: 10, mock: true }));
@@ -32,10 +29,8 @@ test('lokasi diambil > 5 menit sebelum dikirim → usang', () => {
 test('perpindahan mustahil dari presensi terakhir → ditolak, perjalanan wajar diterima', () => {
   const sekarang = new Date();
   const lokasi = bacaLokasi({ latitude: -0.9145123, longitude: 100.4602456, accuracy: 12 });
-  // Jakarta → Padang dalam 10 menit
   const teleport = periksaLokasi(lokasi, { terakhir: { latitude: -6.2, longitude: 106.8, submitted_at: new Date(sekarang - 10 * 60000) }, sekarang });
   assert.equal(teleport.tolak.alasan, 'perpindahan-mustahil');
-  // ±5 km dalam 1 jam → wajar
   const wajar = periksaLokasi(lokasi, { terakhir: { latitude: -0.87, longitude: 100.46, submitted_at: new Date(sekarang - 3600000) }, sekarang });
   assert.equal(wajar.tolak, null);
 });
@@ -47,8 +42,6 @@ test('tanda lunak: akurasi kosong, koordinat bulat, identik dengan peserta lain'
   const bersih = periksaLokasi(bacaLokasi({ latitude: -0.9145123, longitude: 100.4602456, accuracy: 9 }));
   assert.deepEqual(bersih.curiga, []);
 });
-
-// ---------- Integrasi: check-in ----------
 
 before(async () => {
   await setup();

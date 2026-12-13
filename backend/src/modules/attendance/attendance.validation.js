@@ -1,8 +1,5 @@
 const { requireFields } = require('../../utils/http.util');
 
-/**
- * Validasi skema request untuk modul attendance
- */
 const attendanceValidation = {
   submit(req) {
     const errors = requireFields(req.body, ['workshopId']);

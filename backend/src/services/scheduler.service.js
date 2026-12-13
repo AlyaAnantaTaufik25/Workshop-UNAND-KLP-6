@@ -1,11 +1,3 @@
-/**
- * Tugas latar belakang sederhana (tanpa dependensi cron):
- *  - kirim antrean email setiap menit,
- *  - pengingat H-1 kegiatan untuk peserta terdaftar (sekali per pendaftaran),
- *  - status kegiatan mengikuti jadwal: berlangsung saat jam mulai, selesai saat jam selesai lewat,
- *  - pengingat harian link pertemuan (H-7 s.d. H-1) untuk kegiatan online yang belum punya link.
- * Dimatikan dengan SCHEDULER_ENABLED=false (mis. saat pengujian).
- */
 const { pool } = require('../config/database');
 const mailer = require('./mailer.service');
 const { notify } = require('./notifier.service');
@@ -13,7 +5,6 @@ const logger = require('../utils/logger.util');
 
 const timers = [];
 
-/** Peserta terdaftar pada kegiatan yang dimulai BESOK dan belum diingatkan */
 async function sendReminders() {
   const [rows] = await pool.query(
     `SELECT r.id AS registration_id, r.user_id, w.nama, w.slug, w.tanggal_mulai, w.waktu_mulai, w.mode, w.meeting_url,
@@ -42,16 +33,8 @@ async function sendReminders() {
   return rows.length;
 }
 
-/** Tanggal hari ini menurut WIB (YYYY-MM-DD) */
 const hariIniWIB = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
 
-/**
- * Kegiatan ONLINE yang belum punya link pertemuan, dimulai 1–7 hari lagi (sesi pertama).
- * Diingatkan sekali per hari sampai link diisi:
- *  - kegiatan bermitra → seluruh mitra penyelenggara setiap hari (H-7 … H-1); mulai H-3 juga Humas
- *  - kegiatan UNAND    → Humas setiap hari (H-7 … H-1)
- * Peserta mulai menerima link pada H-1, jadi link sudah harus ada sebelum itu.
- */
 async function sendMeetingLinkReminders() {
   const today = hariIniWIB();
   const [rows] = await pool.query(
@@ -66,7 +49,6 @@ async function sendMeetingLinkReminders() {
     [today, today, today]
   );
   for (const w of rows) {
-    // Catat dulu: bila dua server berjalan bersamaan, hanya satu yang mengirim
     const [ins] = await pool.query('INSERT IGNORE INTO meeting_link_reminders (workshop_id, tanggal, sisa_hari) VALUES (?, ?, ?)', [w.id, today, w.sisa_hari]);
     if (!ins.affectedRows) continue;
     const sisa = Number(w.sisa_hari);
@@ -79,7 +61,6 @@ async function sendMeetingLinkReminders() {
     for (const pid of mitra) {
       await notify({ roleCode: 'mitra', partnerId: pid }, { judul, deskripsi, link: `/mitra/kegiatan-kerja-sama/${w.id}` });
     }
-    // Humas: mulai H-3 untuk kegiatan bermitra (ikut mengingatkan); setiap hari untuk kegiatan UNAND (pengelolanya)
     if (!mitra.length || sisa <= 3) {
       await notify({ roleCode: 'humas' }, {
         judul,
@@ -92,27 +73,14 @@ async function sendMeetingLinkReminders() {
   return rows.length;
 }
 
-/**
- * Daftar tugas terjadwal. Dua cara menjalankan:
- *  - mode "timer" (bawaan): setInterval di dalam proses server (VPS / laptop / Docker)
- *  - mode "cron" (SCHEDULER_MODE=cron): tidak ada timer; tugas dijalankan saat endpoint
- *    GET/POST {API_PREFIX}/cron/run dipanggil cronjob hosting (mis. shared hosting yang
- *    tidak mengizinkan proses/timer latar). Lihat docs/DEPLOY-SHARED-HOSTING.md.
- */
 const TASKS = [
   { name: 'kirim email', ms: 60 * 1000, fn: () => mailer.flush() },
   { name: 'pengingat H-1', ms: 10 * 60 * 1000, fn: sendReminders },
-  // Link Zoom/Meet belum diisi → pengingat harian H-7 s.d. H-1 (sekali per hari per kegiatan)
   { name: 'pengingat link pertemuan', ms: 30 * 60 * 1000, fn: sendMeetingLinkReminders },
-  // Status mengikuti jadwal: jam mulai → berlangsung, jam selesai lewat → selesai
   { name: 'status kegiatan otomatis', ms: 60 * 1000, fn: () => require('../modules/workshops/workshops.service').autoCompleteFinished() },
-  // Status pendaftaran mengikuti periode pendaftaran (belum dibuka → dibuka → segera ditutup → ditutup)
   { name: 'status pendaftaran otomatis', ms: 60 * 1000, fn: () => require('../modules/workshops/workshops.service').syncRegistrationStatus() },
-  // Absensi (online & offline) otomatis ditutup tepat pada jam selesai kegiatan
   { name: 'tutup absensi', ms: 60 * 1000, fn: () => require('../modules/workshops/workshops.service').closeExpiredAttendance() },
-  // Kegiatan yang sudah selesai → permintaan tanda tangan sertifikat otomatis
   { name: 'permintaan TTE otomatis', ms: 10 * 60 * 1000, fn: () => require('../modules/certificates/certificates.service').ensureSubmissionsForFinished() },
-  // Backup database harian (mysqldump) setelah BACKUP_JAM WIB + hapus backup lewat masa retensi
   { name: 'backup database', ms: 10 * 60 * 1000, fn: () => require('./backup.service').backupTerjadwal() },
 ];
 const lastRun = new Map();
@@ -126,7 +94,6 @@ async function runTask(t) {
     return { tugas: t.name, ok: false, error: err.message };
   } finally {
     lastRun.set(t.name, Date.now());
-    // Tugas terjadwal dapat mengubah status kegiatan → cache katalog dibuang
     require('../utils/microCache.util').bersihkan();
   }
 }
@@ -149,12 +116,6 @@ function start() {
   logger.info('[Scheduler] Aktif: antrean email (1 mnt), pengingat H-1 (10 mnt)');
 }
 
-/**
- * Jalankan tugas yang sudah jatuh tempo (dipanggil endpoint cron).
- * Tugas yang dijalankan < interval-nya yang lalu dilewati (toleransi 15 dtk agar cron per menit
- * tetap menjalankan tugas 1 menit). Berhenti memulai tugas baru setelah budgetMs agar
- * permintaan selesai sebelum batas waktu hosting (±120 dtk).
- */
 let cronBerjalan = false;
 async function runDue({ semua = false, budgetMs = 90 * 1000 } = {}) {
   if (cronBerjalan) return { dilewati: true, alasan: 'Putaran cron sebelumnya masih berjalan', hasil: [] };

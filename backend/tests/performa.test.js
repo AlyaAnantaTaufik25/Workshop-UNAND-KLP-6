@@ -1,4 +1,3 @@
-/** Optimasi performa (hasil stress test A5): hash di worker thread, cache katalog, statistik satu kegiatan */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const bcryptjs = require('bcryptjs');
@@ -46,12 +45,10 @@ test('cache katalog: dipakai ulang antar permintaan, dibuang saat ada perubahan 
   process.env.KATALOG_CACHE_MS = '60000';
   try {
     const awal = (await api('GET', '/workshops', { origin: null })).body.data;
-    // Perubahan langsung di basis data (tanpa API) belum terlihat → bukti katalog dilayani dari cache
     await query("UPDATE workshops SET nama = CONCAT(nama, ' [ubah-sql]') WHERE id = ?", [awal[0].id]);
     const dariCache = (await api('GET', '/workshops', { origin: null })).body.data;
     assert.equal(dariCache[0].title, awal[0].title);
 
-    // Perubahan lewat API membuang cache → kegiatan baru & perubahan SQL tadi langsung terlihat
     const dibuat = await api('POST', '/workshops', {
       session: humas,
       body: { nama: 'Uji Cache Katalog', jenis: 'Seminar', mode: 'online', tanggalMulai: '2031-03-01', tanggalSelesai: '2031-03-01', kuotaJenis: 'Terbatas', kuota: 10, status: 'publik', statusPendaftaran: 'dibuka' },
@@ -61,7 +58,6 @@ test('cache katalog: dipakai ulang antar permintaan, dibuang saat ada perubahan 
     assert.ok(segar.some((w) => w.slug === dibuat.body.data.slug), 'kegiatan baru tampil');
     assert.ok(segar.find((w) => w.id === awal[0].id).title.endsWith('[ubah-sql]'));
 
-    // Data per pengguna tidak bocor antar permintaan walau objek dasar dari cache yang sama
     const tamu = segar.find((w) => w.slug === dibuat.body.data.slug);
     assert.ok(!('myRegistration' in tamu));
   } finally {

@@ -1,8 +1,3 @@
-/**
- * Revisi Humas: akun mitra terhubung ke instansi, permintaan aktivasi akun nonaktif,
- * periode pendaftaran, absensi setelah jadwal lewat, pembatalan kegiatan,
- * dan template Humas yang dikirim ke mitra terkait.
- */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, api, loginAs, query, PASSWORD } = require('./helpers');
@@ -18,7 +13,6 @@ before(async () => {
 after(teardown);
 
 test('akun mitra hanya dibuat dari Kelola Mitra (email instansi) & tampil di daftar mitra', async () => {
-  // Kelola Pengguna tidak bisa membuat akun mitra
   const lewatUsers = await api('POST', '/users', { session: humas, body: { nama: 'Siti Penanggung Jawab', email: 'mitra.lain@example.com', role: 'Mitra', partnerId: semenId } });
   assert.equal(lewatUsers.status, 422);
   assert.match(lewatUsers.body.message, /Kelola Mitra/);
@@ -32,7 +26,6 @@ test('akun mitra hanya dibuat dari Kelola Mitra (email instansi) & tampil di daf
   const akun = cv.akun.find((a) => a.email === 'mitra.siti@example.com');
   assert.ok(akun?.utama, 'akun instansi tampil di daftar mitra');
 
-  // Peserta tidak bisa diubah menjadi mitra; akun mitra hanya dapat diubah status akunnya dari Kelola Pengguna
   const [pes] = await query("SELECT id FROM users WHERE email = 'peserta@unand.ac.id'");
   assert.equal((await api('PUT', `/users/${pes.id}`, { session: humas, body: { role: 'Mitra', partnerId: semenId } })).status, 422);
   const ubah = await api('PUT', `/users/${akun.id}`, { session: humas, body: { role: 'Peserta', nim: '2211599041' } });
@@ -40,7 +33,6 @@ test('akun mitra hanya dibuat dari Kelola Mitra (email instansi) & tampil di daf
   assert.equal(ubah.body.data.roleCode, 'mitra', 'peran akun mitra tidak berubah');
   assert.equal(ubah.body.data.partnerId, p.body.data.id);
 
-  // Akun Humas tidak dikelola dari Kelola Pengguna oleh akun lain (hanya ada satu akun Humas)
   const [h] = await query("SELECT u.id FROM users u JOIN roles r ON r.id = u.role_id WHERE r.code = 'humas' LIMIT 1");
   assert.ok(h);
 });

@@ -2,9 +2,6 @@ const workshopsService = require('./workshops.service');
 const { buildIcs } = require('../../services/calendar.service');
 const { successResponse } = require('../../utils/response.util');
 
-/**
- * Controller Layer untuk modul workshops
- */
 class WorkshopsController {
   constructor() {
     this.service = workshopsService;
@@ -15,10 +12,8 @@ class WorkshopsController {
   kalender = async (req, res) => successResponse(res, 'Kalender kegiatan', await this.service.kalender(req.user, req.query));
   rekomendasi = async (req, res) => successResponse(res, 'Rekomendasi kegiatan', await this.service.rekomendasi(req.user, req.query));
 
-  /** Berkas kalender (.ics) kegiatan — Google Calendar, Outlook, iPhone/Android */
   calendar = async (req, res) => {
     const w = await this.service.getRow(req.params.id, req.user);
-    // Tautan rapat hanya dimasukkan bila pengguna berhak melihatnya (aturan sama dengan detail kegiatan)
     const { meetingUrl } = await this.service.detail(req.params.id, req.user);
     const ics = buildIcs({ ...w, meeting_url: meetingUrl || null, lokasiTeks: w.tempat || [w.gedung, w.ruangan].filter(Boolean).join(' · ') });
     res.set({ 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': `attachment; filename="${w.slug || w.id}.ics"` });

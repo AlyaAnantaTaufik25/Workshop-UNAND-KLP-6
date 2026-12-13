@@ -1,4 +1,3 @@
-/** Backup database: retensi berkas & jadwal harian (tanpa menjalankan mysqldump) */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -31,7 +30,6 @@ test('retensi: hapus backup > N hari, tetap simpan minimal 3 terbaru, abaikan be
 
 test('jadwal: belum jam backup → tidak jalan; sudah ada backup hari ini → tidak dobel; nonaktif → tidak jalan', async () => {
   const backup = require('../src/services/backup.service');
-  // 01:30 WIB = 18:30 UTC hari sebelumnya
   assert.equal(await backup.backupTerjadwal(new Date('2026-03-09T18:30:00Z')), null);
   buat('sim_20260310-0205.sql.gz', 0);
   assert.equal(await backup.backupTerjadwal(new Date('2026-03-10T03:00:00Z')), null, 'sudah ada backup tanggal 10');

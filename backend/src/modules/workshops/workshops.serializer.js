@@ -1,10 +1,5 @@
 const storage = require('../../services/storage.service');
 const { syaratKehadiran } = require('../../utils/kehadiran.util');
-/**
- * Serializer kegiatan workshop.
- * Menghasilkan satu objek "superset" berisi nama field yang dipakai
- * seluruh portal frontend (humas, sekretariat, rektor, mitra, peserta).
- */
 const {
   attendanceSessionDate, attendanceOpenWindow, jadwalSesi, workshopDays, cancelDeadline, onlineProofWindow, formatRentang, formatTanggal, formatTanggalJam, formatWaktuPresensi, hhmm, initials, toISODate, toISOStringWIB,
 } = require('../../utils/format.util');
@@ -13,12 +8,10 @@ const REG_STATE = { 'belum-dibuka': 'not-open', dibuka: 'open', 'segera-ditutup'
 const ATT_STATE = { 'belum-dibuka': 'not-open', dibuka: 'open', ditutup: 'closed' };
 const SERT_LABEL = { draf: 'Belum Diajukan', 'ditolak-sekretariat': 'Ditolak Sekretariat', 'menunggu-mitra': 'Menunggu Mitra', 'menunggu-sekretariat': 'Diperiksa Sekretariat', 'siap-dikirim': 'Siap Dikirim', 'menunggu-rektor': 'Menunggu Rektor', diterbitkan: 'Diterbitkan' };
 
-/** Daftar tanggal pelaksanaan tidak berurutan (kolom JSON) */
 function parseTanggalList(v) {
   if (!v) return [];
   try { const a = typeof v === 'string' ? JSON.parse(v) : v; return Array.isArray(a) ? a.map(String).sort() : []; } catch { return []; }
 }
-/** "3, 5 & 10 Juni 2026" — dikelompokkan per bulan */
 function formatDaftarTanggal(list) {
   const groups = [];
   list.forEach((d) => {
@@ -49,7 +42,6 @@ function locationLabel(row, sep = ' · ') {
   return row.tempat || '-';
 }
 
-/** Validasi lokasi presensi dilewati: kegiatan dalam mode uji, atau MODE_UJI_LOKASI=true di .env */
 const modeUjiLokasi = (row) => process.env.MODE_UJI_LOKASI === 'true' || Boolean(Number(row.abaikan_lokasi || 0));
 
 function serializeWorkshop(row) {
@@ -70,7 +62,6 @@ function serializeWorkshop(row) {
   const fullPlace = row.mode === 'online'
     ? (row.tempat || 'Online melalui Zoom Meeting')
     : row.gedung ? `${row.ruangan}, ${row.gedung}${row.lokasi_alamat ? `, ${row.lokasi_alamat}` : ''}` : (row.tempat || '-');
-  // Penyelenggara: nama mitra (1 atau 2) atau teks penyelenggara (UNAND)
   const namaMitra = [row.partner_nama, row.partner2_nama].filter(Boolean);
   const penyelenggara = namaMitra.length ? namaMitra.join(' & ') : row.penyelenggara;
   const pemateriList = (row.pemateri || '').split(/\s*;\s*/).filter(Boolean);
@@ -90,7 +81,6 @@ function serializeWorkshop(row) {
     tema: row.tema || '',
     theme: row.tema || '',
 
-    // Jadwal
     tanggal,
     date: tanggal,
     tanggalMulai: mulai,
@@ -104,7 +94,6 @@ function serializeWorkshop(row) {
     waktuSelesai,
     waktu: waktuMulai ? `${waktuMulai}–${waktuSelesai} WIB` : '',
     time: waktuMulai ? `${waktuMulai.replace(':', '.')} - ${(waktuSelesai || '').replace(':', '.')} WIB` : '',
-    // Pendaftaran tidak bisa dibatalkan peserta setelah waktu ini (H-24 jam)
     batasPembatalan: cancelDeadline(row)?.toISOString() || null,
     pembukaan: toISODate(row.pembukaan),
     penutupan: toISODate(row.penutupan),
@@ -112,14 +101,12 @@ function serializeWorkshop(row) {
     deadline: formatTanggal(row.penutupan),
     opens: formatTanggal(row.pembukaan),
 
-    // Penyelenggara
     penyelenggara,
     partner: penyelenggara,
     mitra: penyelenggara,
     partnerId: row.partner_id,
     partner2Id: row.partner2_id || null,
     sumber: row.sumber,
-    // Kegiatan bermitra dikelola mitra (edit detail, presensi, sertifikat); Humas memantau & menyetujui
     dikelolaMitra: !!row.partner_id,
     mitraList: [
       row.partner_id ? { id: row.partner_id, nama: row.partner_nama || '', jenis: row.partner_jenis || '', slot: 1, setujuAt: row.setuju_mitra1_at ? formatTanggalJam(row.setuju_mitra1_at, ' WIB') : null } : null,
@@ -131,7 +118,6 @@ function serializeWorkshop(row) {
     diarsipkan: !!row.diarsipkan_at,
     diarsipkanAt: row.diarsipkan_at ? formatTanggalJam(row.diarsipkan_at, ' WIB') : null,
 
-    // Lokasi
     locationId: row.location_id,
     gedung: row.gedung || '',
     ruangan: row.ruangan || '',
@@ -144,11 +130,9 @@ function serializeWorkshop(row) {
     longitude: row.longitude !== null && row.longitude !== undefined ? Number(row.longitude) : null,
     radius: row.radius ? Number(row.radius) : null,
     meetingUrl: row.meeting_url || null,
-    // Kegiatan online yang belum selesai/batal tetapi link pertemuannya masih kosong (ditandai di daftar kegiatan)
     linkBelumDiisi: row.mode === 'online' && !String(row.meeting_url || '').trim() && !['selesai', 'dibatalkan'].includes(row.status),
     sisaHariMulai: mulai ? Math.round((Date.parse(`${mulai}T00:00:00Z`) - Date.parse(`${new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10)}T00:00:00Z`)) / 86400000) : null,
 
-    // Kuota & statistik
     kuota,
     capacity: kuota,
     pendaftar,
@@ -159,29 +143,19 @@ function serializeWorkshop(row) {
     remaining,
     quota: quotaText,
 
-    // Status
     status: row.status,
     statusPublish: ['draft', 'diajukan', 'ditolak'].includes(row.status) ? row.status : 'publik',
     statusPendaftaran: row.status_pendaftaran,
     statusPresensi: row.status_presensi,
-    // Pendaftaran berakhir otomatis saat kegiatan dimulai (jam mulai sesi pertama)
     registrationState: sudahDimulai(row, mulai, selesai, waktuMulai) ? 'closed' : (REG_STATE[row.status_pendaftaran] || 'open'),
     attendanceState: ATT_STATE[row.status_presensi] || 'not-open',
-    // Tanggal sesi presensi yang dicatat server bila peserta presensi sekarang
-    // (sama dengan AttendanceService.sessionDate): hari ini bila dalam rentang kegiatan, selain itu tanggal mulai
     attendanceDate: attendanceSessionDate(mulai, selesai, row.tanggal_list),
-    // Multi-sesi: jadwal tiap sesi (jam & judul bisa berbeda per hari) + syarat sertifikat
     jadwalSesi: jadwalSesi(row),
     jumlahSesi: jadwalSesi(row).length,
-    // Pertanyaan tambahan form pendaftaran (tipe: teks|paragraf|pilihan|centang|ya-tidak|angka|berkas)
     formPendaftaran: (() => { try { const f = typeof row.form_pendaftaran === 'string' ? JSON.parse(row.form_pendaftaran) : row.form_pendaftaran; return Array.isArray(f) ? f : []; } catch { return []; } })(),
-    // Mode uji presensi (per kegiatan, atau seluruh sistem lewat env MODE_UJI_LOKASI=true)
     abaikanLokasi: modeUjiLokasi(row),
-    // Kegiatan online selesai → peserta dapat mengunggah bukti kehadiran (lihat onlineProofWindow)
     buktiOnline: onlineProofWindow(row),
-    // Jam selesai sesi terakhir sudah lewat → absensi tidak dapat dibuka lagi
     jadwalBerakhir: jadwalBerakhir(row, mulai, selesai, waktuSelesai),
-    // Humas hanya dapat membuka absensi saat jadwal sedang berlangsung
     ...(() => {
       const j = attendanceOpenWindow(row);
       if (row.mode === 'online') return { absensiBisaDibuka: false, absensiInfoBuka: 'Absensi kegiatan online dibuka otomatis setelah kegiatan dinyatakan selesai. Peserta mengisi form unggah bukti kehadiran per sesi.' };
@@ -195,7 +169,6 @@ function serializeWorkshop(row) {
     statusSertifikatLabel: SERT_LABEL[row.sertifikat_status] || 'Belum Diajukan',
     submissionId: row.submission_id || null,
 
-    // Konten
     ringkasan: row.ringkasan || '',
     description: row.ringkasan || row.deskripsi || '',
     deskripsi: row.deskripsi || '',
@@ -219,7 +192,6 @@ function serializeWorkshop(row) {
 const ATT_FRONT = { pending: 'pending', hadir: 'present', ditolak: 'rejected', 'tidak-hadir': 'absent' };
 const REG_FRONT = { terdaftar: 'registered', waiting: 'waiting', dibatalkan: 'cancelled', selesai: 'completed' };
 
-/** Satu catatan presensi peserta (dipakai portal peserta web & aplikasi mobile) */
 function serializeMyAttendance(a) {
   return {
     id: a.id,
@@ -233,7 +205,6 @@ function serializeMyAttendance(a) {
   };
 }
 
-/** Pendaftaran milik peserta (format portal peserta) */
 function serializeMyRegistration(reg, attendances = []) {
   const latest = attendances[attendances.length - 1];
   return {
@@ -254,9 +225,7 @@ function serializeMyRegistration(reg, attendances = []) {
         reason: latest.alasan_tolak || undefined,
       },
     } : {}),
-    // Presensi per hari kegiatan (kegiatan multi-hari), urut tanggal
     attendanceDays: attendances.map(serializeMyAttendance),
-    // Syarat sertifikat: sesi hadir valid vs minimal % sesi
     kehadiran: syaratKehadiran({
       totalSesi: workshopDays(reg.tanggal_mulai, reg.tanggal_selesai, reg.tanggal_list).length,
       hadirSesi: new Set(attendances.filter((a) => a.status === 'hadir').map((a) => toISODate(a.tanggal))).size,
@@ -266,7 +235,6 @@ function serializeMyRegistration(reg, attendances = []) {
 
 const STATUS_DAFTAR = { terdaftar: 'Terdaftar', waiting: 'Dibatalkan', dibatalkan: 'Dibatalkan', selesai: 'Terdaftar' };
 
-/** Gabungkan status presensi beberapa hari menjadi satu status peserta */
 function overallAttendance(atts) {
   if (atts.some((a) => a.status === 'hadir')) return 'hadir-valid';
   if (atts.some((a) => a.status === 'pending')) return 'menunggu-verifikasi';
@@ -275,8 +243,6 @@ function overallAttendance(atts) {
   return 'belum-hadir';
 }
 
-/** Peserta suatu kegiatan (format portal humas/sekretariat/mitra) */
-/** syarat = { totalSesi } kegiatan (opsional) → status syarat sertifikat per peserta */
 function serializeParticipant(reg, atts, workshopName, jenisKegiatan, syarat = null) {
   const status = overallAttendance(atts);
   const first = atts.find((a) => a.status === 'hadir') || atts.find((a) => a.status === 'pending') || atts[0];

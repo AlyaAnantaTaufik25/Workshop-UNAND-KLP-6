@@ -1,4 +1,3 @@
-/** Kuota: bila penuh pendaftaran ditolak (fitur waiting list sudah dihapus) */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, api, loginAs, query, createPeserta } = require('./helpers');

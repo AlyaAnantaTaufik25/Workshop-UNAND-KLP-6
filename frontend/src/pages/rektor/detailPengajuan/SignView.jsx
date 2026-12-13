@@ -18,15 +18,12 @@ import PosisiTtdEditor from '../../../components/PosisiTtdEditor';
 import { siapkanGambarTandaTangan } from '../../../utils/gambarTtd';
 import { toast } from '../../../components/Dialog';
 
-/** Tampilan dipisah dari DetailPengajuanRektor.jsx */
 export default function SignView({ posisiTtd, setPosisiTtd, color, setSignPin, currentRektor, setLineWidth, signPinError, setTool, canvasRef, tool, signed, handleProsesTTE, sert, signPin, lineWidth, setColor, stampImg, signPage, setSignPage, setViewMode, setStampImg }) {
-  // Stempel baru bisa dipakai setelah ada tanda tangan (manual / unggah)
   const [adaTtd, setAdaTtd] = useState(false);
   const stempelAktif = adaTtd ? stampImg : null;
   return (
     <div>
 
-      {/* Header Tanda Tangan Template */}
       <div className="ix-e18bc3c">
         <div>
           <h2 className="ix-2736f7e">
@@ -50,19 +47,14 @@ export default function SignView({ posisiTtd, setPosisiTtd, color, setSignPin, c
         </span>
       </div>
 
-      {/* Layout 2 Kolom (Canvas + Tools di kiri, Info di kanan) */}
       <div className="ix-bc6f935">
-        {/* SISI KIRI: Template Preview & Canvas */}
         <div className="ix-6479258">
-          {/* Panel title */}
           <div className="ix-f2053a4">
             Template Preview & Canvas TTE
           </div>
 
-          {/* Canvas area */}
           <div className="ix-afade10">
             <div className="ix-a4b3b72">
-              {/* Dokumen Teks Latar Belakang */}
               <div className="ix-5824171">
                 <div className="ix-9767892">
                   <div className="ix-aef56fc">UNIVERSITAS ANDALAS</div>
@@ -80,12 +72,10 @@ export default function SignView({ posisiTtd, setPosisiTtd, color, setSignPin, c
                 </div>
               </div>
 
-              {/* Canvas Overlay tempat menggambar */}
               <div className="ix-806ccfc">
                 <SignatureCanvas ref={canvasRef} tool={tool} lineWidth={lineWidth} color={color} height="350px" onKosongChange={k => setAdaTtd(!k)} />
               </div>
 
-              {/* Stempel Overlay jika diupload */}
               {stempelAktif && (
                 <img
                   src={stempelAktif}
@@ -96,9 +86,7 @@ export default function SignView({ posisiTtd, setPosisiTtd, color, setSignPin, c
             </div>
           </div>
 
-          {/* Tools Bar */}
           <div className="ix-73188d0">
-            {/* Pen */}
             <button
               type="button"
               onClick={() => setTool('pen')}
@@ -119,7 +107,6 @@ export default function SignView({ posisiTtd, setPosisiTtd, color, setSignPin, c
               <PenTool size={14} /> Pen
             </button>
 
-            {/* Eraser */}
             <button
               type="button"
               onClick={() => setTool('eraser')}
@@ -140,7 +127,6 @@ export default function SignView({ posisiTtd, setPosisiTtd, color, setSignPin, c
               <Eraser size={14} /> Eraser
             </button>
 
-            {/* Upload Gambar TTD */}
             <label
               className="ix-ec14521"
             >
@@ -158,7 +144,6 @@ export default function SignView({ posisiTtd, setPosisiTtd, color, setSignPin, c
               }} />
             </label>
 
-            {/* Size Slider */}
             <div className="ix-e1bf5fc">
               Size:
               <input
@@ -172,7 +157,6 @@ export default function SignView({ posisiTtd, setPosisiTtd, color, setSignPin, c
               {lineWidth}
             </div>
 
-            {/* Color Picker */}
             <div className="ix-3973df2">
               Color:
               <input
@@ -183,7 +167,6 @@ export default function SignView({ posisiTtd, setPosisiTtd, color, setSignPin, c
               />
             </div>
 
-            {/* Clear */}
             <button
               type="button"
               onClick={() => canvasRef.current?.clear()}
@@ -193,12 +176,10 @@ export default function SignView({ posisiTtd, setPosisiTtd, color, setSignPin, c
             </button>
           </div>
 
-          {/* Stempel resmi UNAND (diingat di perangkat ini) */}
           <div style={{ padding: '10px 16px 0' }}>
             <StempelPicker value={stampImg} onChange={setStampImg} label="Stempel" terkunci={!adaTtd} />
           </div>
 
-          {/* Pratinjau & atur posisi TTD + stempel sebelum disimpan */}
           <div style={{ padding: '12px 16px 0' }}>
             <PosisiTtdEditor
               ambilTtd={() => canvasRef.current?.getDataURL()}
@@ -210,7 +191,6 @@ export default function SignView({ posisiTtd, setPosisiTtd, color, setSignPin, c
             />
           </div>
 
-          {/* PIN Digital Signature & Simpan TTD */}
           <div className="ix-cf27ffe">
             <label className="ix-5d93d84">
               PIN Digital Signature <span className="ix-91f6676">*</span>
@@ -240,7 +220,6 @@ export default function SignView({ posisiTtd, setPosisiTtd, color, setSignPin, c
             </div>
           </div>
 
-          {/* Pagination Preview */}
           <div className="ix-af84281">
             <span>Halaman {signPage} dari 3</span>
             <div className="ix-fb60eee">
@@ -280,9 +259,7 @@ export default function SignView({ posisiTtd, setPosisiTtd, color, setSignPin, c
           </div>
         </div>
 
-        {/* SISI KANAN: Template Info & Petunjuk */}
         <div className="ix-814058e">
-          {/* Info card */}
           <div className="ix-b5da40d">
             <h3 className="ix-b068e7f">Template Info</h3>
             <div className="ix-a022263">
@@ -307,7 +284,6 @@ export default function SignView({ posisiTtd, setPosisiTtd, color, setSignPin, c
             </div>
           </div>
 
-          {/* Petunjuk Penggunaan */}
           <div className="ix-e4e3058">
             <div className="ix-b6a7336">
               <ShieldCheck size={16} color="#14532d" /> Petunjuk Penandatanganan
@@ -320,7 +296,6 @@ export default function SignView({ posisiTtd, setPosisiTtd, color, setSignPin, c
             </ul>
           </div>
 
-          {/* Back button */}
           <button
             type="button"
             onClick={() => setViewMode('detail')}

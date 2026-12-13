@@ -1,10 +1,3 @@
-/**
- * Ulasan kegiatan (peserta) & pengumuman panitia ke peserta (Humas / Mitra pemilik kegiatan).
- *
- * - Ulasan bersifat opsional: TIDAK menjadi syarat mengunduh sertifikat.
- * - Hanya peserta yang hadir (minimal satu presensi sah) dan kegiatannya sudah selesai yang bisa mengulas.
- * - Pengumuman dikirim sebagai notifikasi (lonceng + real-time), tanpa email.
- */
 const { pool } = require('../../config/database');
 const workshopsService = require('../workshops/workshops.service');
 const { notify } = require('../../services/notifier.service');
@@ -15,7 +8,6 @@ const { toISODate } = require('../../utils/format.util');
 const todayWIB = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
 const round1 = (n) => (n == null ? null : Math.round(Number(n) * 10) / 10);
 
-/** Kegiatan sudah berakhir (status selesai atau tanggal terakhir sudah lewat/hari ini) */
 const sudahBerakhir = (w) => w.status === 'selesai' || (!['dibatalkan', 'draft', 'diajukan', 'ditolak'].includes(w.status) && toISODate(w.tanggal_selesai) <= todayWIB());
 
 function serializeReview(r) {
@@ -31,7 +23,6 @@ function serializeReview(r) {
 }
 
 class FeedbackService {
-  /** Kegiatan yang boleh diulas peserta: terdaftar/selesai, ada presensi sah, kegiatan sudah berakhir */
   async eligibleRows(userId) {
     const [rows] = await pool.query(
       `SELECT w.id, w.slug, w.status, w.tanggal_selesai
@@ -44,7 +35,6 @@ class FeedbackService {
     return rows.filter(sudahBerakhir);
   }
 
-  /** Ulasan milik peserta + daftar kegiatan yang dapat diulas */
   async my(user) {
     const [reviews] = await pool.query(
       `SELECT rv.*, w.slug FROM workshop_reviews rv JOIN workshops w ON w.id = rv.workshop_id WHERE rv.user_id = ? ORDER BY rv.updated_at DESC`,
@@ -54,7 +44,6 @@ class FeedbackService {
     return { reviews: reviews.map(serializeReview), eligible };
   }
 
-  /** Simpan / perbarui ulasan peserta */
   async upsert(idOrSlug, body, user) {
     const w = await workshopsService.getRow(idOrSlug, user);
     const rating = Number(body?.rating);
@@ -85,7 +74,6 @@ class FeedbackService {
     return serializeReview(row);
   }
 
-  /** Ringkasan & daftar ulasan satu kegiatan (panitia) */
   async forWorkshop(idOrSlug, user) {
     const w = await workshopsService.getRow(idOrSlug, user);
     const [rows] = await pool.query(
@@ -118,7 +106,6 @@ class FeedbackService {
     };
   }
 
-  /** Riwayat pengumuman satu kegiatan */
   async announcements(idOrSlug, user) {
     const w = await workshopsService.getRow(idOrSlug, user);
     const [rows] = await pool.query(
@@ -132,7 +119,6 @@ class FeedbackService {
     }));
   }
 
-  /** Kirim pengumuman ke peserta kegiatan sebagai notifikasi */
   async announce(idOrSlug, body, user) {
     if (!['humas', 'mitra'].includes(user.role)) throw forbidden();
     const w = await workshopsService.getRow(idOrSlug, user);

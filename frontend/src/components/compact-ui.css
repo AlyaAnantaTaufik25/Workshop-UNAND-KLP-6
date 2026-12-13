@@ -1,9 +1,3 @@
-/* ════════════════════════════════════════════════════════════════
-   Bilah atas ringkas + tabel data yang lebih rapi (semua portal web).
-   Dimuat paling akhir agar menimpa gaya lama secara konsisten.
-   ════════════════════════════════════════════════════════════════ */
-
-/* ── Bilah atas: lebih pendek, lonceng & profil lebih kecil ── */
 :root .app-layout .top-header,
 :root .top-header,
 :root .mitra-shell .mitra-topbar,
@@ -16,7 +10,6 @@
 }
 :root .topbar-date { font-size: 13.5px; font-weight: 600; color: #33433a; }
 
-/* Lonceng notifikasi */
 :root .layout-notif-bell,
 :root .top-header-icon-btn,
 :root .mitra-icon-button,
@@ -46,7 +39,6 @@
   right: -4px !important;
 }
 
-/* Tombol profil: avatar kecil + nama satu baris */
 :root .user-profile-btn,
 :root .mitra-profile-btn,
 :root .peserta-profile-link {
@@ -85,7 +77,6 @@
 :root .mitra-top-actions,
 :root .peserta-top-actions { gap: 10px !important; }
 
-/* Di layar sempit cukup avatar */
 @media (max-width: 760px) {
   :root .user-info,
   :root .user-chevron,
@@ -96,7 +87,6 @@
   :root .peserta-profile-link { padding: 3px !important; }
 }
 
-/* ── Tabel data ── */
 :root .table-container,
 :root .mitra-table-card,
 :root .ui-table-card {
@@ -137,19 +127,15 @@
   :root .data-table thead th:last-child, :root .mitra-table thead th:last-child { border-top-right-radius: 13px; }
   :root .data-table tbody tr:last-child td,
   :root .mitra-table tbody tr:last-child td { border-bottom: 0 !important; }
-  /* Baris berselang tipis + sorotan saat diarahkan */
   :root .data-table tbody tr:nth-child(even) td,
   :root .mitra-table tbody tr:nth-child(even) td { background: #fcfdfc; }
   :root .data-table tbody tr:hover td,
   :root .mitra-table tbody tr:hover td { background: #f1f8f4 !important; }
-  /* Kolom pertama sedikit lebih tegas */
   :root .data-table tbody td:first-child,
   :root .mitra-table tbody td:first-child { color: #10291b; }
-  /* Sel kosong ("Belum ada data") tanpa sorotan */
   :root .data-table tbody tr:hover td.ui-empty-cell,
   :root .mitra-table tbody tr:hover td.ui-empty-cell { background: #fff !important; }
 }
-/* Tombol aksi di tabel: ukuran seragam */
 :root .data-table .btn-table-action,
 :root .data-table .table-action-link,
 :root .mitra-table .mitra-btn--sm { border-radius: 8px; }
@@ -169,11 +155,9 @@
 }
 :root .data-table .table-action-link:hover { background: #eef7f1; border-color: #9cc7ad; }
 
-/* Penomoran halaman di bawah tabel */
 :root .table-container .ui-pager,
 :root .mitra-table-card .ui-pager { border-top: 1px solid #eef3f0; background: #fbfcfb; }
 
-/* Tombol bunyi notifikasi */
 .notif-sound-toggle {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 4px 8px; border: 1px solid #dbe7df; border-radius: 999px;
@@ -184,13 +168,9 @@
 .layout-notif-dropdown-header { gap: 8px; }
 .layout-notif-dropdown-header .layout-notif-dropdown-title { flex: 1; }
 
-/* ════════ Popup seragam (lanjutan dari ui-polish.css) ════════ */
-/* Merek tidak diulang di kepala popup — cukup judul */
 :root .modal-header-crumb { display: none !important; }
-/* Pemilih peta mengikuti token dialog */
 :root .mp-box { border-radius: var(--ui-radius-lg) !important; box-shadow: var(--ui-shadow-lg) !important; padding: 20px 24px !important; }
 :root .mp-head strong { font-size: 17px; font-weight: 700; color: var(--ui-text); }
-/* Tombol di kaki popup: ukuran, sudut, dan huruf sama */
 :root .modal-footer .modal-btn,
 :root .modal-footer button,
 :root .confirm-modal-footer button,
@@ -207,7 +187,6 @@
 :root .confirm-modal-footer { gap: 10px !important; padding: 16px 24px !important; background: #fafbfa !important; border-top: 1px solid #eef2ef !important; }
 :root .modal-body { padding: 20px 24px !important; }
 
-/* ════════ Jam & sapaan di bilah atas ════════ */
 .tb-clock { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: nowrap; }
 .tb-clock-greet { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 700; color: #10291b; white-space: nowrap; }
 .tb-clock-greet svg { color: #c99a1b; }
@@ -218,20 +197,17 @@
   font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .tb-clock-time small { font-size: 10.5px; font-weight: 700; color: #2f5e40; }
-/* Bilah atas: putih bersih dengan garis halus & sedikit bayangan */
 :root .top-header, :root .mitra-topbar, :root .peserta-topbar {
   background: transparent !important;
   backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
   border-bottom: 1px solid #e6ece8 !important;
   box-shadow: 0 6px 18px -16px rgba(16, 41, 27, .35);
 }
-/* Latar + blur bilah atas di lapisan ::before (lihat liquid-glass.css) agar popover notifikasi tetap pekat */
 :root :is(.top-header, .mitra-topbar, .peserta-topbar)::before { background: rgba(255, 255, 255, .92); }
 @media (max-width: 1100px) { .tb-clock-date { display: none; } }
 @media (max-width: 560px) { .tb-clock-greet { display: none; } }
 
 
-/* ════════ Ilustrasi keadaan kosong (tabel) ════════ */
 :root .ui-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 26px 12px 22px; }
 :root .ui-empty > svg { display: none; }
 :root .ui-empty::before {

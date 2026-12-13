@@ -1,10 +1,3 @@
-/**
- * Laporan pertanggungjawaban kegiatan (PDF A4, dibuat di server):
- *   1. Informasi kegiatan        4. Hasil evaluasi peserta
- *   2. Ringkasan peserta         5. Sertifikat
- *   3. Kehadiran per hari        6. Lampiran: daftar peserta & kehadiran
- * Data diambil dari sistem saat laporan diunduh, sehingga selalu terbaru.
- */
 const fs = require('fs');
 const path = require('path');
 const PDFDocument = require('pdfkit');
@@ -16,9 +9,8 @@ const GREEN_SOFT = '#e8f2ec';
 const TEXT = '#1f2937';
 const MUTED = '#5d6a63';
 const LINE = '#d1d9d4';
-const M = 50; // margin halaman
+const M = 50;
 
-/** Font standar PDF hanya mendukung WinAnsi: karakter lain diganti padanan ASCII */
 function t(v) {
   if (v === null || v === undefined || v === '') return '-';
   return String(v)
@@ -41,7 +33,6 @@ function heading(doc, nomor, judul) {
   doc.fillColor(TEXT).font('Helvetica').fontSize(10);
 }
 
-/** Tabel label–nilai bergaris (2 kolom). lebar = lebar total tabel; mengembalikan y bawah tabel */
 function infoTable(doc, pairs, { x = M, lebar = doc.page.width - 2 * M, labelW = 130 } = {}) {
   const pad = 6;
   const valueW = lebar - labelW;
@@ -65,12 +56,10 @@ function infoTable(doc, pairs, { x = M, lebar = doc.page.width - 2 * M, labelW =
   return y;
 }
 
-/** Pindah halaman bila sisa ruang kurang dari `tinggi` */
 function ensure(doc, tinggi) {
   if (doc.y + tinggi > doc.page.height - M - 30) doc.addPage();
 }
 
-/** Kartu angka ringkas dalam satu baris */
 function statRow(doc, stats) {
   ensure(doc, 60);
   const gap = 8;
@@ -86,7 +75,6 @@ function statRow(doc, stats) {
   doc.fillColor(TEXT);
 }
 
-/** Tabel bergaris dengan header berulang di setiap halaman */
 function table(doc, columns, rows, { emptyText = 'Tidak ada data', fontSize = 9 } = {}) {
   const totalW = doc.page.width - 2 * M;
   const fixed = columns.reduce((a, c) => a + (c.width || 0), 0);
@@ -142,17 +130,6 @@ function paragraph(doc, text, opts = {}) {
   doc.fillColor(TEXT);
 }
 
-/**
- * @param data {
- *   w: kegiatan (hasil serializeWorkshop + peserta/rekap dari detail()),
- *   hari: ['YYYY-MM-DD', ...], perHari: [{ tanggal, label, hadir, menunggu, ditolak, absen, persen }],
- *   peserta: [{ nama, jenis, email, hariHadir, statusAkhir, nomorSertifikat }],
- *   ringkas: { pendaftar, hadir, persen, batal, menunggu },
- *   evaluasi: { jumlah, rataKegiatan, rataPemateri, sebaran: {1..5}, komentar: [] },
- *   sertifikat: { status, template, diajukan, ttdMitra, ttdRektor, dikirim, terbit, diunduh },
- *   pengumuman: number, dibuatOleh, dibuatPada
- * }
- */
 function buildLaporanKegiatanPdf(data) {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', margin: M, bufferPages: true, info: { Title: `Laporan Kegiatan - ${t(data.w.nama)}`, Author: 'SIM Workshop Universitas Andalas' } });
@@ -163,7 +140,6 @@ function buildLaporanKegiatanPdf(data) {
     const { w } = data;
     const W = doc.page.width;
 
-    // ── Kop surat (logo kiri, identitas di tengah, garis ganda)
     if (fs.existsSync(LOGO)) doc.image(LOGO, M, 38, { width: 58 });
     const kopX = M + 66;
     const kopW = W - 2 * M - 132;
@@ -180,7 +156,6 @@ function buildLaporanKegiatanPdf(data) {
     doc.y += 6;
     doc.x = M;
 
-    // ── 1. Informasi kegiatan
     heading(doc, 1, 'Informasi Kegiatan');
     const infoAtas = doc.y;
     const lebarPoster = data.poster ? 130 : 0;
@@ -198,7 +173,6 @@ function buildLaporanKegiatanPdf(data) {
       ['Status kegiatan', data.statusLabel || w.status],
       ...(w.deskripsi ? [['Deskripsi', w.deskripsi]] : []),
     ], { lebar: W - 2 * M - lebarPoster - jarakPoster });
-    // Poster kegiatan (JPG/PNG) di samping tabel informasi
     if (data.poster) {
       const px = W - M - lebarPoster;
       const tinggiPoster = 185;
@@ -208,11 +182,10 @@ function buildLaporanKegiatanPdf(data) {
         doc.font('Helvetica').fontSize(7.5).fillColor(MUTED).text('Poster kegiatan', px, infoAtas + tinggiPoster - 14, { width: lebarPoster, align: 'center' });
         doc.rect(px, infoAtas, lebarPoster, tinggiPoster).lineWidth(0.6).strokeColor(LINE).stroke();
         doc.y = Math.max(bawahInfo, infoAtas + tinggiPoster);
-      } catch { doc.y = bawahInfo; /* poster bukan gambar yang didukung → dilewati */ }
+      } catch { doc.y = bawahInfo; }
       doc.x = M;
     }
 
-    // ── 2. Ringkasan peserta
     heading(doc, 2, 'Ringkasan Peserta');
     const r = data.ringkas;
     statRow(doc, [
@@ -222,7 +195,6 @@ function buildLaporanKegiatanPdf(data) {
     ]);
     if (r.menunggu) paragraph(doc, `Catatan: ${r.menunggu} bukti kehadiran masih menunggu verifikasi saat laporan dibuat.`, { italic: true, color: MUTED, size: 9 });
 
-    // ── 3. Kehadiran per hari
     heading(doc, 3, 'Kehadiran per Hari');
     table(doc, [
       { header: 'Hari', key: 'label' },
@@ -233,7 +205,6 @@ function buildLaporanKegiatanPdf(data) {
       { header: 'Kehadiran', value: (x) => `${x.persen}%`, width: 65, align: 'center', bold: true },
     ], data.perHari, { emptyText: 'Jadwal kegiatan belum diatur' });
 
-    // ── 4. Evaluasi (judul, angka, dan sebaran tetap satu halaman)
     ensure(doc, data.evaluasi.jumlah ? 210 : 70);
     heading(doc, 4, 'Hasil Evaluasi Peserta');
     const e = data.evaluasi;
@@ -246,7 +217,6 @@ function buildLaporanKegiatanPdf(data) {
         ['Rata-rata pemateri (1-5)', e.rataPemateri ?? '-'],
         ['Partisipasi ulasan', `${data.ringkas.hadir ? Math.round((e.jumlah / data.ringkas.hadir) * 100) : 0}%`],
       ]);
-      // Sebaran nilai: batang horizontal ringkas
       const barX = M + 70;
       const barW = W - 2 * M - 70 - 90;
       ensure(doc, 5 * 17 + 10);
@@ -281,8 +251,7 @@ function buildLaporanKegiatanPdf(data) {
       }
     }
 
-    // ── 5. Sertifikat
-    ensure(doc, 230); // bagian sertifikat tidak dipotong ke halaman berikutnya
+    ensure(doc, 230);
     heading(doc, 5, 'Sertifikat');
     const s = data.sertifikat;
     infoTable(doc, [
@@ -298,7 +267,6 @@ function buildLaporanKegiatanPdf(data) {
     doc.moveDown(0.4);
     if (data.pengumuman) paragraph(doc, `Pengumuman yang dikirim ke peserta selama kegiatan: ${data.pengumuman}.`, { color: MUTED, size: 9.5 });
 
-    // ── 6. Dokumentasi kegiatan (foto, 2 kolom)
     ensure(doc, 200);
     heading(doc, 6, 'Dokumentasi Kegiatan');
     const fotos = (data.dokumentasi || []).filter((f) => f.buffer);
@@ -315,7 +283,7 @@ function buildLaporanKegiatanPdf(data) {
         for (const [j, f] of fotos.slice(i, i + 2).entries()) {
           const x = M + j * (lebar + gap);
           doc.rect(x, y, lebar, tinggi).fillColor('#f3f4f6').fill();
-          try { doc.image(f.buffer, x, y, { fit: [lebar, tinggi], align: 'center', valign: 'center' }); } catch { /* gambar rusak */ }
+          try { doc.image(f.buffer, x, y, { fit: [lebar, tinggi], align: 'center', valign: 'center' }); } catch { }
           doc.font('Helvetica').fontSize(8).fillColor(MUTED)
             .text(t(`Foto ${i + j + 1}${f.keterangan ? ` — ${f.keterangan}` : ''}`), x, y + tinggi + 4, { width: lebar });
           bawah = Math.max(bawah, doc.y);
@@ -326,7 +294,6 @@ function buildLaporanKegiatanPdf(data) {
       paragraph(doc, `Jumlah foto dokumentasi: ${fotos.length}.`, { color: MUTED, size: 9 });
     }
 
-    // ── 7. Lampiran daftar hadir
     ensure(doc, 140);
     heading(doc, 7, 'Lampiran: Daftar Hadir Peserta');
     table(doc, [
@@ -338,7 +305,6 @@ function buildLaporanKegiatanPdf(data) {
       { header: 'No. sertifikat', key: 'nomorSertifikat', width: 118 },
     ], data.peserta, { emptyText: 'Belum ada peserta terdaftar', fontSize: 8.5 });
 
-    // ── Pengesahan
     ensure(doc, 150);
     doc.moveDown(1.5);
     const kolom = 200;
@@ -351,11 +317,9 @@ function buildLaporanKegiatanPdf(data) {
     doc.font('Helvetica').fontSize(9).fillColor(MUTED).text(t(w.penyelenggara || 'Universitas Andalas'), ttdX, ttdY + 100, { width: kolom, align: 'center' });
     doc.fillColor(TEXT);
 
-    // ── Kaki halaman: penanda dokumen & nomor halaman
     const range = doc.bufferedPageRange();
     for (let i = range.start; i < range.start + range.count; i += 1) {
       doc.switchToPage(i);
-      // Teks kaki berada di area margin bawah: matikan margin sementara agar pdfkit tidak menambah halaman
       const marginBawah = doc.page.margins.bottom;
       doc.page.margins.bottom = 0;
       const y = doc.page.height - M + 12;
@@ -369,7 +333,6 @@ function buildLaporanKegiatanPdf(data) {
   });
 }
 
-/** Poster kegiatan sebagai Buffer gambar (JPG/PNG) atau null */
 function posterBuffer(storedPoster) {
   if (!storedPoster) return null;
   try {

@@ -1,9 +1,3 @@
-/**
- * Absensi kegiatan ONLINE:
- *  - tidak ada QR/kode; absensi dibuka saat kegiatan dinyatakan selesai (manual atau otomatis),
- *  - peserta mengisi form unggah bukti per sesi → langsung HADIR (tanpa verifikasi),
- *  - Humas/Mitra dapat melihat berkas bukti, dan menutup absensi secara manual (tidak tutup otomatis).
- */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, api, loginAs, login, query } = require('./helpers');
@@ -20,7 +14,6 @@ const presensiPeserta = () => query(
   `SELECT DATE_FORMAT(a.tanggal, '%Y-%m-%d') AS tanggal, a.status, a.method FROM attendances a JOIN registrations r ON r.id = a.registration_id
      JOIN users u ON u.id = r.user_id WHERE r.workshop_id = ? AND u.email = 'peserta@unand.ac.id' ORDER BY a.tanggal`, [w.id]
 );
-/** Kegiatan online 2 sesi (kemarin & hari ini) dengan status & status absensi tertentu */
 const aturOnline = (status, statusPresensi) => query(
   `UPDATE workshops SET mode = 'online', status = ?, status_presensi = ?, tanggal_list = NULL,
      tanggal_mulai = ?, tanggal_selesai = ?, waktu_mulai = '00:00:00', waktu_selesai = '00:01:00' WHERE id = ?`,
@@ -46,7 +39,6 @@ test('sebelum kegiatan selesai: tidak ada QR, absensi online belum dibuka', asyn
   const detail = await api('GET', `/workshops/${w.slug}`, { session: humas });
   assert.equal(detail.body.data.buktiOnline.dibuka, false);
   assert.equal(detail.body.data.absensiBisaDibuka, false);
-  // Humas tidak bisa membuka absensi / membuat QR untuk kegiatan online
   assert.equal((await api('PUT', `/workshops/${w.id}`, { session: humas, body: { statusPresensi: 'dibuka' } })).status, 422);
   assert.equal((await api('POST', '/attendance/generate-qr', { session: humas, body: { workshopId: w.id } })).status, 422);
   const res = await unggah(hariWIB(0));
@@ -65,7 +57,6 @@ test('Humas dapat menyatakan kegiatan mitra bersama UNAND selesai → absensi on
 test('dinyatakan selesai → absensi dibuka, form per sesi langsung hadir, berkas dapat dilihat Humas & Mitra', async () => {
   await aturOnline('berlangsung', 'ditutup');
   await kosongkanPresensi();
-  // Kegiatan bermitra dinyatakan selesai oleh mitra penyelenggara
   const [akunPenyelenggara] = await query("SELECT email FROM users WHERE partner_id = ? AND status = 'Aktif' LIMIT 1", [w.partner_id]);
   const penyelenggara = await login(akunPenyelenggara.email);
   const selesai = await api('PUT', `/workshops/${w.id}`, { session: penyelenggara, body: { status: 'selesai' } });
@@ -80,14 +71,11 @@ test('dinyatakan selesai → absensi dibuka, form per sesi langsung hadir, berka
   assert.equal(detail.body.data.buktiOnline.dibuka, true);
   assert.deepEqual(detail.body.data.buktiOnline.sesi, [hariWIB(-1), hariWIB(0)]);
 
-  // Sesi 1 lalu sesi 2: masing-masing langsung hadir, tanpa antrean verifikasi
   assert.equal((await unggah(hariWIB(-1))).status, 200);
   assert.equal((await unggah(hariWIB(0))).status, 200);
   assert.deepEqual((await presensiPeserta()).map((a) => [a.tanggal, a.status, a.method]), [[hariWIB(-1), 'hadir', 'upload'], [hariWIB(0), 'hadir', 'upload']]);
-  // Sesi yang sudah hadir tidak diisi dua kali; sesi di luar jadwal ditolak
   assert.equal((await unggah(hariWIB(0))).status, 422);
   assert.equal((await unggah(hariWIB(5))).status, 400);
-  // Check-in kode tidak berlaku untuk kegiatan online
   assert.equal((await api('POST', '/attendance/check-in', { session: peserta, body: { workshopId: w.slug, code: 'ABC' } })).status, 422);
 
   const adaFoto = (data) => (data.peserta || []).some((p) => p.fileUrl && /\.png$/.test(p.fileUrl));
@@ -107,7 +95,7 @@ test('absensi online tidak tutup otomatis; ditutup & dibuka lagi manual oleh pen
   await kosongkanPresensi();
   const svc = require('../src/modules/workshops/workshops.service');
   await svc.closeExpiredAttendance();
-  await api('GET', `/workshops/${w.slug}`, { session: peserta }); // detail juga tidak menutup otomatis
+  await api('GET', `/workshops/${w.slug}`, { session: peserta });
   assert.equal((await query('SELECT status_presensi FROM workshops WHERE id = ?', [w.id]))[0].status_presensi, 'dibuka');
 
   const tutup = await api('PUT', `/workshops/${w.id}`, { session: humas, body: { statusPresensi: 'ditutup' } });
@@ -115,7 +103,6 @@ test('absensi online tidak tutup otomatis; ditutup & dibuka lagi manual oleh pen
   const res = await unggah(hariWIB(0));
   assert.equal(res.status, 422);
   assert.equal(res.body.errors[0].state, 'closed');
-  // Kegiatan selesai tetap terkunci untuk perubahan lain
   assert.equal((await api('PUT', `/workshops/${w.id}`, { session: humas, body: { nama: 'Ubah' } })).status, 422);
 
   const buka = await api('PUT', `/workshops/${w.id}`, { session: humas, body: { statusPresensi: 'dibuka' } });

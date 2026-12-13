@@ -1,10 +1,3 @@
-/**
- * Pembuat berkas ZIP sederhana (metode "store", tanpa kompresi) tanpa dependensi tambahan.
- * Cocok untuk membungkus PDF yang isinya sudah terkompresi. Nama berkas memakai UTF-8.
- *
- *   const buf = buildZip([{ name: 'a.pdf', data: Buffer }, ...]);
- */
-
 const CRC_TABLE = (() => {
   const t = new Uint32Array(256);
   for (let n = 0; n < 256; n += 1) {
@@ -21,7 +14,6 @@ function crc32(buf) {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-/** Tanggal & jam format DOS (dipakai header ZIP) */
 function dosDateTime(d = new Date()) {
   const time = (d.getHours() << 11) | (d.getMinutes() << 5) | Math.floor(d.getSeconds() / 2);
   const date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
@@ -40,9 +32,9 @@ function buildZip(files, now = new Date()) {
 
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);
-    local.writeUInt16LE(20, 4); // versi minimal
-    local.writeUInt16LE(0x0800, 6); // flag: nama berkas UTF-8
-    local.writeUInt16LE(0, 8); // metode: store
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(0x0800, 6);
+    local.writeUInt16LE(0, 8);
     local.writeUInt16LE(time, 10);
     local.writeUInt16LE(date, 12);
     local.writeUInt32LE(crc, 14);

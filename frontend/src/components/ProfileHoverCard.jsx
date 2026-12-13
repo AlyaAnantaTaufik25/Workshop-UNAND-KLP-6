@@ -7,9 +7,6 @@ import './ProfileHoverCard.css';
 const LEBAR = 260;
 const JARAK = 8;
 
-/**
- * Kartu pratinjau profil saat kursor diarahkan ke tombol profil di topbar.
- */
 export function ProfileHoverCard({ user, anchor, nama, roleLabel, inisial, onMasuk, onKeluar, onBuka }) {
   const ref = useRef(null);
   const [pos, setPos] = useState(null);
@@ -70,9 +67,6 @@ export function ProfileHoverCard({ user, anchor, nama, roleLabel, inisial, onMas
   );
 }
 
-/**
- * Hook untuk menampilkan ProfileHoverCard saat kursor diarahkan ke tombol profil topbar.
- */
 // eslint-disable-next-line react-refresh/only-export-components
 export function useProfileHover(info = {}) {
   const [anchor, setAnchor] = useState(null);
@@ -90,13 +84,11 @@ export function useProfileHover(info = {}) {
     clearTimeout(timer.current);
     setAnchor(null);
   };
-  // Beri jeda saat kursor keluar, agar sempat berpindah dari tombol ke kartu tanpa kartu hilang
   const tutupNanti = () => {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setAnchor(null), 220);
   };
   const tahan = () => clearTimeout(timer.current);
-  // Klik "Buka halaman profil" = klik tombol profil di topbar (tujuan sama)
   const buka = () => { tutup(); tombol.current?.click(); };
 
   useEffect(() => {

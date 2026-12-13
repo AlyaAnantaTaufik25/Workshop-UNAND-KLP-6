@@ -2,7 +2,6 @@ import { useOutletContext } from 'react-router-dom';
 import { Award, CalendarCheck2, CheckCircle2 } from 'lucide-react';
 import ProfilePage from '../../components/ProfilePage';
 
-/** Halaman profil peserta — data hanya-baca, ganti foto & kata sandi, serta rekap aktivitas. */
 export default function ProfilPeserta() {
   const { registrations = [], certificates = [] } = useOutletContext() || {};
   const hitung = status => registrations.filter(r => r.status === status).length;

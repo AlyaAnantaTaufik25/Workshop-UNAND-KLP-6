@@ -10,35 +10,23 @@ const storage = require('../../services/storage.service');
 const { isPartnerOf, partnersOf } = require('../../utils/partner.util');
 const { kodeAktif } = require('../../utils/qrRotasi.util');
 
-/**
- * Pengelola presensi: Humas (semua kegiatan — Humas yang membuka absensi) dan mitra penyelenggara
- * kegiatan bermitra (melihat absensi, verifikasi bukti, mencatat hadir manual).
- */
 function pastikanPengelolaPresensi(w, user) {
   if (user.role === 'mitra' && !isPartnerOf(w, user.partnerId)) throw forbidden();
 }
 
 const MAX_UPLOAD = 2 * 1024 * 1024;
 
-/** Error presensi dengan kode state yang dikenali portal peserta */
 function attendanceError(state, message, status = 422) {
   const err = new HttpError(status, message, [{ state }]);
   err.state = state;
   return err;
 }
 
-/**
- * Business Logic Layer untuk modul attendance
- * Presensi offline: token QR dinamis + geofence GPS.
- * Presensi online: setelah kegiatan dinyatakan selesai peserta mengisi form (unggah bukti) per sesi;
- * langsung tercatat hadir tanpa verifikasi, panitia dapat melihat berkas buktinya.
- */
 class AttendanceService {
   constructor() {
     this.repository = attendanceRepository;
   }
 
-  /** Tanggal presensi = hari ini bila dalam rentang kegiatan, selain itu tanggal mulai */
   sessionDate(w) {
     return attendanceSessionDate(w.tanggal_mulai, w.tanggal_selesai, w.tanggal_list);
   }
@@ -52,7 +40,6 @@ class AttendanceService {
     if (w.mode === 'online') {
       if (w.status !== 'selesai') throw attendanceError('not-open', 'Absensi kegiatan online dibuka setelah kegiatan dinyatakan selesai oleh penyelenggara');
       if (w.status_presensi !== 'dibuka') throw attendanceError('closed', 'Absensi kegiatan ini sudah ditutup oleh penyelenggara');
-      // Satu form per sesi: peserta memilih sesi yang diikuti
       const sesi = workshopDays(w.tanggal_mulai, w.tanggal_selesai, w.tanggal_list);
       const tanggal = tanggalDiminta ? String(tanggalDiminta).slice(0, 10) : sesi[0];
       if (!sesi.includes(tanggal)) throw badRequest('Sesi kegiatan tidak valid');
@@ -63,7 +50,6 @@ class AttendanceService {
     if (w.status_presensi !== 'dibuka') {
       throw attendanceError(w.status_presensi === 'ditutup' ? 'closed' : 'not-open', 'Sesi presensi tidak sedang dibuka');
     }
-    // Absensi (online maupun offline) otomatis tutup tepat pada jam selesai kegiatan (WIB)
     {
       const d = onlineAttendanceDeadline(w);
       if (d && new Date() >= d.batas) {
@@ -78,7 +64,6 @@ class AttendanceService {
     return { w, reg, tanggal };
   }
 
-  /** Presensi offline dengan kode QR dan validasi radius lokasi */
   async checkIn(user, body) {
     const { w, reg, tanggal } = await this.ensureCanSubmit(user, body.workshopId);
     const lokasi = bacaLokasi(body);
@@ -97,7 +82,6 @@ class AttendanceService {
       }
       if (w.latitude !== null && w.longitude !== null && !modeUjiLokasi(w)) {
         if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw attendanceError('location-denied', 'Lokasi perangkat belum tersedia');
-        // Anti fake GPS: mock location, akurasi tidak wajar, lokasi usang, perpindahan mustahil
         const hasil = periksaLokasi(lokasi, {
           terakhir: await this.repository.lokasiTerakhir(user.id),
           identikLain: await this.repository.koordinatIdentik(w.id, tanggal, user.id, lat, lng),
@@ -128,7 +112,6 @@ class AttendanceService {
     return workshopsService.detail(w.id, user);
   }
 
-  /** Presensi online: form unggah bukti per sesi → langsung hadir (panitia dapat melihat berkasnya) */
   async upload(user, body) {
     const { w, reg, tanggal } = await this.ensureCanSubmit(user, body.workshopId, { tanggal: body.tanggal });
     if (w.mode !== 'online') throw unprocessable('Unggah bukti kehadiran hanya untuk kegiatan online');
@@ -143,10 +126,6 @@ class AttendanceService {
     return workshopsService.detail(w.id, user);
   }
 
-  /**
-   * Sesi QR presensi baru (berlaku N menit). Kode yang ditampilkan DINAMIS: berganti setiap
-   * 30 detik selama sesi berlaku (lihat utils/qrRotasi.util.js).
-   */
   async generateQr(user, body) {
     const w = await workshopsService.getRow(body.workshopId, user);
     pastikanPengelolaPresensi(w, user);
@@ -162,32 +141,27 @@ class AttendanceService {
     return { workshopId: w.id, ...kodeAktif(w.id, benih), expiresAt: expiresAt.toISOString(), minutes };
   }
 
-  /** Kode QR yang sedang berlaku (dipanggil berkala oleh layar QR panitia) */
   async currentQr(user, workshopId) {
     const w = await workshopsService.getRow(workshopId, user);
     pastikanPengelolaPresensi(w, user);
     const sesi = await this.repository.activeSession(w.id);
     if (!sesi) return null;
-    // DATETIME tersimpan dalam WIB (dateStrings) → ubah ke ISO
     const expiresAt = new Date(String(sesi.expires_at).replace(' ', 'T') + '+07:00').toISOString();
     return { workshopId: w.id, ...kodeAktif(w.id, sesi.token), expiresAt };
   }
 
-  /** Verifikasi bukti presensi (hadir / ditolak) oleh humas atau mitra pemilik kegiatan */
   async verify(user, id, body) {
     const att = await this.repository.findById(id);
     if (!att) throw notFound('Data presensi tidak ditemukan');
     pastikanPengelolaPresensi(att, user);
     if (!['hadir', 'ditolak'].includes(body.status)) throw badRequest("Status harus 'hadir' atau 'ditolak'");
     if (body.status === 'ditolak' && !body.reason) throw unprocessable('Alasan penolakan wajib diisi');
-    // Setelah sertifikat peserta terbit, kehadirannya tidak bisa ditolak lagi
     if (body.status === 'ditolak' && (await this.repository.hasCertificate(att.registration_id))) {
       throw unprocessable('Sertifikat peserta sudah diterbitkan, kehadiran tidak dapat ditolak lagi');
     }
     await this.repository.update(id, {
       status: body.status, alasan_tolak: body.status === 'ditolak' ? body.reason : null, verified_at: new Date(), verified_by: user.id,
     });
-    // Setiap penolakan presensi (online maupun offline) dikabarkan ke peserta beserta alasannya
     if (body.status === 'ditolak') {
       await require('../certificates/certificates.repository').notify({
         user_id: att.user_id, judul: 'Presensi kamu ditolak',
@@ -195,19 +169,12 @@ class AttendanceService {
         link: `/peserta/workshop/${att.workshop_slug}`,
       });
     }
-    // Sertifikat kegiatan sudah terbit → terbitkan juga untuk peserta yang baru divalidasi
     if (body.status === 'hadir') {
-      // require di sini untuk menghindari ketergantungan melingkar antar-service
       await require('../certificates/certificates.service').issueLateCertificates(att.workshop_id);
     }
     return workshopsService.detail(att.workshop_id, user);
   }
 
-  /**
-   * Presensi manual oleh panitia (Humas / Mitra pemilik kegiatan) untuk peserta kegiatan OFFLINE
-   * yang tidak bisa presensi sendiri (HP mati, sinyal, kendala lokasi, dll.).
-   * body: { registrationId, tanggal?, status: 'hadir' | 'tidak-hadir', alasan }
-   */
   async manual(user, body) {
     const reg = await this.repository.findRegistrationById(body.registrationId);
     if (!reg) throw notFound('Pendaftaran peserta tidak ditemukan');
@@ -215,9 +182,7 @@ class AttendanceService {
     pastikanPengelolaPresensi(w, user);
     if (!['terdaftar', 'selesai'].includes(reg.status)) throw unprocessable('Hanya peserta terdaftar yang dapat dipresensikan');
     if (w.status === 'dibatalkan') throw unprocessable('Kegiatan dibatalkan');
-    // Kegiatan online: kehadiran hanya lewat bukti yang diunggah peserta (diverifikasi / ditolak panitia)
     if (w.mode === 'online') throw unprocessable('Kegiatan online tidak dapat dipresensikan manual; kehadiran dinilai dari bukti yang diunggah peserta');
-    // Absensi yang sedang dibuka panitia juga boleh diisi manual, walau status kegiatan belum "berlangsung"
     const absensiDibuka = w.status_presensi === 'dibuka';
     if (!absensiDibuka && !['berlangsung', 'selesai'].includes(w.status)) {
       throw unprocessable('Presensi manual hanya untuk kegiatan yang sedang berlangsung, sudah selesai, atau absensinya sedang dibuka');
@@ -233,7 +198,6 @@ class AttendanceService {
     const days = workshopDays(w.tanggal_mulai, w.tanggal_selesai, w.tanggal_list);
     const tanggal = body.tanggal ? toISODate(body.tanggal) : this.sessionDate(w);
     if (!days.includes(tanggal)) throw badRequest('Tanggal bukan hari pelaksanaan kegiatan');
-    // Tanggal yang belum tiba hanya boleh bila sama dengan sesi yang dicatat untuk presensi peserta saat absensi dibuka
     if (tanggal > toISODate(new Date()) && !(absensiDibuka && tanggal === this.sessionDate(w))) {
       throw badRequest('Tidak bisa mengisi presensi untuk tanggal yang belum tiba');
     }
@@ -256,7 +220,6 @@ class AttendanceService {
     return workshopsService.detail(w.id, user);
   }
 
-  /** Rekap presensi kegiatan */
   async byWorkshop(user, workshopId) {
     const detail = await workshopsService.detail(workshopId, user);
     return { workshop: { id: detail.id, nama: detail.nama }, presensi: detail.presensi, rekap: detail.rekap };

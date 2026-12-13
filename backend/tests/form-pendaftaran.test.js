@@ -1,4 +1,3 @@
-/** Form pendaftaran kustom per kegiatan (fitur rombongan sudah dihapus) */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, api, loginAs, query, createPeserta } = require('./helpers');
@@ -61,7 +60,6 @@ test('daftar: jawaban wajib, pilihan & berkas divalidasi; humas melihat jawaban 
   assert.equal(pilihanSalah.status, 400);
   const cvBukanPdf = await sebagai(p.d.token, 'POST', '/registrations', { workshopId: w.slug, jawaban: { laptop: 'ya', level: 'Mahir', ktm: { dataUrl: PNG, nama: 'ktm.png' }, cv: { dataUrl: PNG, nama: 'cv.png' } } });
   assert.equal(cvBukanPdf.status, 400);
-  // Tidak ada kursi yang terpakai oleh percobaan gagal
   assert.equal((await query('SELECT COUNT(*) AS n FROM registrations WHERE workshop_id = ?', [w.id]))[0].n, 0);
 
   const ok = await sebagai(p.d.token, 'POST', '/registrations', {
@@ -76,7 +74,6 @@ test('daftar: jawaban wajib, pilihan & berkas divalidasi; humas melihat jawaban 
   const peserta = detail.body.data.peserta.find((x) => x.nama === 'Anggota D');
   assert.equal(peserta.jawaban.find((j) => j.questionId === 'ktm').berkas.nama, 'ktm-d.png');
 
-  // Berkas hanya lewat endpoint berizin; folder unggahan pendaftaran tidak bisa diakses langsung
   const berkas = await api('GET', `/registrations/${peserta.registrationId}/berkas/ktm`, { session: humas });
   assert.equal(berkas.status, 200);
   assert.match(berkas.headers.get('content-type'), /image\/png/);
@@ -88,22 +85,18 @@ test('daftar: jawaban wajib, pilihan & berkas divalidasi; humas melihat jawaban 
 test('peserta melengkapi jawaban wajib yang belum terisi; endpoint rombongan sudah tidak ada', async () => {
   const daftar = await sebagai(p.a.token, 'POST', '/registrations', { workshopId: w.slug, jawaban: { laptop: 'ya', level: 'Pemula', ktm: { dataUrl: PDF, nama: 'ktm-a.pdf' } } });
   assert.equal(daftar.status, 201, daftar.body.message);
-  // Simulasikan pertanyaan wajib yang belum terjawab (mis. pertanyaan wajib ditambahkan setelah mendaftar)
   await query("DELETE FROM registration_answers WHERE registration_id = ? AND question_id = 'level'", [daftar.body.data.myRegistration.registrationId]);
   const myA = (await sebagai(p.a.token, 'GET', '/registrations/my')).body.data.find((r) => r.workshopDbId === w.id);
   assert.equal(myA.formBelumLengkap, true);
   assert.equal(myA.rombongan, undefined);
 
-  // Melengkapi form: wajib tetap diperiksa
   assert.equal((await sebagai(p.a.token, 'PUT', `/registrations/${myA.registrationId}/jawaban`, { jawaban: { laptop: 'tidak' } })).status, 422);
   const lengkap = await sebagai(p.a.token, 'PUT', `/registrations/${myA.registrationId}/jawaban`, { jawaban: { laptop: 'tidak', level: 'Pemula' } });
   assert.equal(lengkap.status, 200, lengkap.body.message);
   assert.equal(lengkap.body.data.myRegistration.formBelumLengkap, false);
-  // Ubah sebagian tanpa mengunggah ulang berkas yang sudah ada
   const ubah = await sebagai(p.a.token, 'PUT', `/registrations/${myA.registrationId}/jawaban`, { jawaban: { laptop: 'ya', level: 'Mahir' } });
   assert.equal(ubah.status, 200, ubah.body.message);
   assert.equal(ubah.body.data.myRegistration.jawaban.find((j) => j.questionId === 'ktm').berkas.nama, 'ktm-a.pdf');
-  // Bukan pemilik
   assert.equal((await sebagai(p.b.token, 'PUT', `/registrations/${myA.registrationId}/jawaban`, { jawaban: {} })).status, 403);
 
   const detail = await api('GET', `/workshops/${w.id}`, { session: humas });
@@ -111,7 +104,6 @@ test('peserta melengkapi jawaban wajib yang belum terisi; endpoint rombongan sud
   assert.equal(a.formBelumLengkap, false);
   assert.equal(a.rombongan, undefined);
 
-  // Pendaftaran rombongan sudah dihapus
   assert.equal((await sebagai(p.ketua.token, 'POST', '/registrations/rombongan', { workshopId: w.slug, namaRombongan: 'X', anggota: ['a.rombongan@example.com'] })).status, 404);
   assert.equal((await sebagai(p.ketua.token, 'GET', `/registrations/rombongan/${w.slug}`)).status, 404);
 });

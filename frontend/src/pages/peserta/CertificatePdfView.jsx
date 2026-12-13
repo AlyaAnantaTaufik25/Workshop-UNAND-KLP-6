@@ -5,15 +5,10 @@ import workerUrl from 'pdfjs-dist/build/pdf.worker.min.js?url';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
 
-/**
- * Menampilkan PDF sertifikat resmi dari server (template, tata letak, tanda tangan, QR)
- * sebagai gambar di halaman — tampilannya persis sama dengan PDF yang diunduh,
- * dan tetap tampil di ponsel (tanpa penampil PDF bawaan browser).
- */
 export default function CertificatePdfView({ blob, title }) {
   const wrapRef = useRef(null);
   const canvasRef = useRef(null);
-  const [state, setState] = useState('loading'); // loading | ready | error
+  const [state, setState] = useState('loading');
 
   useEffect(() => {
     if (!blob) return undefined;
@@ -30,7 +25,6 @@ export default function CertificatePdfView({ blob, title }) {
         if (batal || !canvas) return;
         const lebar = wrapRef.current?.clientWidth || 800;
         const dasar = page.getViewport({ scale: 1 });
-        // Resolusi tinggi agar teks tajam (layar retina), tampil selebar wadah
         const skala = (lebar / dasar.width) * Math.min(3, Math.max(2, window.devicePixelRatio || 1));
         const viewport = page.getViewport({ scale: skala });
         canvas.width = Math.floor(viewport.width);

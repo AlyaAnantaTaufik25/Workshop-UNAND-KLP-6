@@ -1,6 +1,5 @@
 .kk { display: flex; flex-direction: column; gap: 14px; }
 
-/* ── Toolbar ── */
 .kk-toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
 .kk-nav { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .kk-seg { display: inline-flex; background: #fff; border: 1px solid #dfe6e1; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgba(20, 39, 28, .05); }
@@ -18,7 +17,6 @@
 .kk-toggle:focus-within { outline: 2px solid #15803d; outline-offset: 2px; }
 .kk-toggle.is-on { border-color: #fca5a5; background: #fef2f2; color: #b42318; }
 
-/* ── Ringkasan ── */
 .kk-stat { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 1.6fr; gap: 10px; }
 .kk-stat > div { display: flex; flex-direction: column; justify-content: center; padding: 11px 14px; background: #fff; border: 1px solid #e5ebe7; border-radius: 12px; }
 .kk-stat strong { font-size: 22px; line-height: 1.15; color: #14271c; font-variant-numeric: tabular-nums; }
@@ -33,7 +31,6 @@
 .kk-sw.is-bentrok { background: #fde8e8; box-shadow: inset 3px 0 0 #b91c1c; }
 .kk-sw.is-rencana { background: #fff; border: 2px dashed #b45309; height: 12px; }
 
-/* ── Grid bulan + panel ── */
 .kk-body { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; align-items: start; }
 .kk-bulan { background: #fff; border: 1px solid #e5ebe7; border-radius: 14px; overflow: hidden; transition: opacity .15s; box-shadow: 0 1px 3px rgba(20, 39, 28, .04); }
 .kk-bulan.is-loading { opacity: .55; }
@@ -99,7 +96,6 @@
 .kk-terpakai div { display: flex; flex-wrap: wrap; gap: 5px; }
 .kk-terpakai span { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 99px; background: #f1f4f2; font-size: 11.5px; color: #374151; }
 
-/* Versi ringkas (di dalam form kegiatan) */
 .kk--ringkas .kk-body { grid-template-columns: minmax(0, 1fr) 280px; }
 .kk--ringkas .kk-grid { grid-auto-rows: minmax(84px, auto); }
 .kk--ringkas .kk-select { width: 145px; }
@@ -121,14 +117,12 @@
   .kk-filter { width: 100%; }
 }
 
-/* Pengalih tampilan Daftar / Kalender di halaman kegiatan */
 .kk-tampilan { display: inline-flex; align-self: flex-start; gap: 4px; padding: 4px; margin-bottom: 14px; background: rgba(255, 255, 255, .7); border: 1px solid #e5ebe7; border-radius: 10px; }
 .kk-tampilan button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border: 0; border-radius: 7px; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: #4b5563; cursor: pointer; }
 .kk-tampilan button:hover { color: #14532d; }
 .kk-tampilan button[aria-selected='true'] { background: #14532d; color: #fff; box-shadow: 0 2px 6px rgba(20, 83, 45, .25); }
 .mitra-stack > .kk-tampilan { margin-bottom: 0; }
 
-/* Form kegiatan: ajakan cek kalender & jendela kalender */
 .kg-cek-kalender { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 10px 12px; border: 1px solid #cfe3d5; border-radius: 10px; background: #f3faf5; color: #14532d; font-size: 12.5px; }
 .kg-cek-kalender svg { flex: none; }
 .kg-cek-kalender span { flex: 1; }

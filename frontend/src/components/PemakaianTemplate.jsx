@@ -17,7 +17,6 @@ function Baris({ p }) {
   );
 }
 
-/** Kegiatan yang memakai template: 2 teratas tampil, sisanya di popup */
 export default function PemakaianTemplate({ pemakaian = [], judul = 'Template' }) {
   const [buka, setBuka] = useState(false);
   if (!pemakaian.length) return <span className="ui-cell-muted">Belum dipakai</span>;

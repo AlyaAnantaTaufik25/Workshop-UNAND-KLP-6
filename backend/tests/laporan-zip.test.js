@@ -1,17 +1,10 @@
-/**
- * Fitur panitia setelah kegiatan:
- *  - unduh semua sertifikat terbit sebuah kegiatan dalam satu ZIP
- *  - pelacakan unduhan peserta & kirim ulang pemberitahuan ke yang belum mengunduh
- *  - laporan pertanggungjawaban kegiatan (PDF)
- */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, teardown, api, login, loginAs, query } = require('./helpers');
 
 let humas;
-let w; // kegiatan dengan sertifikat terbit
+let w;
 
-/** Unduh biner → { status, type, buf } */
 async function unduh(path, session) {
   const res = await api('GET', path, { session });
   return { status: res.status, type: res.headers.get('content-type') || '', buf: Buffer.isBuffer(res.body) ? res.body : Buffer.alloc(0) };
@@ -33,7 +26,6 @@ test('ZIP berisi seluruh sertifikat terbit kegiatan (berkas PDF valid)', async (
   assert.equal(res.status, 200);
   assert.match(res.type, /zip/);
   assert.equal(res.buf.readUInt32LE(0), 0x04034b50, 'diawali tanda tangan ZIP');
-  // Jumlah entri di "end of central directory"
   const eocd = res.buf.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
   assert.equal(res.buf.readUInt16LE(eocd + 10), Number(w.n));
   assert.ok(res.buf.includes(Buffer.from('%PDF')), 'isi berupa PDF');

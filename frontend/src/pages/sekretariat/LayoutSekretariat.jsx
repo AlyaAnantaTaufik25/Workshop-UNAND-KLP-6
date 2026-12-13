@@ -23,7 +23,6 @@ const SECTIONS = [
 ];
 
 
-// Maps route path → page title shown in header
 const pageTitles = {
   '/sekretariat/dashboard':            'Dashboard',
   '/sekretariat/kegiatan':             'Kegiatan',
@@ -32,7 +31,6 @@ const pageTitles = {
 };
 
 export default function Layout() {
-  // Navigasi sidebar untuk layar kecil
   const { navClass, toggle: navToggle, overlay: navOverlay } = useMobileNav();
   const { currentUser } = usePortalData();
   const { hoverProps, hoverCard } = useProfileHover({ user: currentUser });
@@ -51,13 +49,10 @@ export default function Layout() {
     <div className={`app-layout role-sekretariat${navClass}`}>
       {navOverlay}
 
-      {/* ── SIDEBAR (Selaras dengan Peserta) ── */}
       <Sidebar className="sidebar" ariaLabel="Navigasi Sekretariat Rektor" portal="Sekretariat Rektor" sections={SECTIONS} />
 
-      {/* ── MAIN CONTENT AREA ── */}
       <div className="main-content">
 
-        {/* Top Header (Selaras dengan Peserta) */}
         <header className="top-header">
           <div className="top-header-left">
             {navToggle}
@@ -66,10 +61,8 @@ export default function Layout() {
           </div>
 
           <div className="top-header-right">
-            {/* Notifikasi (komponen seragam semua peran) */}
             <NotifikasiMenu items={notifications} unread={unread} markRead={markRead} />
 
-            {/* Profile User */}
             <button
               className="user-profile-btn"
               onClick={() => navigate('/sekretariat/profil')}
@@ -86,7 +79,6 @@ export default function Layout() {
           </div>
         </header>
 
-        {/* Page Content */}
         <main className="content-container">
           <Suspense fallback={<PageLoader />}><Outlet /></Suspense>
         </main>

@@ -2,31 +2,21 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-// Backend Express saat pengembangan. Frontend memanggil `/api` & `/uploads` secara
-// relatif, lalu Vite meneruskannya ke backend — sama seperti nginx di produksi.
-// Dengan begitu aplikasi tetap jalan saat dibuka lewat port forwarding / tunnel /
-// IP jaringan (cukup forward port 5173 saja).
 const BACKEND = globalThis.process?.env.VITE_BACKEND_URL || 'http://localhost:5000'
 
 const keBackend = {
   target: BACKEND,
   changeOrigin: true,
   configure: (proxy) => {
-    // Lewat proxy, browser melihatnya sebagai same-origin. Samakan Origin dengan
-    // backend agar pemeriksaan CSRF/CORS backend tidak menolak host tunnel.
     proxy.on('proxyReq', (proxyReq) => {
       if (proxyReq.getHeader('origin')) proxyReq.setHeader('origin', BACKEND)
     })
   },
 }
 
-// https://vite.dev/config/
 export default defineConfig({
   plugins: [
     react(),
-    // PWA: bisa dipasang ke layar utama & cangkang aplikasi tetap terbuka saat offline.
-    // Data API & berkas unggahan (bukti presensi, tanda tangan) TIDAK di-cache service worker
-    // karena berisi data pribadi; hanya aset statis aplikasi yang disimpan.
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
@@ -55,11 +45,9 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,ico,woff2}'],
-        // Berkas besar yang jarang dipakai tidak di-precache (dimuat & di-cache saat diperlukan)
         globIgnores: ['**/login-unand.jpg', '**/logo-unand.png', '**/logo-unand-transparent.png', '**/assets/pdf.worker*', '**/assets/exceljs*', '**/assets/esm-*'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: '/index.html',
-        // Rute server (API, unggahan, dokumentasi API) tidak dilayani dari cache
         navigateFallbackDenylist: [/^\/api/, /^\/uploads\//, /^\/api-docs/],
         cleanupOutdatedCaches: true,
         runtimeCaching: [
@@ -69,7 +57,6 @@ export default defineConfig({
             options: { cacheName: 'google-fonts', expiration: { maxEntries: 20, maxAgeSeconds: 365 * 24 * 3600 }, cacheableResponse: { statuses: [0, 200] } },
           },
           {
-            // Aset ber-hash (tidak pernah berubah isinya) yang tidak di-precache
             urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/assets/'),
             handler: 'CacheFirst',
             options: { cacheName: 'aset-aplikasi', expiration: { maxEntries: 40, maxAgeSeconds: 90 * 24 * 3600 } },
@@ -85,8 +72,8 @@ export default defineConfig({
     }),
   ],
   server: {
-    host: true, // dengarkan juga di IP jaringan, bukan hanya localhost
-    allowedHosts: true, // izinkan host tunnel (VS Code port forwarding, ngrok, dll.)
+    host: true,
+    allowedHosts: true,
     proxy: {
       '/api': keBackend,
       '/uploads': keBackend,

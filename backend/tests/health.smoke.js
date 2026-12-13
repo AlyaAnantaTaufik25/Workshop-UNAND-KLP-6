@@ -1,9 +1,5 @@
 const http = require('http');
 
-/**
- * Basic Smoke Test untuk Endpoint Health Check
- * Menggunakan modul bawaan Node.js tanpa dependensi pihak ketiga.
- */
 function testHealthEndpoint() {
   const options = {
     hostname: 'localhost',

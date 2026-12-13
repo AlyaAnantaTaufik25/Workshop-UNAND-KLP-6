@@ -4,13 +4,8 @@ import './analytics-panel.css';
 
 const HINT_KEY = 'wu_analytics_swipe_seen';
 const hintSeen = () => { try { return localStorage.getItem(HINT_KEY) === '1'; } catch { return false; } };
-const markHintSeen = () => { try { localStorage.setItem(HINT_KEY, '1'); } catch { /* abaikan */ } };
+const markHintSeen = () => { try { localStorage.setItem(HINT_KEY, '1'); } catch { } };
 
-/**
- * Panel analitik (kartu putih) yang isinya bisa digeser:
- * tab berlabel, tombol kiri/kanan, geser jari/trackpad (scroll-snap), tarik mouse, & tombol panah keyboard.
- * slides: [{ key, label, title?, content }] · accent: warna aksen tema aktor.
- */
 export default function AnalyticsPanel({ title = 'Analitik', subtitle, slides = [], accent = '#14532d' }) {
   const [idx, setIdx] = useState(0);
   const [showHint, setShowHint] = useState(() => !hintSeen());

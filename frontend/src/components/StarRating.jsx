@@ -4,7 +4,6 @@ import './feedback.css';
 
 const LABEL = ['', 'Sangat kurang', 'Kurang', 'Cukup', 'Baik', 'Sangat baik'];
 
-/** Bintang hanya-tampil (mis. rata-rata 4,3) */
 export function Stars({ value = 0, size = 14, className = '' }) {
   const v = Number(value) || 0;
   return (
@@ -21,7 +20,6 @@ export function Stars({ value = 0, size = 14, className = '' }) {
   );
 }
 
-/** Masukan bintang 1–5 yang dapat diakses keyboard (radiogroup) */
 export default function StarRating({ value, onChange, label, size = 30, optional = false }) {
   const id = useId();
   const [hover, setHover] = useState(0);

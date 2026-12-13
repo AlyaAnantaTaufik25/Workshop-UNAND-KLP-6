@@ -9,10 +9,6 @@ import { BATAS_HARI, labelUsia, usiaHari } from './antrean';
 import './RingkasanAntrean.css';
 import '../../components/analytics-panel.css';
 
-/**
- * Dashboard Rektor — fokus pada satu tugas: menandatangani sertifikat yang sudah diperiksa
- * Sekretariat Rektor. Menampilkan antrean (paling lama di atas) dan riwayat tanda tangan terbaru.
- */
 export default function DashboardRektor() {
   const { sertifikatData = [], currentRektor } = usePortalData();
   const navigate = useNavigate();

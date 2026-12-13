@@ -1,11 +1,4 @@
-/**
- * Menyiapkan gambar untuk tanda tangan elektronik (stempel / gambar tanda tangan):
- * format apa pun yang bisa dibuka browser (JPG, PNG, WebP, HEIC di Safari, dll.) diubah ke PNG,
- * diperkecil, dan latar putih/terang hasil foto atau scan dibuat transparan agar menyatu dengan
- * sertifikat seperti cap basah. Server & PDF hanya menerima PNG/JPG, jadi hasilnya selalu PNG.
- */
-
-const MAKS_MASUKAN = 15 * 1024 * 1024; // 15 MB berkas asli
+const MAKS_MASUKAN = 15 * 1024 * 1024;
 
 function bacaGambar(file) {
   return new Promise((resolve, reject) => {
@@ -20,12 +13,6 @@ function bacaGambar(file) {
   });
 }
 
-/**
- * @param file           File dari <input type="file">
- * @param maks           sisi terpanjang hasil (piksel)
- * @param hapusLatar     jadikan piksel putih/terang transparan
- * @returns data URL PNG
- */
 export async function siapkanGambar(file, { maks = 600, hapusLatar = true } = {}) {
   const img = await bacaGambar(file);
   const skala = Math.min(1, maks / Math.max(img.naturalWidth, img.naturalHeight));
@@ -41,7 +28,6 @@ export async function siapkanGambar(file, { maks = 600, hapusLatar = true } = {}
     for (let i = 0; i < px.length; i += 4) {
       const terang = (px[i] + px[i + 1] + px[i + 2]) / 3;
       const jenuh = Math.max(px[i], px[i + 1], px[i + 2]) - Math.min(px[i], px[i + 1], px[i + 2]);
-      // Latar kertas: sangat terang & hampir tak berwarna → transparan; tepi dihaluskan
       if (jenuh < 40 && terang > 235) px[i + 3] = 0;
       else if (jenuh < 40 && terang > 205) px[i + 3] = Math.min(px[i + 3], Math.round(((235 - terang) / 30) * 255));
     }

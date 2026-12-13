@@ -1,11 +1,6 @@
 import { CheckCircle2, AlertCircle } from 'lucide-react';
 import './SyaratKehadiran.css';
 
-/**
- * Progres kehadiran menuju syarat sertifikat (multi-sesi).
- * kehadiran = { totalSesi, hadirSesi, minSesi, persen, memenuhi } dari server.
- * variant 'ringkas' = badge di tabel; 'penuh' = kartu dengan bar progres untuk peserta.
- */
 export default function SyaratKehadiran({ kehadiran, variant = 'ringkas' }) {
   if (!kehadiran) return null;
   const { totalSesi, hadirSesi, minSesi, memenuhi } = kehadiran;

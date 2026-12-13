@@ -1,9 +1,6 @@
 const usersService = require('./users.service');
 const { successResponse } = require('../../utils/response.util');
 
-/**
- * Controller Layer untuk modul users
- */
 class UsersController {
   constructor() {
     this.service = usersService;
@@ -19,7 +16,6 @@ class UsersController {
 
   setStatus = async (req, res) => successResponse(res, 'Status pengguna diperbarui', await this.service.setStatus(req.params.id, req.body.status, req.user));
 
-  /** Menonaktifkan akun (soft delete) */
   importUsers = async (req, res) => successResponse(res, req.body?.dryRun ? 'Pemeriksaan data impor' : 'Impor pengguna selesai', await this.service.importUsers(req.body || {}, req.user));
 
   resetPassword = async (req, res) => successResponse(res, 'Kata sandi direset ke bawaan (password123). Pengguna wajib menggantinya saat masuk.', await this.service.resetPassword(req.params.id, req.user));

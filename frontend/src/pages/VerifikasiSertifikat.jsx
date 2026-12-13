@@ -5,12 +5,7 @@ import UnandLogo from '../components/UnandLogo';
 import { certificatesApi } from '../api';
 import './verifikasi.css';
 
-/**
- * Halaman publik verifikasi keaslian sertifikat (tujuan QR pada PDF sertifikat).
- * Tidak memerlukan login.
- */
 export default function VerifikasiSertifikat() {
-  // Nomor bisa mengandung "/" (mis. 001/UN16/WS/V/2026) sehingga memakai rute bintang
   const { '*': nomor = '' } = useParams();
   const navigate = useNavigate();
   const [input, setInput] = useState(nomor);

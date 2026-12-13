@@ -5,14 +5,8 @@ import { certificatesApi } from '../api';
 import { dialog, toast } from './Dialog';
 import './SertifikatKegiatanPanel.css';
 
-// Lebih dari ini → ZIP dipecah per bagian, agar tiap unduhan selesai di bawah batas waktu server
 const ZIP_PER_BAGIAN = 50;
 
-/**
- * Sertifikat yang sudah terbit untuk satu kegiatan: berapa yang sudah diunduh peserta,
- * unduh semua sekaligus (ZIP), dan kirim ulang pemberitahuan ke peserta yang belum mengunduh.
- * Tidak tampil bila belum ada sertifikat terbit.
- */
 export default function SertifikatKegiatanPanel({ workshopId, namaKegiatan, bisaKirimUlang = true }) {
   const { data, reload } = useApi(() => certificatesApi.sertifikatKegiatan(workshopId), [workshopId], null);
   const [busy, setBusy] = useState('');

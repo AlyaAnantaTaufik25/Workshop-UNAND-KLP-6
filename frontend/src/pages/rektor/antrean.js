@@ -1,4 +1,3 @@
-/** Batas pengajuan dianggap "lama" menunggu tanda tangan */
 export const BATAS_HARI = 3;
 
 const HARI_MS = 86400000;

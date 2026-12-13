@@ -1,11 +1,5 @@
 import { useEffect } from 'react';
 
-/**
- * Tabel → kartu di layar kecil, untuk SEMUA tabel data tanpa mengubah tiap halaman.
- * Setiap <td> diberi data-label dari judul kolom (<th>) yang sama, lalu CSS
- * (.ui-cardable di design-language.css) menampilkan baris sebagai kartu ≤ 720px.
- * Tabel dengan kelas "no-cards" atau tanpa <thead> dibiarkan.
- */
 function labelTable(table) {
   if (table.classList.contains('no-cards')) return;
   const head = table.tHead;
@@ -13,7 +7,6 @@ function labelTable(table) {
   const headers = [];
   for (const th of head.rows[head.rows.length - 1].cells) {
     let text = (th.textContent || '').replace(/\s+/g, ' ').trim();
-    // Judul kolom yang ditulis kapital semua → huruf kalimat agar mudah dibaca di kartu
     if (/[A-Z]/.test(text) && text === text.toUpperCase()) text = text.charAt(0) + text.slice(1).toLowerCase();
     const span = th.colSpan || 1;
     for (let i = 0; i < span; i += 1) headers.push(text);

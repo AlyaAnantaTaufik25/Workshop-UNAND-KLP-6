@@ -1,11 +1,5 @@
 import './tabel-rapi.css';
 
-/**
- * Isi sel tabel yang dipakai ulang di halaman Kelola (Humas):
- *   <Avatar nama="Bank Nagari" />  — inisial berwarna (warna tetap per nama)
- *   <Chip tone="hijau">Aktif</Chip> — label kecil berwarna
- *   <ProgresKuota isi={55} kuota={60} /> — angka + bilah keterisian
- */
 const WARNA = ['#14532d', '#1d4ed8', '#7c3aed', '#b45309', '#0f766e', '#be185d', '#4d7c0f', '#0369a1'];
 const hash = s => [...String(s || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 const inisial = nama => {
@@ -23,7 +17,6 @@ export function Avatar({ nama, ikon: Ikon, size = 34 }) {
   );
 }
 
-/** Nama + baris keterangan dengan avatar di kiri */
 export function SelNama({ nama, sub, ikon, onClick, children }) {
   const Judul = onClick ? 'button' : 'span';
   return (
@@ -42,7 +35,6 @@ export function Chip({ tone = 'abu', ikon: Ikon, children, title }) {
   return <span className={`tr-chip tr-chip--${tone}`} title={title}>{Ikon && <Ikon size={12} />}{children}</span>;
 }
 
-/** hadir = true: makin penuh makin baik (hadir / pendaftar) */
 export function ProgresKuota({ isi = 0, kuota, hadir = false }) {
   const n = Number(isi) || 0;
   const k = Number(kuota) || 0;

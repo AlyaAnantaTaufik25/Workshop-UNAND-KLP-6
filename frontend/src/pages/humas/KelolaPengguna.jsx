@@ -15,14 +15,9 @@ const PERAN_TONE = { humas: 'hijau', sekretariat: 'teal', rektor: 'ungu', mitra:
 import { cekNim } from '../../utils/nim';
 
 const roleOptions = ['Peserta', 'Humas', 'Sekretariat Rektor', 'Mitra', 'Rektor'];
-// Akun Humas hanya satu (akun institusi) — tidak bisa dipilih saat menambah/mengubah akun
-// Akun mitra dibuat otomatis dari menu Mitra (email instansi) — tidak dibuat dari sini
 const roleInputOptions = roleOptions.filter(r => r !== 'Humas' && r !== 'Mitra');
 const defaultForm = { nama: '', email: '', nim: '', prodi: '', role: 'Peserta', status: 'Aktif', partnerId: '' };
-// Peserta = mahasiswa UNAND → masuk memakai NIM 10 digit (Peraturan Rektor UNAND No. 14/2020 Pasal 10)
-/** Identitas singkat untuk pesan konfirmasi: NIM untuk peserta, email untuk peran lain */
 const identitas = p => (p.roleCode === 'peserta' && p.nim ? `NIM ${p.nim}` : p.email);
-/** Nama tampilan: akun mitra memakai nama instansinya */
 const namaAkun = p => (p.roleCode === 'mitra' && p.instansi ? p.instansi : p.nama);
 
 export default function KelolaPengguna() {
@@ -33,7 +28,6 @@ export default function KelolaPengguna() {
   const setSearch = v => { setSearchRaw(v); setPage('1'); };
   const setFilterRole = v => { setFilterRoleRaw(v); setPage('1'); };
   const q = useDebouncedValue(search, 300);
-  // Pencarian, filter, dan pagination dilakukan di server
   const { data, loading, error, reload, actionError, create, update, run } = useCrud(
     usersApi, () => usersApi.list({ q: q || undefined, role: filterRole || undefined, page, limit: 10 }), [q, filterRole, page],
   );
@@ -57,7 +51,6 @@ export default function KelolaPengguna() {
       : { ...rest, partnerId: null };
   };
 
-  // Isian identitas: peserta → NIM (wajib) + email opsional + prodi; peran lain → email (wajib)
   const isianIdentitas = isPeserta ? (
         <div className="form-group">
           <label className="form-label">NIM <span className="req">*</span></label>
@@ -101,7 +94,6 @@ export default function KelolaPengguna() {
   const pg_filtered = pengguna;
   const pager_filtered = <Pagination page={meta.page} pages={meta.pages} total={meta.total} pageSize={meta.limit} onChange={n => setPage(String(n))} />;
 
-  // Reset kata sandi ke bawaan; pengguna wajib membuat kata sandi baru saat masuk
   const handleResetSandi = async p => {
     const ok = await dialog.confirm({
       title: `Reset kata sandi ${namaAkun(p)}?`,
@@ -133,7 +125,6 @@ export default function KelolaPengguna() {
     });
   };
 
-  // Akun baru memakai kata sandi awal "password123"
   const handleSimpanTambah = async () => {
     if (!formValid) return;
     if (await create(payload())) {
@@ -145,7 +136,6 @@ export default function KelolaPengguna() {
   const handleSimpanEdit = async () => {
     if (!editPengguna) return;
     if (editMitra) {
-      // Akun mitra: hanya status akun yang diubah dari sini
       if (await update(editPengguna.id, { status: form.status })) { setEditPengguna(null); setForm(defaultForm); }
       return;
     }
@@ -176,7 +166,6 @@ export default function KelolaPengguna() {
         {actionError && <ErrorNotice error={{ message: actionError }} />}
         {loading && !data && <PageLoader />}
 
-        {/* Header + actions */}
         <div className="humas-list-header">
           <div>
             <h2 className="humas-section-title">Kelola Pengguna</h2>
@@ -196,7 +185,6 @@ export default function KelolaPengguna() {
           </div>
         </div>
 
-        {/* Filter bar */}
         <div className="filter-bar">
           <div className="search-wrap" style={{ flex: 1 }}>
             <Search size={15} className="search-icon" />
@@ -213,7 +201,6 @@ export default function KelolaPengguna() {
           </Select>
         </div>
 
-        {/* Table */}
         <div className="table-container">
           <table className="data-table">
             <thead>
@@ -234,7 +221,6 @@ export default function KelolaPengguna() {
               {pg_filtered.map(p => (
                 <tr key={p.id}>
                   <td>
-                    {/* Akun mitra = akun instansi; nama orangnya adalah penanggung jawab */}
                     {p.roleCode === 'mitra'
                       ? <SelNama nama={p.instansi || p.nama} sub={`PJ: ${p.penanggungJawab || p.nama}`} />
                       : <SelNama nama={p.nama} sub={p.roleCode === 'peserta' ? p.prodi : p.jabatan} />}
@@ -256,7 +242,6 @@ export default function KelolaPengguna() {
                     <Chip tone={p.status === 'Aktif' ? 'hijau' : 'abu'}>● {p.status}</Chip>
                   </td>
                   <td>
-                    {/* Akun Humas (administrator) tidak dapat diubah dari sini — kelola lewat menu Profil */}
                     {p.roleCode === 'humas' ? (
                       <span className="ui-cell-muted" title="Akun administrator dikelola lewat menu Profil">—</span>
                     ) : (
@@ -275,7 +260,6 @@ export default function KelolaPengguna() {
         </div>
       </div>
 
-      {/* ── Modal Edit Akun (Sesuai Gambar 2) ── */}
       {editPengguna && (
         <div className="modal-overlay" onClick={() => setEditPengguna(null)}>
           <div className="modal-box" style={{ maxWidth: 540 }} onClick={e => e.stopPropagation()}>
@@ -369,7 +353,6 @@ export default function KelolaPengguna() {
         </div>
       )}
 
-      {/* ── Modal Tambah Akun ── */}
       {showModal && (
         <div className="modal-overlay" onClick={() => setShowModal(false)}>
           <div className="modal-box" style={{ maxWidth: 540 }} onClick={e => e.stopPropagation()}>

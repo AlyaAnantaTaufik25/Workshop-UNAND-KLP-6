@@ -1,14 +1,10 @@
 const { pool } = require('../../config/database');
 
-/**
- * Data Access Layer untuk modul reports
- */
 class ReportsRepository {
   constructor() {
     this.db = pool;
   }
 
-  /** Rekap presensi per kegiatan per hari */
   async dailyAttendance(partnerId = null) {
     const [rows] = await this.db.query(
       `SELECT w.id AS workshop_id, w.nama, w.mode, w.tanggal_mulai, w.tanggal_selesai, w.status_presensi,

@@ -2,10 +2,6 @@ import { useEffect, useState } from 'react';
 import { Download, LoaderCircle } from 'lucide-react';
 import FbModal from './FbModal';
 
-/**
- * Pratinjau PDF sertifikat yang DIBUAT SERVER (sama dengan sertifikat yang nanti terbit).
- * load: () => Promise<Blob>. PDF ditampilkan lewat URL blob (aman dari pembatasan iframe lintas origin).
- */
 export default function PdfPreviewModal({ title = 'Pratinjau sertifikat', subtitle, load, onClose }) {
   const [url, setUrl] = useState(null);
   const [error, setError] = useState('');
