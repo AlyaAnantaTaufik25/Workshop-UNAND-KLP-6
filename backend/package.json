@@ -13,7 +13,8 @@
     "db:migrate:status": "node database/migrate.js --status",
     "db:fresh": "node database/migrate.js --fresh && node database/seeders/seed.js",
     "backup": "node database/backup.js",
-    "test:health": "node tests/health.smoke.js"
+    "test:health": "node tests/health.smoke.js",
+    "test:stress": "node tests/stress.js"
   },
   "keywords": [
     "workshop",
