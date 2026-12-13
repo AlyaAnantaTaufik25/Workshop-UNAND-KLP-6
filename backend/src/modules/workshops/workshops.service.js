@@ -515,6 +515,27 @@ class WorkshopsService {
   }
 
   /**
+   * Nama kegiatan harus unik di antara kegiatan yang MASIH AKTIF (belum selesai / dibatalkan /
+   * ditolak / diarsipkan). Huruf besar-kecil & spasi berlebih diabaikan. Kegiatan lama yang sudah
+   * selesai boleh dipakai ulang namanya (mis. acara tahunan).
+   */
+  async pastikanNamaUnik(nama, user, kecualiId = null) {
+    const bersih = String(nama || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    if (!bersih) return;
+    const params = [bersih];
+    let sql = `SELECT id, nama, status, tanggal_mulai FROM workshops
+                WHERE LOWER(TRIM(nama)) = ? AND status NOT IN ('selesai', 'dibatalkan', 'ditolak') AND diarsipkan_at IS NULL`;
+    if (kecualiId) { sql += ' AND id <> ?'; params.push(kecualiId); }
+    const [[ada]] = await this.repository.db.query(`${sql} ORDER BY id LIMIT 1`, params);
+    if (!ada) return;
+    // Detail kegiatan lain hanya ditunjukkan ke Humas (draf instansi lain tidak dibocorkan ke mitra)
+    const info = user?.role === 'humas' ? ` (status ${ada.status}, mulai ${toISODate(ada.tanggal_mulai)})` : '';
+    throw conflict(
+      `Nama kegiatan "${String(nama).trim()}" sudah dipakai kegiatan lain yang masih aktif${info}. Gunakan nama yang berbeda, mis. tambahkan angkatan, batch, atau tahun.`,
+      [{ field: 'nama', ...(user?.role === 'humas' ? { workshopId: ada.id } : {}) }]);
+  }
+
+  /**
    * Cegah kegiatan ganda: pembuat yang sama mengirim kegiatan berjudul & bertanggal sama dalam
    * 10 menit terakhir (mis. menekan Simpan ulang karena mengira penyimpanan pertama gagal).
    * Mode/ruangan sengaja tidak dibandingkan — percobaan ulang sering mengganti mode agar lolos bentrok.
@@ -575,6 +596,7 @@ class WorkshopsService {
       if (body.sumber === undefined) data.sumber = 'Mitra';
     }
     await this.tolakKegiatanGanda(data, user);
+    await this.pastikanNamaUnik(data.nama, user);
     await this.pastikanRuanganTersedia(data);
     const id = await this.repository.create(data);
     await WorkshopsService.aman('audit', () => require('../../services/audit.service').audit({ action: 'workshop.create', entity: 'workshop', entityId: id, user, description: `Membuat kegiatan "${data.nama}" (status ${data.status})` }));
@@ -623,6 +645,7 @@ class WorkshopsService {
       diajukan_humas_at: kolaborasiMitra ? null : new Date(),
     });
     await this.tolakKegiatanGanda(data, user);
+    await this.pastikanNamaUnik(data.nama, user);
     await this.pastikanRuanganTersedia(data);
     const id = await this.repository.create(data);
     const notifier = require('../../services/notifier.service');
@@ -940,7 +963,15 @@ class WorkshopsService {
     // Humas menambahkan mitra pada draf UNAND → tetap draf (tidak langsung terbit) & mitra diberi tahu
     const mitraBaru = !row.partner_id && data.partner_id;
     if (mitraBaru && row.status === 'draft' && data.status && data.status !== 'dibatalkan') data.status = 'draft';
-    if (['location_id', 'mode', 'tanggal_mulai', 'tanggal_selesai', 'tanggal_list', 'jadwal_sesi', 'waktu_mulai', 'waktu_selesai'].some((k) => data[k] !== undefined)) {
+    const gantiNama = data.nama !== undefined && String(data.nama).replace(/\s+/g, ' ').trim().toLowerCase() !== String(row.nama || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    // Kegiatan selesai/dibatalkan/ditolak yang diaktifkan lagi: namanya diperiksa ulang;
+    // yang dibatalkan/ditolak (tidak memesan ruangan) juga diperiksa ulang ruangannya
+    const nonaktif = ['selesai', 'dibatalkan', 'ditolak'];
+    const aktifLagi = data.status !== undefined && nonaktif.includes(row.status) && !nonaktif.includes(data.status);
+    const pesanRuangLagi = aktifLagi && row.status !== 'selesai';
+    if (gantiNama || aktifLagi) await this.pastikanNamaUnik(data.nama ?? row.nama, user, row.id);
+    if (pesanRuangLagi) await this.pastikanRuanganTersedia({ ...row, ...data }, row.id);
+    else if (['location_id', 'mode', 'tanggal_mulai', 'tanggal_selesai', 'tanggal_list', 'jadwal_sesi', 'waktu_mulai', 'waktu_selesai'].some((k) => data[k] !== undefined)) {
       if (data.status !== 'dibatalkan') pastikanJadwalBelumLewat(row, { ...row, ...data });
       await this.pastikanRuanganTersedia({ ...row, ...data }, row.id);
     }
