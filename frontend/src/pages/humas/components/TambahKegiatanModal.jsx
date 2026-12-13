@@ -346,7 +346,8 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
         waktuSelesai: jamEfektif.selesai,
         jadwalSesi: sesiAktif ? jadwalSesiPayload() : [],
         formPendaftaran: bersihkanDefinisi(form.formPendaftaran || []),
-        abaikanLokasi: form.jenisPelaksanaan !== 'Online' && Boolean(form.abaikanLokasi),
+        // Mode uji lokasi sudah tidak tersedia di form: presensi offline selalu memeriksa radius gedung
+        abaikanLokasi: false,
       };
       delete payload.sesiKhusus;
       // Duplikat tanpa poster baru: pakai poster kegiatan sumber
@@ -719,12 +720,6 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
               <p className="modal-info-subtext">
                 Koordinat dan radius mengikuti master lokasi. Peminjaman gedung tetap melalui SIPRAS.
               </p>
-            )}
-            {form.jenisPelaksanaan !== 'Online' && !mitraMode && !mitraBaru && (
-              <label className="fbd-centang kg-mode-uji">
-                <input type="checkbox" checked={Boolean(form.abaikanLokasi)} onChange={e => set('abaikanLokasi', e.target.checked)} />
-                <span><strong>Mode uji: abaikan lokasi presensi</strong><small>Untuk uji coba/demo — peserta dapat presensi dengan kode QR tanpa harus berada di radius gedung. Matikan untuk kegiatan sungguhan.</small></span>
-              </label>
             )}
           </div>
 

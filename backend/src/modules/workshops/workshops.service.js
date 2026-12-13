@@ -514,6 +514,43 @@ class WorkshopsService {
     return data;
   }
 
+  /**
+   * Cegah kegiatan ganda: pembuat yang sama mengirim kegiatan berjudul & bertanggal sama dalam
+   * 10 menit terakhir (mis. menekan Simpan ulang karena mengira penyimpanan pertama gagal).
+   * Mode/ruangan sengaja tidak dibandingkan — percobaan ulang sering mengganti mode agar lolos bentrok.
+   */
+  async tolakKegiatanGanda(data, user) {
+    const [[ada]] = await this.repository.db.query(
+      `SELECT id, slug, nama, status FROM workshops
+        WHERE created_by = ? AND nama = ? AND tanggal_mulai = ?
+          AND created_at >= (NOW() - INTERVAL 10 MINUTE)
+        ORDER BY id DESC LIMIT 1`,
+      [user.id, data.nama, data.tanggal_mulai]);
+    if (ada) {
+      throw conflict(
+        `Kegiatan "${ada.nama}" dengan tanggal yang sama baru saja Anda simpan. Periksa daftar kegiatan — tidak perlu membuatnya lagi.`,
+        [{ field: 'duplikat', workshopId: ada.id, slug: ada.slug, status: ada.status }]);
+    }
+  }
+
+  /**
+   * Kegiatan sudah tersimpan: langkah lanjutan (notifikasi, audit, memuat detail) tidak boleh
+   * membuat permintaan dianggap gagal — itu yang memicu pengguna menyimpan ulang & kegiatan ganda.
+   */
+  async hasilBuat(id, data, user) {
+    try {
+      return await this.detail(id, user);
+    } catch (err) {
+      console.error(`[workshops] Kegiatan #${id} tersimpan, tetapi detail gagal dimuat:`, err.message);
+      return { id, slug: data.slug, nama: data.nama, title: data.nama, status: data.status, mode: data.mode, detailTertunda: true };
+    }
+  }
+
+  /** Jalankan efek samping setelah kegiatan tersimpan tanpa menggagalkan permintaan */
+  static async aman(label, fn) {
+    try { await fn(); } catch (err) { console.error(`[workshops] ${label} gagal:`, err.message); }
+  }
+
   async create(body, user) {
     if (user.role === 'mitra') return this.createByMitra(body, user);
     const data = await this.toColumns(body);
@@ -537,17 +574,18 @@ class WorkshopsService {
       if (STATUS_BELUM_PUBLIK.includes(data.status) || data.status === 'publik') data.status = 'draft';
       if (body.sumber === undefined) data.sumber = 'Mitra';
     }
+    await this.tolakKegiatanGanda(data, user);
     await this.pastikanRuanganTersedia(data);
     const id = await this.repository.create(data);
-    await require('../../services/audit.service').audit({ action: 'workshop.create', entity: 'workshop', entityId: id, user, description: `Membuat kegiatan "${data.nama}" (status ${data.status})` });
+    await WorkshopsService.aman('audit', () => require('../../services/audit.service').audit({ action: 'workshop.create', entity: 'workshop', entityId: id, user, description: `Membuat kegiatan "${data.nama}" (status ${data.status})` }));
     if (data.partner_id) {
-      await this.notifyPartners({ partner_id: data.partner_id, partner2_id: data.partner2_id }, {
+      await WorkshopsService.aman('notifikasi mitra', () => this.notifyPartners({ partner_id: data.partner_id, partner2_id: data.partner2_id }, {
         judul: 'Draf Kegiatan Baru dari Humas',
         deskripsi: `${data.nama} — lengkapi detail kegiatan lalu setujui untuk diajukan ke Humas`,
         link: `/mitra/kegiatan-kerja-sama/${id}`,
-      });
+      }));
     }
-    return this.detail(id, user);
+    return this.hasilBuat(id, data, user);
   }
 
   /**
@@ -584,26 +622,25 @@ class WorkshopsService {
       status: kolaborasiMitra ? 'draft' : 'diajukan',
       diajukan_humas_at: kolaborasiMitra ? null : new Date(),
     });
+    await this.tolakKegiatanGanda(data, user);
     await this.pastikanRuanganTersedia(data);
     const id = await this.repository.create(data);
     const notifier = require('../../services/notifier.service');
-    if (kolaborasiMitra) {
-      await notifier.notify({ roleCode: 'mitra', partnerId: data.partner2_id }, {
+    await WorkshopsService.aman('notifikasi pengajuan', () => (kolaborasiMitra
+      ? notifier.notify({ roleCode: 'mitra', partnerId: data.partner2_id }, {
         judul: 'Ajakan Kolaborasi Kegiatan',
         deskripsi: `${saya.nama} mengajak instansi Anda menyelenggarakan "${data.nama}" — tinjau, edit bila perlu, lalu klik Buat Kegiatan`,
         link: `/mitra/kegiatan-kerja-sama/${id}`,
-      });
-    } else {
-      await notifier.notify({ roleCode: 'humas' }, {
+      })
+      : notifier.notify({ roleCode: 'humas' }, {
         judul: 'Pengajuan Kegiatan dari Mitra',
         deskripsi: `${saya.nama} mengajukan "${data.nama}" bersama UNAND — tinjau lalu terima atau tolak`,
         link: `/humas/kelola-kegiatan/${id}`,
-      });
-    }
+      })));
     const { audit } = require('../../services/audit.service');
-    await audit({ action: 'workshop.create_by_partner', entity: 'workshop', entityId: id,
-      description: `${saya.nama} membuat kegiatan "${data.nama}" ${kolaborasiMitra ? 'bersama mitra lain (menunggu tinjauan mitra kedua)' : 'bersama UNAND (diajukan ke Humas)'}` });
-    return this.detail(id, user);
+    await WorkshopsService.aman('audit', () => audit({ action: 'workshop.create_by_partner', entity: 'workshop', entityId: id,
+      description: `${saya.nama} membuat kegiatan "${data.nama}" ${kolaborasiMitra ? 'bersama mitra lain (menunggu tinjauan mitra kedua)' : 'bersama UNAND (diajukan ke Humas)'}` }));
+    return this.hasilBuat(id, data, user);
   }
 
   /**
