@@ -150,6 +150,21 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
   const bisaDipilih = m => !tanpaAkun(m) || mitraTersimpan.includes(m);
   const opsiMitra = m => <option key={m} value={m}>{`${m}${jenisMitra(m) ? ` (${jenisMitra(m)})` : ''}`}</option>;
   const bermitra = form.penyelenggara && form.penyelenggara !== 'UNAND';
+  // Jenis penyelenggaraan (form Humas):
+  //  - 'unand'  : Humas UNAND sendiri (tanpa mitra)
+  //  - 'humas'  : Humas × Mitra (satu mitra) → sertifikat: mitra lalu Sekretariat Rektor/Rektor
+  //  - 'mitra2' : Mitra × Mitra (dua mitra) → sertifikat ditandatangani kedua pimpinan mitra
+  const [tipePenyelenggara, setTipePenyelenggara] = useState(
+    !bermitra ? 'unand' : form.penyelenggara2 ? 'mitra2' : 'humas');
+  const pilihTipe = (tipe) => {
+    setTipePenyelenggara(tipe);
+    setForm(prev => {
+      if (tipe === 'unand') return { ...prev, penyelenggara: 'UNAND', penyelenggara2: '' };
+      const p1 = prev.penyelenggara === 'UNAND' ? '' : prev.penyelenggara;
+      return { ...prev, penyelenggara: p1, penyelenggara2: tipe === 'humas' ? '' : prev.penyelenggara2 };
+    });
+  };
+  const mitraSaja = mitraOptions.filter(m => m !== 'UNAND' && m !== 'Lainnya');
   // Mitra pembuat: kolaborasi hanya dengan UNAND (Humas) atau mitra fakultas yang punya akun aktif
   const opsiKolaborasi = (partners || []).filter(p => p.nama !== instansiSaya && (!p.jenis || p.jenis === 'Fakultas') && Number(p.jumlahAkunAktif ?? 1) > 0).map(p => p.nama);
   const ruanganMap = locations?.length
@@ -259,6 +274,10 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
   const handleSubmit = async (status) => {
     if (saving) return;
     if (!form.judul.trim()) { setError('Judul kegiatan wajib diisi.'); return; }
+    if (!mitraMode && !mitraBaru && tipePenyelenggara !== 'unand' && !bermitra) {
+      setError(tipePenyelenggara === 'humas' ? 'Pilih mitra yang berkolaborasi dengan Humas UNAND.' : 'Pilih mitra pertama.'); return;
+    }
+    if (!mitraMode && !mitraBaru && tipePenyelenggara === 'mitra2' && !form.penyelenggara2) { setError('Pilih mitra kedua untuk kegiatan Mitra × Mitra.'); return; }
     if (terpisah) {
       if (form.tanggalList.length < 2) { setError('Tambahkan minimal 2 tanggal untuk jadwal tidak berurutan (atau pilih "Berturut-turut").'); return; }
       if (form.tanggalList.some(d => d < minTanggal)) { setError('Ada tanggal yang sudah lewat. Pilih tanggal hari ini atau setelahnya.'); return; }
@@ -499,33 +518,53 @@ export default function TambahKegiatanModal({ onClose, onSave, editData = null, 
                   </p>
                 ) : (
                   <>
-                    <Select
-                      className="form-input form-select"
-                      value={form.penyelenggara}
-                      onChange={e => setForm(prev => ({ ...prev, penyelenggara: e.target.value, penyelenggara2: e.target.value === 'UNAND' || e.target.value === prev.penyelenggara2 ? '' : prev.penyelenggara2 }))}
-                    >
-                      {mitraOptions.filter(bisaDipilih).map(opsiMitra)}
-                    </Select>
-                    {/* Mitra kedua selalu terlihat; aktif setelah mitra pertama dipilih */}
-                    <label className="form-label" style={{ marginTop: 12 }}>
-                      Mitra kedua <span className="form-label-opt">(opsional)</span>
-                    </label>
-                    <Select
-                      className="form-input form-select"
-                      value={form.penyelenggara2}
-                      onChange={e => set('penyelenggara2', e.target.value)}
-                      disabled={!bermitra}
-                      aria-label="Mitra kedua (opsional)"
-                    >
-                      <option value="">{bermitra ? 'Tanpa mitra kedua' : 'Pilih mitra pertama terlebih dahulu'}</option>
-                      {mitra2Options.filter(bisaDipilih).map(opsiMitra)}
-                    </Select>
-                    {bermitra && (
-                      <span className="form-hint" style={{ display: 'block', marginTop: 6, fontSize: 12, color: '#64748b' }}>
-                        Kegiatan bermitra disimpan sebagai draf. Mitra melengkapi & menyetujui, lalu Humas menyetujui sebelum tampil ke peserta.
-                        Presensi & sertifikat dikelola mitra.
-                      </span>
+                    <div className="kg-seg" role="radiogroup" aria-label="Jenis penyelenggaraan">
+                      {[['unand', 'Humas UNAND'], ['humas', 'Humas × Mitra'], ['mitra2', 'Mitra × Mitra']].map(([k, label]) => (
+                        <button key={k} type="button" role="radio" aria-checked={tipePenyelenggara === k}
+                          className={tipePenyelenggara === k ? 'is-active' : ''}
+                          onClick={() => pilihTipe(k)} disabled={saving || (editData && editData.status && editData.status !== 'draft' && tipePenyelenggara !== k)}>
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    {tipePenyelenggara !== 'unand' && (
+                      <>
+                        <label className="form-label" style={{ marginTop: 12 }}>
+                          {tipePenyelenggara === 'humas' ? 'Mitra kolaborasi' : 'Mitra pertama'} <span className="req">*</span>
+                        </label>
+                        <Select
+                          className="form-input form-select"
+                          value={form.penyelenggara}
+                          onChange={e => setForm(prev => ({ ...prev, penyelenggara: e.target.value, penyelenggara2: e.target.value === prev.penyelenggara2 ? '' : prev.penyelenggara2 }))}
+                          aria-label={tipePenyelenggara === 'humas' ? 'Mitra kolaborasi' : 'Mitra pertama'}
+                        >
+                          <option value="">Pilih mitra</option>
+                          {mitraSaja.filter(bisaDipilih).map(opsiMitra)}
+                        </Select>
+                      </>
                     )}
+                    {tipePenyelenggara === 'mitra2' && (
+                      <>
+                        <label className="form-label" style={{ marginTop: 12 }}>Mitra kedua <span className="req">*</span></label>
+                        <Select
+                          className="form-input form-select"
+                          value={form.penyelenggara2}
+                          onChange={e => set('penyelenggara2', e.target.value)}
+                          disabled={!bermitra}
+                          aria-label="Mitra kedua"
+                        >
+                          <option value="">{bermitra ? 'Pilih mitra kedua' : 'Pilih mitra pertama terlebih dahulu'}</option>
+                          {mitra2Options.filter(bisaDipilih).map(opsiMitra)}
+                        </Select>
+                      </>
+                    )}
+                    <span className="form-hint" style={{ display: 'block', marginTop: 6, fontSize: 12, color: '#64748b' }}>
+                      {tipePenyelenggara === 'unand'
+                        ? 'Diselenggarakan Humas UNAND sendiri. Sertifikat: Humas memilih template lalu mengajukan ke Sekretariat Rektor untuk ditandatangani Rektor.'
+                        : tipePenyelenggara === 'humas'
+                          ? 'Kolaborasi Humas UNAND dengan mitra. Disimpan sebagai draf: mitra melengkapi & menyetujui, lalu Humas menyetujui sebelum tampil ke peserta. Sertifikat ditandatangani pimpinan mitra, lalu diteruskan ke Sekretariat Rektor untuk ditandatangani Rektor.'
+                          : 'Kolaborasi dua mitra. Disimpan sebagai draf: kedua mitra melengkapi & menyetujui, lalu Humas menyetujui sebelum tampil ke peserta. Sertifikat ditandatangani kedua pimpinan mitra (tanpa Rektor).'}
+                    </span>
                   </>
                 )}
               </div>

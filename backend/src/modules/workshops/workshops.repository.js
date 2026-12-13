@@ -29,12 +29,13 @@ const BASE_SELECT = `
 `;
 
 /**
- * Versi untuk SATU kegiatan (detail, presensi, pendaftaran): statistik dihitung LATERAL hanya dari
- * pendaftaran kegiatan itu (memakai indeks), bukan dari seluruh tabel. Hasil identik dengan BASE_SELECT,
- * ±5× lebih cepat. Untuk daftar banyak kegiatan BASE_SELECT tetap lebih cepat (satu kali agregasi).
+ * Versi untuk SATU kegiatan (detail, presensi, pendaftaran): statistik dihitung hanya dari pendaftaran
+ * kegiatan itu (memakai indeks), bukan dari seluruh tabel. Hasil identik dengan BASE_SELECT.
+ * Sengaja TANPA `LATERAL` agar jalan di MySQL 5.7/8 maupun MariaDB (hosting bersama): id kegiatan
+ * dikirim sebagai parameter ke subquery statistik (lihat findOne).
  */
-const SELECT_SATU = BASE_SELECT.slice(0, BASE_SELECT.indexOf('LEFT JOIN (')) + `LEFT JOIN LATERAL (
-    SELECT
+const SELECT_SATU = BASE_SELECT.slice(0, BASE_SELECT.indexOf('LEFT JOIN (')) + `LEFT JOIN (
+    SELECT ? AS workshop_id,
       SUM(x.status IN ('terdaftar','selesai')) AS pendaftar,
       SUM(x.status = 'waiting') AS waiting,
       SUM(x.status IN ('terdaftar','selesai') AND x.hadir > 0) AS hadir,
@@ -44,10 +45,10 @@ const SELECT_SATU = BASE_SELECT.slice(0, BASE_SELECT.indexOf('LEFT JOIN (')) + `
       SELECT r.status, COALESCE(SUM(a.status = 'hadir'), 0) AS hadir, COALESCE(SUM(a.status = 'pending'), 0) AS pending,
              COALESCE(SUM(a.status = 'ditolak'), 0) AS ditolak
       FROM registrations r LEFT JOIN attendances a ON a.registration_id = r.id
-      WHERE r.workshop_id = w.id
+      WHERE r.workshop_id = ?
       GROUP BY r.id, r.status
     ) x
-  ) st ON TRUE
+  ) st ON st.workshop_id = w.id
 `;
 
 /**
@@ -119,7 +120,13 @@ class WorkshopsRepository {
   /** Cari berdasarkan id numerik atau slug */
   async findOne(idOrSlug) {
     const isNum = /^\d+$/.test(String(idOrSlug));
-    const [rows] = await this.db.query(`${SELECT_SATU} WHERE ${isNum ? 'w.id' : 'w.slug'} = ?`, [idOrSlug]);
+    let id = isNum ? Number(idOrSlug) : null;
+    if (!isNum) {
+      const [[w]] = await this.db.query('SELECT id FROM workshops WHERE slug = ?', [idOrSlug]);
+      if (!w) return null;
+      id = w.id;
+    }
+    const [rows] = await this.db.query(`${SELECT_SATU} WHERE w.id = ?`, [id, id, id]);
     return rows[0] || null;
   }
 
