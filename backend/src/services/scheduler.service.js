@@ -92,35 +92,88 @@ async function sendMeetingLinkReminders() {
   return rows.length;
 }
 
-function every(ms, name, fn) {
-  const run = async () => {
-    try { await fn(); } catch (err) { logger.warn(`[Scheduler] ${name} gagal: ${err.message}`); }
+/**
+ * Daftar tugas terjadwal. Dua cara menjalankan:
+ *  - mode "timer" (bawaan): setInterval di dalam proses server (VPS / laptop / Docker)
+ *  - mode "cron" (SCHEDULER_MODE=cron): tidak ada timer; tugas dijalankan saat endpoint
+ *    GET/POST {API_PREFIX}/cron/run dipanggil cronjob hosting (mis. shared hosting yang
+ *    tidak mengizinkan proses/timer latar). Lihat docs/DEPLOY-SHARED-HOSTING.md.
+ */
+const TASKS = [
+  { name: 'kirim email', ms: 60 * 1000, fn: () => mailer.flush() },
+  { name: 'pengingat H-1', ms: 10 * 60 * 1000, fn: sendReminders },
+  // Link Zoom/Meet belum diisi → pengingat harian H-7 s.d. H-1 (sekali per hari per kegiatan)
+  { name: 'pengingat link pertemuan', ms: 30 * 60 * 1000, fn: sendMeetingLinkReminders },
+  // Status mengikuti jadwal: jam mulai → berlangsung, jam selesai lewat → selesai
+  { name: 'status kegiatan otomatis', ms: 60 * 1000, fn: () => require('../modules/workshops/workshops.service').autoCompleteFinished() },
+  // Status pendaftaran mengikuti periode pendaftaran (belum dibuka → dibuka → segera ditutup → ditutup)
+  { name: 'status pendaftaran otomatis', ms: 60 * 1000, fn: () => require('../modules/workshops/workshops.service').syncRegistrationStatus() },
+  // Absensi (online & offline) otomatis ditutup tepat pada jam selesai kegiatan
+  { name: 'tutup absensi', ms: 60 * 1000, fn: () => require('../modules/workshops/workshops.service').closeExpiredAttendance() },
+  // Kegiatan yang sudah selesai → permintaan tanda tangan sertifikat otomatis
+  { name: 'permintaan TTE otomatis', ms: 10 * 60 * 1000, fn: () => require('../modules/certificates/certificates.service').ensureSubmissionsForFinished() },
+  // Backup database harian (mysqldump) setelah BACKUP_JAM WIB + hapus backup lewat masa retensi
+  { name: 'backup database', ms: 10 * 60 * 1000, fn: () => require('./backup.service').backupTerjadwal() },
+];
+const lastRun = new Map();
+
+async function runTask(t) {
+  try {
+    await t.fn();
+    return { tugas: t.name, ok: true };
+  } catch (err) {
+    logger.warn(`[Scheduler] ${t.name} gagal: ${err.message}`);
+    return { tugas: t.name, ok: false, error: err.message };
+  } finally {
+    lastRun.set(t.name, Date.now());
     // Tugas terjadwal dapat mengubah status kegiatan → cache katalog dibuang
     require('../utils/microCache.util').bersihkan();
-  };
-  setTimeout(run, 5000);
-  timers.push(setInterval(run, ms));
+  }
 }
+
+function every(t) {
+  const run = () => runTask(t);
+  setTimeout(run, 5000);
+  timers.push(setInterval(run, t.ms));
+}
+
+const modeCron = () => process.env.SCHEDULER_MODE === 'cron';
 
 function start() {
   if (process.env.SCHEDULER_ENABLED === 'false') return;
-  every(60 * 1000, 'kirim email', () => mailer.flush());
-  every(10 * 60 * 1000, 'pengingat H-1', sendReminders);
-  // Link Zoom/Meet belum diisi → pengingat harian H-7 s.d. H-1 (sekali per hari per kegiatan)
-  every(30 * 60 * 1000, 'pengingat link pertemuan', sendMeetingLinkReminders);
-  // Status mengikuti jadwal: jam mulai → berlangsung, jam selesai lewat → selesai (dicek tiap menit & saat server mulai)
-  every(60 * 1000, 'status kegiatan otomatis', () => require('../modules/workshops/workshops.service').autoCompleteFinished());
-  // Status pendaftaran mengikuti periode pendaftaran (belum dibuka → dibuka → segera ditutup → ditutup)
-  every(60 * 1000, 'status pendaftaran otomatis', () => require('../modules/workshops/workshops.service').syncRegistrationStatus());
-  // Absensi (online & offline) otomatis ditutup tepat pada jam selesai kegiatan
-  every(60 * 1000, 'tutup absensi', () => require('../modules/workshops/workshops.service').closeExpiredAttendance());
-  // Kegiatan yang sudah selesai → permintaan tanda tangan sertifikat otomatis
-  every(10 * 60 * 1000, 'permintaan TTE otomatis', () => require('../modules/certificates/certificates.service').ensureSubmissionsForFinished());
-  // Backup database harian (mysqldump) setelah BACKUP_JAM WIB + hapus backup lewat masa retensi
-  every(10 * 60 * 1000, 'backup database', () => require('./backup.service').backupTerjadwal());
+  if (modeCron()) {
+    logger.info('[Scheduler] Mode cron: tugas dijalankan lewat endpoint /cron/run (cronjob hosting)');
+    return;
+  }
+  TASKS.forEach(every);
   logger.info('[Scheduler] Aktif: antrean email (1 mnt), pengingat H-1 (10 mnt)');
+}
+
+/**
+ * Jalankan tugas yang sudah jatuh tempo (dipanggil endpoint cron).
+ * Tugas yang dijalankan < interval-nya yang lalu dilewati (toleransi 15 dtk agar cron per menit
+ * tetap menjalankan tugas 1 menit). Berhenti memulai tugas baru setelah budgetMs agar
+ * permintaan selesai sebelum batas waktu hosting (±120 dtk).
+ */
+let cronBerjalan = false;
+async function runDue({ semua = false, budgetMs = 90 * 1000 } = {}) {
+  if (cronBerjalan) return { dilewati: true, alasan: 'Putaran cron sebelumnya masih berjalan', hasil: [] };
+  cronBerjalan = true;
+  const mulai = Date.now();
+  const hasil = [];
+  try {
+    for (const t of TASKS) {
+      const terakhir = lastRun.get(t.name) || 0;
+      if (!semua && Date.now() - terakhir < t.ms - 15000) continue;
+      if (Date.now() - mulai > budgetMs) { hasil.push({ tugas: t.name, ok: false, error: 'ditunda ke putaran berikutnya (batas waktu)' }); continue; }
+      hasil.push(await runTask(t));
+    }
+  } finally {
+    cronBerjalan = false;
+  }
+  return { dilewati: false, durasiMs: Date.now() - mulai, hasil };
 }
 
 function stop() { timers.splice(0).forEach(clearInterval); }
 
-module.exports = { start, stop, sendReminders, sendMeetingLinkReminders };
+module.exports = { start, stop, runDue, sendReminders, sendMeetingLinkReminders, TASKS };

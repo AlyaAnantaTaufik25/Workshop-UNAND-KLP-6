@@ -5,6 +5,9 @@ import { certificatesApi } from '../api';
 import { dialog, toast } from './Dialog';
 import './SertifikatKegiatanPanel.css';
 
+// Lebih dari ini → ZIP dipecah per bagian, agar tiap unduhan selesai di bawah batas waktu server
+const ZIP_PER_BAGIAN = 50;
+
 /**
  * Sertifikat yang sudah terbit untuk satu kegiatan: berapa yang sudah diunduh peserta,
  * unduh semua sekaligus (ZIP), dan kirim ulang pemberitahuan ke peserta yang belum mengunduh.
@@ -22,8 +25,18 @@ export default function SertifikatKegiatanPanel({ workshopId, namaKegiatan, bisa
   const unduhZip = async () => {
     setBusy('zip');
     try {
-      await certificatesApi.zipKegiatan(workshopId, namaKegiatan || data.nama);
-      toast(`${data.total} sertifikat diunduh dalam satu berkas ZIP.`);
+      const nama = namaKegiatan || data.nama;
+      const totalBagian = Math.ceil(data.total / ZIP_PER_BAGIAN);
+      if (totalBagian <= 1) {
+        await certificatesApi.zipKegiatan(workshopId, nama);
+        toast(`${data.total} sertifikat diunduh dalam satu berkas ZIP.`);
+      } else {
+        for (let bagian = 1; bagian <= totalBagian; bagian += 1) {
+          setBusy(`zip:${bagian}/${totalBagian}`);
+          await certificatesApi.zipKegiatan(workshopId, nama, { bagian, per: ZIP_PER_BAGIAN, totalBagian });
+        }
+        toast(`${data.total} sertifikat diunduh dalam ${totalBagian} berkas ZIP (maks. ${ZIP_PER_BAGIAN} per berkas).`);
+      }
     } catch (err) {
       toast(err.message, { tone: 'error' });
     } finally { setBusy(''); }
@@ -59,7 +72,7 @@ export default function SertifikatKegiatanPanel({ workshopId, namaKegiatan, bisa
         </div>
         <div className="skp-actions">
           <button type="button" className="skp-btn" onClick={unduhZip} disabled={!!busy}>
-            <Download size={15} /> {busy === 'zip' ? 'Menyiapkan ZIP…' : 'Unduh Semua (ZIP)'}
+            <Download size={15} /> {busy === 'zip' ? 'Menyiapkan ZIP…' : busy.startsWith('zip:') ? `Menyiapkan ZIP ${busy.slice(4)}…` : 'Unduh Semua (ZIP)'}
           </button>
           {bisaKirimUlang && data.belumDiunduh > 0 && (
             <button type="button" className="skp-btn skp-btn-primary" onClick={kirimUlang} disabled={!!busy}>

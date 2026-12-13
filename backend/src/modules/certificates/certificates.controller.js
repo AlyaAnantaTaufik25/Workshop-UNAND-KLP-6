@@ -67,10 +67,11 @@ class CertificatesController {
   sertifikatKegiatan = async (req, res) => successResponse(res, 'Sertifikat kegiatan', await this.service.daftarSertifikatKegiatan(req.params.workshopId, req.user));
 
   zipKegiatan = async (req, res) => {
-    const { buffer, filename, jumlah } = await this.service.zipSertifikatKegiatan(req.params.workshopId, req.user);
+    const { bagian, per } = req.query;
+    const { buffer, filename, jumlah, totalBagian } = await this.service.zipSertifikatKegiatan(req.params.workshopId, req.user, { bagian, per });
     res.set({
       'Content-Type': 'application/zip', 'Content-Length': buffer.length, 'Cache-Control': 'private, no-store',
-      'Content-Disposition': `attachment; filename="${filename}"`, 'X-Filename': filename, 'X-Jumlah': String(jumlah),
+      'Content-Disposition': `attachment; filename="${filename}"`, 'X-Filename': filename, 'X-Jumlah': String(jumlah), 'X-Total-Bagian': String(totalBagian),
     });
     return res.send(buffer);
   };

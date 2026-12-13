@@ -116,7 +116,12 @@ export const certificatesApi = {
   /** Pratinjau PDF dari server (Blob): template tersimpan, draf form, atau pengajuan */
   /** Sertifikat terbit per kegiatan: daftar + status unduhan, unduh semua (ZIP), kirim ulang pemberitahuan */
   sertifikatKegiatan: workshopId => client.get(`/certificates/workshop/${workshopId}`),
-  zipKegiatan: (workshopId, nama) => downloadFile(`/certificates/workshop/${workshopId}/zip`, `Sertifikat_${safeName(nama || workshopId)}.zip`, { timeout: 300000 }),
+  /** ZIP sertifikat kegiatan; dengan { bagian, per } hanya sebagian (agar tiap unduhan cepat selesai) */
+  zipKegiatan: (workshopId, nama, { bagian, per, totalBagian } = {}) => downloadFile(
+    `/certificates/workshop/${workshopId}/zip${per ? `?bagian=${bagian}&per=${per}` : ''}`,
+    `Sertifikat_${safeName(nama || workshopId)}${totalBagian > 1 ? `_bagian-${bagian}-dari-${totalBagian}` : ''}.zip`,
+    { timeout: 300000 },
+  ),
   kirimUlang: (workshopId, body = {}) => client.post(`/certificates/workshop/${workshopId}/kirim-ulang`, body),
   templatePreview: id => client.get(`/certificates/templates/${id}/preview`, { responseType: 'blob' }),
   templatePreviewDraft: data => client.post('/certificates/templates/preview', data, { responseType: 'blob' }),

@@ -70,6 +70,7 @@ router.use('/reports', reportsRoutes);
 router.use('/notifications', notificationsRoutes);
 router.use('/feedback', require('../modules/feedback/feedback.routes'));
 router.use('/keluhan', require('../modules/keluhan/keluhan.routes'));
+router.use('/cron', require('./cron.routes'));
 
 module.exports = router;
 

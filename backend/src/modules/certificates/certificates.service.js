@@ -936,10 +936,19 @@ class CertificatesService {
     };
   }
 
-  /** Seluruh sertifikat terbit sebuah kegiatan dalam satu berkas ZIP (PDF sama persis dengan unduhan peserta) */
-  async zipSertifikatKegiatan(workshopId, user) {
-    const { w, rows } = await this.kegiatanSertifikat(workshopId, user);
-    if (!rows.length) throw unprocessable('Belum ada sertifikat yang terbit untuk kegiatan ini');
+  /**
+   * Seluruh sertifikat terbit sebuah kegiatan dalam satu berkas ZIP (PDF sama persis dengan unduhan peserta).
+   * Opsional { bagian, per }: hanya bagian ke-`bagian` (mulai 1) berisi `per` sertifikat, agar tiap
+   * permintaan selesai di bawah batas waktu hosting (mis. shared hosting ±120 dtk).
+   */
+  async zipSertifikatKegiatan(workshopId, user, { bagian, per } = {}) {
+    const { w, rows: semua } = await this.kegiatanSertifikat(workshopId, user);
+    if (!semua.length) throw unprocessable('Belum ada sertifikat yang terbit untuk kegiatan ini');
+    const ukuran = Math.min(Math.max(parseInt(per, 10) || 0, 0), 500);
+    const totalBagian = ukuran ? Math.ceil(semua.length / ukuran) : 1;
+    const ke = ukuran ? parseInt(bagian, 10) || 1 : 1;
+    if (ke < 1 || ke > totalBagian) throw unprocessable(`Bagian ${bagian} tidak ada (total ${totalBagian} bagian)`);
+    const rows = ukuran ? semua.slice((ke - 1) * ukuran, ke * ukuran) : semua;
     const sub = await this.submissionWithSigners(w.id);
     const tpl = await this.templateBuffer(sub?.template_id);
     const { buildZip } = require('../../utils/zip.util');
@@ -953,9 +962,11 @@ class CertificatesService {
       dipakai.add(name.toLowerCase());
       files.push({ name: `${name}.pdf`, data });
     }
+    const label = totalBagian > 1 ? ` bagian ${ke}/${totalBagian}` : '';
     await audit({ action: 'certificate.download_zip', entity: 'workshop', entityId: w.id, user,
-      description: `Mengunduh ${files.length} sertifikat "${w.nama}" (ZIP)` });
-    return { buffer: buildZip(files), filename: `Sertifikat_${bersih(w.nama).slice(0, 80) || w.id}.zip`, jumlah: files.length };
+      description: `Mengunduh ${files.length} sertifikat "${w.nama}" (ZIP${label})` });
+    const akhiran = totalBagian > 1 ? `_bagian-${ke}-dari-${totalBagian}` : '';
+    return { buffer: buildZip(files), filename: `Sertifikat_${bersih(w.nama).slice(0, 80) || w.id}${akhiran}.zip`, jumlah: files.length, totalBagian };
   }
 
   /**
