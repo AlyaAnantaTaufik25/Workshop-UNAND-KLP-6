@@ -61,7 +61,6 @@ export default function DetailKegiatanHumas() {
   const [selectedDay, setSelectedDay] = useState(null);
   const [qr, setQr] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [busyLaporan, setBusyLaporan] = useState(false);
   const [actionError, setActionError] = useState('');
   const [lihatSertifikat, setLihatSertifikat] = useState(false);
 
@@ -182,12 +181,6 @@ export default function DetailKegiatanHumas() {
   const kelolaMitra = Boolean(kegiatan.dikelolaMitra);
   const bisaEdit = kegiatan.status !== 'selesai';
   const bisaLaporan = !['draft', 'diajukan', 'ditolak'].includes(kegiatan.status);
-  const unduhLaporan = async () => {
-    setBusyLaporan(true);
-    try { await workshopsApi.laporanPdf(kegiatan.id, kegiatan.nama); toast('LPJ kegiatan (PDF) berhasil diunduh.'); }
-    catch (err) { toast(err.message, { tone: 'error' }); }
-    finally { setBusyLaporan(false); }
-  };
   const bisaSelesaikan = ['publik', 'berlangsung'].includes(kegiatan.status) && !kegiatan.partner2Id;
   const nyatakanSelesai = async () => {
     const ok = await dialog.confirm({
@@ -295,12 +288,6 @@ export default function DetailKegiatanHumas() {
             </div>
           </div>
           <div className="humas-detail-actions">
-            {bisaLaporan && (
-              <button type="button" className="humas-edit-btn humas-laporan-btn" onClick={unduhLaporan} disabled={busyLaporan}
-                title="Laporan pertanggungjawaban: informasi kegiatan, peserta, kehadiran per hari, evaluasi, sertifikat">
-                <FileText size={14} /> {busyLaporan ? 'Menyiapkan…' : 'Unduh LPJ (PDF)'}
-              </button>
-            )}
             {bisaSelesaikan && (
               <button type="button" className="humas-edit-btn" onClick={nyatakanSelesai} disabled={busy}>
                 <Flag size={14} /> Kegiatan Telah Selesai
@@ -328,7 +315,7 @@ export default function DetailKegiatanHumas() {
         </div>
 
         {activeTab === 'Dokumentasi & LPJ' && (
-          <div className="humas-tab-content"><DokumentasiPanel workshopId={kegiatan.id} nama={kegiatan.nama} bolehUnggah={!['draft', 'diajukan', 'ditolak', 'dibatalkan'].includes(kegiatan.status)} /></div>
+          <div className="humas-tab-content"><DokumentasiPanel workshopId={kegiatan.id} nama={kegiatan.nama} bolehUnggah={!['draft', 'diajukan', 'ditolak', 'dibatalkan'].includes(kegiatan.status)} bolehLpj={bisaLaporan} /></div>
         )}
         {activeTab === 'Pengumuman & Ulasan' && (
           <div className="humas-tab-content"><FeedbackPanel workshopId={kegiatan.id} /></div>

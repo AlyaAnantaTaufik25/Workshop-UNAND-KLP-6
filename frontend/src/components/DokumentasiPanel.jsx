@@ -20,7 +20,7 @@ async function kompres(file) {
   return c.toDataURL('image/jpeg', 0.85);
 }
 
-export default function DokumentasiPanel({ workshopId, nama, bolehUnggah = true }) {
+export default function DokumentasiPanel({ workshopId, nama, bolehUnggah = true, bolehLpj = true }) {
   const { data: fotos = [], loading, error, reload, setData } = useApi(() => workshopsApi.dokumentasi(workshopId), [workshopId], []);
   const [keterangan, setKeterangan] = useState('');
   const [busy, setBusy] = useState(false);
@@ -67,9 +67,11 @@ export default function DokumentasiPanel({ workshopId, nama, bolehUnggah = true 
           <h3>Dokumentasi Kegiatan</h3>
           <p>Foto kegiatan otomatis dilampirkan pada Laporan Pertanggungjawaban (LPJ) bersama daftar hadir, rekap evaluasi, dan jumlah sertifikat.</p>
         </div>
-        <button type="button" className="dok-btn dok-btn--utama" onClick={unduhLpj} disabled={unduh}>
-          <FileDown size={15} /> {unduh ? 'Menyiapkan…' : 'Unduh LPJ (PDF)'}
-        </button>
+        {bolehLpj && (
+          <button type="button" className="dok-btn dok-btn--utama" onClick={unduhLpj} disabled={unduh}>
+            <FileDown size={15} /> {unduh ? 'Menyiapkan…' : 'Unduh LPJ (PDF)'}
+          </button>
+        )}
       </div>
 
       {bolehUnggah && (

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import BuktiPresensi from '../../components/BuktiPresensi';
 import { useParams, useNavigate } from 'react-router-dom';
-import { CalendarDays, Clock, MapPin, ArrowLeft, Users, UserCheck, UserX, Percent, Download, Inbox, Search, Check, X, QrCode, PlayCircle, Flag, FileText } from 'lucide-react';
+import { CalendarDays, Clock, MapPin, ArrowLeft, Users, UserCheck, UserX, Percent, Download, Inbox, Search, Check, X, QrCode, PlayCircle, Flag } from 'lucide-react';
 import { usePortalData } from '../../context/PortalData';
 import MeetingLinkCard from '../../components/MeetingLinkCard';
 import FeedbackPanel from '../../components/FeedbackPanel';
@@ -47,13 +47,6 @@ export default function DetailKegiatanMitra() {
   const [hariPilih, setHariPilih] = useState('');
   const [cari, setCari] = useState('');
   const [busy, setBusy] = useState(false);
-  const [busyLaporan, setBusyLaporan] = useState(false);
-  const unduhLaporan = async () => {
-    setBusyLaporan(true);
-    try { await workshopsApi.laporanPdf(kegiatan.id, kegiatan.nama); toast('LPJ kegiatan (PDF) berhasil diunduh.'); }
-    catch (err) { toast(err.message, { tone: 'error' }); }
-    finally { setBusyLaporan(false); }
-  };
   const [showEdit, setShowEdit] = useState(false);
   const [qr, setQr] = useState(null);
 
@@ -275,12 +268,6 @@ export default function DetailKegiatanMitra() {
           </div>
           <div className="mitra-detail-header-actions">
             <span className={statusCls}>{statusLbl}</span>
-            {!['draft', 'diajukan', 'ditolak'].includes(kegiatan.status) && (
-              <button type="button" className="mitra-btn mitra-btn--secondary mitra-btn--sm" disabled={busyLaporan} onClick={unduhLaporan}
-                title="Laporan pertanggungjawaban: informasi kegiatan, peserta, kehadiran per hari, evaluasi, sertifikat">
-                <FileText size={14} /> {busyLaporan ? 'Menyiapkan…' : 'Unduh LPJ (PDF)'}
-              </button>
-            )}
             {kegiatan.status === 'publik' && (
               <button type="button" className="mitra-btn mitra-btn--secondary mitra-btn--sm" disabled={busy} onClick={() => ubahPelaksanaan('berlangsung')}>
                 <PlayCircle size={14} /> Tandai Berlangsung
@@ -497,7 +484,7 @@ export default function DetailKegiatanMitra() {
         )}
 
         {activeTab === 'Dokumentasi & LPJ' && (
-          <div className="mitra-tab-content"><DokumentasiPanel workshopId={kegiatan.id} nama={kegiatan.nama} bolehUnggah={!['draft', 'diajukan', 'ditolak', 'dibatalkan'].includes(kegiatan.status)} /></div>
+          <div className="mitra-tab-content"><DokumentasiPanel workshopId={kegiatan.id} nama={kegiatan.nama} bolehUnggah={!['draft', 'diajukan', 'ditolak', 'dibatalkan'].includes(kegiatan.status)} bolehLpj={!['draft', 'diajukan', 'ditolak'].includes(kegiatan.status)} /></div>
         )}
         {activeTab === 'Pengumuman' && (
           <div className="mitra-tab-content"><FeedbackPanel workshopId={kegiatan.slug || kegiatan.id} show="pengumuman" /></div>

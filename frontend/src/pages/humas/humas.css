@@ -2273,7 +2273,6 @@
 .humas-tambah-modal .modal-btn-danger:hover:not(:disabled) { background: #dc2626; color: #fff; border-color: #dc2626; }
 
 .humas-detail-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-start; justify-content: flex-end; }
-:where(.role-humas) .humas-edit-btn.humas-laporan-btn { background: #fff; }
 :where(.role-humas) .humas-edit-btn:disabled { opacity: .6; cursor: progress; }
 
 .kg-sesi { margin: 4px 0 12px; }
