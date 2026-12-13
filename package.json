@@ -4,7 +4,7 @@
   "private": true,
   "description": "SIM Workshop UNAND — satu server: backend Express sekaligus menyajikan frontend React",
   "scripts": {
-    "install:all": "npm ci --prefix backend && npm ci --prefix frontend && npm run build",
+    "install:all": "npm ci --prefix backend && npm ci --prefix frontend --include=dev && npm run build",
     "build": "npm run build --prefix frontend",
     "db:migrate": "npm run db:migrate --prefix backend",
     "db:fresh": "npm run db:fresh --prefix backend",
